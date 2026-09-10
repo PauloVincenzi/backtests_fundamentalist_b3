@@ -10,13 +10,19 @@ Toda a lógica reaproveitável mora em `src/engine/interface_export.py`
 duplicada aqui -- é exatamente o padrão de `build_notebook_A.py`, só que
 produzindo uma página interativa em vez de um notebook.
 
-Uso: python src/scripts/build/build_interface_A.py
+Uso: python src/scripts/A_build_interface.py
 Saída: results/A_aleatorio_universo/<VERSAO>/interface.html (autossuficiente,
 pode ser aberto direto no navegador ou publicado via Artifact) -- **não**
 mais em `cases/A_aleatorio_universo/`: a interface é um resultado gerado a
 partir do `config.yaml` do estudo, não parte da definição/código do estudo
 em si (ver DECISOES.md, decisão nº33, para o racional completo da separação
 cases/ vs. results/).
+
+A é um estudo de 1 backtest só, então o pacote da interface tem 1 aba só
+(`interface_export.montar_pacote_interface`) -- a mesma função e o mesmo
+template que o Estudo B usa para as 10 abas setoriais (ver
+`B_build_interface.py` e DECISOES.md, decisão nº35); a barra de abas fica
+escondida automaticamente quando há 1 aba só.
 """
 from __future__ import annotations
 
@@ -26,7 +32,7 @@ from pathlib import Path
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from engine import data_io, interface_export, portfolio, selection, universe  # noqa: E402
@@ -62,12 +68,17 @@ def main() -> None:
     )
     print(f"  concluído em {time.time() - t0:.1f}s")
 
+    pacote = interface_export.montar_pacote_interface(
+        nome_estudo="A — Baseline aleatório",
+        abas=[{"chave": "A", "rotulo": "A — Baseline aleatório", "payload": payload}],
+    )
+
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     saida = RESULTS_DIR / "interface.html"
-    interface_export.renderizar_html(payload, saida)
+    interface_export.renderizar_html(pacote, saida)
     print(f"Interface gerada em {saida} ({saida.stat().st_size / 1024:.1f} KB)")
 
-    interface_export.salvar_json(payload, RESULTS_DIR / "dados_interface.json")
+    interface_export.salvar_json(pacote, RESULTS_DIR / "dados_interface.json")
 
 
 if __name__ == "__main__":
