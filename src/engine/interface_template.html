@@ -1,4 +1,4 @@
-<title>Explorador de Backtest B3</title>
+<title>__TITULO__</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
@@ -117,6 +117,22 @@
   .botao.ativo { background: var(--accent); color: #fff; border-color: transparent; }
   .grupo-botoes { display: flex; gap: 6px; align-items: center; }
 
+  /* ---- tabs (estudos com mais de 1 backtest -- ex.: B, 1 aba por setor) ---- */
+  .abas-estudo { display: flex; flex-wrap: wrap; gap: 6px; }
+  .abas-estudo .aba-botao {
+    font-family: var(--font-display); font-weight: 600; font-size: 0.72rem; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary);
+    border-radius: 999px; padding: 6px 8px 6px 12px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .abas-estudo .aba-botao .contagem {
+    color: var(--text-muted); font-weight: 600; background: var(--surface-2); border-radius: 999px;
+    padding: 1px 6px; font-size: 0.66rem;
+  }
+  .abas-estudo .aba-botao:hover { background: var(--surface-2); }
+  .abas-estudo .aba-botao.ativa { background: var(--accent); color: #fff; border-color: transparent; }
+  .abas-estudo .aba-botao.ativa .contagem { background: rgba(255,255,255,0.22); color: #fff; }
+  [hidden] { display: none !important; }
+
   /* ---- period strip ---- */
   .periodo-bloco { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px 10px; box-shadow: var(--shadow); }
   .periodo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
@@ -208,6 +224,8 @@
     <div class="fonte">Motor: <code>backtests_fundamentalist_b3</code> · dados point-in-time, 2010Q1–2025Q4 · painel reutilizável para qualquer estudo (A, B, C, …) trocando o pacote de dados embutido</div>
   </header>
 
+  <nav class="abas-estudo" id="abas-estudo" hidden></nav>
+
   <div class="controles">
     <div class="campo">
       <label for="entrada-n">N — ativos sorteados por trimestre</label>
@@ -286,63 +304,128 @@
 <script>
 (function () {
   "use strict";
-  const DADOS = JSON.parse(document.getElementById("dados-payload").textContent);
-  const NS = DADOS.meta.ns_disponiveis;
-  const PERIODOS = DADOS.periodos;
-  const TICKERS = DADOS.tickers;
-  const ESTADOS = DADOS.estados; // [T][K] 0/1/2
-  const BENCH = DADOS.benchmarks;
+  const PACOTE = JSON.parse(document.getElementById("dados-payload").textContent);
+  const ABAS = PACOTE.abas; // [{chave, rotulo, n_universo_total, dados}, ...] -- 1 aba (A) ou N abas (B: 1 por setor)
 
-  document.getElementById("rotulo-estudo").textContent = DADOS.estudo;
+  document.getElementById("rotulo-estudo").textContent = PACOTE.estudo;
+
+  // ---------- estado global (DADOS/NS/PERIODOS/TICKERS/ESTADOS/BENCH mudam a cada troca de aba) ----------
+  let abaIdx = 0;
+  let DADOS, NS, PERIODOS, TICKERS, ESTADOS, BENCH;
+  let nosTicker = [];
+  let barras = [];
 
   const estado = {
     n: 10,
     m: 1000,
-    periodoIdx: PERIODOS.length - 1,
+    periodoIdx: 0,
     reproduzindo: false,
     timerReproducao: null,
   };
 
-  // ---------- agrupar tickers por setor (uma vez) ----------
-  const porSetor = new Map();
-  TICKERS.forEach((t, idx) => {
-    if (!porSetor.has(t.setor)) porSetor.set(t.setor, []);
-    porSetor.get(t.setor).push(idx);
-  });
-  const setoresOrdenados = Array.from(porSetor.keys()).sort((a, b) => {
-    if (a === "Não Classificado") return 1;
-    if (b === "Não Classificado") return -1;
-    return a.localeCompare(b, "pt-BR");
-  });
-  setoresOrdenados.forEach((s) => porSetor.get(s).sort((a, b) => TICKERS[a].ticker.localeCompare(TICKERS[b].ticker, "pt-BR")));
-
-  // ---------- construir DOM da grade de tickers uma única vez ----------
-  const elGrade = document.getElementById("grade-setores");
-  const nosTicker = new Array(TICKERS.length);
-  setoresOrdenados.forEach((setor) => {
-    const idxs = porSetor.get(setor);
-    const grupo = document.createElement("div");
-    grupo.className = "grupo-setor";
-    const titulo = document.createElement("div");
-    titulo.className = "nome-setor";
-    titulo.innerHTML = `${setor} <span class="contagem">${idxs.length}</span>`;
-    grupo.appendChild(titulo);
-    const grade = document.createElement("div");
-    grade.className = "grade-tickers";
-    idxs.forEach((idx) => {
-      const t = TICKERS[idx];
-      const el = document.createElement("span");
-      el.className = "ticker";
-      el.textContent = t.ticker;
-      el.addEventListener("mouseenter", (ev) => mostrarTooltip(ev, idx));
-      el.addEventListener("mousemove", posicionarTooltip);
-      el.addEventListener("mouseleave", esconderTooltip);
-      grade.appendChild(el);
-      nosTicker[idx] = el;
+  // ---------- barra de abas (só aparece com mais de 1 backtest no pacote) ----------
+  const elAbas = document.getElementById("abas-estudo");
+  const botoesAba = [];
+  if (ABAS.length > 1) {
+    elAbas.hidden = false;
+    ABAS.forEach((aba, i) => {
+      const b = document.createElement("button");
+      b.className = "aba-botao";
+      b.innerHTML = `${aba.rotulo} <span class="contagem">${aba.n_universo_total}</span>`;
+      b.addEventListener("click", () => selecionarAba(i));
+      elAbas.appendChild(b);
+      botoesAba.push(b);
     });
-    grupo.appendChild(grade);
-    elGrade.appendChild(grupo);
-  });
+  }
+  function atualizarBarraAbas() {
+    botoesAba.forEach((b, i) => b.classList.toggle("ativa", i === abaIdx));
+  }
+
+  function selecionarAba(i) {
+    pararReproducao();
+    abaIdx = i;
+    carregarDadosAba();
+    reconstruirGradeTickers();
+    reconstruirTiraPeriodos();
+    ajustarControleN();
+    estado.periodoIdx = PERIODOS.length - 1;
+    atualizarBarraAbas();
+    atualizarTudo();
+  }
+
+  function carregarDadosAba() {
+    DADOS = ABAS[abaIdx].dados;
+    NS = DADOS.meta.ns_disponiveis;
+    PERIODOS = DADOS.periodos;
+    TICKERS = DADOS.tickers;
+    ESTADOS = DADOS.estados; // [T][K] 0/1/2
+    BENCH = DADOS.benchmarks;
+  }
+
+  // N deste subuniverso pode ser bem menor que o teto global de 40 -- ver
+  // `interface_export.n_maximo_sensato` (DECISOES.md, decisão nº35). O
+  // slider (min/max/value) acompanha a aba selecionada; se o N atual não
+  // existe mais no novo intervalo, cai para o maior N disponível.
+  function ajustarControleN() {
+    const nMin = NS[0], nMax = NS[NS.length - 1];
+    entradaN.min = nMin;
+    entradaN.max = nMax;
+    if (estado.n > nMax) estado.n = nMax;
+    if (estado.n < nMin) estado.n = nMin;
+    entradaN.value = estado.n;
+  }
+
+  // ---------- grade de tickers: reconstrói a cada troca de aba (setor tem tickers diferentes) ----------
+  const elGrade = document.getElementById("grade-setores");
+  function reconstruirGradeTickers() {
+    elGrade.innerHTML = "";
+    nosTicker = new Array(TICKERS.length);
+
+    const porSetor = new Map();
+    TICKERS.forEach((t, idx) => {
+      if (!porSetor.has(t.setor)) porSetor.set(t.setor, []);
+      porSetor.get(t.setor).push(idx);
+    });
+    const setoresOrdenados = Array.from(porSetor.keys()).sort((a, b) => {
+      if (a === "Não Classificado") return 1;
+      if (b === "Não Classificado") return -1;
+      return a.localeCompare(b, "pt-BR");
+    });
+    setoresOrdenados.forEach((s) => porSetor.get(s).sort((a, b) => TICKERS[a].ticker.localeCompare(TICKERS[b].ticker, "pt-BR")));
+
+    // com 1 aba só (estudo A: universo inteiro, agrupado por setor) o
+    // agrupamento acima já faz o trabalho; com múltiplas abas (estudo B:
+    // 1 setor por aba) o "grupo" vira sempre 1 só -- omite o cabeçalho de
+    // setor redundante (o nome do setor já está na aba selecionada).
+    const omitirCabecalhoSetor = ABAS.length > 1;
+
+    setoresOrdenados.forEach((setor) => {
+      const idxs = porSetor.get(setor);
+      const grupo = document.createElement("div");
+      grupo.className = "grupo-setor";
+      if (!omitirCabecalhoSetor) {
+        const titulo = document.createElement("div");
+        titulo.className = "nome-setor";
+        titulo.innerHTML = `${setor} <span class="contagem">${idxs.length}</span>`;
+        grupo.appendChild(titulo);
+      }
+      const grade = document.createElement("div");
+      grade.className = "grade-tickers";
+      idxs.forEach((idx) => {
+        const t = TICKERS[idx];
+        const el = document.createElement("span");
+        el.className = "ticker";
+        el.textContent = t.ticker;
+        el.addEventListener("mouseenter", (ev) => mostrarTooltip(ev, idx));
+        el.addEventListener("mousemove", posicionarTooltip);
+        el.addEventListener("mouseleave", esconderTooltip);
+        grade.appendChild(el);
+        nosTicker[idx] = el;
+      });
+      grupo.appendChild(grade);
+      elGrade.appendChild(grupo);
+    });
+  }
 
   const NOMES_ESTADO = ["indisponível (sem negociação/liquidez mínima)", "negociado, mas sem dado fundamentalista utilizável", "elegível para sorteio"];
   const tooltip = document.getElementById("tooltip");
@@ -361,23 +444,33 @@
   }
   function esconderTooltip() { tooltip.classList.remove("visivel"); }
 
-  // ---------- tira de períodos ----------
+  // ---------- tira de períodos: reconstrói a cada troca de aba ----------
   const elTira = document.getElementById("tira-periodos");
   const elEixo = document.getElementById("tira-eixo");
-  const barras = [];
-  PERIODOS.forEach((p, i) => {
-    const b = document.createElement("button");
-    b.className = "barra-periodo";
-    b.setAttribute("aria-label", p);
-    b.addEventListener("click", () => { pararReproducao(); estado.periodoIdx = i; atualizarTudo(); });
-    elTira.appendChild(b);
-    barras.push(b);
-  });
-  [0, 16, 32, 48, 63].forEach((i) => {
-    const s = document.createElement("span");
-    s.textContent = PERIODOS[i];
-    elEixo.appendChild(s);
-  });
+  function reconstruirTiraPeriodos() {
+    elTira.innerHTML = "";
+    elEixo.innerHTML = "";
+    barras = [];
+    PERIODOS.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.className = "barra-periodo";
+      b.setAttribute("aria-label", p);
+      b.addEventListener("click", () => { pararReproducao(); estado.periodoIdx = i; atualizarTudo(); });
+      elTira.appendChild(b);
+      barras.push(b);
+    });
+    // 5 marcas no eixo, sempre incluindo a primeira e a última -- não
+    // assume mais que PERIODOS tenha exatamente 64 pontos (robusto a
+    // qualquer período/aba).
+    const ultimoIdx = PERIODOS.length - 1;
+    const marcas = new Set([0, ultimoIdx]);
+    for (let k = 1; k < 4; k++) marcas.add(Math.round((ultimoIdx * k) / 4));
+    Array.from(marcas).sort((a, b) => a - b).forEach((i) => {
+      const s = document.createElement("span");
+      s.textContent = PERIODOS[i];
+      elEixo.appendChild(s);
+    });
+  }
 
   function corRetornoBarra(n, i) {
     const q = DADOS.cenarios_n[n].quota_mediana;
@@ -731,6 +824,13 @@
     pararReproducao(); estado.periodoIdx = PERIODOS.length - 1; atualizarTudo();
   });
 
+  // ---------- carga inicial (aba 0) ----------
+  carregarDadosAba();
+  reconstruirGradeTickers();
+  reconstruirTiraPeriodos();
+  ajustarControleN();
+  estado.periodoIdx = PERIODOS.length - 1;
+  atualizarBarraAbas();
   atualizarTudo();
 })();
 </script>
