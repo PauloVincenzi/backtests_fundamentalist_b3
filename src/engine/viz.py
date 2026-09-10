@@ -41,6 +41,14 @@ _VERDE = "#008300"
 _VIOLETA = "#4a3aa7"
 _VERMELHO = "#e34948"
 
+# 4 tons adicionados na sessão 6 (decisão nº35) para completar os 10 tons
+# de PALETA_CATEGORICA_LARGA sem reciclar as cores reservadas de CDI/
+# Ibovespa -- ver comentário ao lado da paleta, abaixo.
+_OLIVA = "#8a9a2b"
+_CIANO_PETROLEO = "#1a7f99"
+_ROXO_ROSADO = "#9b4f96"
+_MARROM_TERROSO = "#96551e"
+
 # Reservados -- identidade fixa dos benchmarks em todo o projeto.
 COR_CDI = _AGUA
 COR_IBOVESPA = _VIOLETA
@@ -80,8 +88,20 @@ def cor_estudo(nome_estudo: str) -> str:
 # Paleta larga (mais tons), só para sub-séries DENTRO de um mesmo estudo
 # (ex.: os 10 setores do estudo B mostrados juntos) -- não usar para
 # comparar estudos diferentes entre si, nem para CDI/Ibovespa.
+#
+# 10 tons -- o tamanho exato de que o estudo B precisa (1 por setor macro,
+# ver `universe.SETORES_B`). Até a sessão 6 esta lista incluía _AGUA e
+# _VIOLETA (as cores RESERVADAS de CDI/Ibovespa) por engano -- um bug real,
+# nunca notado porque B ainda não tinha chegado à profundidade de gerar um
+# gráfico com as 10 sub-séries lado a lado com os benchmarks (só descoberto
+# ao construir esse gráfico pela primeira vez). Corrigido: os dois tons
+# reservados saíram daqui, e 4 tons novos entraram para manter 10 no total
+# -- ver DECISOES.md, decisão nº35, para a lista completa e o racional das
+# cores novas. Só use isto para sub-séries; o agregado do estudo B (quando
+# aparece sozinho, sem quebra por setor) continua usando `cor_estudo("B")`.
 PALETA_CATEGORICA_LARGA = [
-    _AZUL, _LARANJA, _AGUA, _AMARELO, _MAGENTA, _VERDE, _VIOLETA, _VERMELHO,
+    _AZUL, _LARANJA, _AMARELO, _MAGENTA, _VERDE, _VERMELHO,
+    _OLIVA, _CIANO_PETROLEO, _ROXO_ROSADO, _MARROM_TERROSO,
 ]
 
 
