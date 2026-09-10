@@ -112,12 +112,11 @@ backtests_fundamentalist_b3/
 │   │   └── interface_template.html
 │   └── scripts/                # utilitários que rodam localmente, fora do motor
 │       ├── baixar_ibovespa.py
-│       └── build/               # geradores de cases/ e results/ a partir do motor
-│           ├── build_notebook_A.py / _B.py / _C.py
-│           ├── build_interface_A.py
-│           └── exportar_resultados_A.py
+│       ├── A_build_notebook.py / A_export_resultados.py / A_build_interface.py
+│       ├── B_build_notebook.py / B_export_resultados.py / B_build_interface.py
+│       └── C_build_notebook.py  # C_export_resultados.py / C_build_interface.py quando chegar a vez
 ├── cases/
-│   ├── A_aleatorio_universo/    # config.yaml + 01_backtest_A.ipynb (fonte/definição do estudo)
+│   ├── A_aleatorio_universo/    # config.yaml + A_backtests.ipynb (fonte/definição do estudo)
 │   ├── B_aleatorio_setorial/
 │   ├── C_crescimento_vs_dividendos/
 │   └── .../                    # 1 notebook + config.yaml por estudo (ver seção abaixo)
@@ -156,7 +155,7 @@ para o racional completo dessa separação). Para o Estudo A, hoje:
 
 O notebook (`.ipynb`) em si só existe em `cases/` — não é duplicado para
 `results/`; `results/` é sempre gerável de novo a partir de `cases/` +
-`src/engine/` (por isso os scripts de `src/scripts/build/`).
+`src/engine/` (por isso os geradores de `src/scripts/`).
 
 ## Estudos A, B e C — detalhamento
 
@@ -170,11 +169,14 @@ foi testado, um bug real encontrado e corrigido). Resumo operacional:
   dos **10 setores macro** (`data/setor_mapping.csv`, consolidação de 53
   categorias `setor_atividade` do painel na taxonomia de 10 "Setores
   Econômicos" da B3 + um 11º bucket `Não Classificado`, excluído do
-  estudo). Gera 10 sub-backtests: `results/B/<setor>/`.
+  estudo). Gera 10 sub-backtests, no mesmo notebook via laço; resultados
+  em formato longo (1 tabela + coluna `setor`, não 1 pasta por setor —
+  ver DECISOES.md, decisão nº35) em `results/B_aleatorio_setorial/v1/`.
 - **C — crescimento vs. dividendos.** Repete A restringindo o universo a
   dois buckets por período, classificados pelo `DIVIDEND_YIELD` (TTM) do
   próprio período via corte pela mediana (ver `universe.classificar_crescimento_dividendos`
-  em `DECISOES.md`). Gera 2 sub-backtests: `results/C/<bucket>/`.
+  em `DECISOES.md`). Vai gerar 2 sub-backtests no mesmo formato longo de
+  B quando completado.
 
 Cada estudo vive em **uma pasta só** em `cases/` com **um notebook só** —
 B e C não geram 10/2 notebooks separados; um laço dentro do notebook
@@ -200,9 +202,13 @@ Scripts auxiliares (não fazem parte do motor importável) vivem em
 `src/scripts/` — ex.: `baixar_ibovespa.py`, que roda localmente para gerar
 `data/external/pontos_ibovespa_diario_1993-2026.csv` (nome alinhado à
 convenção dos outros 3 arquivos de `data/external/`; ver DECISOES.md,
-decisão nº33) — e `src/scripts/build/`, os geradores de `cases/` e
-`results/` a partir do motor (um notebook e uma interface por estudo, mais
-a exportação de resultados).
+decisão nº33) — e os geradores de `cases/` e `results/` a partir do motor
+(um notebook, uma exportação de resultados e uma interface por estudo),
+nomeados `{Letra}_build_notebook.py` / `{Letra}_export_resultados.py` /
+`{Letra}_build_interface.py` (ver DECISOES.md, decisão nº35, para o
+racional de manter esses geradores e dessa convenção de nome — eles não
+são código de uso diário, são a fonte determinística que regenera
+`cases/*.ipynb` e `results/*` sempre que o motor ou o dado mudam).
 
 O motor é **vetorizado** (matrizes numpy `[período x ativo]` pré-calculadas
 uma vez por estudo) — 500 simulações Monte Carlo do estudo A rodam em ~3,5s
@@ -315,10 +321,33 @@ reimplementar o motor em JavaScript. Reaproveitável por qualquer estudo:
 `src/engine/interface_export.py` (exportação, sem duplicar lógica do
 motor) e `src/engine/interface_template.html` (HTML/CSS/JS único) não
 mudam de um estudo para outro — só o script de fiação por estudo
-(`src/scripts/build/build_interface_A.py`, e futuramente
-`build_interface_B.py`/`build_interface_C.py`) muda. A saída vai direto
-para `results/<estudo>/<versão>/interface.html` (decisão nº33) — a
-interface nunca fica em `cases/`.
+(`src/scripts/A_build_interface.py`, `B_build_interface.py`, e
+futuramente `C_build_interface.py`) muda. A saída vai direto para
+`results/<estudo>/<versão>/interface.html` (decisão nº33) — a interface
+nunca fica em `cases/`.
+
+Desde a sessão 6, continuação (decisão nº35), a interface suporta
+**múltiplas abas** — uma por sub-backtest de um estudo: A continua com 1
+aba só (a barra de abas fica escondida), B tem 10, uma por setor, cada
+uma com seu próprio teto de N (`interface_export.n_maximo_sensato`,
+`min(40, nº de tickers distintos que já estiveram elegíveis naquele
+setor)`) e seu próprio painel de tickers, que renderiza visivelmente
+menor para um setor pequeno que para um grande — sem nenhuma regra de
+CSS especial, só porque o painel é reconstruído do zero a partir dos
+dados de cada aba e não tem altura fixa. O mecanismo de N maior que o
+universo disponível é **do motor**, não da interface: `selection.
+selecionar_aleatorio` já escolhe `min(N pedido, ativos disponíveis
+naquele trimestre)` desde a primeira versão do motor — o slider da
+interface só evita pedir ao servidor cenários de N que nunca seriam
+diferentes do teto do sub-universo.
+
+O painel visual de cada aba também precisa saber, por setor, quais
+tickers estão "disponíveis mas não elegíveis" (negociados mas sem dado
+fundamentalista utilizável) — `universe.universo_investivel_por_setor`
+existe só para isso, depois de um bug real ter sido encontrado ao testar
+a interface de B com dados reais: sem essa função, toda aba mostrava o
+universo investível do **mercado inteiro**, não do setor, e o painel
+nunca encolhia entre setores (ver DECISOES.md, decisão nº36).
 
 ## Literatura de referência
 
@@ -363,16 +392,23 @@ tabela-resumo com CAGR, volatilidade, drawdown, Sharpe, Sortino e Calmar
 acompanhada de um glossário com faixas de referência de bom/ruim para
 cada métrica — tudo com narrativa em tom afirmativo explicando cada
 etapa, seguindo a paleta de cores padronizada (`viz.py`).
-`cases/B_aleatorio_setorial/` e `cases/C_crescimento_vs_dividendos/` têm
-a estrutura montada (já usando o universo investível real), para
-completar de forma incremental com a mesma estrutura de análise de A
-(incluindo as métricas de risco, a paleta de cores e os gráficos de
-janela novos). A interface interativa das 64 janelas (ver seção acima)
-já está implementada e publicada para o Estudo A, com N até 40 e o
-terceiro gráfico de rentabilidade por tamanho de carteira. Desde a
-consolidação da sessão 6, `results/A_aleatorio_universo/v1/` já contém a
-primeira exportação completa (gráficos, tabelas, `config_usado.json` e
-`interface.html` — ver "Estrutura do repositório", acima, e DECISOES.md,
-decisão nº33). Próximos passos: rodar B e C de ponta a ponta com a mesma
-profundidade de A, e então gerar `build_interface_B.py`/`build_interface_C.py`
-e `exportar_resultados_B.py`/`_C.py` sobre a mesma estrutura já pronta.
+`cases/B_aleatorio_setorial/` foi levado à mesma profundidade de análise
+de A na sessão 6, continuação: 10 sub-backtests setoriais no mesmo
+notebook via laço, hipótese pré-registrada antes do Monte Carlo,
+comparação sobreposta entre setores, pequenos múltiplos por setor, taxa
+de vitória por bloco de 1 ano, tabela de métricas-resumo por setor
+(deliberadamente não ordenada por CAGR), e exportação completa em
+`results/B_aleatorio_setorial/v1/` em formato longo (ver DECISOES.md,
+decisão nº35). `cases/C_crescimento_vs_dividendos/` ainda tem só a
+estrutura montada (já usando o universo investível real), para completar
+de forma incremental com a mesma profundidade de A e B. A interface
+interativa das 64 janelas (ver seção acima) já está implementada e
+publicada para os Estudos A (1 aba) e B (10 abas, uma por setor, cada
+uma com seu próprio teto de N); C ganha a terceira quando completado.
+Desde a consolidação da sessão 6, `results/A_aleatorio_universo/v1/` e
+`results/B_aleatorio_setorial/v1/` já contêm a exportação completa
+(gráficos, tabelas, `config_usado.json` e `interface.html` — ver
+"Estrutura do repositório", acima, e DECISOES.md, decisões nº33 e nº35).
+Próximo passo: rodar C de ponta a ponta com a mesma profundidade de A e
+B, e então gerar `C_export_resultados.py` e `C_build_interface.py` sobre
+a mesma estrutura já pronta.
