@@ -80,6 +80,27 @@ def universo_elegivel_por_setor(painel: pd.DataFrame, periodo: str, setor_macro:
     return universo[universo["setor_macro"] == setor_macro]
 
 
+def universo_investivel_por_setor(periodo: str, setor_macro: str) -> frozenset:
+    """
+    Universo investível "bruto" de um setor: negociado com liquidez mínima
+    naquele trimestre (`data_io.load_universo_investivel_por_codigo_cvm`),
+    restrito ao setor -- **sem** exigir dado fundamentalista utilizável (ao
+    contrário de `universo_elegivel_por_setor`, que exige as duas coisas).
+
+    Existe só para a interface interativa (`interface_export.
+    exportar_dados_interface`, parâmetro `mascara_disponivel`): o painel de
+    tickers de uma aba setorial precisa saber "o que é negociado neste
+    setor mas sem dado utilizável" (estado 1) sem também trazer os
+    tickers negociados em TODOS os outros setores -- que é o que
+    aconteceria usando o universo investível de mercado inteiro (o
+    comportamento correto só para um estudo de 1 aba, como A). Ver
+    DECISOES.md, decisão nº36.
+    """
+    investivel = data_io.load_universo_investivel_por_codigo_cvm().get(periodo, frozenset())
+    mapa_setor = data_io.build_codigo_cvm_to_setor_macro()
+    return frozenset(c for c in investivel if mapa_setor.get(c) == setor_macro)
+
+
 def classificar_crescimento_dividendos(universo: pd.DataFrame) -> pd.Series:
     """
     Estudo C: classifica cada empresa do universo elegível em 'Dividendos'
