@@ -1,0 +1,25 @@
+# Snapshot de dados — não versionado no git (ver data/README.md e
+# data/snapshot_painel/manifest.json para hash/data de origem).
+# O placeholder abaixo é o único arquivo de data/ que fica no repositório,
+# só para o diretório não desaparecer/ficar "vazio" no GitHub.
+data/*
+!data/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
