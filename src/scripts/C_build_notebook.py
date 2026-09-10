@@ -1,4 +1,4 @@
-"""Gera cases/C_crescimento_vs_dividendos/01_backtest_C.ipynb via nbformat."""
+"""Gera cases/C_crescimento_vs_dividendos/C_backtests.ipynb via nbformat."""
 import nbformat as nbf
 
 nb = nbf.v4.new_notebook()
@@ -115,6 +115,6 @@ nb["metadata"] = {
 
 import os
 os.makedirs("cases/C_crescimento_vs_dividendos", exist_ok=True)
-with open("cases/C_crescimento_vs_dividendos/01_backtest_C.ipynb", "w", encoding="utf-8") as f:
+with open("cases/C_crescimento_vs_dividendos/C_backtests.ipynb", "w", encoding="utf-8") as f:
     nbf.write(nb, f)
 print("notebook C escrito.")
