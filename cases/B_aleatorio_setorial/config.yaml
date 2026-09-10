@@ -1,0 +1,25 @@
+estudo: B
+descricao: >
+  Repete o procedimento de A restringindo o universo a cada um dos 10
+  setores macro (ver data/setor_mapping.csv). Gera 10 sub-backtests,
+  salvos em results/B/<setor>/. Ver README.md e DECISOES.md.
+periodo_inicio: "2010Q1"
+periodo_fim: "2025Q4"
+n: 10
+m: 1000.0
+seed_base: 42
+n_sims: 500
+reinvestir_dividendos: true
+deslistagem: perda_total
+custo_transacao: false
+setores:
+  - "Bens Industriais"
+  - "Comunicações"
+  - "Consumo Cíclico"
+  - "Consumo não Cíclico"
+  - "Financeiro"
+  - "Materiais Básicos"
+  - "Petróleo, Gás e Biocombustíveis"
+  - "Saúde"
+  - "Tecnologia da Informação"
+  - "Utilidade Pública"
