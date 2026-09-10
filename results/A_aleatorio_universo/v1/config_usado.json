@@ -1,0 +1,53 @@
+{
+  "estudo": "A",
+  "n": 10,
+  "m": 1000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "2010Q1",
+  "periodo_fim": "2025Q4",
+  "reinvestir_dividendos": true,
+  "deslistagem": "perda_total",
+  "custo_transacao": false,
+  "universo_filtro": null,
+  "extra": {
+    "snapshot_painel_sha256": "5b44d82b196e4051a200762bfb1ef9cad17d0222dba3824f19be3a610428b57a",
+    "snapshot_painel_source_commit": "c0162d96a5354dbe4816c99f1877ae40de11f06e",
+    "snapshot_painel_copied_at_utc": "2026-09-10T15:16:00+00:00",
+    "vitorias_blocos_1_ano": {
+      "CDI": {
+        "venceu": 8,
+        "de": 16
+      },
+      "Ibovespa": {
+        "venceu": 9,
+        "de": 16
+      }
+    },
+    "vitorias_blocos_2_anos": {
+      "CDI": {
+        "venceu": 4,
+        "de": 8
+      },
+      "Ibovespa": {
+        "venceu": 6,
+        "de": 8
+      }
+    },
+    "vitorias_blocos_4_anos": {
+      "CDI": {
+        "venceu": 2,
+        "de": 4
+      },
+      "Ibovespa": {
+        "venceu": 3,
+        "de": 4
+      }
+    },
+    "outliers_janela_movel_omitidos_do_desenho": [
+      "Estudo A (mediana), 1 ano: 4 de 61 janelas",
+      "Estudo A (mediana), 2 anos: 4 de 57 janelas"
+    ]
+  },
+  "gerado_em_utc": "2026-09-10T18:50:27.659318+00:00"
+}
