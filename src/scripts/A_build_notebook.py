@@ -1,4 +1,4 @@
-"""Gera cases/A_aleatorio_universo/01_backtest_A.ipynb via nbformat."""
+"""Gera cases/A_aleatorio_universo/A_backtests.ipynb via nbformat."""
 import nbformat as nbf
 
 nb = nbf.v4.new_notebook()
@@ -962,6 +962,6 @@ nb["metadata"] = {
 
 import os
 os.makedirs("cases/A_aleatorio_universo", exist_ok=True)
-with open("cases/A_aleatorio_universo/01_backtest_A.ipynb", "w", encoding="utf-8") as f:
+with open("cases/A_aleatorio_universo/A_backtests.ipynb", "w", encoding="utf-8") as f:
     nbf.write(nb, f)
 print("notebook A escrito.")
