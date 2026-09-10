@@ -1320,3 +1320,304 @@ nada manualmente depois de rodar, como já garantia a decisão nº14).
 Reexecutado depois da correção: os gráficos e a tabela-resumo do Estudo A
 em `results/A_aleatorio_universo/v1/` já saem com Ibovespa presente em
 tudo.
+
+### 35. Reorganização de `src/scripts/`, `results/` e `cases/` a pedido do usuário; Estudo B completo com interface multi-aba
+
+Sessão 6, continuação. O usuário notou os arquivos geratrizes em
+`src/scripts/build/` pela primeira vez e perguntou, em ordem: (1) se
+devem continuar existindo/ser mantidos no projeto; (2) para onde e com
+que nome devem ser reorganizados; (3) se `results/<estudo>/v1/` deve
+continuar versionado ou colapsar direto em `results/<estudo>/`; (4) por
+que os notebooks de `cases/` tinham prefixo numérico (`01_`) se cada
+pasta de estudo só tem um notebook. Respondidas aqui, nesta ordem, antes
+de detalhar o trabalho novo do Estudo B.
+
+**(1) Manter os scripts geratrizes -- sim.** Eles não são "código que o
+usuário roda no dia a dia": são a fonte determinística que regenera
+`cases/*.ipynb` e `results/*` a partir de `src/engine/`, sempre que o
+motor, os dados ou o template da interface mudam. Sem eles, cada
+atualização de notebook/interface teria que ser refeita manualmente célula
+por célula -- exatamente o tipo de duplicação que a "Regra de ouro" do
+`CLAUDE.md` já proíbe para código de estratégia, e vale igual aqui para
+código de geração de artefato. É prática comum e recomendada em projetos
+de dados/pesquisa reprodutível (o par "notebook publicado" +
+"script que o gera" é o mesmo padrão de, por exemplo, um `Makefile` que
+regenera figuras de um paper): o notebook em `cases/` continua sendo o
+documento que se lê; o script é o que se roda quando algo upstream muda e
+o notebook precisa ser regenerado de forma idêntica e sem erro de
+copiar-colar manual.
+
+**(2) Reorganização: `src/scripts/build/` → `src/scripts/`, sem
+subpasta.** Os scripts geratrizes eram o único conteúdo de
+`src/scripts/build/` (`baixar_ibovespa.py`, o outro script auxiliar, já
+morava direto em `src/scripts/`) -- a subpasta não separava nada que já
+não estivesse separado pelo prefixo do nome do arquivo. Removida.
+Convenção de nome adotada: `{Letra}_{ação}_{alvo}.py`, com `ação` ∈
+{`build`, `export`} e `alvo` ∈ {`notebook`, `interface`, `resultados`} --
+o usuário sugeriu "notebook ou interface"; estendido para incluir
+`resultados` porque um terceiro script (o que grava `results/<estudo>/v1/`)
+não é nem notebook nem interface. Resultado:
+
+- `src/scripts/A_build_notebook.py` (gera `cases/A_aleatorio_universo/A_backtests.ipynb`)
+- `src/scripts/A_export_resultados.py` (gera `results/A_aleatorio_universo/v1/*`, exceto interface)
+- `src/scripts/A_build_interface.py` (gera `results/A_aleatorio_universo/v1/interface.html`)
+- `src/scripts/B_build_notebook.py` / `B_export_resultados.py` / `B_build_interface.py` (novos nesta sessão -- ver abaixo)
+- `src/scripts/C_build_notebook.py` (existente; `C_export_resultados.py`/`C_build_interface.py` ficam para quando C for completado)
+- `src/scripts/baixar_ibovespa.py` (auxiliar de dados externos, já morava aqui -- decisão nº13/14)
+
+Todo `REPO_ROOT = Path(__file__).resolve().parents[N]` foi ajustado de
+`parents[3]` (quando o arquivo morava em `src/scripts/build/`) para
+`parents[2]` (um nível a menos de profundidade).
+
+**(3) `results/<estudo>/v1/` -- mantido, não colapsado em
+`results/<estudo>/`.** A pergunta do usuário foi se haveria mesmo outras
+versões, ou se `v1` era um cuidado prematuro. Resposta: sim, e não é
+hipotético -- **já aconteceu duas vezes nesta mesma sessão**, antes mesmo
+de `results/` existir há mais de um dia: a correção do bug de
+saneamento de dividendo (decisão nº29) e a ressincronização do painel
+(decisão nº31) já tinham forçado reexecutar o Estudo A do zero uma vez
+cada; e o bug do nome do arquivo do Ibovespa (decisão nº34) forçou uma
+terceira. Cada uma dessas mudanças de motor/dado invalida os números
+salvos e exige gerar um novo `results/`. Sem uma pasta de versão, a única
+forma de não perder a comparação "antes vs. depois" de um bugfix desses
+seria sobrescrever o resultado anterior sem rastro, ou inventar um nome de
+pasta ad hoc na hora. Com `v1`/`v2`/..., cada geração fica endereçável
+por nome, o `config_usado.json` de cada uma documenta exatamente o que a
+gerou (hash do snapshot do painel incluso), e nada precisa ser
+sobrescrito até que uma versão seja deliberadamente descartada. Custo de
+manter isso: nenhum -- é só um nível a mais de pasta, e o caminho
+completo (`results/A_aleatorio_universo/v1/...`) já é o que todo script e
+toda referência deste projeto usa. Fica mantido.
+
+**Resumo do que `results/<estudo>/<versão>/` guarda e por que isso é
+uma boa prática** (já implementado para A na decisão nº33; ver lá o
+detalhe por arquivo): um `config_usado.json` com os parâmetros exatos e a
+proveniência do dado (seed, N, M, período, hash do snapshot) -- sem isso,
+um gráfico salvo meses atrás não tem como ser auditado ou reproduzido;
+tabelas de métricas e de série temporal em `.parquet` (rápido, tipado) e
+`.csv` (abre em qualquer lugar, inclusive Excel) lado a lado -- cada
+formato serve uma leitura diferente sem duplicar lógica de geração;
+figuras `.png` já renderizadas, para anexar a um relatório sem precisar
+reabrir o Jupyter; e a interface interativa `.html`, autocontida. Nenhum
+desses arquivos duplica o notebook -- o notebook continua sendo o único
+lugar com a narrativa metodológica completa; `results/` é puramente a
+exportação read-only dos números/gráficos que ele produz, gerável de novo
+a qualquer momento a partir de `cases/` + `src/engine/`.
+
+**(4) `cases/<estudo>/{Letra}_backtests.ipynb` -- prefixo numérico
+`01_` removido.** O prefixo não tinha função: cada pasta de `cases/`
+guarda exatamente um notebook (mais `config.yaml`), e a "Regra de ouro" do
+CLAUDE.md já proíbe um segundo notebook por variação de estratégia dentro
+do mesmo estudo -- não existe um `02_` para o prefixo `01_` ordenar contra.
+`cases/A_aleatorio_universo/01_backtest_A.ipynb` →
+`cases/A_aleatorio_universo/A_backtests.ipynb`, e o mesmo padrão para B e
+C. Os scripts `{Letra}_build_notebook.py` foram atualizados (docstring +
+caminho de saída) para escrever no novo nome.
+
+---
+
+**A partir daqui, desenvolvimento novo do Estudo B** (`cases/B_aleatorio_setorial/B_backtests.ipynb`
+e `results/B_aleatorio_setorial/v1/`), à mesma profundidade de A.
+
+**Mecanismo de N maior que o universo disponível -- já existia no motor,
+não é código novo.** O usuário pediu explicitamente um "condicional" que
+limite N pelo número de ativos disponíveis, tanto no nível do motor
+(a cada trimestre) quanto no nível da interface (por sub-universo).
+Verificado por leitura direta de `src/engine/selection.py`,
+`selecionar_aleatorio` já faz exatamente isso desde a primeira versão do
+motor: `k = min(n, len(idx_disponiveis))` antes de sortear -- pedir N=10
+num trimestre com só 2 ativos elegíveis já resultava em comprar os 2, sem
+erro, sem código deste estudo ter que fazer nada a mais. Isso é
+demonstrado explicitamente na seção 4.1 do notebook de B (usando
+"Petróleo, Gás e Biocombustíveis", o menor setor -- 2 a 8 ativos elegíveis
+por trimestre, 11 distintos no período todo -- como exemplo: com N=10
+fixo, os 64 trimestres excedem o universo disponível em 100% dos casos, e
+uma tabela de checagem confirma `n_efetivamente_comprado <=
+min(n_pedido, universo_disponivel)` em todos eles). O que **é** novo:
+
+- `interface_export.n_maximo_sensato(mascara_universo, teto_global=40)` --
+  antes de pré-computar cenários de N para a interface, calcula
+  `min(40, nº de tickers distintos que já estiveram elegíveis naquele
+  universo em algum trimestre do período todo)`. Sem isso, gerar a
+  interface de um setor pequeno pré-computaria N=12..40 sabendo de
+  antemão que o motor nunca vai comprar mais que ~11 ativos distintos em
+  nenhum trimestre daquele setor -- desperdício de tempo de geração sem
+  nenhuma informação nova no resultado (o motor já teria feito
+  `min(N, disponível)` de qualquer forma; só o cenário pré-computado seria
+  redundante com N=11). Aplicado também ao Estudo A (`A_build_interface.py`
+  já usava só N=1..40 fixo; com 461 tickers distintos elegíveis no
+  período todo, `n_maximo_sensato` devolve `min(40, 461) = 40` -- ou seja,
+  A não muda de comportamento, só passa a calcular o teto em vez de
+  assumir 40 fixo).
+- No navegador, o slider de N de cada aba nasce limitado a esse teto
+  (`ajustarControleN()` em `interface_template.html`) -- não dá para
+  arrastar o slider além do que foi pré-computado para aquele setor,
+  então a interface nunca pede ao servidor um cenário que não existe.
+
+Isso também responde à motivação original do usuário (testar N maiores
+sem plafond arbitrário, para ver se a rentabilidade really "platôs"): o
+teto de 40 nunca foi arbitrário no sentido de quebrar o motor -- é
+arbitrário só como orçamento de geração (cada N a mais custa uma rodada
+inteira de 500 simulações). Com o mecanismo do motor confirmado seguro
+para qualquer N, aumentar `teto_global` em `n_maximo_sensato` (ou passar
+`ns=list(range(1, 200))` direto para `exportar_dados_interface`) é
+seguro a qualquer momento que valha o custo de geração -- não requer
+nenhuma mudança de motor.
+
+**Arquitetura de interface multi-aba -- nova, construída para B e
+reutilizável por qualquer estudo futuro com mais de 1 sub-backtest.**
+`interface_export.montar_pacote_interface(nome_estudo, abas)` empacota N
+payloads (cada um o retorno de `exportar_dados_interface`, um por
+sub-backtest) num único objeto `{estudo, abas: [{chave, rotulo,
+n_universo_total, dados}, ...]}`. O Estudo A também passou a usar essa
+função, com uma aba só -- não por precisar de abas, mas para não ter dois
+formatos de payload (um "simples" para A, um "com abas" para B) que o
+template teria que suportar os dois. `interface_template.html` foi
+reescrito para consumir `PACOTE.abas`: a barra de abas
+(`#abas-estudo`) só aparece quando há mais de 1 aba (`hidden` por
+padrão) -- por isso a interface de A continua idêntica visualmente à de
+antes. Ao trocar de aba (`selecionarAba`/`carregarDadosAba`), o painel de
+tickers e a tira de períodos são reconstruídos do zero
+(`reconstruirGradeTickers`/`reconstruirTiraPeriodos`) a partir dos dados
+daquela aba -- o que **automaticamente** faz o painel de um setor pequeno
+(ex. Petróleo, Gás e Biocombustíveis, 11 tickers distintos) renderizar
+visivelmente menor que o de um setor grande (Bens Industriais, 100), sem
+nenhuma regra de CSS condicional por tamanho: o painel já não tinha altura
+fixa nem scroll interno desde a decisão nº32 (sessão 6), então ele
+simplesmente ocupa o espaço que o conteúdo real pede. O slider de N é
+reajustado por aba (`ajustarControleN`, teto = `n_universo_total` calculado
+via `n_maximo_sensato` no momento da geração). Verificado com dois testes
+Playwright headless (dados sintéticos, 1 aba e 2 abas) antes de gastar o
+tempo de geração real dos 10 setores: troca de aba, limite de N por aba,
+reconstrução do painel de tickers e ausência de erro de console, todos
+corretos.
+
+**Bug real encontrado e corrigido antes de afetar qualquer gráfico:
+`viz.PALETA_CATEGORICA_LARGA` reciclava as cores reservadas de
+benchmark.** A paleta "larga" (documentada desde a sessão 5 como
+destinada a sub-séries dentro de um mesmo estudo -- exatamente o caso dos
+10 setores de B mostrados juntos) tinha só 8 tons, e 2 deles eram
+`_AGUA`/`_VIOLETA` -- as mesmas cores reservadas de `COR_CDI`/
+`COR_IBOVESPA`. Um setor de B poderia sair renderizado na cor exata do
+CDI ou do Ibovespa no mesmo gráfico. Nunca tinha sido notado porque B só
+agora chegou à profundidade de gerar o primeiro gráfico com as 10
+sub-séries lado a lado com os benchmarks. Corrigido em `src/engine/viz.py`:
+os 2 tons reservados saíram da paleta larga, 4 tons novos entraram
+(`_OLIVA`, `_CIANO_PETROLEO`, `_ROXO_ROSADO`, `_MARROM_TERROSO`) para
+manter os 10 tons que o estudo B precisa (1 por setor macro).
+
+**Visualização de B: pequenos múltiplos, não 10 gráficos soltos.** Com 10
+sub-backtests no mesmo notebook, a escolha foi: (a) 1 gráfico de
+comparação sobreposta (as 10 medianas + CDI + Ibovespa, legenda em 2
+colunas) para comparação direta de magnitude entre setores; (b) uma grade
+5×2 de pequenos múltiplos, 1 subplot por setor, cada um com sua própria
+faixa p10-p90 e os dois benchmarks -- para o detalhe de cada setor sem
+que 10 faixas de incerteza sobrepostas tornem (a) ilegível; (c) 1 gráfico
+de barras de taxa de vitória por bloco de 1 ano (não 10 gráficos de
+barra separados). A mesma grade 5×2 é usada para o tamanho do universo
+setorial ao longo do tempo (seção 4 do notebook). Este padrão de pequenos
+múltiplos é o que também organiza `graficos/01_tamanho_universo_por_setor.png`
+e `graficos/03_pequenos_multiplos_por_setor.png` em `results/`.
+
+**`results/B_aleatorio_setorial/v1/` -- formato "longo" (1 tabela + coluna
+`setor`), não 1 subpasta por setor.** Alternativa considerada e
+descartada: `results/B_aleatorio_setorial/v1/<setor>/metrics_resumo.csv`
+(10 pastas, espelhando a estrutura de A por sub-backtest). Descartada
+porque quebra exatamente o tipo de comparação que o Estudo B existe para
+fazer -- "qual setor teve mais volatilidade", "algum setor bateu o CDI em
+mais blocos de 1 ano" -- em 10 leituras de arquivo separadas em vez de um
+`df.groupby("setor")`. Adotado: `resumo_setores.parquet/csv` (10 linhas
+de setor + linhas CDI/Ibovespa, mesmas colunas de métrica de A),
+`equity_curve_por_setor.parquet/csv` (período × setor, uma linha por
+combinação, mesmas colunas de A repetidas por setor),
+`auditoria_trimestral_por_setor.csv` (idem, para a simulação ilustrativa
+de cada setor). Implementado em `src/scripts/B_export_resultados.py`
+(mesmo padrão de não duplicar lógica de cálculo que `A_export_resultados.py`
+já seguia -- decisão nº33). Deliberadamente **não ordenado** por CAGR em
+`resumo_setores` (nem no notebook, nem no arquivo) -- ver a hipótese
+pré-registrada abaixo.
+
+**Hipótese pré-registrada antes de rodar o Monte Carlo dos 10 setores**
+(decisão nº8 -- escrita no notebook, seção 5, antes da célula que roda a
+simulação): nenhuma outperformance sistemática de setor é esperada (B
+ainda é seleção aleatória, só que com um universo mais restrito -- não
+há mecanismo teórico para um setor "vencer" outro só por causa do
+recorte); setores pequenos (Petróleo/Gás/Biocombustíveis, Comunicações,
+Tecnologia da Informação -- todos com menos de 20 tickers distintos no
+período todo) devem mostrar dispersão bem maior entre simulações que
+setores grandes, simplesmente por terem menos combinações possíveis de
+carteira; e o ranking de CAGR entre os 10 setores não deve ser lido como
+um resultado robusto -- é 1 mediana de 500 simulações por setor, sem
+nenhum teste de significância entre setores nesta etapa. As 3 se
+confirmaram na execução: `Consumo não Cíclico` (36 tickers distintos)
+teve volatilidade anualizada de 2.31 contra 0.25-0.85 dos setores maiores;
+o ranking de CAGR por setor variou de -1% (Saúde) a 17% (Materiais
+Básicos) sem nenhum padrão setorial óbvio que justifique uma leitura
+causal.
+
+**Achado paralelo, não relacionado ao Estudo B: `docs/referencias/` nunca
+tinha sido entregue ao dispositivo.** Ao conferir o estado real do
+repositório no computador antes desta entrega (decisão de auditar de
+novo, não assumir que a entrega da sessão anterior tinha ido para onde o
+`DECISOES.md` da época dizia), `references/BacktestingEfeitoValor.pdf`
+(nome antigo, na raiz) ainda estava lá, e `docs/referencias/` -- o
+destino que a decisão nº33 já documentava como corrigido -- nunca
+existia de fato no dispositivo; só na cópia de trabalho desta sessão.
+Corrigido nesta entrega: `docs/referencias/BacktestingEfeitoValor.pdf`
+gravado no dispositivo; `references/` (raiz) fica como pasta obsoleta
+para remoção manual (esta sessão não tem permissão de apagar arquivos no
+computador do usuário) -- junto com `src/scripts/build/*.py` e os
+`cases/*/01_backtest_*.ipynb` antigos, obsoletos pela reorganização desta
+mesma decisão.
+
+### 36. Bug real na interface do Estudo B: painel de tickers não encolhia entre setores (estado "disponível" vinha do mercado inteiro, não do setor)
+
+Descoberto ao smoke-testar (Playwright) a interface real de B pela
+primeira vez, depois de gerá-la com os 10 setores -- não no teste
+sintético da decisão nº35, que usava dados fictícios pequenos demais para
+expor o problema. Sintoma: as 10 abas mostravam a mesma contagem
+("473") no badge ao lado do nome do setor, e o painel de tickers de
+"Petróleo, Gás e Biocombustíveis" (11 tickers distintos no período todo)
+renderizava do mesmo tamanho que o de "Bens Industriais" (100) -- o
+oposto do que a decisão nº35 (e o pedido original do usuário) descrevia
+como comportamento esperado.
+
+**Causa raiz**: `interface_export._estados_disponibilidade` calcula 3
+estados por ticker/período -- 0 indisponível, 1 disponível mas não
+elegível, 2 elegível -- e usava, para o estado 1 em qualquer estudo,
+`data_io.load_universo_investivel_por_codigo_cvm()` **sem filtro de
+setor**: o universo investível de todo o mercado brasileiro (~470
+tickers), não o do sub-universo daquela aba. Para A (1 aba, universo
+elegível = universo de mercado menos filtro de dado fundamentalista) isso
+é exatamente correto -- "disponível mas não elegível" significa
+"negociado no Brasil mas sem dado fundamentalista utilizável naquele
+trimestre". Para uma aba de B, porém, "elegível" já é **duplamente**
+restrito (mercado ∩ setor ∩ dado utilizável), mas "disponível" continuava
+sendo só "mercado" -- então toda aba herdava os tickers de **todos os
+outros 9 setores** como "disponível mas não elegível" (estado 1,
+hachurado), inflando todo painel para o tamanho do mercado inteiro e
+escondendo a diferença real de tamanho entre setores que era o ponto
+central do pedido do usuário.
+
+**Correção**: `_estados_disponibilidade` ganhou um parâmetro opcional
+`mascara_disponivel` (`[T, K]` bool) -- quando `None` (padrão, usado por
+A), mantém o comportamento antigo; quando informado, substitui o universo
+de mercado inteiro pelo universo passado. `exportar_dados_interface`
+repassa esse parâmetro. Nova função em `universe.py`,
+`universo_investivel_por_setor(periodo, setor_macro)`: mesmo universo
+investível bruto (liquidez mínima, sem exigir dado fundamentalista
+utilizável -- ao contrário de `universo_elegivel_por_setor`), mas
+filtrado por setor. `B_build_interface.py` monta essa máscara por setor
+(`interface_export.mascara_de_conjunto`, renomeada de `_mascara_de_conjunto`
+para pública já que agora é chamada também fora deste módulo) e passa
+como `mascara_disponivel` em cada uma das 10 chamadas de
+`exportar_dados_interface`. `A_build_interface.py` não precisou de
+nenhuma mudança -- o comportamento padrão (`None`) já é o correto para A.
+
+Interface de B regerada do zero depois da correção (as 10 rodadas de
+Monte Carlo por N não mudam -- só a exportação de `estados`/`tickers` por
+aba é recalculada, mas como o script inteiro já roda em ~20 minutos,
+mais simples regerar tudo que só remendar o JSON). Confirmado por novo
+smoke-test Playwright: cada aba agora mostra sua própria contagem no
+badge (proporcional ao tamanho real do setor) e o painel de tickers
+visivelmente menor para os setores pequenos.
