@@ -45,8 +45,14 @@ from . import benchmarks, data_io, metrics, monte_carlo, portfolio
 M_REFERENCIA = 1.0  # "valor por unidade de M" -- ver docstring do módulo
 
 
-def _mascara_de_conjunto(dados: portfolio.DadosPainelVetorizado, conjunto_por_periodo: dict) -> np.ndarray:
-    """Converte um dict periodo -> conjunto de codigo_cvm numa máscara [T, K] (mesmo formato de portfolio.construir_mascara_universo, mas para um dict de conjuntos, não de DataFrames)."""
+def mascara_de_conjunto(dados: portfolio.DadosPainelVetorizado, conjunto_por_periodo: dict) -> np.ndarray:
+    """Converte um dict periodo -> conjunto de codigo_cvm numa máscara [T, K] (mesmo formato de portfolio.construir_mascara_universo, mas para um dict de conjuntos, não de DataFrames).
+
+    Público (não `_`) desde a sessão 6, continuação (decisão nº36) -- passou
+    a ser usado também por `B_build_interface.py` para montar a máscara de
+    "disponível" por setor (ver `_estados_disponibilidade`), não só
+    internamente por este módulo.
+    """
     ticker_pos = {t: i for i, t in enumerate(dados.tickers)}
     T, K = len(dados.periodos), len(dados.tickers)
     mascara = np.zeros((T, K), dtype=bool)
@@ -57,17 +63,33 @@ def _mascara_de_conjunto(dados: portfolio.DadosPainelVetorizado, conjunto_por_pe
 
 
 def _estados_disponibilidade(
-    dados: portfolio.DadosPainelVetorizado, mascara_elegivel: np.ndarray
+    dados: portfolio.DadosPainelVetorizado,
+    mascara_elegivel: np.ndarray,
+    mascara_disponivel: np.ndarray | None = None,
 ) -> np.ndarray:
     """
     Estado [T, K] de cada ticker em cada período, independente de N:
-      0 = indisponível (não negociado/sem liquidez mínima naquele trimestre)
+      0 = indisponível (não negociado/sem liquidez mínima naquele trimestre,
+          dentro do universo de referência de "disponível" -- ver abaixo)
       1 = disponível mas não elegível (negociado, mas sem dado fundamentalista utilizável -- ver DECISOES.md, decisão nº19)
       2 = elegível (pode ser sorteado pelo motor)
+
+    `mascara_disponivel` (opcional, [T, K] bool) é o universo de referência
+    usado para o estado 1 -- por padrão (None), é o universo investível
+    **de todo o mercado** (`data_io.load_universo_investivel_por_codigo_cvm`),
+    correto para um estudo de 1 aba só como A. Para uma interface multi-aba
+    como a do Estudo B, passar aqui o universo investível **restrito ao
+    setor daquela aba** -- sem isso, o estado 1 de toda aba inclui os
+    ~470 tickers investíveis do mercado inteiro (não só os do setor), o
+    painel de tickers nunca encolhe entre abas, e o rótulo de contagem da
+    aba fica igual para todos os setores -- bug real encontrado e
+    corrigido ao smoke-testar a interface real do Estudo B, ver
+    DECISOES.md, decisão nº36.
     """
-    investivel_bruto = data_io.load_universo_investivel_por_codigo_cvm()
-    mascara_investivel = _mascara_de_conjunto(dados, {p: investivel_bruto.get(p, frozenset()) for p in dados.periodos})
-    estados = np.where(mascara_elegivel, 2, np.where(mascara_investivel, 1, 0)).astype(np.int8)
+    if mascara_disponivel is None:
+        investivel_bruto = data_io.load_universo_investivel_por_codigo_cvm()
+        mascara_disponivel = mascara_de_conjunto(dados, {p: investivel_bruto.get(p, frozenset()) for p in dados.periodos})
+    estados = np.where(mascara_elegivel, 2, np.where(mascara_disponivel, 1, 0)).astype(np.int8)
     return estados
 
 
@@ -84,6 +106,7 @@ def exportar_dados_interface(
     ns: list[int] | None = None,
     n_sims: int = 500,
     seed_base: int = 42,
+    mascara_disponivel: np.ndarray | None = None,
 ) -> dict:
     """
     Monta o payload completo para a interface interativa de um estudo.
@@ -100,6 +123,12 @@ def exportar_dados_interface(
         500 simulações Monte Carlo, então mudar este intervalo tem custo
         de geração linear no tamanho do intervalo).
     n_sims, seed_base : mesmos parâmetros de sempre (500 / 42).
+    mascara_disponivel : [T, K] bool, opcional -- repassado para
+        `_estados_disponibilidade` (ver lá). Deixe `None` para um estudo
+        de aba única (A: "disponível" = investível em todo o mercado);
+        para uma aba de um estudo multi-aba (B: 1 por setor), passe aqui o
+        universo investível restrito àquele setor -- ver
+        `B_build_interface.py` e DECISOES.md, decisão nº36.
 
     Retorna um dict pronto para `json.dumps` -- ver DECISOES.md, sessão
     6, decisão nº27, para o schema completo comentado.
@@ -109,7 +138,7 @@ def exportar_dados_interface(
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
     ticker_pos = {t: i for i, t in enumerate(dados.tickers)}
 
-    estados = _estados_disponibilidade(dados, mascara_universo)
+    estados = _estados_disponibilidade(dados, mascara_universo, mascara_disponivel)
 
     # só exportamos tickers que aparecem em algum estado >= 1 (investível)
     # em algum momento -- omitir os que nunca existiram nesse recorte
@@ -201,6 +230,54 @@ def exportar_dados_interface(
     }
 
 
+def n_maximo_sensato(mascara_universo: np.ndarray, teto_global: int = 40) -> int:
+    """
+    Quantos valores de N vale a pena pré-computar para um (sub-)universo.
+
+    Pedir ao motor N maior que o universo elegível nunca quebra --
+    `selection.selecionar_aleatorio` já sorteia
+    `min(n, len(idx_disponiveis))` desde a primeira versão do motor (não é
+    uma mudança desta sessão, ver DECISOES.md, decisão nº35). Mas pré-computar
+    cenários de N muito além do total de tickers que **algum dia** foram
+    elegíveis nesse universo é desperdício puro: o cenário N=35 de um setor
+    que nunca teve mais que 11 tickers elegíveis ao mesmo tempo produz
+    exatamente a mesma seleção (e a mesma distribuição) do cenário N=11 --
+    o motor já limita internamente. Esta função devolve o teto certo para
+    `ns` em `exportar_dados_interface`: o menor entre o teto global da
+    interface (40, decisão nº32) e o nº de tickers distintos que estiveram
+    elegíveis em pelo menos um período desse universo.
+    """
+    n_elegivel_total = int(mascara_universo.any(axis=0).sum())
+    return max(1, min(teto_global, n_elegivel_total))
+
+
+def montar_pacote_interface(nome_estudo: str, abas: list[dict]) -> dict:
+    """
+    Empacota 1 ou mais payloads de `exportar_dados_interface` num único
+    pacote consumido pela interface (`interface_template.html`).
+
+    `abas`: lista de `{"chave": str, "rotulo": str, "payload": dict}` --
+    `payload` é exatamente o retorno de `exportar_dados_interface` para
+    aquele recorte (o estudo inteiro, no caso de A; um setor, no caso de
+    B; um bucket, no caso de C). Um estudo com 1 backtest só (A) gera uma
+    lista de 1 aba -- a interface trata os dois casos de forma idêntica,
+    só esconde a barra de abas quando há 1 só (ver DECISOES.md, decisão
+    nº35).
+    """
+    return {
+        "estudo": nome_estudo,
+        "abas": [
+            {
+                "chave": aba["chave"],
+                "rotulo": aba["rotulo"],
+                "n_universo_total": len(aba["payload"]["tickers"]),
+                "dados": aba["payload"],
+            }
+            for aba in abas
+        ],
+    }
+
+
 def salvar_json(payload: dict, caminho: Path) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with open(caminho, "w", encoding="utf-8") as f:
@@ -232,6 +309,14 @@ def renderizar_html(payload: dict, caminho_saida: Path, template: Path | None = 
     # evita que um valor textual contendo "</script>" feche a tag prematuramente
     dados_json = dados_json.replace("</script>", "<\\/script>")
 
-    final = tpl.replace("__DADOS_JSON__", dados_json)
+    # <title> por estudo -- o template é compartilhado (1 arquivo para
+    # todos os estudos), então sem isso A e B publicavam com o mesmo
+    # título "Explorador de Backtest B3" e ficavam indistinguíveis na
+    # galeria de Artifacts. `payload["estudo"]` é algo como "A — Baseline
+    # aleatório" ou "B — Aleatório setorial"; usamos só a letra.
+    letra_estudo = str(payload.get("estudo", "")).strip()[:1] or "?"
+    titulo = f"Explorador B3 — Estudo {letra_estudo}"
+    final = tpl.replace("__TITULO__", titulo)
+    final = final.replace("__DADOS_JSON__", dados_json)
     caminho_saida.parent.mkdir(parents=True, exist_ok=True)
     caminho_saida.write_text(final, encoding="utf-8")
