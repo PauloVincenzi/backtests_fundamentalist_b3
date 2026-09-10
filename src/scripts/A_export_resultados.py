@@ -6,7 +6,7 @@ cases/ (definição/fonte do estudo -- notebook + config.yaml) vs. results/
 
 Este script não duplica nenhuma lógica de cálculo: reexecuta exatamente os
 mesmos passos e as mesmas chamadas de `src/engine/` que
-`cases/A_aleatorio_universo/01_backtest_A.ipynb` usa nas seções 3, 4, 5, 6,
+`cases/A_aleatorio_universo/A_backtests.ipynb` usa nas seções 3, 4, 5, 6,
 7, 8, 9 e 10 -- só troca `plt.show()`/saída de célula por `fig.savefig(...)`
 e DataFrame solto por `to_parquet`/`to_csv`. Rodar este script não substitui
 o notebook como documento metodológico; produz a exportação read-only dele.
@@ -39,7 +39,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from engine import benchmarks, config, data_io, metrics, monte_carlo, portfolio, selection, universe, viz  # noqa: E402
