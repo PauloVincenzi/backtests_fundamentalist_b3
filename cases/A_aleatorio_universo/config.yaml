@@ -1,0 +1,13 @@
+estudo: A
+descricao: >
+  Baseline aleatorio -- sorteio uniforme sobre todo o universo elegivel,
+  sem filtro setorial ou de estilo. Ver README.md e DECISOES.md.
+periodo_inicio: "2010Q1"
+periodo_fim: "2025Q4"
+n: 10          # 1 <= n <= 40 -- numero de ativos sorteados por trimestre
+m: 1000.0      # aporte trimestral em R$
+seed_base: 42
+n_sims: 500
+reinvestir_dividendos: true
+deslistagem: perda_total
+custo_transacao: false
