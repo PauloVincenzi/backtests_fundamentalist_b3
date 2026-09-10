@@ -1,0 +1,736 @@
+<title>Explorador de Backtest B3</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eceef2;
+    --surface-3: #e2e5eb;
+    --border: rgba(15,23,42,0.13);
+    --border-strong: rgba(15,23,42,0.24);
+    --text-primary: #0f172a;
+    --text-secondary: #47536b;
+    --text-muted: #8b93a7;
+    --accent: #2a78d6;
+    --accent-wash: rgba(42,120,214,0.12);
+    --cor-cdi: #1baf7a;
+    --cor-ibov: #4a3aa7;
+    --cor-selecionado: #16a34a;
+    --cor-selecionado-wash: rgba(22,163,74,0.16);
+    --cor-parcial: #ad8a4d;
+    --cor-parcial-wash: rgba(173,138,77,0.18);
+    --cor-n-sweep: #0e7490;
+    --cor-n-sweep-wash: rgba(14,116,144,0.16);
+    --shadow: 0 1px 2px rgba(15,23,42,0.06), 0 8px 24px -12px rgba(15,23,42,0.18);
+    --font-display: "Archivo", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101317;
+      --surface: #181c23;
+      --surface-2: #1f2430;
+      --surface-3: #272d3b;
+      --border: rgba(255,255,255,0.11);
+      --border-strong: rgba(255,255,255,0.22);
+      --text-primary: #f1f3f7;
+      --text-secondary: #b3bccd;
+      --text-muted: #78829a;
+      --accent: #3987e5;
+      --accent-wash: rgba(57,135,229,0.18);
+      --cor-cdi: #199e70;
+      --cor-ibov: #9085e9;
+      --cor-selecionado: #22c55e;
+      --cor-selecionado-wash: rgba(34,197,94,0.2);
+      --cor-parcial: #c9a15e;
+      --cor-parcial-wash: rgba(201,161,94,0.2);
+      --cor-n-sweep: #22d3ee;
+      --cor-n-sweep-wash: rgba(34,211,238,0.2);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101317;
+    --surface: #181c23;
+    --surface-2: #1f2430;
+    --surface-3: #272d3b;
+    --border: rgba(255,255,255,0.11);
+    --border-strong: rgba(255,255,255,0.22);
+    --text-primary: #f1f3f7;
+    --text-secondary: #b3bccd;
+    --text-muted: #78829a;
+    --accent: #3987e5;
+    --accent-wash: rgba(57,135,229,0.18);
+    --cor-cdi: #199e70;
+    --cor-ibov: #9085e9;
+    --cor-selecionado: #22c55e;
+    --cor-selecionado-wash: rgba(34,197,94,0.2);
+    --cor-parcial: #c9a15e;
+    --cor-parcial-wash: rgba(201,161,94,0.2);
+    --cor-n-sweep: #22d3ee;
+    --cor-n-sweep-wash: rgba(34,211,238,0.2);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.55);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    padding-inline: 16px;
+    padding-block: 20px;
+  }
+  h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .shell { max-width: 1440px; margin-inline: auto; display: flex; flex-direction: column; gap: 16px; }
+
+  header.app { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+  header.app .titulo { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.01em; margin: 0; }
+  header.app .subtitulo { color: var(--text-secondary); font-size: 0.86rem; margin: 2px 0 0; font-family: var(--font-display); font-weight: 500; }
+  header.app .fonte { color: var(--text-muted); font-size: 0.74rem; text-align: right; max-width: 360px; line-height: 1.45; }
+
+  /* ---- controls bar ---- */
+  .controles {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 18px; box-shadow: var(--shadow);
+  }
+  .campo { display: flex; flex-direction: column; gap: 5px; }
+  .campo label { font-family: var(--font-display); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+  .campo .valor-atual { font-weight: 600; color: var(--accent); }
+  input[type="range"] { accent-color: var(--accent); width: 180px; }
+  input[type="number"] {
+    font-family: var(--font-mono); font-size: 0.95rem; width: 128px; padding: 6px 9px;
+    border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary);
+  }
+  input[type="number"]:focus, input[type="range"]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .botao {
+    font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary);
+    border-radius: 7px; padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .botao:hover { background: var(--surface-3); }
+  .botao:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .botao.ativo { background: var(--accent); color: #fff; border-color: transparent; }
+  .grupo-botoes { display: flex; gap: 6px; align-items: center; }
+
+  /* ---- period strip ---- */
+  .periodo-bloco { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px 10px; box-shadow: var(--shadow); }
+  .periodo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+  .periodo-cabecalho .rotulo { font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+  .periodo-cabecalho .atual { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+  .tira-periodos { display: flex; gap: 2px; align-items: flex-end; height: 46px; overflow-x: auto; padding-bottom: 2px; }
+  .barra-periodo {
+    flex: 1 1 0; min-width: 6px; cursor: pointer; border: none; border-radius: 2px 2px 0 0;
+    background: var(--surface-3); position: relative; padding: 0;
+  }
+  .barra-periodo.selecionada { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .barra-periodo:hover { filter: brightness(1.15); }
+  .tira-eixo { display: flex; justify-content: space-between; font-size: 0.62rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* ---- main layout ---- */
+  .principal { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .principal { grid-template-columns: 1fr; } }
+
+  .painel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
+  .painel h2 { font-size: 0.95rem; margin: 0 0 4px; }
+  .painel .descricao { color: var(--text-secondary); font-size: 0.78rem; margin: 0 0 12px; font-family: var(--font-display); line-height: 1.5; }
+
+  .legenda { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; font-size: 0.72rem; font-family: var(--font-display); color: var(--text-secondary); }
+  .legenda .item { display: inline-flex; align-items: center; gap: 6px; }
+  .amostra { width: 13px; height: 13px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+
+  .grade-setores { display: flex; flex-direction: column; gap: 12px; }
+  .grupo-setor .nome-setor {
+    font-family: var(--font-display); font-weight: 700; font-size: 0.68rem; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 5px; display: flex; gap: 8px; align-items: baseline;
+  }
+  .grupo-setor .nome-setor .contagem { color: var(--text-muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .grade-tickers { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .ticker {
+    font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; line-height: 1;
+    padding: 5px 6px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text-secondary); cursor: default; user-select: none; white-space: nowrap;
+    transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+  }
+  .ticker.estado-0 { opacity: 0.22; }
+  .ticker.estado-1 { background: var(--cor-parcial-wash); border-color: var(--cor-parcial); color: var(--text-primary); opacity: 0.85; background-image: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px); }
+  .ticker.estado-2 { background: var(--surface-2); border-color: var(--border-strong); color: var(--text-primary); opacity: 1; }
+  .ticker.selecionado { background: var(--cor-selecionado-wash); border-color: var(--cor-selecionado); color: var(--cor-selecionado); font-weight: 700; opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 1px var(--cor-selecionado); }
+
+  /* ---- charts ---- */
+  .grafico-bloco + .grafico-bloco { margin-top: 16px; }
+  .grafico-bloco h3 { font-size: 0.78rem; margin: 0 0 2px; }
+  .grafico-bloco .leitura { font-size: 0.72rem; color: var(--text-secondary); font-family: var(--font-display); margin: 0 0 6px; }
+  svg.grafico { width: 100%; height: auto; overflow: visible; }
+  .linha-serie { fill: none; stroke-width: 2.2; }
+  .linha-benchmark { fill: none; stroke-width: 1.4; }
+  .faixa-mc { opacity: 0.15; }
+  .eixo-texto { font-family: var(--font-mono); font-size: 9px; fill: var(--text-muted); }
+  .rotulo-linha { font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+  .linha-zero { stroke: var(--border-strong); stroke-width: 1; }
+
+  .resumo-lateral { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .cartao-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+  .cartao-stat .rotulo { font-family: var(--font-display); font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+  .cartao-stat .valor { font-size: 1.02rem; font-weight: 600; margin-top: 2px; }
+  .linha-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+  .tooltip-flutuante {
+    position: fixed; pointer-events: none; z-index: 40; background: var(--text-primary); color: var(--bg);
+    font-family: var(--font-mono); font-size: 0.7rem; padding: 6px 9px; border-radius: 6px; box-shadow: var(--shadow);
+    opacity: 0; transform: translateY(4px); transition: opacity 100ms ease, transform 100ms ease; max-width: 220px;
+  }
+  .tooltip-flutuante.visivel { opacity: 1; transform: translateY(0); }
+
+  footer.app { color: var(--text-muted); font-size: 0.7rem; text-align: center; padding-block: 10px 2px; font-family: var(--font-display); }
+  footer.app a { color: inherit; }
+
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticker, .botao { transition: none; }
+  }
+</style>
+
+<div class="shell">
+  <header class="app">
+    <div>
+      <h1 class="titulo">Painel do backtest — <span id="rotulo-estudo"></span></h1>
+      <p class="subtitulo">universo elegível trimestre a trimestre · seleção da simulação ilustrativa · rentabilidade acumulada (500 simulações Monte Carlo)</p>
+    </div>
+    <div class="fonte">Motor: <code>backtests_fundamentalist_b3</code> · dados point-in-time, 2010Q1–2025Q4 · painel reutilizável para qualquer estudo (A, B, C, …) trocando o pacote de dados embutido</div>
+  </header>
+
+  <div class="controles">
+    <div class="campo">
+      <label for="entrada-n">N — ativos sorteados por trimestre</label>
+      <input id="entrada-n" type="range" min="1" max="40" step="1" value="10" />
+    </div>
+    <div class="campo">
+      <span class="valor-atual num" id="rotulo-n">N = 10</span>
+    </div>
+    <div class="campo">
+      <label for="entrada-m">M — aporte trimestral (R$)</label>
+      <input id="entrada-m" type="number" min="1" step="100" value="1000" />
+    </div>
+    <div class="grupo-botoes" style="margin-left:auto;">
+      <button class="botao" id="botao-anterior" title="Período anterior">◀</button>
+      <button class="botao" id="botao-reproduzir">▶ reproduzir</button>
+      <button class="botao" id="botao-proximo" title="Próximo período">▶</button>
+      <button class="botao" id="botao-fim">fim ▶▶</button>
+    </div>
+  </div>
+
+  <div class="periodo-bloco">
+    <div class="periodo-cabecalho">
+      <span class="rotulo">64 janelas trimestrais — clique para navegar (cor = retorno da carteira no trimestre)</span>
+      <span class="atual num" id="rotulo-periodo-atual">—</span>
+    </div>
+    <div class="tira-periodos" id="tira-periodos"></div>
+    <div class="tira-eixo" id="tira-eixo"></div>
+  </div>
+
+  <div class="principal">
+    <section class="painel">
+      <h2>Universo de tickers</h2>
+      <p class="descricao">Todos os tickers já negociados em algum momento da série (2010Q1–2025Q4), agrupados por setor macro. A cada trimestre selecionado acima, o estado de cada ticker é atualizado.</p>
+      <div class="legenda">
+        <span class="item"><span class="amostra" style="background:var(--surface-3); opacity:.3; border:1px solid var(--border)"></span>indisponível (sem negociação/liquidez)</span>
+        <span class="item"><span class="amostra" style="background:var(--cor-parcial-wash); border:1px solid var(--cor-parcial)"></span>negociado, sem dado fundamentalista utilizável</span>
+        <span class="item"><span class="amostra" style="background:var(--surface-2); border:1px solid var(--border-strong)"></span>elegível (podia ser sorteado)</span>
+        <span class="item"><span class="amostra" style="background:var(--cor-selecionado-wash); border:1px solid var(--cor-selecionado)"></span>selecionado na carteira este trimestre</span>
+      </div>
+      <div class="grade-setores" id="grade-setores"></div>
+    </section>
+
+    <section class="painel">
+      <h2>Evolução da carteira até o período selecionado</h2>
+      <p class="descricao">Os dois gráficos são construídos progressivamente — mostram só o que já "aconteceu" até a janela escolhida acima, como o motor calcularia em tempo real.</p>
+
+      <div class="linha-stats" style="margin-bottom: 10px;">
+        <div class="cartao-stat"><div class="rotulo">Selecionados agora</div><div class="valor num" id="stat-selecionados">—</div></div>
+        <div class="cartao-stat"><div class="rotulo">Rentab. acumulada (mediana)</div><div class="valor num" id="stat-rentab">—</div></div>
+      </div>
+
+      <div class="grafico-bloco">
+        <h3>Rentabilidade acumulada (índice de quota, base 1,0)</h3>
+        <p class="leitura">Carteira (mediana + faixa p10–p90 de 500 simulações) vs. CDI<span id="leitura-ibov-1"></span>.</p>
+        <svg class="grafico" id="grafico-quota" viewBox="0 0 640 260" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="grafico-bloco">
+        <h3>Valor da carteira (R$)</h3>
+        <p class="leitura">Mesmo fluxo de aportes (R$ M/trimestre) aplicado à carteira e aos benchmarks. A mediana aqui é a mediana das 500 simulações em R$, não o valor implícito pela mediana da rentabilidade acima — as duas podem divergir quando algumas simulações incluem um "multibagger" (DECISOES.md, decisão nº28). Dividendo por ação implausível (maior que o preço da própria ação) é neutralizado pelo motor antes de entrar nesta conta (decisão nº29).</p>
+        <svg class="grafico" id="grafico-valor" viewBox="0 0 640 260" preserveAspectRatio="none"></svg>
+      </div>
+      <div class="grafico-bloco">
+        <h3>Rentabilidade acumulada por tamanho de carteira (N), no período selecionado</h3>
+        <p class="leitura">Não é progressivo como os dois gráficos acima — mostra, fixo no trimestre selecionado em <span id="rotulo-periodo-n"></span>, a mesma rentabilidade acumulada (índice de quota) recalculada para cada tamanho de carteira de N=1 a N=<span id="rotulo-n-max"></span> (mediana + faixa p10–p90 de 500 simulações cada). A linha tracejada marca o N escolhido no controle acima.</p>
+        <svg class="grafico" id="grafico-n" viewBox="0 0 640 260" preserveAspectRatio="none"></svg>
+      </div>
+    </section>
+  </div>
+
+  <footer class="app">gerado por <code>src/engine/interface_export.py</code> · reaproveitável por qualquer estudo trocando o JSON embutido · ver DECISOES.md, sessão 6</footer>
+</div>
+
+<div class="tooltip-flutuante" id="tooltip"></div>
+
+<script id="dados-payload" type="application/json">__DADOS_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  const DADOS = JSON.parse(document.getElementById("dados-payload").textContent);
+  const NS = DADOS.meta.ns_disponiveis;
+  const PERIODOS = DADOS.periodos;
+  const TICKERS = DADOS.tickers;
+  const ESTADOS = DADOS.estados; // [T][K] 0/1/2
+  const BENCH = DADOS.benchmarks;
+
+  document.getElementById("rotulo-estudo").textContent = DADOS.estudo;
+
+  const estado = {
+    n: 10,
+    m: 1000,
+    periodoIdx: PERIODOS.length - 1,
+    reproduzindo: false,
+    timerReproducao: null,
+  };
+
+  // ---------- agrupar tickers por setor (uma vez) ----------
+  const porSetor = new Map();
+  TICKERS.forEach((t, idx) => {
+    if (!porSetor.has(t.setor)) porSetor.set(t.setor, []);
+    porSetor.get(t.setor).push(idx);
+  });
+  const setoresOrdenados = Array.from(porSetor.keys()).sort((a, b) => {
+    if (a === "Não Classificado") return 1;
+    if (b === "Não Classificado") return -1;
+    return a.localeCompare(b, "pt-BR");
+  });
+  setoresOrdenados.forEach((s) => porSetor.get(s).sort((a, b) => TICKERS[a].ticker.localeCompare(TICKERS[b].ticker, "pt-BR")));
+
+  // ---------- construir DOM da grade de tickers uma única vez ----------
+  const elGrade = document.getElementById("grade-setores");
+  const nosTicker = new Array(TICKERS.length);
+  setoresOrdenados.forEach((setor) => {
+    const idxs = porSetor.get(setor);
+    const grupo = document.createElement("div");
+    grupo.className = "grupo-setor";
+    const titulo = document.createElement("div");
+    titulo.className = "nome-setor";
+    titulo.innerHTML = `${setor} <span class="contagem">${idxs.length}</span>`;
+    grupo.appendChild(titulo);
+    const grade = document.createElement("div");
+    grade.className = "grade-tickers";
+    idxs.forEach((idx) => {
+      const t = TICKERS[idx];
+      const el = document.createElement("span");
+      el.className = "ticker";
+      el.textContent = t.ticker;
+      el.addEventListener("mouseenter", (ev) => mostrarTooltip(ev, idx));
+      el.addEventListener("mousemove", posicionarTooltip);
+      el.addEventListener("mouseleave", esconderTooltip);
+      grade.appendChild(el);
+      nosTicker[idx] = el;
+    });
+    grupo.appendChild(grade);
+    elGrade.appendChild(grupo);
+  });
+
+  const NOMES_ESTADO = ["indisponível (sem negociação/liquidez mínima)", "negociado, mas sem dado fundamentalista utilizável", "elegível para sorteio"];
+  const tooltip = document.getElementById("tooltip");
+  function mostrarTooltip(ev, idx) {
+    const t = TICKERS[idx];
+    const est = ESTADOS[estado.periodoIdx][idx];
+    const selecionados = new Set(DADOS.cenarios_n[estado.n].selecionados[estado.periodoIdx]);
+    const linhaEstado = selecionados.has(idx) ? "selecionado na carteira" : NOMES_ESTADO[est];
+    tooltip.innerHTML = `<strong>${t.ticker}</strong> · ${t.setor}<br>${linhaEstado}`;
+    tooltip.classList.add("visivel");
+    posicionarTooltip(ev);
+  }
+  function posicionarTooltip(ev) {
+    tooltip.style.left = (ev.clientX + 14) + "px";
+    tooltip.style.top = (ev.clientY + 14) + "px";
+  }
+  function esconderTooltip() { tooltip.classList.remove("visivel"); }
+
+  // ---------- tira de períodos ----------
+  const elTira = document.getElementById("tira-periodos");
+  const elEixo = document.getElementById("tira-eixo");
+  const barras = [];
+  PERIODOS.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.className = "barra-periodo";
+    b.setAttribute("aria-label", p);
+    b.addEventListener("click", () => { pararReproducao(); estado.periodoIdx = i; atualizarTudo(); });
+    elTira.appendChild(b);
+    barras.push(b);
+  });
+  [0, 16, 32, 48, 63].forEach((i) => {
+    const s = document.createElement("span");
+    s.textContent = PERIODOS[i];
+    elEixo.appendChild(s);
+  });
+
+  function corRetornoBarra(n, i) {
+    const q = DADOS.cenarios_n[n].quota_mediana;
+    if (i === 0 || q[i] == null || q[i - 1] == null) return "var(--surface-3)";
+    return q[i] >= q[i - 1] ? "var(--cor-selecionado)" : "var(--cor-ibov)";
+  }
+
+  function atualizarTiraPeriodos() {
+    const q = DADOS.cenarios_n[estado.n].quota_mediana;
+    let maxAbs = 0.0001;
+    const deltas = q.map((v, i) => (i === 0 || v == null || q[i - 1] == null) ? 0 : (v / q[i - 1] - 1));
+    deltas.forEach((d) => { if (Math.abs(d) > maxAbs) maxAbs = Math.abs(d); });
+    barras.forEach((b, i) => {
+      const alturaPct = 18 + Math.round((Math.abs(deltas[i]) / maxAbs) * 82);
+      b.style.height = alturaPct + "%";
+      b.style.background = i === 0 ? "var(--surface-3)" : (deltas[i] >= 0 ? "var(--cor-selecionado)" : "var(--cor-ibov)");
+      b.classList.toggle("selecionada", i === estado.periodoIdx);
+    });
+  }
+
+  // ---------- grade de tickers: atualizar estado visual ----------
+  function atualizarGrade() {
+    const est = ESTADOS[estado.periodoIdx];
+    const selecionados = new Set(DADOS.cenarios_n[estado.n].selecionados[estado.periodoIdx]);
+    for (let idx = 0; idx < TICKERS.length; idx++) {
+      const el = nosTicker[idx];
+      const e = est[idx];
+      el.className = "ticker estado-" + e + (selecionados.has(idx) ? " selecionado" : "");
+    }
+  }
+
+  // ---------- gráficos SVG ----------
+  const NS_VB = { w: 640, h: 260, padL: 38, padR: 60, padT: 10, padB: 22 };
+
+  function escalaX(i, n) {
+    const largura = NS_VB.w - NS_VB.padL - NS_VB.padR;
+    return NS_VB.padL + (n <= 1 ? 0 : (i / (n - 1)) * largura);
+  }
+  function construirEscalaY(valores) {
+    let min = Infinity, max = -Infinity;
+    valores.forEach((v) => { if (v != null) { if (v < min) min = v; if (v > max) max = v; } });
+    if (!isFinite(min) || !isFinite(max)) { min = 0; max = 1; }
+    if (min === max) { min -= 1; max += 1; }
+    const folga = (max - min) * 0.08;
+    min -= folga; max += folga;
+    const altura = NS_VB.h - NS_VB.padT - NS_VB.padB;
+    return (v) => NS_VB.padT + altura - ((v - min) / (max - min)) * altura;
+  }
+  function caminho(valores, n, escalaY) {
+    let d = "";
+    for (let i = 0; i < n; i++) {
+      if (valores[i] == null) continue;
+      const x = escalaX(i, PERIODOS.length), y = escalaY(valores[i]);
+      d += (d ? "L" : "M") + x.toFixed(2) + "," + y.toFixed(2);
+    }
+    return d;
+  }
+  function faixa(p10, p90, n, escalaY) {
+    let cima = "";
+    for (let i = 0; i < n; i++) {
+      if (p10[i] == null || p90[i] == null) continue;
+      const x = escalaX(i, PERIODOS.length);
+      cima += (cima ? "L" : "M") + x.toFixed(2) + "," + escalaY(p90[i]).toFixed(2);
+    }
+    return cima + " " + baixoInvertido(p10, n, escalaY);
+  }
+  function baixoInvertido(p10, n, escalaY) {
+    let s = "";
+    for (let i = n - 1; i >= 0; i--) {
+      if (p10[i] == null) continue;
+      const x = escalaX(i, PERIODOS.length);
+      s += "L" + x.toFixed(2) + "," + escalaY(p10[i]).toFixed(2);
+    }
+    return s + "Z";
+  }
+
+  function rotularExtremidades(entradas, minGap) {
+    // entradas: [{y, cor, texto}], já convertidas p/ coordenada de tela (svg)
+    const ordenado = entradas.slice().sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ordenado.length; i++) {
+      if (ordenado[i].y - ordenado[i - 1].y < minGap) ordenado[i].y = ordenado[i - 1].y + minGap;
+    }
+    return ordenado;
+  }
+
+  function desenharGrafico(svgId, series, formatador) {
+    const svg = document.getElementById(svgId);
+    svg.innerHTML = "";
+    const n = estado.periodoIdx + 1;
+    const todosValores = [].concat(
+      series.mediana.slice(0, n), series.p10.slice(0, n), series.p90.slice(0, n),
+      ...series.benchmarks.map((b) => b.valores.slice(0, n))
+    );
+    const escalaY = construirEscalaY(todosValores);
+
+    const ns = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(ns, "g");
+
+    // eixo Y (4 marcas de grade)
+    for (let k = 0; k <= 3; k++) {
+      const frac = k / 3;
+      const yPix = NS_VB.padT + frac * (NS_VB.h - NS_VB.padT - NS_VB.padB);
+      const linha = document.createElementNS(ns, "line");
+      linha.setAttribute("x1", NS_VB.padL); linha.setAttribute("x2", NS_VB.w - NS_VB.padR);
+      linha.setAttribute("y1", yPix); linha.setAttribute("y2", yPix);
+      linha.setAttribute("stroke", "var(--border)"); linha.setAttribute("stroke-width", "1");
+      g.appendChild(linha);
+    }
+
+    // faixa p10-p90
+    const pathFaixa = document.createElementNS(ns, "path");
+    pathFaixa.setAttribute("d", faixa(series.p10, series.p90, n, escalaY));
+    pathFaixa.setAttribute("class", "faixa-mc");
+    pathFaixa.setAttribute("fill", "var(--accent)");
+    g.appendChild(pathFaixa);
+
+    // benchmarks
+    series.benchmarks.forEach((b) => {
+      const p = document.createElementNS(ns, "path");
+      p.setAttribute("d", caminho(b.valores, n, escalaY));
+      p.setAttribute("class", "linha-benchmark");
+      p.setAttribute("stroke", b.cor);
+      p.setAttribute("stroke-dasharray", b.tracejado);
+      g.appendChild(p);
+    });
+
+    // mediana do estudo
+    const pMed = document.createElementNS(ns, "path");
+    pMed.setAttribute("d", caminho(series.mediana, n, escalaY));
+    pMed.setAttribute("class", "linha-serie");
+    pMed.setAttribute("stroke", "var(--accent)");
+    g.appendChild(pMed);
+
+    svg.appendChild(g);
+
+    // rótulos de extremidade
+    const xFim = escalaX(n - 1, PERIODOS.length);
+    let entradas = [];
+    if (series.mediana[n - 1] != null) entradas.push({ y: escalaY(series.mediana[n - 1]), cor: "var(--accent)", texto: formatador(series.mediana[n - 1]) });
+    series.benchmarks.forEach((b) => { if (b.valores[n - 1] != null) entradas.push({ y: escalaY(b.valores[n - 1]), cor: b.cor, texto: formatador(b.valores[n - 1]) }); });
+    entradas = rotularExtremidades(entradas, 13);
+    entradas.forEach((e) => {
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", xFim + 8); txt.setAttribute("y", e.y + 3.5);
+      txt.setAttribute("class", "rotulo-linha"); txt.setAttribute("fill", e.cor);
+      txt.textContent = e.texto;
+      svg.appendChild(txt);
+    });
+  }
+
+  // ---------- gráfico de N: rentabilidade acumulada por tamanho de carteira, no período fixo selecionado ----------
+  // Não é progressivo (ao contrário de grafico-quota/grafico-valor): o eixo X aqui é N (1..40), não tempo -- ver
+  // DECISOES.md, decisão nº32. Cada ponto reaproveita o cenário de N já pré-computado (nenhuma conta nova de motor).
+  function escalaXN(nVal) {
+    const largura = NS_VB.w - NS_VB.padL - NS_VB.padR;
+    const nMin = NS[0], nMax = NS[NS.length - 1];
+    return NS_VB.padL + (nMax === nMin ? 0 : ((nVal - nMin) / (nMax - nMin)) * largura);
+  }
+
+  function desenharGraficoN() {
+    const svg = document.getElementById("grafico-n");
+    svg.innerHTML = "";
+    const periodoIdx = estado.periodoIdx;
+
+    const medianas = NS.map((n) => DADOS.cenarios_n[n].quota_mediana[periodoIdx]);
+    const p10s = NS.map((n) => DADOS.cenarios_n[n].quota_p10[periodoIdx]);
+    const p90s = NS.map((n) => DADOS.cenarios_n[n].quota_p90[periodoIdx]);
+    const escalaY = construirEscalaY([].concat(medianas, p10s, p90s));
+
+    const ns = "http://www.w3.org/2000/svg";
+    const g = document.createElementNS(ns, "g");
+
+    // eixo Y (4 marcas de grade, mesmo padrão dos outros dois gráficos)
+    for (let k = 0; k <= 3; k++) {
+      const frac = k / 3;
+      const yPix = NS_VB.padT + frac * (NS_VB.h - NS_VB.padT - NS_VB.padB);
+      const linha = document.createElementNS(ns, "line");
+      linha.setAttribute("x1", NS_VB.padL); linha.setAttribute("x2", NS_VB.w - NS_VB.padR);
+      linha.setAttribute("y1", yPix); linha.setAttribute("y2", yPix);
+      linha.setAttribute("stroke", "var(--border)"); linha.setAttribute("stroke-width", "1");
+      g.appendChild(linha);
+    }
+
+    // faixa p10-p90 ao longo de N
+    let cima = "";
+    NS.forEach((nVal, i) => {
+      if (p90s[i] == null) return;
+      const x = escalaXN(nVal);
+      cima += (cima ? "L" : "M") + x.toFixed(2) + "," + escalaY(p90s[i]).toFixed(2);
+    });
+    let baixo = "";
+    for (let i = NS.length - 1; i >= 0; i--) {
+      if (p10s[i] == null) continue;
+      const x = escalaXN(NS[i]);
+      baixo += "L" + x.toFixed(2) + "," + escalaY(p10s[i]).toFixed(2);
+    }
+    const pathFaixa = document.createElementNS(ns, "path");
+    pathFaixa.setAttribute("d", cima + " " + baixo + "Z");
+    pathFaixa.setAttribute("class", "faixa-mc");
+    pathFaixa.setAttribute("fill", "var(--cor-n-sweep)");
+    g.appendChild(pathFaixa);
+
+    // linha mediana
+    let dMed = "";
+    NS.forEach((nVal, i) => {
+      if (medianas[i] == null) return;
+      const x = escalaXN(nVal), y = escalaY(medianas[i]);
+      dMed += (dMed ? "L" : "M") + x.toFixed(2) + "," + y.toFixed(2);
+    });
+    const pMed = document.createElementNS(ns, "path");
+    pMed.setAttribute("d", dMed);
+    pMed.setAttribute("class", "linha-serie");
+    pMed.setAttribute("stroke", "var(--cor-n-sweep)");
+    g.appendChild(pMed);
+
+    // eixo X: rótulos de N (evita poluir com 40 rótulos -- passo 5, sempre com as pontas)
+    const passo = NS.length > 20 ? 5 : 2;
+    NS.forEach((nVal) => {
+      if (nVal !== NS[0] && nVal !== NS[NS.length - 1] && nVal % passo !== 0) return;
+      const x = escalaXN(nVal);
+      const txt = document.createElementNS(ns, "text");
+      txt.setAttribute("x", x); txt.setAttribute("y", NS_VB.h - 5);
+      txt.setAttribute("class", "eixo-texto"); txt.setAttribute("text-anchor", "middle");
+      txt.textContent = nVal;
+      g.appendChild(txt);
+    });
+
+    svg.appendChild(g);
+
+    // destaque do N selecionado no controle -- conecta este gráfico (fixo) aos outros dois (progressivos)
+    const idxSelecionado = NS.indexOf(estado.n);
+    if (idxSelecionado >= 0 && medianas[idxSelecionado] != null) {
+      const x = escalaXN(estado.n), y = escalaY(medianas[idxSelecionado]);
+      const linhaV = document.createElementNS(ns, "line");
+      linhaV.setAttribute("x1", x); linhaV.setAttribute("x2", x);
+      linhaV.setAttribute("y1", NS_VB.padT); linhaV.setAttribute("y2", NS_VB.h - NS_VB.padB);
+      linhaV.setAttribute("stroke", "var(--cor-selecionado)"); linhaV.setAttribute("stroke-width", "1.5");
+      linhaV.setAttribute("stroke-dasharray", "3,3");
+      svg.appendChild(linhaV);
+
+      const ponto = document.createElementNS(ns, "circle");
+      ponto.setAttribute("cx", x); ponto.setAttribute("cy", y); ponto.setAttribute("r", 4);
+      ponto.setAttribute("fill", "var(--cor-selecionado)");
+      svg.appendChild(ponto);
+
+      const txt = document.createElementNS(ns, "text");
+      const ancoraDireita = x > NS_VB.w - NS_VB.padR - 70;
+      txt.setAttribute("x", ancoraDireita ? x - 8 : x + 8);
+      txt.setAttribute("y", Math.max(NS_VB.padT + 9, y - 8));
+      txt.setAttribute("text-anchor", ancoraDireita ? "end" : "start");
+      txt.setAttribute("class", "rotulo-linha"); txt.setAttribute("fill", "var(--cor-selecionado)");
+      txt.textContent = "N atual = " + estado.n;
+      svg.appendChild(txt);
+    }
+
+    document.getElementById("rotulo-periodo-n").textContent = PERIODOS[periodoIdx];
+    document.getElementById("rotulo-n-max").textContent = NS[NS.length - 1];
+  }
+
+  function corBenchmarks() {
+    const lista = [{ chave: "cdi", cor: "var(--cor-cdi)", tracejado: "5,4", nome: "CDI" }];
+    if (BENCH.ibovespa) lista.push({ chave: "ibovespa", cor: "var(--cor-ibov)", tracejado: "1.5,3", nome: "Ibovespa" });
+    return lista;
+  }
+
+  function atualizarGraficos() {
+    const cen = DADOS.cenarios_n[estado.n];
+    const listaBench = corBenchmarks();
+
+    desenharGrafico("grafico-quota", {
+      mediana: cen.quota_mediana, p10: cen.quota_p10, p90: cen.quota_p90,
+      benchmarks: listaBench.map((b) => ({ valores: BENCH[b.chave].quota, cor: b.cor, tracejado: b.tracejado })),
+    }, (v) => (v - 1 >= 0 ? "+" : "") + ((v - 1) * 100).toFixed(0) + "%");
+
+    const escalaM = estado.m;
+    desenharGrafico("grafico-valor", {
+      mediana: cen.valor_por_unidade_m_mediana.map((v) => v * escalaM),
+      p10: cen.valor_por_unidade_m_p10.map((v) => v * escalaM),
+      p90: cen.valor_por_unidade_m_p90.map((v) => v * escalaM),
+      benchmarks: listaBench.map((b) => ({ valores: BENCH[b.chave].valor_por_unidade_m.map((v) => v * escalaM), cor: b.cor, tracejado: b.tracejado })),
+    }, formatarReais);
+
+    document.getElementById("leitura-ibov-1").textContent = BENCH.ibovespa ? " e Ibovespa" : " (Ibovespa indisponível neste pacote de dados)";
+
+    desenharGraficoN();
+  }
+
+  function formatarReais(v) {
+    if (v >= 1e6) return "R$ " + (v / 1e6).toFixed(1) + "mi";
+    if (v >= 1e3) return "R$ " + (v / 1e3).toFixed(0) + "mil";
+    return "R$ " + v.toFixed(0);
+  }
+
+  // ---------- estatísticas laterais ----------
+  function atualizarStats() {
+    const cen = DADOS.cenarios_n[estado.n];
+    const n = estado.periodoIdx;
+    document.getElementById("stat-selecionados").textContent = cen.selecionados[n].length + " / " + estado.n;
+    const rentab = cen.quota_mediana[n];
+    document.getElementById("stat-rentab").textContent = rentab == null ? "—" : ((rentab - 1 >= 0 ? "+" : "") + ((rentab - 1) * 100).toFixed(1) + "%");
+  }
+
+  // ---------- laço principal ----------
+  function atualizarTudo() {
+    document.getElementById("rotulo-periodo-atual").textContent = PERIODOS[estado.periodoIdx] + " (" + (estado.periodoIdx + 1) + "/" + PERIODOS.length + ")";
+    document.getElementById("rotulo-n").textContent = "N = " + estado.n;
+    atualizarTiraPeriodos();
+    atualizarGrade();
+    atualizarGraficos();
+    atualizarStats();
+  }
+
+  // ---------- controles ----------
+  const entradaN = document.getElementById("entrada-n");
+  entradaN.addEventListener("input", () => {
+    estado.n = parseInt(entradaN.value, 10);
+    atualizarTudo();
+  });
+
+  const entradaM = document.getElementById("entrada-m");
+  entradaM.addEventListener("input", () => {
+    const v = parseFloat(entradaM.value);
+    estado.m = isFinite(v) && v > 0 ? v : 0;
+    atualizarGraficos();
+  });
+
+  function pararReproducao() {
+    estado.reproduzindo = false;
+    document.getElementById("botao-reproduzir").textContent = "▶ reproduzir";
+    document.getElementById("botao-reproduzir").classList.remove("ativo");
+    if (estado.timerReproducao) { clearInterval(estado.timerReproducao); estado.timerReproducao = null; }
+  }
+  document.getElementById("botao-reproduzir").addEventListener("click", () => {
+    if (estado.reproduzindo) { pararReproducao(); return; }
+    estado.reproduzindo = true;
+    document.getElementById("botao-reproduzir").textContent = "⏸ pausar";
+    document.getElementById("botao-reproduzir").classList.add("ativo");
+    estado.timerReproducao = setInterval(() => {
+      estado.periodoIdx = (estado.periodoIdx + 1) % PERIODOS.length;
+      atualizarTudo();
+      if (estado.periodoIdx === PERIODOS.length - 1) pararReproducao();
+    }, 380);
+  });
+  document.getElementById("botao-anterior").addEventListener("click", () => {
+    pararReproducao(); estado.periodoIdx = Math.max(0, estado.periodoIdx - 1); atualizarTudo();
+  });
+  document.getElementById("botao-proximo").addEventListener("click", () => {
+    pararReproducao(); estado.periodoIdx = Math.min(PERIODOS.length - 1, estado.periodoIdx + 1); atualizarTudo();
+  });
+  document.getElementById("botao-fim").addEventListener("click", () => {
+    pararReproducao(); estado.periodoIdx = PERIODOS.length - 1; atualizarTudo();
+  });
+
+  atualizarTudo();
+})();
+</script>
