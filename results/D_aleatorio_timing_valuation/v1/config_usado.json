@@ -1,0 +1,53 @@
+{
+  "estudo": "D",
+  "n": 10,
+  "m": 1000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "2014Q1",
+  "periodo_fim": "2025Q4",
+  "reinvestir_dividendos": true,
+  "deslistagem": "perda_total",
+  "custo_transacao": false,
+  "universo_filtro": null,
+  "extra": {
+    "snapshot_painel_sha256": "5b44d82b196e4051a200762bfb1ef9cad17d0222dba3824f19be3a610428b57a",
+    "snapshot_painel_source_commit": "c0162d96a5354dbe4816c99f1877ae40de11f06e",
+    "snapshot_painel_copied_at_utc": "2026-09-10T15:16:00+00:00",
+    "vitorias_blocos_1_ano": {
+      "A (mesma janela)": {
+        "vs_cdi": 7,
+        "n_blocos": 12,
+        "vs_ibovespa": 9
+      },
+      "D (timing)": {
+        "vs_cdi": 5,
+        "n_blocos": 12,
+        "vs_ibovespa": 4
+      }
+    },
+    "trimestres_barato": 25,
+    "trimestres_caro": 23,
+    "trimestres_nao_classificavel": 0,
+    "juros_cdi_total_caixa_ocioso_simulacao_ilustrativa_m1": 4794.658174417301,
+    "cobertura_p_l_media_por_ano": {
+      "2010": 0.0,
+      "2011": 0.11074561403508772,
+      "2012": 0.4376516803977035,
+      "2013": 0.4348305399302622,
+      "2014": 0.44603036066662277,
+      "2015": 0.4095426685448201,
+      "2016": 0.37858832507131457,
+      "2017": 0.4092481605696177,
+      "2018": 0.48008847110662284,
+      "2019": 0.5318361570733487,
+      "2020": 0.7084420433653255,
+      "2021": 0.7659782867966058,
+      "2022": 0.740568308288055,
+      "2023": 0.7082413617024608,
+      "2024": 0.7390598678615729,
+      "2025": 0.7685084255436606
+    }
+  },
+  "gerado_em_utc": "2026-09-11T13:02:19.882046+00:00"
+}
