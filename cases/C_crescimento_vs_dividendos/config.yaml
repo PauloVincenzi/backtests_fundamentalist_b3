@@ -2,10 +2,15 @@ estudo: C
 descricao: >
   Repete o procedimento de A restringindo o universo a dois buckets por
   estilo -- Crescimento vs. Dividendos -- classificados pelo
-  DIVIDEND_YIELD (TTM) do proprio periodo via corte pela mediana (ver
-  universe.classificar_crescimento_dividendos e DECISOES.md). Gera 2
-  sub-backtests, salvos em results/C/<bucket>/.
-periodo_inicio: "2010Q1"
+  DIVIDEND_YIELD (TTM) do proprio periodo via corte pela mediana entre as
+  empresas pagadoras (nao um valor de referencia fixo -- ver
+  universe.classificar_crescimento_dividendos e DECISOES.md, decisao
+  no37). Empresas com DIVIDEND_YIELD ausente naquele trimestre ficam de
+  fora dos dois buckets (nao classificavel), nunca tratadas como
+  Crescimento por omissao. periodo_inicio comeca em 2011Q4 -- primeiro
+  trimestre em que DIVIDEND_YIELD existe no painel (100% ausente antes
+  disso). Gera 2 sub-backtests, no mesmo notebook via laco.
+periodo_inicio: "2011Q4"
 periodo_fim: "2025Q4"
 n: 10
 m: 1000.0
