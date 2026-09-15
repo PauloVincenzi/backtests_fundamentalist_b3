@@ -41,7 +41,25 @@ e `alvo` ∈ {`notebook`, `interface`, `resultados`} — ex.
 são a fonte determinística que regenera `cases/*.ipynb` e `results/*` a
 partir de `src/engine/` sempre que o motor, o dado ou o template da
 interface mudam — mantidos deliberadamente (ver decisão nº35 para o
-racional completo de manter vs. descartar).
+racional completo de manter vs. descartar). **Desde a sessão de F**
+(decisão nº49), essa regra de ouro passou pelo seu primeiro teste real com
+um *mecanismo* de carteira novo (não só um critério de seleção novo): em
+vez de duplicar o laço de Monte Carlo ou a exportação de interface para o
+mecanismo de rotação (compra-e-venda) de F, `monte_carlo.rodar_monte_carlo`
+e `interface_export.exportar_dados_interface` ganharam um par de
+parâmetros `motor`/`motor_kwargs` — o motor de simulação em si
+(`portfolio.simular_carteira` ou `portfolio.simular_carteira_rotativa`)
+passa a ser injetável, mantendo A-E rodando no motor padrão sem nenhuma
+mudança de comportamento. Ver a seção "Estudo F" abaixo e DECISOES.md,
+decisão nº49. **Na sessão 7 (continuação)**, a mesma regra se aplicou de
+novo a uma correção transversal ao motor (não a um estudo novo): o
+realinhamento point-in-time de dado fundamentalista (decisão nº51) vive
+num único lugar (`data_io.alinhar_fundamentos_point_in_time`), chamado
+pelos dois pontos de entrada compartilhados por todo estudo
+fundamentalista (`universe.universo_elegivel`,
+`valuation.preparar_derivadas`) — nenhum `config.yaml` ou script de
+`src/scripts/` precisou mudar para o motor ganhar essa correção. Ver a
+seção "Point-in-time real" abaixo.
 
 `cases/<estudo>/` é a fonte de um estudo (notebook + `config.yaml`);
 `results/<estudo>/<versão>/` é a saída gerada e versionada a partir dela
@@ -55,7 +73,10 @@ Ver `README.md` para a versão completa e o racional de cada uma. Resumo
 operacional para quem for escrever código:
 
 1. N por período = **aporte novo**, carteira acumula e cresce ao longo do
-   tempo (nunca vende).
+   tempo (nunca vende) — **regra de A a E**; F introduz a primeira
+   exceção deliberada (vende ao sair do top-N, ver decisão nº49), mantida
+   como mecanismo alternativo explícito (`mecanismo_carteira`), não como
+   substituição da regra original.
 2. Deslistagem = **perda total** na data do evento (zera a posição).
 3. Dividendos = **reinvestidos** automaticamente, seguindo o critério de
    seleção do estudo em curso.
@@ -66,20 +87,33 @@ operacional para quem for escrever código:
    podem tratar "N janelas testadas" como N observações independentes.
 6. **Disciplina point-in-time é do código de seleção**, não só do dado: em
    cada período, filtrar o universo elegível para o que era conhecido até
-   aquela data.
+   aquela data. **Desde a decisão nº51 (sessão 7, continuação)**, essa
+   disciplina passou a valer também para o próprio *valor* de cada
+   indicador fundamentalista, não só para "o ticker existia/tinha preço
+   naquele trimestre": o painel agora expõe a data real de disponibilidade
+   pública de cada linha (`PERIODO_DISPONIBILIDADE`), e o motor realinha
+   os fundamentos a essa data antes de qualquer seleção — ver a seção
+   "Point-in-time real" abaixo.
 7. **Sem custo de transação na v1** — simplificação explícita, documentada
-   em cada `config.yaml`, não omissão.
+   em cada `config.yaml`, não omissão. F é a primeira exceção documentada:
+   como o próprio estudo mede o efeito de vender (imposto de ganho de
+   capital), `custo_transacao: true` no seu `config.yaml`, mas ainda sem
+   corretagem/emolumentos — só o imposto, que é o custo relevante ao
+   comparar rotação vs. nunca vender (ver decisão nº49).
 8. Antes de rodar cada etapa (especialmente F em diante), registrar por
    escrito a hipótese esperada, para não reescrever a narrativa depois de
    ver o resultado (proteção contra garimpo de hipótese / p-hacking).
 
-## Escada de estudos (A → G)
+## Escada de estudos (A → H)
 
 A ordem importa: cada etapa isola exatamente uma variável nova em relação à
 anterior, sempre comparada contra o baseline aleatório (A). Ver tabela
-completa no README. Não pular etapas — se F (valuation simples) não bater A
-com significância, G (combinação de valuations / ML) provavelmente também
-não vai, e isso por si só é um resultado válido a reportar.
+completa no README — F passou a ser "rotação vs. nunca vender" (não mais
+"combinação de métricas", reatribuída a G após a decisão nº49). Não pular
+etapas — se um estudo de seleção fundamentalista não bate A/CDI com
+significância depois de corrigir por múltiplas comparações, o próximo da
+escada provavelmente também não vai, e isso por si só é um resultado
+válido a reportar.
 
 ## Convenções de código (herdadas do repositório de dados)
 
@@ -137,7 +171,7 @@ só adicionar a explicação nova por cima — e, se a mudança em si for
 relevante o bastante para alguém querer saber depois, registrar essa
 mudança em `DECISOES.md`, não deixar como está no notebook.
 
-## Estado atual (atualizado na sessão 6, continuação)
+## Estado atual (atualizado na sessão 7, continuação — point-in-time real e correções de continuidade no motor)
 
 `src/engine/` implementado e testado ponta a ponta com os dados reais:
 
@@ -146,19 +180,86 @@ mudança em `DECISOES.md`, não deixar como está no notebook.
   `investable_tickers_per_period_validated.json` +
   `excluded_tickers.csv` (todos copiados para `data/snapshot_painel/`
   junto do parquet, com hash rastreado em `manifest.json`), e CDI/Selic/
-  IPCA/Ibovespa de `data/external/`.
+  IPCA/Ibovespa de `data/external/`. **Novo na sessão 7, continuação**
+  (decisão nº51): `alinhar_fundamentos_point_in_time(painel)` — usa as
+  colunas `DT_RECEB_estimada`/`PERIODO_DISPONIBILIDADE` (novas no painel
+  desde a Rodada 40 da origem, 0% nulos, mediana de 56 dias de atraso
+  entre o fim do trimestre de referência e a disponibilidade pública
+  real) para realinhar, via `merge_asof` backward por `codigo_cvm_norm`,
+  todo dado fundamentalista à data em que ele de fato ficou público —
+  nunca a `PRECO_FECHAMENTO` nem às colunas de identificação/proveniência
+  (`COLUNAS_MERCADO_NAO_DESLOCAR`), que são observáveis em tempo real por
+  natureza. Colunas "híbridas" que já misturam preço com fundamento
+  defasado num único número pré-calculado pela origem (`VALOR_MERCADO`,
+  `EV`, `P_L`, `EV_EBITDA`, `P_VPA`, `DIVIDEND_YIELD`, `P_L_TRIMESTRAL`,
+  `VALOR_MERCADO_DESVIO_LOG10`) são invalidadas (`NaN`) em vez de
+  deslocadas — deslocar teria o efeito colateral de casar um preço
+  obsoleto com o fundamento; `VALOR_MERCADO` é reconstruído logo em
+  seguida (`PRECO_FECHAMENTO × ACOES_CIRCULACAO`, fórmula exata,
+  verificada por amostragem), as demais ficam para a cascata de fallback
+  que `valuation.py` já tinha (agora operando point-in-time
+  automaticamente). Tem cache de 1 slot por identidade de objeto
+  (`_cache_alinhamento_point_in_time`) para não recalcular o realinhamento
+  do painel inteiro a cada uma das até ~500 chamadas por estudo (sem
+  cache: +50s por estudo; com cache: tempo igual ao motor sem
+  realinhamento). `load_painel(point_in_time: bool = False)` — o default
+  **tem que continuar `False`**: `universe.py`/`valuation.py` já chamam
+  `alinhar_fundamentos_point_in_time` internamente em todo estudo
+  fundamentalista, então passar `True` aqui na carga dobraria o
+  deslocamento (documentado como risco explícito no docstring). Ver
+  DECISOES.md, decisão nº51, para a tabela de validação completa (CAGR
+  das 8 métricas de E antes/depois) e a leitura honesta do resultado.
 - `universe.py` — universo elegível por período: desde a sessão 3, exige
   negociabilidade real (via universo investível validado) **e** dado
   fundamentalista utilizável (não só "tem preço no painel", como era até
   a sessão 2) — ver DECISOES.md, decisão nº10. Também: setor macro (10
   setores, via `data/setor_mapping.csv`); classificação
-  crescimento/dividendos.
+  crescimento/dividendos. **Desde a sessão 7, continuação** (decisão
+  nº51): `universo_elegivel` chama `data_io.alinhar_fundamentos_point_in_time`
+  como primeira linha, antes de qualquer filtro — todo estudo que passa
+  pelo universo elegível (B, C, D, E, F) herda point-in-time automaticamente.
+  `classificar_crescimento_dividendos` (usado por C) foi reescrito para
+  reconstruir `DIVIDEND_YIELD` a partir de `DIVIDENDOS_PAGOS_TTM`/
+  `_DIVIDENDOS_PAGOS_TRIMESTRE` sobre `VALOR_MERCADO`, em vez de ler a
+  coluna `DIVIDEND_YIELD` bruta do painel (que o realinhamento agora
+  sempre deixa `NaN`, por ser uma coluna híbrida). O filtro por flag de
+  qualidade (`VALOR_MERCADO_SUSPEITO`, `MULTIPLO_BAIXA_CONFIANCA`) também
+  precisou de um `.astype(bool)` explícito depois do `.fillna(False)` —
+  depois do `merge_asof`, uma coluna booleana com linhas sem match vira
+  `object` (bool misturado com `NaN`), e `~` em escalares Python
+  `True`/`False` via dispatch elemento-a-elemento devolve `-2`/`-1` (bool
+  é subclasse de int em Python), que o pandas então interpreta como
+  seleção de colunas — erro real encontrado e corrigido nesta sessão, ver
+  DECISOES.md, decisão nº51, para o traceback completo.
+- `valuation.py` — cascata de fallback para as 8 métricas de E/F (v2/v3,
+  ver decisão nº42/nº44). **Desde a sessão 7, continuação** (decisão
+  nº51): `preparar_derivadas` chama `data_io.alinhar_fundamentos_point_in_time`
+  como primeira linha, antes de qualquer pivot/rolling — a cascata de
+  fallback já existente (que reconstrói cada métrica a partir de
+  componentes brutos quando a coluna pré-calculada da origem falta) passa
+  a operar sobre dado point-in-time automaticamente, sem precisar mudar
+  nenhuma fórmula individual.
+- `timing.py` — usado por D (earnings yield mediano vs. CDI, ver decisão
+  nº40). **Desde a sessão 7, continuação** (decisão nº51):
+  `earnings_yield_mediano` foi reescrito para reconstruir `P_L` a partir
+  de `VALOR_MERCADO / LUCRO_LIQUIDO_CONTROLADORES_TTM` (com fallback para
+  `LUCRO_LIQUIDO_TTM`), em vez de ler a coluna `P_L` bruta do painel
+  (agora sempre `NaN` depois do realinhamento, mesma razão do
+  `DIVIDEND_YIELD` de `universe.py` acima) — espelha a mesma cascata v2/v3
+  de `valuation.calcular_p_l`, sem importar `valuation` de dentro de
+  `timing` (criaria import circular).
 - `selection.py` — seleção aleatória sobre índices inteiros (não
-  DataFrames — ver motor vetorizado).
+  DataFrames — ver motor vetorizado); `selecionar_top_n_ranking` (desde
+  E) para seleção determinística por métrica de valuation.
 - `portfolio.py` — motor de simulação vetorizado (numpy): matrizes
   `[período x ativo]` pré-calculadas 1x por estudo; cada simulação é
   multiplicação de vetores. 500 simulações Monte Carlo do estudo A: ~3,5s
-  com dados reais. **Desde a sessão 6**, `construir_dados_vetorizados`
+  com dados reais. **Continua recebendo o painel bruto/não realinhado**
+  em `construir_dados_vetorizados` — mecânica de ações/dividendos/eventos
+  societários é observação de mercado em tempo real, não sujeita ao atraso
+  de disclosure fundamentalista; só `universe.universo_elegivel` e
+  `valuation.preparar_derivadas` (seleção/ranking) aplicam o realinhamento
+  (decisão nº51). **Desde a sessão 6**, `construir_dados_vetorizados`
   saneia `dividendo_por_acao` (`sanear_dividendo_por_acao`): zera
   dividendo trimestral por ação maior que o preço da própria ação --
   originalmente ~40 tickers do painel tinham `ACOES_CIRCULACAO` errado
@@ -173,8 +274,53 @@ mudança em `DECISOES.md`, não deixar como está no notebook.
   correção automática), então `sanear_dividendo_por_acao` continua ativo:
   212 linhas / 34 tickers ainda excedem o limiar, contra 242/~40 antes
   (47 corrigidas na origem, 17 novas) -- ver DECISOES.md, decisão nº31.
+  **Na sessão de F** (decisão nº49), ganhou `simular_carteira_rotativa`
+  como segundo mecanismo de simulação, ao lado do original
+  `simular_carteira` (nunca vende): vende integralmente uma posição
+  quando o ticker sai do conjunto-alvo do período (top-N do ranking),
+  realiza ganho/perda contra o custo médio ponderado, aplica 15% de
+  imposto sobre o ganho líquido (compensando prejuízo acumulado de
+  períodos anteriores, sem corretagem/emolumentos) e reinveste o líquido
+  já dentro do próprio motor de rebalanceamento — usado por F. Ganhou
+  também `remunerar_caixa_cdi` (portado de `simular_carteira` para
+  paridade entre os dois mecanismos, mesma assinatura e mesmo
+  comportamento quando `None`). **Na sessão 7, continuação** (decisão
+  nº50), dois bugs reais de continuidade encontrados ao investigar
+  retornos implausíveis em P/VPA, EV/Receita e FCF Yield, ambos
+  corrigidos dentro de `construir_dados_vetorizados`: (1)
+  `detectar_fator_continuidade_desdobramento` — detecta desdobramento/
+  grupamento/bonificação reais via salto de `ACOES_CIRCULACAO` (>1,5x ou
+  <1/1,5x) combinado com continuidade de valor de mercado implícito
+  (ratio_preço × ratio_ações dentro de [0,4, 2,5]) e reescala `holdings`
+  para preservar valor na transição — caso real: MNPR3 (Minupar),
+  2025Q4, salto de 10x em `ACOES_CIRCULACAO`, preço 39,71→4,60,
+  continuidade de valor de mercado ~+15,8%; (2) corte de preço obsoleto
+  (`LIMIAR_TRIMESTRES_PRECO_OBSOLETO = 4`) — só a lacuna **à direita**
+  (fim) de um bloco contíguo "presente" (nunca resolvida antes do fim do
+  bloco) aciona um corte estilo deslistagem; uma lacuna no meio do bloco
+  que depois volta a ter preço fica intocada — caso real: EEEL3
+  (Eletrobras/CEEE-D), 13 trimestres seguidos sem `PRECO_FECHAMENTO` até
+  2025Q4, antes carregada indefinidamente a R$410, inflando seu peso a
+  18-24% de carteiras simuladas em P/VPA e FCF Yield. Uma segunda classe
+  de ~123 candidatos a descontinuidade de preço (preço sozinho move >3x
+  ou <1/3x com `ACOES_CIRCULACAO` praticamente estável) foi
+  deliberadamente **não** corrigida automaticamente — mistura
+  desdobramentos reais não registrados (LREN3, MGLU3, TOTS3, KLBN3,
+  CPLE3, UGPA3, AMBV3, GOLL4, SMTO3, MULT3) com colapsos genuínos de
+  negócio (OGXP3, PDGR3) — documentado como limitação aberta na decisão
+  nº50; `diagnosticar_descontinuidades_preco` (para formalizar/exportar
+  essa lista) ainda não foi implementada.
 - `monte_carlo.py`, `benchmarks.py`, `config.py` — completos. `config.py`
   aceita `n` de 1 a 40 (era 1 a 20 -- ver DECISOES.md, decisão nº32).
+  `ConfigBacktest` ganhou `mecanismo_carteira: str = "nunca_vende"` e
+  `aliquota_ganho_capital: float | None = None` como campos de primeira
+  classe (não dentro do dict genérico `extra`) -- paridade com os demais
+  campos estruturais existentes (decisão nº49). `monte_carlo.
+  rodar_monte_carlo` ganhou os parâmetros `motor`/`motor_kwargs` (motor de
+  simulação injetável, padrão `portfolio.simular_carteira`) --
+  generalização que evita duplicar o laço de Monte Carlo para cada
+  mecanismo novo de carteira, seguindo a "regra de ouro" do topo deste
+  arquivo.
 - `metrics.py` — **reescrito na sessão 3**: toda métrica de rentabilidade
   (CAGR, volatilidade, drawdown, janelas) agora opera sobre
   `indice_quota` (performance isenta do efeito do aporte contínuo), não
@@ -187,6 +333,30 @@ mudança em `DECISOES.md`, não deixar como está no notebook.
   ajustado ao risco, CDI como ativo livre de risco) e
   `resumo_distribuicao_janela_movel` (apoio ao novo gráfico de
   janela móvel) — ver DECISOES.md, decisão nº15.
+- `robustez.py` — bateria de robustez estatística pensada especificamente
+  para estudos de seleção **determinística** (E, F -- dispersão Monte
+  Carlo ≈0, então "rodar de novo com outra seed" não produz incerteza
+  nenhuma, ao contrário de A-D). `bootstrap_bloco_indices` reamostra
+  blocos contíguos de 4 trimestres (1 ano) da série de retornos,
+  preservando a autocorrelação de curto prazo que uma reamostragem i.i.d.
+  de trimestres destruiria; `intervalo_confianca_cagr` devolve um IC90 do
+  CAGR a partir disso; `teste_bootstrap_vs_benchmark` reamostra os
+  **mesmos** índices de bloco simultaneamente para a estratégia e o
+  benchmark (preserva a correlação temporal entre os dois) e devolve um
+  p-valor unilateral -- documentado explicitamente, no docstring e em
+  DECISOES.md, como uma medida de precisão baseada em intervalo de
+  confiança bootstrap, **não** um teste de hipótese nula clássico (não
+  simula uma distribuição nula via permutação); `correcao_bonferroni`
+  corrige por múltiplas comparações entre as 8 métricas de valuation,
+  tratando CDI e Ibovespa como duas famílias de teste separadas (não 16
+  testes juntos, para não ser excessivamente conservador);
+  `dividir_periodos_meio` parte os trimestres em duas metades cronológicas
+  para checar estabilidade temporal do resultado qualitativo --
+  reinterpretação de "fora da amostra" apropriada aqui, já que E/F não
+  têm nenhum parâmetro ajustado para overfit (ao contrário de um modelo
+  de ML), então a pergunta não é "generaliza para dados não vistos no
+  treino" e sim "o resultado qualitativo é o mesmo nas duas metades do
+  histórico".
 - `src/scripts/baixar_ibovespa.py` — movido de `scripts/` (raiz) na
   sessão 3; todo código do projeto vive dentro de `src/` (decisão nº13).
   Na sessão 4, passou a salvar direto em `data/external/` via
@@ -201,6 +371,19 @@ mudança em `DECISOES.md`, não deixar como está no notebook.
   `src/scripts/` (sem subpasta) e renomeados nesse mesmo momento — ver
   DECISOES.md, decisão nº35, para o racional completo (por que manter,
   por que essa convenção de nome).
+- `src/scripts/E_analisar_robustez.py` — aplica a bateria de `robustez.py`
+  ao Estudo E lendo o `equity_curve_por_metrica.csv` já publicado (sem
+  reexecutar as 8×500 simulações), escrevendo
+  `robustez_metricas.parquet/csv` em `results/E_ranking_valuation/v1/` --
+  ver a seção "Estudo F" abaixo para por que o notebook de E em si não
+  foi reescrito com essa seção embutida. **Ainda reflete o motor
+  pré-decisões nº50/nº51** — pendente de reexecução (ver seção
+  "Point-in-time real" abaixo).
+- `src/scripts/EF_sensibilidade_n.py` — recalcula as 8 métricas de E e F
+  com N=5, 10 e 15 (1 simulação por combinação, já que a seleção é
+  determinística -- não uma aproximação, o resultado é exato), escrevendo
+  `sensibilidade_n.parquet/csv` nos `results/` dos dois estudos. Mesma
+  pendência de reexecução.
 - `viz.py` — **novo na sessão 5**: paleta de cores padronizada do
   projeto (`cor_estudo("A")`, `COR_CDI`, `COR_IBOVESPA`, fixas e
   reservadas) e `rotular_extremidades` (rótulo de valor final ao lado de
@@ -241,12 +424,11 @@ a.a., valor final em R$ de uma leitura impossível para R$ 278 mil,
 mesmos N/M do `config.yaml`). O notebook foi reexecutado de novo, ainda
 na sessão 6, depois da ressincronização do painel (decisão nº31) -- os
 números mudaram pouco (CAGR mediana continua em 13% a.a.), consistente
-com a correção upstream sendo incremental (47 de 242 linhas). `cases/C_*`
-tem a estrutura montada (já com o universo investível real) para
-completar incrementalmente com a mesma profundidade de A e B — herdando
-todas as convenções acima (paleta `viz.py`, sem Selic, rótulos nas
-linhas, glossário de métricas, saneamento de dividendo) quando chegar a
-vez.
+com a correção upstream sendo incremental (47 de 242 linhas). **A e B
+não usam fundamentos para seleção, então não são afetados pela decisão
+nº51 (point-in-time)**; ainda não foi verificado se algum ticker do
+universo mais amplo de A/B tem um padrão de preço obsoleto tipo EEEL3
+que a decisão nº50 (corte de preço obsoleto) mudaria — pendente.
 
 **Estudo B completo na sessão 6, continuação** (decisão nº35):
 `cases/B_aleatorio_setorial/B_backtests.ipynb`, gerado por
@@ -275,11 +457,350 @@ formato longo e o resultado da hipótese pré-registrada (as 3 previsões
 se confirmaram: sem outperformance sistemática de setor, dispersão bem
 maior nos setores pequenos, ranking de CAGR sem padrão causal óbvio).
 
-Interface visual das 64 janelas (blocos por ticker com opacidade/seleção +
-gráfico sincronizado) está **implementada na sessão 6**, atualizando a
-decisão de arquitetura da sessão 2 (DECISOES.md, decisão nº8; ver
-decisões nº25-28 para o detalhe completo), e **ampliada ainda na sessão
-6** (decisão nº32):
+**Estudo C completo na sessão 6, continuação** (decisões nº37-38):
+`cases/C_crescimento_vs_dividendos/C_backtests.ipynb`, gerado por
+`src/scripts/C_build_notebook.py` e reexecutado ponta a ponta (0 erros),
+repete o procedimento de A restringindo o universo a 2 buckets de
+estilo — Crescimento vs. Dividendos — classificados pelo
+`DIVIDEND_YIELD` (TTM) do próprio período via **corte pela mediana entre
+as empresas pagadoras daquele trimestre** (`universe.
+classificar_crescimento_dividendos`), não um valor de referência fixo:
+já era a decisão da sessão 2, confirmada e não alterada nesta sessão.
+O que mudou (decisão nº37): (a) a cobertura de `DIVIDEND_YIELD` foi
+remedida diretamente nos dados reais e é bem pior do que a decisão nº19
+estimava (">80% desde 2012") — na prática 0% em 2010Q1–2011Q3, ~33-45%
+em 2011Q4–2019, ~60-71% em 2020-2025; (b) por isso `periodo_inicio` de C
+passou de `2010Q1` para `2011Q4` (primeiro trimestre em que o dado
+existe); (c) empresa com `DIVIDEND_YIELD` ausente no trimestre agora
+fica **fora dos dois buckets** (não classificável) — antes
+(`fillna(0)`) caía por omissão em "Crescimento", o que contradizia a
+filosofia já estabelecida do projeto (decisões nº10/nº19: excluir dado
+ausente, nunca imputar). **Pendente de reexecução com as decisões
+nº50/nº51** (ver seção "Point-in-time real" abaixo) — `classificar_
+crescimento_dividendos` já foi corrigida para funcionar corretamente
+sob realinhamento point-in-time (reconstrução de `DIVIDEND_YIELD` a
+partir de componentes brutos), mas o notebook/resultados publicados
+ainda são do motor anterior.
+
+**Estudo D completo na sessão 6, continuação** (decisões nº39-41):
+`cases/D_aleatorio_timing_valuation/D_backtests.ipynb`, gerado por
+`src/scripts/D_build_notebook.py` e reexecutado ponta a ponta (0 erros).
+D repete A (seleção aleatória) com uma condição de **timing de mercado**
+sobreposta: só compra N ativos no trimestre se o mercado estiver
+classificado "barato"; nos trimestres "caro", o valor que seria
+investido fica em caixa, rendendo CDI. "Barato" não usa Ibovespa (índice
+de preço, sem informação de lucro) nem Selic isolada (só custo de
+oportunidade) -- usa `src/engine/timing.py` (módulo novo): earnings
+yield mediano (`1/P_L`) do universo elegível do próprio painel menos CDI
+anualizado do trimestre (spread de prêmio de risco de ações, estilo Fed
+Model), comparado à sua própria **mediana expansível e estritamente
+anterior** (nunca um valor de referência fixo -- mesma filosofia do
+corte por mediana de C, decisão nº37, agora aplicada no tempo).
+`periodo_inicio` de D é `2014Q1` (dá 8 trimestres prévios,
+2012Q1-2013Q4, de aquecimento ao corte expansível). Resultado real,
+comparado a A recalculado na mesma janela (2014Q1-2025Q4, decisão nº41):
+D **não bateu** A nem em CAGR (19% vs. 7% a.a.) nem em risco-ajustado
+(Sharpe 0,44 vs. -0,03) nesta janela -- volatilidade de D é de fato
+menor (18% vs. 29%), como esperado por construção, mas não o bastante
+para compensar o retorno abdicado nos ~48% dos trimestres "caro". Ver
+DECISOES.md, decisão nº41, para a ressalva sobre poder estatístico (só
+um punhado de regimes de juros independentes em 12 anos) e a hipótese
+pré-registrada (decisão nº8) que motivou esperar isso. **Pendente de
+reexecução com as decisões nº50/nº51** — `timing.
+earnings_yield_mediano` já foi corrigida para point-in-time (reconstrói
+`P_L` a partir de componentes brutos), mas o notebook/resultados
+publicados ainda são do motor anterior.
+
+**Estudo E completo na sessão anterior** (decisões nº42-44): primeira
+regra de **seleção** fundamentalista de verdade da escada (não mais um
+filtro de universo ou timing por cima do sorteio, como A-D) --
+`cases/E_ranking_valuation/E_backtests.ipynb`, gerado por
+`src/scripts/E_build_notebook.py` e reexecutado ponta a ponta (0 erros).
+Das dez métricas de valuation pedidas pelo usuário (fórmulas, variantes
+hierárquicas e cascata de fallback documentadas na decisão nº42), 8 rodam
+como sub-backtests reais: a cada trimestre, rankeia todo o universo
+elegível de mercado (o de A) por uma métrica e compra o top-10 do
+ranking, sem sorteio (`selection.selecionar_top_n_ranking`, sobre
+`ranking_por_periodo` pré-calculado por `valuation.
+construir_ranking_por_periodo`) -- **e nunca vende** (mesmo mecanismo de
+A-D; F introduz a alternativa de venda). DCF e NAV ficam
+como abas "pendentes" -- sem simulação nem aproximação de baixa
+confiança -- porque dependem de dado externo que o painel não tem
+(WACC/crescimento futuro para DCF; valor justo de ativos para NAV).
+`periodo_inicio` de E é `2012Q1` (não `2010Q1` como A/B/C), porque a
+cobertura das 8 métricas no universo elegível, medida diretamente nos
+dados reais, é próxima de 0% antes disso (médias 2012Q1-2025Q4: de 28,9%
+no PEG -- a métrica com cobertura estruturalmente mais baixa, por exigir
+dois pontos de lucro 4 trimestres apartados -- a 97,5% no Lucro
+Residual).
+
+**Bug real encontrado pelo usuário e corrigido na sessão anterior, ainda
+antes de E ser considerado concluído** (decisão nº44 -- ler antes de
+confiar em qualquer número deste estudo, ou de tocar em `valuation.py`):
+`ACOES_CIRCULACAO` do painel tem um defeito sistêmico (1.217 linhas-
+ticker-trimestre em 365 tickers com desvio implausível do próprio
+histórico, ~64-79 tickers com o valor **cronicamente** errado, não só
+picos isolados) que inflava/esvaziava `VALOR_MERCADO` e, por tabela, `P_L`,
+`EV`, `EV_EBITDA`, `P_VPA`, `DIVIDEND_YIELD` e `FCF_YIELD` -- descoberto
+porque o usuário notou uma inconsistência entre o gráfico de quota e o
+de valor em R$ da aba de P/L na interface (carteira muito à frente do
+CDI num, atrás no outro). Rastreado a BRPR3, comprada 28 vezes no top-10
+de P/L por parecer "quase de graça" (P/L artificialmente perto de zero),
+nunca vendida (mecanismo de A-E), com uma marcação implausível pouco
+antes de sumir do painel (deslistagem real, via OPA de fechamento de
+capital em 2023). Corrigido em `valuation.py`:
+`identificar_acoes_circulacao_implausivel` (combina o sinal
+`VALOR_MERCADO_SUSPEITO` já fornecido pela origem com um desvio robusto
+próprio, mediana móvel centrada de 9 trimestres) mais pisos/tetos
+absolutos calibrados no vale real da distribuição de cada métrica (P_L
+exclui <1,0; P_VPA exclui <0,1; Dividend Yield exclui >=1,0; FCF Yield
+exclui >=5,0), mais um saneamento de `inf`/`-inf` dentro de `_cascata`
+(pega qualquer denominador quase-zero, não só os casos que motivaram o
+achado). Estudo E inteiro (notebook, export, interface) foi
+**reexecutado do zero** depois da correção -- números abaixo já são os
+corrigidos, mas **ainda refletem o motor anterior às decisões nº50/nº51**
+(ver seção "Point-in-time real" abaixo para a validação honesta feita
+nesta sessão comparando os três estados).
+
+Resultado real corrigido (56 trimestres, N=10, M=R$1.000): **P/VPA (28%
+CAGR, melhor Sharpe 0,58) e FCF Yield (28% CAGR, Sharpe 0,55) lideram** --
+os dois eram, na versão com o bug, os piores/quase-piores resultados do
+estudo (P/VPA 8%, FCF Yield 9% e pior que o CDI), o oposto exato do que a
+literatura de value investing (UFU, decisão nº44) levaria a esperar --
+forte confirmação de que a correção resolveu o problema certo, já que o
+bug distorcia especificamente as duas métricas que "deveriam" vencer,
+fazendo-as parecer perdedoras. EV/EBITDA e EV/Receita seguem próximas
+(26%), P/L um pouco atrás (22%). Lucro Residual continua o único CAGR
+negativo (-3%) e pior Sharpe (-0,35) do grupo -- não mudou com a
+correção, consistente com não depender de `VALOR_MERCADO` isolado (usa
+PL contábil e Ke, não preço de mercado) -- achado mantido sem
+suavização, seguindo a decisão nº8. Volatilidades (23%-63%) mais altas
+que o ~29% de A, esperado -- top-N por um único fator é uma aposta
+concentrada, ao contrário do sorteio diversificador de A. Decisão nº44
+também registra a comparação completa com a literatura brasileira e
+internacional (pedida pelo usuário) e uma avaliação de se "rankear e
+comprar top-N" é a forma metodologicamente correta (é -- mais parecida
+com Greenblatt/Dogs of the Dow do que com Fama-French, com duas
+diferenças deliberadas e já justificadas: rebalanceamento trimestral em
+vez de anual, métrica isolada em vez de combinada).
+
+`src/scripts/E_export_resultados.py` exporta
+`results/E_ranking_valuation/v1/` no mesmo formato longo de B/C (1
+tabela + coluna `metrica` -- `resumo_metricas.parquet/csv`,
+`equity_curve_por_metrica.parquet/csv`,
+`auditoria_trimestral_por_metrica.csv`, 4 `graficos/*.png`,
+`config_usado.json` com cobertura por métrica e métricas pendentes
+incluídas em `extra`), mais `robustez_metricas.parquet/csv` (via
+`E_analisar_robustez.py`) e `sensibilidade_n.parquet/csv` (via
+`EF_sensibilidade_n.py`).
+
+Duas mudanças de engine para viabilizar E (mínimas, sem impacto em
+A/B/C/D): (1) toda função de seleção ganhou um quarto parâmetro
+`periodo: str` (`SelecionarIndices` em `portfolio.py`, call site em
+`simular_carteira`) -- `selecionar_aleatorio` aceita e ignora,
+`selecionar_top_n_ranking` usa para saber qual ranking daquele trimestre
+consultar; verificado que A/B/C/D continuam idênticos depois da mudança.
+(2) `interface_template.html`/`interface_export.py` ganharam o mecanismo
+genérico de aba "pendente" (`montar_pacote_interface` aceita
+`{"pendente": {"motivo": str}}` no lugar de `{"payload": ...}`) -- a
+interface esconde os 3 blocos de conteúdo normal e mostra só o motivo em
+texto, reaproveitável por qualquer estudo futuro com um sub-caso ainda
+não implementável, não uma gambiarra específica de DCF/NAV.
+
+- `src/scripts/E_build_interface.py` — análogo a B/C, mas itera sobre as
+  8 métricas computáveis (todas sobre o **mesmo** universo de mercado
+  inteiro de A) mais 2 abas "pendentes" (DCF, NAV) sem simulação.
+  `n_maximo_sensato` retornou o teto global (40) para as 8 métricas,
+  então o tempo total de geração (827s, ~14 min) excedeu o teto de uma
+  única chamada de ferramenta -- rodado em background (`nohup ... &`)
+  com polling periódico do log (ver decisão nº43; F repetiu exatamente
+  esse padrão -- 822s, ver abaixo). Gera
+  `results/E_ranking_valuation/v1/interface.html` (10 abas -- 8 reais, 2
+  pendentes), publicada via Artifact separado das outras.
+
+## Estudo F completo como 6º Artifact separado (decisão nº49)
+
+F responde à pergunta que E deixou em aberto: o resultado de E vem do
+**critério de seleção** (a métrica de valuation escolhe boas empresas) ou
+depende de nunca vender (efeito buy-and-hold puro)? F usa exatamente as
+mesmas 8 métricas, o mesmo universo e o mesmo ranking de E, mudando só o
+mecanismo de carteira: em vez de acumular para sempre, F **vende** uma
+posição no trimestre em que o ticker sai do top-10 do ranking daquela
+métrica, realiza o ganho/perda contra o custo médio, paga 15% de imposto
+sobre o ganho líquido (compensando prejuízo acumulado -- sem
+corretagem/emolumentos) e reinveste o capital líquido resultante, junto
+com o aporte novo do período, na nova composição do top-10 --
+`portfolio.simular_carteira_rotativa` (motor novo, ver seção `robustez.py`
+acima). `cases/F_rotacao_valuation/F_backtests.ipynb`, gerado por
+`src/scripts/F_build_notebook.py`, reexecutado ponta a ponta (0 erros,
+~33s). Hipótese pré-registrada (decisão nº8, seção 5 do notebook): sem
+previsão direcional entre "rotação ganha" ou "nunca vender ganha" no
+agregado (nenhum dos dois domina teoricamente -- rotação evita carregar
+empresas que pioraram no ranking, mas paga imposto a cada troca), mas com
+a previsão específica de que métricas de maior giro de carteira (P/L,
+PEG -- mais sensíveis a mudanças trimestrais de preço/lucro) mostrariam a
+maior diferença F−E em qualquer direção; essa previsão específica **não
+se confirmou integralmente** (registrado sem suavizar, decisão nº8):
+EV/Receita e FCF Yield tiveram diferenças tão grandes quanto P/L/PEG.
+
+Resultado real (mesmos 56 trimestres, N=10, M=R$1.000, alíquota 15%): F
+bate E (nunca vende) em 5 das 8 métricas -- P/L, P/VPA, EV/Receita, FCF
+Yield e PEG -- e perde para E em 3 -- EV/EBITDA, Dividend Yield e Lucro
+Residual --, e essas 3 perdedoras são justamente as de **menor giro de
+carteira** medido (seção 6.2 do notebook, tabela giro/imposto nova):
+rotacionar só ajuda quando a composição do top-N de fato muda bastante
+de um trimestre para o outro -- quando o ranking é mais estável, vender
+só acrescenta imposto sem ganho de qualidade de carteira. `resumo_metricas`
+de F ganhou as colunas `"Imposto total pago (R$)"` e
+`"CAGR F − CAGR E"` para essa comparação direta (seção 9 do notebook, 4×2
+pequenos múltiplos F vs. E na seção 7, taxa de vitória de F vs. CDI/
+Ibovespa/E na seção 8).
+
+**Robustez estatística aplicada nativamente a F (seção 10 do notebook) e
+retroativamente a E** (via `E_analisar_robustez.py`, decisão explícita de
+escopo: reexecutar as 8×500 simulações de E inteiras só para acrescentar
+esta tabela seria refazer trabalho já correto e publicado -- o notebook
+`E_backtests.ipynb` em si não foi reescrito com a seção embutida, só o
+arquivo de resultado `robustez_metricas.parquet/csv` foi adicionado).
+Achado mais importante desta bateria, e a validação direta da
+preocupação original do usuário (decisão nº48) de que CAGRs de ~28% a.a.
+eram fortes demais para aceitar sem corrigir por estar testando 8
+métricas ao mesmo tempo: **depois da correção de Bonferroni, só P/VPA
+(em E e em F) e FCF Yield (só em F) continuam com p-valor < 0,05 contra o
+Ibovespa** -- as demais 6 métricas, incluindo EV/EBITDA e P/L que também
+pareciam vencedoras robustas antes da correção, não sobrevivem ao ajuste
+por múltiplas comparações. O teste é um bootstrap pareado de blocos (ver
+`robustez.py` acima) e está documentado, em código e em DECISOES.md, como
+uma medida de precisão via IC, não um teste de hipótese nula clássico
+--limite que qualquer leitura futura da tabela `robustez_metricas` deve
+respeitar. A divisão em duas metades cronológicas (2012Q1-2018Q4 vs.
+2019Q1-2025Q4) mostra P/VPA estável (bate CDI nas duas metades, em E e em
+F) -- a métrica mais robusta de toda a escada até aqui, por qualquer um
+dos três critérios (CAGR bruto, Bonferroni, estabilidade temporal).
+**Esta bateria de robustez ainda não foi reaplicada depois das decisões
+nº50/nº51** — pendente junto com a reexecução completa de E/F (ver seção
+"Point-in-time real" abaixo).
+
+**Sensibilidade a N=5/10/15** (`EF_sensibilidade_n.py`, 1 simulação por
+combinação já que a seleção é determinística, não uma aproximação):
+nenhuma das 8 métricas é insensível a N dentro dessa faixa, e não há um
+padrão universal de "N menor é melhor" ou "N maior é melhor" que valha
+para todas -- o efeito de N é específico de cada métrica, o que é
+esperado (métricas com universo elegível pequeno concentram mais ao subir
+N; métricas com universo grande diluem). Ver DECISOES.md, decisão nº49,
+para a tabela completa por métrica e estudo.
+
+**Esclarecimento explícito registrado** (pedido do usuário): o comentário
+do usuário de que "5<N<15" é algo em que ele acredita como filosofia
+pessoal de investimento **não** é uma instrução para restringir os
+valores de N selecionáveis na interface interativa -- o slider de N em
+`interface_template.html` continua de 1 até `n_maximo_sensato` (teto
+global 40), sem nenhuma alteração. `F_build_interface.py` documenta essa
+decisão no próprio docstring, para qualquer sessão futura que tocar no
+slider não reintroduzir por engano uma restrição que o usuário
+explicitamente não pediu.
+
+`src/scripts/F_export_resultados.py` exporta
+`results/F_rotacao_valuation/v1/` no mesmo formato longo de E, mais os
+arquivos novos deste mecanismo: colunas de auditoria extras
+(`valor_vendido_bruto_periodo`, `ganho_liquido_realizado_periodo`,
+`imposto_pago_periodo`, `prejuizo_acumulado_fim_periodo`,
+`perda_delistagem_periodo`), `giro_carteira_por_metrica.parquet/csv`
+(diagnóstico de giro/imposto por métrica) e `robustez_metricas.parquet/csv`
+(mesma bateria aplicada a E). `src/scripts/F_build_interface.py` gerou
+`results/F_rotacao_valuation/v1/interface.html` (8 abas, mesmo teto de N
+de 40 por métrica que E) em background (822s, mesmo padrão de E),
+publicada via Artifact separado. `README.md`, tabela "Escada de estudos":
+F foi reatribuída de "combinação de métricas" para "rotação vs. nunca
+vender" (decisão nº49) -- a etapa de combinação simples de métricas passa
+a ser G, e a antiga etapa G (árvore de decisão / ML) passa a H.
+
+## Point-in-time real (DT_RECEB) e correções de continuidade no motor (decisões nº50-51, sessão 7, continuação)
+
+A origem (`brazilian_financial_database`) publicou, na Rodada 40, duas
+colunas novas no painel wide: `DT_RECEB_estimada` e
+`PERIODO_DISPONIBILIDADE` — a data (e o trimestre) em que cada linha de
+dado fundamentalista de fato ficou publicamente disponível, distinta do
+`periodo` a que ela se refere. Medido diretamente nos 42.084 registros do
+painel real: **100% das linhas têm `PERIODO_DISPONIBILIDADE != periodo`**,
+com mediana de 56 dias de atraso entre o fim do trimestre de referência e
+a disponibilidade pública real (p10=37, p90=92 dias), às vezes atravessando
+mais de um trimestre (ex.: `codigo_cvm_norm=1023`, os dados de 2010Q4 e de
+2011Q1 só ficam disponíveis em 2011Q2). Até esta sessão, o motor tratava
+"dado do trimestre T" como conhecido a partir do próprio T — um viés de
+antecipação (look-ahead bias) real em todo estudo que seleciona por
+fundamentos (C, D, E, F), exatamente o tipo de erro que a decisão nº6 (do
+resumo fixo no topo deste arquivo) sempre pretendeu evitar, mas que só
+ficou corrigível quando a origem passou a expor a data real de
+disponibilidade.
+
+Implementado em `data_io.alinhar_fundamentos_point_in_time` (detalhe
+técnico completo na entrada de `data_io.py` acima, seção "Estado atual"):
+realinha todo dado fundamentalista à sua data real de disclosure via
+`merge_asof` backward por `codigo_cvm_norm`, mantendo `PRECO_FECHAMENTO`
+e colunas de identificação intocadas, e invalidando (NaN) em vez de
+deslocar as colunas híbridas preço+fundamento pré-calculadas pela origem
+(a cascata de fallback de `valuation.py` reconstrói o necessário a
+partir de componentes brutos, agora point-in-time). Chamado de dentro de
+`universe.universo_elegivel` e `valuation.preparar_derivadas` — os dois
+pontos de entrada compartilhados por todo estudo fundamentalista — e
+**nunca** de `portfolio.construir_dados_vetorizados`, que continua
+recebendo o painel bruto porque ações/dividendos/eventos societários são
+observação de mercado em tempo real, não sujeitos a atraso de disclosure
+contábil. `load_painel(point_in_time=False)` continua com esse default
+por segurança: os dois pontos de entrada acima já realinham
+internamente, então `True` na carga dobraria o deslocamento (risco
+documentado no docstring). Efeito colateral corrigido nesta mesma sessão:
+`universe.classificar_crescimento_dividendos` (usado por C) e
+`timing.earnings_yield_mediano` (usado por D) liam as colunas híbridas
+brutas (`DIVIDEND_YIELD`, `P_L`) diretamente do painel — que o
+realinhamento agora sempre deixa `NaN` — e foram reescritas para
+reconstruir o indicador a partir de componentes brutos sobre
+`VALOR_MERCADO`, espelhando a cascata que `valuation.py` já tinha para
+E/F. Um cache de 1 slot por identidade de objeto evita recalcular o
+realinhamento do painel inteiro a cada uma das até ~500 chamadas por
+estudo (sem cache: +50s por estudo Estudo E; com cache: tempo igual ao
+motor sem realinhamento, ~7,7s).
+
+**Validação honesta feita nesta sessão** (`valida_pit.py`, comparando as
+8 métricas de valuation do Estudo E em três estados: números publicados
+antes de qualquer correção desta sessão, com só a decisão nº50 aplicada,
+e com as decisões nº50+nº51 combinadas): o realinhamento point-in-time
+**não explica integralmente** a "alta estranha" que motivou a
+investigação original do usuário — em particular, o CAGR de EV/Receita
+**aumentou** ainda mais (de 36,56% para 42,51%) em vez de cair, e P/VPA e
+FCF Yield caíram apenas moderadamente (~28% para ~24% cada) com a decisão
+nº50 isolada, sem mudança adicional relevante ao somar a nº51. Isso é
+registrado sem suavização (decisão nº8): a explicação mais provável para
+o que resta é a segunda classe, ainda não formalizada, de ~123
+descontinuidades de preço ambíguas (ver `portfolio.py` acima, decisão
+nº50) — que inclui pelo menos parte de EV/Receita, P/VPA e FCF Yield sem
+estar resolvida. O manifesto (`data/snapshot_painel/manifest.json`) foi
+ressincronizado com a proveniência real (commit
+`5d9f9da8ca89345da263beb9f5e59d73c89c196f` da origem, novo hash do
+parquet, 81 colunas contra 79 antes — as outras 4 fontes do snapshot
+ficaram byte-a-byte idênticas).
+
+**Pendências explícitas desta rodada** (nenhuma delas foi feita ainda):
+(1) reexecutar C, D, E e F por completo (notebook + `results/` +
+interface) com as decisões nº50 e nº51 já dentro do motor — os
+`results/{C,D,E,F}_*/v1/` publicados hoje ainda refletem o motor
+anterior; (2) verificar se A/B têm algum ticker com padrão tipo EEEL3 que
+a decisão nº50 mudaria (não verificado ainda, universo mais amplo que
+E/F); (3) implementar `valuation.diagnosticar_descontinuidades_preco`
+para formalizar/exportar a lista de ~123 candidatos ambíguos; (4) a
+funcionalidade de "composição de carteira por trimestre" (tickers
+mantidos + valor em R$ por posição, a cada trimestre, nos notebooks e na
+interface de cada estudo) pedida pelo usuário antes desta rodada de
+correções — ainda não iniciada.
+
+## Interface interativa (arquitetura, válida para A-F)
+
+Interface visual das 64 (ou menos, dependendo do estudo) janelas (blocos
+por ticker com opacidade/seleção + gráfico sincronizado) está
+**implementada na sessão 6**, atualizando a decisão de arquitetura da
+sessão 2 (DECISOES.md, decisão nº8; ver decisões nº25-28 para o detalhe
+completo), e **ampliada ainda na sessão 6** (decisão nº32):
 
 - `src/engine/interface_export.py` — não duplica lógica do motor, só
   chama `portfolio`/`monte_carlo`/`metrics`/`benchmarks` e serializa o
@@ -293,23 +814,15 @@ decisões nº25-28 para o detalhe completo), e **ampliada ainda na sessão
   teto_global=40)` calcula quantos valores de N vale a pena pré-computar
   para um (sub-)universo — `min(40, nº de tickers distintos que já
   estiveram elegíveis naquele universo em algum trimestre)` — em vez de
-  sempre gerar até 40 fixo; A continua em 40 (461 tickers distintos, o
-  teto não morde), mas os setores pequenos de B (ex. Petróleo, Gás e
-  Biocombustíveis, teto 18) não desperdiçam tempo de geração em cenários
-  de N que o motor nunca usaria de qualquer forma (o mecanismo `min(N,
-  disponível)` de `selection.selecionar_aleatorio` já é pré-existente,
-  não novo — ver decisão nº35). `montar_pacote_interface(nome_estudo,
-  abas)` empacota 1-ou-mais payloads (cada um o retorno de
+  sempre gerar até 40 fixo. `montar_pacote_interface(nome_estudo, abas)`
+  empacota 1-ou-mais payloads (cada um o retorno de
   `exportar_dados_interface`, um por sub-backtest) num único objeto
-  `{estudo, abas: [...]}` -- A usa 1 aba só, B usa 10 (uma por setor).
-  `_estados_disponibilidade` (estado 0/1/2 de cada ticker, para o painel
-  visual) ganhou um parâmetro opcional `mascara_disponivel`: por padrão
-  usa o universo investível de todo o mercado (correto para A, 1 aba),
-  mas B passa o universo investível **restrito a cada setor**
-  (`universe.universo_investivel_por_setor`) -- sem isso, toda aba de B
-  mostrava o painel de tickers do tamanho do mercado inteiro, não do
-  setor (bug real, encontrado só ao testar a interface real de B, não no
-  teste sintético — ver DECISOES.md, decisão nº36).
+  `{estudo, abas: [...]}`. **Na sessão de F** (decisão nº49): ganhou os
+  parâmetros `motor`/`motor_kwargs` (mesma generalização de
+  `monte_carlo.rodar_monte_carlo`), usados por `F_build_interface.py`
+  para gerar os cenários de N com `simular_carteira_rotativa` em vez do
+  motor padrão -- nenhuma mudança de comportamento para A-E, que
+  continuam usando o motor padrão implícito.
 - `src/engine/interface_template.html` — HTML/CSS/JS único e
   compartilhado por qualquer estudo (reaproveita a paleta de `viz.py`);
   nenhum estudo tem seu próprio HTML, só troca o JSON injetado. Desde a
@@ -317,45 +830,37 @@ decisões nº25-28 para o detalhe completo), e **ampliada ainda na sessão
   (a página inteira rola, não uma janela dentro dela); o slider de N vai
   até o teto da aba corrente; um terceiro gráfico (`#grafico-n`, cor
   `--cor-n-sweep`) mostra rentabilidade acumulada por tamanho de N no
-  trimestre selecionado, fixo no tempo e progressivo em N -- ao
-  contrário dos outros dois gráficos, que são progressivos no tempo (ver
-  decisão nº32 para o detalhe completo, inclusive por que essa cor é
-  nova e não reaproveita `viz.py`). **Desde a sessão 6, continuação**
-  (decisão nº35): suporta `PACOTE.abas` com múltiplas abas — a barra de
-  abas (`#abas-estudo`) só aparece quando há mais de 1 (`hidden` por
-  padrão, então a interface de A é visualmente idêntica a antes); trocar
-  de aba reconstrói o painel de tickers e a tira de períodos do zero a
-  partir dos dados daquela aba, o que automaticamente faz o painel de um
-  setor pequeno renderizar menor que o de um setor grande (sem CSS
-  condicional — o painel já não tem altura fixa desde a decisão nº32); o
-  slider de N é reajustado por aba ao teto calculado por
-  `n_maximo_sensato` na geração.
-- `src/scripts/A_build_interface.py` — fiação específica do Estudo A
-  (mesmo padrão de `A_build_notebook.py`); gera direto em
-  `results/A_aleatorio_universo/v1/interface.html` (não mais em
-  `cases/`, ver decisão nº33) e é publicada via Artifact a partir daí.
-  Desde a sessão 6, continuação, empacota o payload de A com
-  `montar_pacote_interface` (1 aba só) para usar o mesmo template
-  multi-aba de B, sem duplicar lógica.
-- `src/scripts/B_build_interface.py` — análogo, mas itera sobre os 10
-  setores: para cada um, calcula o teto de N via `n_maximo_sensato` e
-  chama `exportar_dados_interface` só até esse teto, empacotando as 10
-  abas com `montar_pacote_interface`. Gera
-  `results/B_aleatorio_setorial/v1/interface.html`, publicada via
-  Artifact separado do de A. C ganha `C_build_interface.py` análogo
-  quando chegar a vez.
+  trimestre selecionado, fixo no tempo e progressivo em N. Suporta
+  `PACOTE.abas` com múltiplas abas — a barra de abas (`#abas-estudo`) só
+  aparece quando há mais de 1. **Ainda não tem** a seção de composição de
+  carteira por trimestre pedida pelo usuário (ver pendência nº4 na seção
+  "Point-in-time real" acima).
+- `src/scripts/A_build_interface.py` / `B_build_interface.py` /
+  `C_build_interface.py` / `D_build_interface.py` / `E_build_interface.py`
+  / `F_build_interface.py` — fiação específica de cada estudo, cada um
+  publicado como Artifact separado. B usa `mascara_disponivel` restrito
+  por setor (bug real corrigido, decisão nº36); C compartilha o mesmo
+  `mascara_disponivel` de A entre os 2 buckets (decisão nº38); D usa
+  `rotulos_periodo` para o badge "Barato/Caro" (decisão nº40); E e F
+  cobrem o universo de mercado inteiro (sem restrição por sub-universo),
+  por isso ambos precisaram rodar em background (827s e 822s
+  respectivamente) por excederem o teto de uma única chamada de
+  ferramenta.
+
+**Bug real corrigido na sessão 6, continuação, decisão nº39**: o
+cabeçalho da tira de períodos e a descrição do painel de tickers tinham
+"64 janelas trimestrais" e "2010Q1–2025Q4" **digitados fixos** em
+`interface_template.html` -- verdade só para A e B; C, D, E e F têm
+números de trimestres diferentes. Corrigido para calcular os dois a
+partir de `DADOS.periodos` (`carregarDadosAba()`, já dinâmico).
 
 **Consolidação de fim de sessão 6**: auditoria estrutural completa do
 repositório (nomes/disposição de arquivos) e definição do schema de
 `results/` — ver DECISOES.md, decisão nº33, para a lista completa de
-achados e correções (`scripts/` → `src/scripts/build/`, `01_` no nome do
-notebook de A, PDF de referência movido para `docs/referencias/`,
-`studies/` → `cases/` no README, interface tirada de `cases/`, `cases/`
-mantido como nome — ver o racional completo lá). `results/A_aleatorio_universo/v1/`
-já existe e está populado: `config_usado.json`, `metrics_resumo.parquet`/
-`.csv`, `equity_curve.parquet`/`.csv`, `auditoria_trimestral.csv`,
-`graficos/*.png` (8 figuras) e `interface.html`, todos gerados por
-`A_export_resultados.py` e `A_build_interface.py`. De quebra, gerar esses
+achados e correções. `results/A_aleatorio_universo/v1/` já existe e está
+populado: `config_usado.json`, `metrics_resumo.parquet`/`.csv`,
+`equity_curve.parquet`/`.csv`, `auditoria_trimestral.csv`,
+`graficos/*.png` (8 figuras) e `interface.html`. De quebra, gerar esses
 arquivos pela primeira vez com o snapshot de dados externos completo
 revelou um bug real (decisão nº34): `data/external/ibovespa_diario.csv`
 nunca existia de fato — o arquivo em disco sempre se chamou
@@ -364,24 +869,13 @@ rodando sem Ibovespa, silenciosamente. Corrigido em
 `data_io.py`/`baixar_ibovespa.py`; os resultados de A já saem com
 Ibovespa presente em tudo.
 
-**Continuação da sessão 6**: reorganização pedida pelo usuário
-(`src/scripts/build/` → `src/scripts/`, sem subpasta; notebooks
-`01_backtest_{Letra}.ipynb` → `{Letra}_backtests.ipynb`; `results/v1/`
-mantido) e Estudo B levado à mesma profundidade de A, com a nova
-arquitetura de interface multi-aba (1 aba por setor) e o mecanismo de
-N-cap por sub-universo aplicado a A e B — tudo documentado em
-DECISOES.md, decisão nº35 (a decisão mais importante para entender o
-estado atual do repositório, junto com a nº33). Um bug real só apareceu
-ao testar a interface de B com os dados reais dos 10 setores (não no
-teste sintético prévio): o painel de tickers de toda aba mostrava o
-universo investível do mercado inteiro, não do setor -- corrigido,
-ver decisão nº36.
-
-Próximo passo natural: levar C à mesma profundidade de análise de A e B
-(narrativa + índice de quota + as duas formas de janela + interface
-multi-aba, agora com só 2 abas — crescimento/dividendos), gerando
-`C_export_resultados.py` e `C_build_interface.py` sobre a mesma
-estrutura já pronta e testada em A e B.
+**Estudos A, B, C, D, E e F completos** com a mesma profundidade de
+análise (narrativa + índice de quota + hipótese pré-registrada +
+interface), publicados como 6 Artifacts separados, com uma bateria de
+robustez estatística compartilhada (`robustez.py`) aplicada tanto a F
+(nativamente) quanto a E (retroativamente) — mas **C, D, E e F pendentes
+de reexecução** com as correções de motor desta sessão (decisões nº50 e
+nº51, ver seção dedicada acima).
 
 ## Regras de Git
 
