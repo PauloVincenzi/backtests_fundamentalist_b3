@@ -21,13 +21,27 @@ mesmo chão: seleção aleatória via simulação Monte Carlo.
 
 | Etapa | O que testa | Isola |
 |---|---|---|
-| A | Aleatório puro | nada — é o baseline |
-| B | Um setor só, aleatório dentro dele | efeito setorial isolado |
-| C | Repetir B para os 9 setores | ranking entre setores |
-| D | Cesta de crescimento (aleatória) | estilo de investimento |
-| E | Cesta de dividendos (aleatória) | estilo de investimento |
-| F | Um valuation simples (ex.: top-N por P/L) | primeira regra não-aleatória |
-| G+ | Múltiplos valuations → árvore de decisão / ML | combinação de sinais |
+| A | Aleatório puro, universo elegível inteiro | nada — é o baseline |
+| B | Aleatório dentro de 1 setor macro por vez (10 sub-backtests) | efeito setorial |
+| C | Aleatório dentro de 1 bucket de estilo por vez (Crescimento/Dividendos, por DY) | efeito de estilo de dividendo |
+| D | Aleatório, mas só compra em trimestre "barato" (earnings yield vs. CDI); caixa rende CDI nos "caro" | efeito de timing de mercado por valuation |
+| E | Ranking por 1 métrica de valuation por vez, sem sorteio (top-N do ranking), 8 sub-backtests comparáveis | primeira regra de seleção não-aleatória, isolada por métrica |
+| F | Igual a E (mesmas 8 métricas, mesmo universo), mas vende ao sair do top-N (rotação) e paga imposto de ganho de capital, em vez de nunca vender | efeito de rotação de carteira vs. buy-and-hold, dentro do mesmo critério de valor |
+| G | Combinação simples de mais de uma métrica de valuation como critério único de seleção | efeito de combinar sinais de valuation |
+| H+ | Árvore de decisão / ML sobre múltiplos sinais | combinação de sinais mais geral |
+
+(O plano original da tabela previa D/E como cestas separadas de
+crescimento/dividendos; na prática essa comparação foi implementada como
+um único Estudo C de 2 buckets, D passou a ser o estudo de timing de
+mercado, e a letra E ficou provisoriamente sem uso — ver DECISOES.md,
+decisões nº37/nº40. A letra E foi ocupada por sessão anterior pelo estudo
+de ranking por métrica de valuation, a pedido explícito do usuário — ver
+DECISOES.md, decisão nº43, nota de reconciliação, para o porquê disso não
+contradizer silenciosamente o registro anterior. Nesta sessão, a letra F
+foi ocupada pelo estudo de rotação/imposto sobre as mesmas 8 métricas de
+E — o plano original de F ("combinação de métricas") foi reagendado para
+G, e o antigo G/G+ de ML avançou para H+ — ver DECISOES.md, decisão
+nº49, mesmo padrão de realocação de letra já usado para E.)
 
 Cada etapa vive em `cases/<letra>_<nome>/` com um notebook curto, um
 `config.yaml` e resultado salvo em `results/<estudo>/<versão>/` (ver
@@ -108,17 +122,23 @@ backtests_fundamentalist_b3/
 │   │   ├── metrics.py
 │   │   ├── config.py
 │   │   ├── viz.py
+│   │   ├── timing.py            # earnings yield vs. CDI, mediana expansível (Estudo D)
+│   │   ├── valuation.py         # dez métricas de valuation, cascata de variantes (Estudo E)
 │   │   ├── interface_export.py
 │   │   └── interface_template.html
 │   └── scripts/                # utilitários que rodam localmente, fora do motor
 │       ├── baixar_ibovespa.py
 │       ├── A_build_notebook.py / A_export_resultados.py / A_build_interface.py
 │       ├── B_build_notebook.py / B_export_resultados.py / B_build_interface.py
-│       └── C_build_notebook.py  # C_export_resultados.py / C_build_interface.py quando chegar a vez
+│       ├── C_build_notebook.py / C_export_resultados.py / C_build_interface.py
+│       ├── D_build_notebook.py / D_export_resultados.py / D_build_interface.py
+│       └── E_build_notebook.py / E_export_resultados.py / E_build_interface.py
 ├── cases/
 │   ├── A_aleatorio_universo/    # config.yaml + A_backtests.ipynb (fonte/definição do estudo)
 │   ├── B_aleatorio_setorial/
 │   ├── C_crescimento_vs_dividendos/
+│   ├── D_aleatorio_timing_valuation/
+│   ├── E_ranking_valuation/
 │   └── .../                    # 1 notebook + config.yaml por estudo (ver seção abaixo)
 ├── results/
 │   └── <estudo>/<versão>/       # saída gerada, versionada, read-only -- ver detalhe abaixo
@@ -157,7 +177,7 @@ O notebook (`.ipynb`) em si só existe em `cases/` — não é duplicado para
 `results/`; `results/` é sempre gerável de novo a partir de `cases/` +
 `src/engine/` (por isso os geradores de `src/scripts/`).
 
-## Estudos A, B e C — detalhamento
+## Estudos A, B, C, D e E — detalhamento
 
 Ver `DECISOES.md` para o racional completo (por que essas escolhas, o que
 foi testado, um bug real encontrado e corrigido). Resumo operacional:
@@ -173,15 +193,64 @@ foi testado, um bug real encontrado e corrigido). Resumo operacional:
   em formato longo (1 tabela + coluna `setor`, não 1 pasta por setor —
   ver DECISOES.md, decisão nº35) em `results/B_aleatorio_setorial/v1/`.
 - **C — crescimento vs. dividendos.** Repete A restringindo o universo a
-  dois buckets por período, classificados pelo `DIVIDEND_YIELD` (TTM) do
-  próprio período via corte pela mediana (ver `universe.classificar_crescimento_dividendos`
-  em `DECISOES.md`). Vai gerar 2 sub-backtests no mesmo formato longo de
-  B quando completado.
+  dois buckets por período — Crescimento e Dividendos —, classificados
+  pelo `DIVIDEND_YIELD` (TTM) do próprio período via **corte pela
+  mediana entre as empresas pagadoras daquele trimestre**
+  (`universe.classificar_crescimento_dividendos`), nunca um valor de
+  referência fixo. Empresa com `DIVIDEND_YIELD` ausente no trimestre
+  fica de fora dos dois buckets (não classificável), nunca tratada como
+  Crescimento por omissão — ver DECISOES.md, decisão nº37, inclusive a
+  cobertura real do dado (bem abaixo do que se estimava antes: nunca
+  passa de ~71%, mesmo nos anos mais recentes). Gera 2 sub-backtests, no
+  mesmo formato longo de B, em
+  `results/C_crescimento_vs_dividendos/v1/`.
+- **D — timing de valuation.** Repete A, mas só compra no trimestre se o
+  mercado estiver classificado "barato"; nos trimestres "caro", o valor
+  do aporte fica em caixa rendendo CDI. "Barato" é definido pelo
+  **earnings yield mediano do universo elegível** (`1/P_L`, empresas
+  lucrativas) menos o **CDI anualizado** do trimestre — não pelo
+  Ibovespa (índice de preço, sem informação de lucro) nem pela Selic
+  isolada (só custo de oportunidade) — comparado à própria **mediana
+  expansível e estritamente anterior** desse spread (`src/engine/timing.py`),
+  nunca um valor de referência fixo. `periodo_inicio` é `2014Q1` (dá 8
+  trimestres prévios de aquecimento ao corte expansível). Resultado
+  real, comparado a A recalculado na mesma janela: D não bateu A nem em
+  CAGR nem em risco-ajustado nesta janela específica — ver DECISOES.md,
+  decisões nº40-41, para o resultado completo e a ressalva sobre poder
+  estatístico. Único backtest (não tem sub-séries como B/C), em
+  `results/D_aleatorio_timing_valuation/v1/`.
+- **E — ranking por métrica de valuation.** Primeira regra de seleção
+  **não-aleatória** da escada: a cada trimestre, rankeia todo o universo
+  elegível de mercado (o mesmo de A) por uma métrica de valuation e
+  compra o top-10 do ranking, sem sorteio. Das dez métricas pedidas pelo
+  usuário (P/L, EV/EBITDA, P/VPA, Dividend Yield, EV/Receita, FCF Yield,
+  PEG, DCF, NAV, Lucro Residual — fórmulas e variantes hierárquicas
+  completas em DECISOES.md, decisão nº42), 8 rodam de fato como
+  sub-backtests comparáveis entre si (mesmo desenho de comparabilidade
+  do Estudo B); DCF e NAV ficam como abas "pendentes" na interface, sem
+  simulação nem aproximação de baixa confiança, porque dependem de dado
+  externo que o painel não tem (WACC/crescimento futuro para DCF; valor
+  justo dos ativos para NAV — detalhe exato do que falta na decisão
+  nº42). `periodo_inicio` é `2012Q1` (não `2010Q1` como A/B/C), porque a
+  cobertura das 8 métricas no universo elegível é próxima de 0% antes
+  disso — ver DECISOES.md, decisão nº43, para os números de cobertura
+  medidos. Um bug real de dado (`ACOES_CIRCULACAO` implausível
+  corrompendo `VALOR_MERCADO` e as métricas que dependem dele) foi
+  encontrado pelo usuário, diagnosticado e corrigido nesta mesma sessão
+  — decisão nº44, com os números abaixo já corrigidos: P/VPA (28% CAGR,
+  melhor Sharpe) e FCF Yield (28% CAGR) lideram — os dois eram,
+  incorretamente, os piores resultados do estudo antes da correção, o
+  oposto do que a literatura de value investing sugere; Lucro Residual
+  continua o único CAGR negativo do grupo, achado registrado sem
+  suavização, seguindo a decisão nº8. Decisão nº44 também compara os
+  resultados com a literatura acadêmica/de mercado brasileira e
+  internacional. Gera 8 sub-backtests reais + 2 pendentes, no mesmo
+  formato longo de B, em `results/E_ranking_valuation/v1/`.
 
 Cada estudo vive em **uma pasta só** em `cases/` com **um notebook só** —
-B e C não geram 10/2 notebooks separados; um laço dentro do notebook
-percorre os setores/buckets reaproveitando as mesmas funções do motor
-(`src/engine/`). Ver DECISOES.md, seção "Estrutura de cases", para o
+B, C e E não geram 10/2/8 notebooks separados; um laço dentro do notebook
+percorre os setores/buckets/métricas reaproveitando as mesmas funções do
+motor (`src/engine/`). Ver DECISOES.md, seção "Estrutura de cases", para o
 porquê dessa escolha.
 
 ### Motor (`src/engine/`)
@@ -191,8 +260,9 @@ porquê dessa escolha.
 | `data_io.py` | Leitura pura: painel, universo investível, mapeamento setor/ticker, CDI/Selic/IPCA/Ibovespa |
 | `universe.py` | Universo elegível por período (negociabilidade real + dado utilizável); classificação setorial e crescimento/dividendos |
 | `selection.py` | Regras de seleção (hoje: só aleatória — ponto de extensão para F em diante) |
-| `portfolio.py` | Motor de simulação vetorizado (numpy) — avança no tempo, compra, reinveste, trata deslistagem, saneia dividendo por ação implausível (DECISOES.md, decisão nº29, reverificada na nº31) |
+| `portfolio.py` | Motor de simulação vetorizado (numpy) — avança no tempo, compra, reinveste, trata deslistagem, saneia dividendo por ação implausível (DECISOES.md, decisão nº29, reverificada na nº31); caixa ocioso pode render CDI (`remunerar_caixa_cdi`, opcional, usado por D — decisão nº40) |
 | `monte_carlo.py` | Repete o motor N vezes com seeds independentes + agrega distribuição |
+| `timing.py` | Estudo D: earnings yield mediano do universo elegível menos CDI anualizado (spread de prêmio de risco), classificação "barato"/"caro" por mediana expansível estritamente anterior (decisão nº40) |
 | `benchmarks.py` | CDI, Selic, IPCA, Ibovespa agregados por trimestre |
 | `metrics.py` | Índice de quota (performance isenta do efeito do aporte), CAGR, volatilidade, drawdown, janelas móveis e em blocos, Sharpe/Sortino/Calmar |
 | `config.py` | Schema e gravação do `config_usado.json` de cada resultado |
@@ -349,6 +419,16 @@ a interface de B com dados reais: sem essa função, toda aba mostrava o
 universo investível do **mercado inteiro**, não do setor, e o painel
 nunca encolhia entre setores (ver DECISOES.md, decisão nº36).
 
+Desde o Estudo E (decisão nº43), o template também suporta uma aba
+**"pendente"** — genérico, não específico de E: em vez de um payload de
+simulação, a aba carrega só um motivo em texto, e a interface esconde os
+três blocos de conteúdo normal (controles, período, gráficos/painel) e
+mostra uma mensagem explicando o que falta, com um botão de aba com borda
+tracejada em vez da contagem de tickers. Usado pelas duas abas de E sem
+simulação (DCF, NAV) até que os dados externos que faltam (decisão nº42)
+sejam coletados; reaproveitável por qualquer estudo futuro com um
+sub-caso ainda não implementável.
+
 ## Literatura de referência
 
 - UFU (repositório institucional) — *Backtesting do Efeito Valor em
@@ -371,9 +451,9 @@ nunca encolhia entre setores (ver DECISOES.md, decisão nº36).
 
 ## Status
 
-`src/engine/` implementado e testado com os dados reais (A, B e C rodam
-ponta a ponta, com o universo investível real e o índice de quota como
-base de toda métrica de rentabilidade). O painel de dados foi
+`src/engine/` implementado e testado com os dados reais (A, B, C, D e E
+rodam ponta a ponta, com o universo investível real e o índice de quota
+como base de toda métrica de rentabilidade). O painel de dados foi
 ressincronizado com o repositório de origem na sessão 6 (DECISOES.md,
 decisão nº31) — a correção de `ACOES_CIRCULACAO` feita lá é parcial por
 desenho da própria origem, então o saneamento defensivo do motor
@@ -399,16 +479,61 @@ comparação sobreposta entre setores, pequenos múltiplos por setor, taxa
 de vitória por bloco de 1 ano, tabela de métricas-resumo por setor
 (deliberadamente não ordenada por CAGR), e exportação completa em
 `results/B_aleatorio_setorial/v1/` em formato longo (ver DECISOES.md,
-decisão nº35). `cases/C_crescimento_vs_dividendos/` ainda tem só a
-estrutura montada (já usando o universo investível real), para completar
-de forma incremental com a mesma profundidade de A e B. A interface
-interativa das 64 janelas (ver seção acima) já está implementada e
-publicada para os Estudos A (1 aba) e B (10 abas, uma por setor, cada
-uma com seu próprio teto de N); C ganha a terceira quando completado.
-Desde a consolidação da sessão 6, `results/A_aleatorio_universo/v1/` e
-`results/B_aleatorio_setorial/v1/` já contêm a exportação completa
+decisão nº35). `cases/C_crescimento_vs_dividendos/` foi levado à mesma
+profundidade, ainda na sessão 6: 2 sub-backtests (Crescimento e
+Dividendos) no mesmo notebook via laço, cobertura de `DIVIDEND_YIELD`
+medida e documentada (nunca passa de ~71%, mesmo nos anos mais
+recentes), hipótese pré-registrada antes do Monte Carlo, comparação
+sobreposta entre os 2 buckets (com faixa p10-p90 visível, diferente de
+B), taxa de vitória por bloco de 1 ano, tabela de métricas-resumo, e
+exportação completa em `results/C_crescimento_vs_dividendos/v1/` em
+formato longo (ver DECISOES.md, decisões nº37 e nº38). `cases/D_aleatorio_timing_valuation/`
+foi construído na mesma sessão: 1 backtest condicionado a um sinal de
+timing de mercado (earnings yield do universo elegível menos CDI,
+cortado pela própria mediana expansível estritamente anterior --
+`src/engine/timing.py`), comparado a A recalculado na mesma janela de
+tempo (2014Q1-2025Q4), hipótese pré-registrada antes do Monte Carlo,
+gráfico de spread/classificação, comparação D vs. A, taxa de vitória por
+bloco de 1 ano, fração do tempo investido vs. em caixa, tabela de
+métricas-resumo, e exportação completa em
+`results/D_aleatorio_timing_valuation/v1/` (ver DECISOES.md, decisões
+nº40 e nº41 -- inclusive o resultado real: D não bateu A nesta janela,
+nem em CAGR nem em risco-ajustado). `cases/E_ranking_valuation/` foi
+construído nesta sessão: 8 backtests individuais (um por métrica de
+valuation computável) rankeando o universo elegível de mercado a cada
+trimestre e comprando o top-10, sem sorteio -- primeira regra de seleção
+não-aleatória da escada -- mais 2 métricas (DCF, NAV) deliberadamente
+deixadas sem simulação por falta de dado externo, com o motivo exato
+documentado tanto no notebook quanto na interface. Cobertura de dado
+medida por métrica e por ano antes de fixar `periodo_inicio = 2012Q1`,
+hipótese pré-registrada antes do Monte Carlo, comparação sobreposta
+entre as 8 métricas, pequenos múltiplos, taxa de vitória por bloco de 1
+ano, tabela de métricas-resumo, e exportação completa em
+`results/E_ranking_valuation/v1/` em formato longo (ver DECISOES.md,
+decisões nº42-44 -- inclusive um bug real de dado encontrado pelo
+usuário e corrigido nesta sessão, decisão nº44: `ACOES_CIRCULACAO`
+implausível corrompia `VALOR_MERCADO` e as métricas que dependem dele;
+depois da correção, P/VPA e FCF Yield lideram — os dois eram,
+incorretamente, os piores resultados do estudo antes da correção —,
+Lucro Residual continua o único CAGR negativo do grupo). A interface
+interativa das janelas trimestrais (ver seção acima)
+está implementada e publicada para os 5 estudos: A (1 aba, 64 janelas),
+B (10 abas, uma por setor, cada uma com seu próprio teto de N, 64
+janelas), C (2 abas, uma por bucket de estilo, ambas com teto de N = 40,
+57 janelas), D (1 aba, 48 janelas, com um badge por trimestre mostrando
+"Barato — comprando" ou "Caro — só caixa (CDI)") e E (10 abas -- 8 com
+simulação real, teto de N = 40 cada, 56 janelas; 2 "pendentes", sem
+simulação, mostrando o motivo do dado faltante). Desde a consolidação da
+sessão 6, `results/A_aleatorio_universo/v1/`, `results/B_aleatorio_setorial/v1/`,
+`results/C_crescimento_vs_dividendos/v1/`, `results/D_aleatorio_timing_valuation/v1/`
+e `results/E_ranking_valuation/v1/` contêm a exportação completa
 (gráficos, tabelas, `config_usado.json` e `interface.html` — ver
-"Estrutura do repositório", acima, e DECISOES.md, decisões nº33 e nº35).
-Próximo passo: rodar C de ponta a ponta com a mesma profundidade de A e
-B, e então gerar `C_export_resultados.py` e `C_build_interface.py` sobre
-a mesma estrutura já pronta.
+"Estrutura do repositório", acima, e DECISOES.md, decisões nº33, nº35,
+nº37, nº38, nº40, nº41, nº42 e nº43). Com A, B, C, D e E completos --
+incluindo a primeira família de estudos com critério de **seleção**
+fundamentalista de verdade, não mais só filtro de universo ou timing por
+cima do sorteio aleatório --, o próximo passo natural é a etapa F da
+escada (combinação simples de mais de uma métrica de valuation como
+critério único de seleção, ver tabela acima), e, em paralelo, coletar o
+dado externo que falta para DCF e NAV (decisão nº42) para completar as
+duas abas pendentes de E.
