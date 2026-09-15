@@ -1,0 +1,27 @@
+estudo: D
+descricao: >
+  Repete o procedimento de A (selecao aleatoria) com uma condicao de
+  timing de mercado sobreposta: so compra N ativos no trimestre se o
+  mercado estiver classificado "barato"; nos trimestres "caro", o valor
+  que seria investido fica em caixa, rendendo CDI ate o proximo
+  trimestre "barato". "Barato" nao usa Ibovespa (indice de preco, sem
+  informacao de lucro) nem Selic isolada (so custo de oportunidade, nao
+  diz nada sobre desconto das acoes) -- usa o earnings yield mediano
+  (1/P_L) do universo elegivel do proprio painel menos o CDI anualizado
+  do trimestre (spread de premio de risco de acoes, estilo Fed Model),
+  comparado a mediana expansivel e estritamente anterior desse spread
+  (nunca um valor de referencia fixo -- ver src/engine/timing.py e
+  DECISOES.md, decisao no40). periodo_inicio comeca em 2014Q1 para dar
+  8 trimestres previos (2012Q1-2013Q4) de historico ao corte expansivel
+  antes da primeira decisao real de compra.
+periodo_inicio: "2014Q1"
+periodo_fim: "2025Q4"
+periodo_inicio_serie_spread: "2010Q1"
+n: 10
+m: 1000.0
+seed_base: 42
+n_sims: 500
+reinvestir_dividendos: true
+deslistagem: perda_total
+custo_transacao: false
+remunerar_caixa_ocioso_cdi: true
