@@ -13,19 +13,69 @@ from __future__ import annotations
 import numpy as np
 
 
-def selecionar_aleatorio(idx_disponiveis: np.ndarray, n: int, rng: np.random.Generator) -> np.ndarray:
+def selecionar_aleatorio(
+    idx_disponiveis: np.ndarray, n: int, rng: np.random.Generator, periodo: str | None = None
+) -> np.ndarray:
     """
     Sorteia até n índices do universo elegível do período, sem reposição
     dentro do mesmo período (mas o mesmo ativo pode ser sorteado de novo em
     períodos futuros -- isso só aumenta a posição já existente naquele
     ativo, ver portfolio.py).
 
-    Usada por A (universo = tudo), B (universo = 1 setor) e C (universo =
-    bucket crescimento/dividendos) -- a diferença entre os três estudos
-    está só em qual máscara de universo chega até aqui (ver
+    Usada por A (universo = tudo), B (universo = 1 setor), C (universo =
+    bucket crescimento/dividendos) e D (universo = tudo, com trimestres
+    "caro" zerados) -- a diferença entre os quatro estudos está só em
+    qual máscara de universo chega até aqui (ver
     universe.construir_universos + portfolio.construir_mascara_universo).
+
+    `periodo` : não usado por esta função -- existe só para manter a
+    mesma assinatura de `selecionar_top_n_ranking` (Estudo E), que
+    `portfolio.simular_carteira` chama de forma genérica (decisão nº42).
     """
     if len(idx_disponiveis) == 0:
         return np.array([], dtype=int)
     k = min(n, len(idx_disponiveis))
     return rng.choice(idx_disponiveis, size=k, replace=False)
+
+
+def selecionar_top_n_ranking(
+    idx_disponiveis: np.ndarray,
+    n: int,
+    rng: np.random.Generator,
+    periodo: str,
+    *,
+    ranking_por_periodo: dict[str, np.ndarray],
+) -> np.ndarray:
+    """
+    Estudo E: seleciona os n índices mais bem colocados no ranking de uma
+    métrica de valuation, dentre os disponíveis naquele período -- sem
+    nenhum sorteio (`rng` não é usado, mantido só pela assinatura comum
+    com `selecionar_aleatorio`, que é quem `portfolio.simular_carteira`
+    espera).
+
+    `ranking_por_periodo[periodo]` é um array `[K]` (mesma ordem de
+    `dados.tickers`) já **orientado para "maior = melhor"** (ver
+    `valuation.orientar_para_ranking` -- uma métrica "menor é melhor",
+    como P/L, já chega aqui com o sinal invertido, então esta função
+    nunca precisa saber a direção de nenhuma métrica). `NaN` nunca é
+    selecionável -- um ativo elegível no período (`idx_disponiveis`) mas
+    sem o dado específico desta métrica naquele trimestre (ex.: P_L
+    ausente) é excluído desta seleção, não substituído por 0 ou por outro
+    ativo aleatório (mesma disciplina de "nunca imputar" das decisões
+    nº10/19/37).
+
+    Uso real: uma `functools.partial(selecionar_top_n_ranking,
+    ranking_por_periodo=...)` fixando o dict antes de passar para
+    `monte_carlo.rodar_monte_carlo`/`portfolio.simular_carteira` -- ver
+    `E_build_notebook.py`.
+    """
+    if len(idx_disponiveis) == 0:
+        return np.array([], dtype=int)
+    valores = ranking_por_periodo[periodo][idx_disponiveis]
+    validos = idx_disponiveis[~np.isnan(valores)]
+    if len(validos) == 0:
+        return np.array([], dtype=int)
+    valores_validos = ranking_por_periodo[periodo][validos]
+    ordem = np.argsort(-valores_validos, kind="stable")  # maior valor orientado primeiro; estável = desempate determinístico
+    k = min(n, len(validos))
+    return validos[ordem[:k]]
