@@ -1,0 +1,337 @@
+{
+  "estudo": "F",
+  "n": 10,
+  "m": 1000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "2012Q1",
+  "periodo_fim": "2025Q4",
+  "reinvestir_dividendos": true,
+  "deslistagem": "perda_total",
+  "custo_transacao": true,
+  "mecanismo_carteira": "rotativa",
+  "aliquota_ganho_capital": 0.15,
+  "universo_filtro": null,
+  "extra": {
+    "snapshot_painel_sha256": "5b44d82b196e4051a200762bfb1ef9cad17d0222dba3824f19be3a610428b57a",
+    "snapshot_painel_source_commit": "c0162d96a5354dbe4816c99f1877ae40de11f06e",
+    "snapshot_painel_copied_at_utc": "2026-09-10T15:16:00+00:00",
+    "vitorias_blocos_1_ano_por_metrica": [
+      {
+        "metrica": "P/L",
+        "vs_cdi": 8,
+        "vs_E_nunca_vende": 7,
+        "n_blocos": 14,
+        "vs_ibovespa": 9
+      },
+      {
+        "metrica": "EV/EBITDA",
+        "vs_cdi": 8,
+        "vs_E_nunca_vende": 6,
+        "n_blocos": 14,
+        "vs_ibovespa": 8
+      },
+      {
+        "metrica": "P/VPA",
+        "vs_cdi": 8,
+        "vs_E_nunca_vende": 8,
+        "n_blocos": 14,
+        "vs_ibovespa": 8
+      },
+      {
+        "metrica": "Dividend Yield",
+        "vs_cdi": 7,
+        "vs_E_nunca_vende": 8,
+        "n_blocos": 14,
+        "vs_ibovespa": 7
+      },
+      {
+        "metrica": "EV/Receita",
+        "vs_cdi": 8,
+        "vs_E_nunca_vende": 8,
+        "n_blocos": 14,
+        "vs_ibovespa": 10
+      },
+      {
+        "metrica": "FCF Yield",
+        "vs_cdi": 10,
+        "vs_E_nunca_vende": 9,
+        "n_blocos": 14,
+        "vs_ibovespa": 11
+      },
+      {
+        "metrica": "PEG",
+        "vs_cdi": 9,
+        "vs_E_nunca_vende": 9,
+        "n_blocos": 14,
+        "vs_ibovespa": 8
+      },
+      {
+        "metrica": "Lucro Residual",
+        "vs_cdi": 6,
+        "vs_E_nunca_vende": 7,
+        "n_blocos": 14,
+        "vs_ibovespa": 1
+      }
+    ],
+    "giro_e_imposto_por_metrica": [
+      {
+        "metrica": "P/L",
+        "vendas_medias_por_trimestre": 9.821428571428571,
+        "trimestres_com_venda": 55,
+        "imposto_total_pago_reais": 70263.260755017,
+        "prejuizo_acumulado_final_reais": 65809.85877491478
+      },
+      {
+        "metrica": "EV/EBITDA",
+        "vendas_medias_por_trimestre": 9.642857142857142,
+        "trimestres_com_venda": 54,
+        "imposto_total_pago_reais": 41898.65829021626,
+        "prejuizo_acumulado_final_reais": 0.0
+      },
+      {
+        "metrica": "P/VPA",
+        "vendas_medias_por_trimestre": 9.821428571428571,
+        "trimestres_com_venda": 55,
+        "imposto_total_pago_reais": 869107.8445417695,
+        "prejuizo_acumulado_final_reais": 0.0
+      },
+      {
+        "metrica": "Dividend Yield",
+        "vendas_medias_por_trimestre": 9.821428571428571,
+        "trimestres_com_venda": 55,
+        "imposto_total_pago_reais": 10609.298058751556,
+        "prejuizo_acumulado_final_reais": 61770.44073516025
+      },
+      {
+        "metrica": "EV/Receita",
+        "vendas_medias_por_trimestre": 9.464285714285714,
+        "trimestres_com_venda": 53,
+        "imposto_total_pago_reais": 238484.7643333881,
+        "prejuizo_acumulado_final_reais": 0.0
+      },
+      {
+        "metrica": "FCF Yield",
+        "vendas_medias_por_trimestre": 9.821428571428571,
+        "trimestres_com_venda": 55,
+        "imposto_total_pago_reais": 706006.1668652075,
+        "prejuizo_acumulado_final_reais": 115647.81913550626
+      },
+      {
+        "metrica": "PEG",
+        "vendas_medias_por_trimestre": 9.107142857142858,
+        "trimestres_com_venda": 51,
+        "imposto_total_pago_reais": 59933.72495525473,
+        "prejuizo_acumulado_final_reais": 0.0
+      },
+      {
+        "metrica": "Lucro Residual",
+        "vendas_medias_por_trimestre": 7.857142857142857,
+        "trimestres_com_venda": 44,
+        "imposto_total_pago_reais": 0.0,
+        "prejuizo_acumulado_final_reais": 11805.691972522984
+      }
+    ],
+    "robustez_por_metrica": [
+      {
+        "metrica": "P/L",
+        "cagr_pontual": 0.2560735001004286,
+        "cagr_ic90_inferior": 0.04684118477254931,
+        "cagr_ic90_superior": 0.4994660630908432,
+        "diferenca_cagr_vs_cdi": 0.16060787718480807,
+        "p_valor_unilateral_vs_cdi_bruto": 0.11,
+        "diferenca_cagr_vs_ibovespa": 0.1872371597300202,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.017,
+        "cagr_primeira_metade": 0.2964995402150232,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": 0.16586461943253084,
+        "bate_cdi_segunda_metade": true,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 0.88,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 0.136
+      },
+      {
+        "metrica": "EV/EBITDA",
+        "cagr_pontual": 0.24070110094235342,
+        "cagr_ic90_inferior": 0.0739703866624571,
+        "cagr_ic90_superior": 0.44163601727160595,
+        "diferenca_cagr_vs_cdi": 0.14523547802673287,
+        "p_valor_unilateral_vs_cdi_bruto": 0.075,
+        "diferenca_cagr_vs_ibovespa": 0.171864760571945,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.04,
+        "cagr_primeira_metade": 0.319221094777262,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": 0.1456150595109751,
+        "bate_cdi_segunda_metade": true,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 0.6,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 0.32
+      },
+      {
+        "metrica": "P/VPA",
+        "cagr_pontual": 0.5166427959983944,
+        "cagr_ic90_inferior": 0.17382597305401534,
+        "cagr_ic90_superior": 1.0087039601601364,
+        "diferenca_cagr_vs_cdi": 0.4211771730827738,
+        "p_valor_unilateral_vs_cdi_bruto": 0.0105,
+        "diferenca_cagr_vs_ibovespa": 0.44780645562798593,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.0005,
+        "cagr_primeira_metade": 0.1800014033784334,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": 0.8947243415624071,
+        "bate_cdi_segunda_metade": true,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 0.084,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 0.004
+      },
+      {
+        "metrica": "Dividend Yield",
+        "cagr_pontual": 0.06521627026142429,
+        "cagr_ic90_inferior": -0.0692853079182209,
+        "cagr_ic90_superior": 0.22086713374320188,
+        "diferenca_cagr_vs_cdi": -0.03024935265419626,
+        "p_valor_unilateral_vs_cdi_bruto": 0.638,
+        "diferenca_cagr_vs_ibovespa": -0.0036200701089841303,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.5215,
+        "cagr_primeira_metade": 0.13621121826370342,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": -0.023914360387050082,
+        "bate_cdi_segunda_metade": false,
+        "estavel_vs_cdi_entre_metades": false,
+        "p_valor_ajustado_vs_cdi_bonferroni": 1.0,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 1.0
+      },
+      {
+        "metrica": "EV/Receita",
+        "cagr_pontual": 0.44318074111321515,
+        "cagr_ic90_inferior": 0.1819518875633545,
+        "cagr_ic90_superior": 0.7828248796683952,
+        "diferenca_cagr_vs_cdi": 0.3477151181975946,
+        "p_valor_unilateral_vs_cdi_bruto": 0.0105,
+        "diferenca_cagr_vs_ibovespa": 0.3743444007428067,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.0025,
+        "cagr_primeira_metade": 0.20868070092666402,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": 0.6903738302171627,
+        "bate_cdi_segunda_metade": true,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 0.084,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 0.02
+      },
+      {
+        "metrica": "FCF Yield",
+        "cagr_pontual": 0.46260290832755224,
+        "cagr_ic90_inferior": 0.11267377358286827,
+        "cagr_ic90_superior": 0.9051232549032696,
+        "diferenca_cagr_vs_cdi": 0.3671372854119317,
+        "p_valor_unilateral_vs_cdi_bruto": 0.036,
+        "diferenca_cagr_vs_ibovespa": 0.3937665679571438,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.009,
+        "cagr_primeira_metade": 0.1539711027097539,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": 0.8069385084469616,
+        "bate_cdi_segunda_metade": true,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 0.288,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 0.072
+      },
+      {
+        "metrica": "PEG",
+        "cagr_pontual": 0.2234616997521146,
+        "cagr_ic90_inferior": 0.08882981911686831,
+        "cagr_ic90_superior": 0.3734716884839327,
+        "diferenca_cagr_vs_cdi": 0.12799607683649405,
+        "p_valor_unilateral_vs_cdi_bruto": 0.068,
+        "diferenca_cagr_vs_ibovespa": 0.15462535938170618,
+        "p_valor_unilateral_vs_ibovespa_bruto": 0.0035,
+        "cagr_primeira_metade": 0.16882473821057364,
+        "bate_cdi_primeira_metade": true,
+        "cagr_segunda_metade": 0.2594507347423556,
+        "bate_cdi_segunda_metade": true,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 0.544,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 0.028
+      },
+      {
+        "metrica": "Lucro Residual",
+        "cagr_pontual": -0.041074074190503684,
+        "cagr_ic90_inferior": -0.12254503624474224,
+        "cagr_ic90_superior": 0.04117867253278651,
+        "diferenca_cagr_vs_cdi": -0.13653969710612424,
+        "p_valor_unilateral_vs_cdi_bruto": 0.997,
+        "diferenca_cagr_vs_ibovespa": -0.1099104145609121,
+        "p_valor_unilateral_vs_ibovespa_bruto": 1.0,
+        "cagr_primeira_metade": -0.03886264202367651,
+        "bate_cdi_primeira_metade": false,
+        "cagr_segunda_metade": -0.048552758110562366,
+        "bate_cdi_segunda_metade": false,
+        "estavel_vs_cdi_entre_metades": true,
+        "p_valor_ajustado_vs_cdi_bonferroni": 1.0,
+        "p_valor_ajustado_vs_ibovespa_bonferroni": 1.0
+      }
+    ],
+    "cobertura_por_metrica": {
+      "P_L": {
+        "min": 81,
+        "max": 248,
+        "cobertura_media_pct_do_universo_A": 58.7,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 345
+      },
+      "EV_EBITDA": {
+        "min": 97,
+        "max": 264,
+        "cobertura_media_pct_do_universo_A": 66.0,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 348
+      },
+      "P_VPA": {
+        "min": 97,
+        "max": 273,
+        "cobertura_media_pct_do_universo_A": 67.2,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 337
+      },
+      "DIVIDEND_YIELD": {
+        "min": 76,
+        "max": 243,
+        "cobertura_media_pct_do_universo_A": 57.3,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 323
+      },
+      "EV_RECEITA": {
+        "min": 114,
+        "max": 281,
+        "cobertura_media_pct_do_universo_A": 72.5,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 343
+      },
+      "FCF_YIELD": {
+        "min": 86,
+        "max": 232,
+        "cobertura_media_pct_do_universo_A": 57.3,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 335
+      },
+      "PEG": {
+        "min": 0,
+        "max": 134,
+        "cobertura_media_pct_do_universo_A": 26.2,
+        "trimestres_com_0_elegiveis": 4,
+        "distintos_no_periodo_todo": 279
+      },
+      "LUCRO_RESIDUAL": {
+        "min": 193,
+        "max": 303,
+        "cobertura_media_pct_do_universo_A": 97.5,
+        "trimestres_com_0_elegiveis": 0,
+        "distintos_no_periodo_todo": 434
+      }
+    },
+    "metricas_pendentes": {
+      "DCF": "Falta taxa de desconto (WACC) específica por empresa (custo de dívida real e estrutura de capital -- só temos o saldo de EMPRESTIMOS_FINANCIAMENTOS, não a taxa) e uma estimativa explícita de crescimento futuro (consenso de analistas ou plano de negócio); extrapolar o crescimento histórico para uma perpetuidade sem esses dois insumos é matematicamente instável (r-g perto de zero ou negativo explode o valor) e produziria um ranking sem sentido.",
+      "NAV": "Falta valor justo/de mercado dos ativos (avaliação de imóveis para construtoras e shoppings, valor justo de participações não consolidadas, concessões a valor de mercado). A única aproximação disponível no painel é o patrimônio líquido contábil, que é essencialmente o mesmo dado já usado no P/VPA -- rodar um backtest de 'NAV' com essa aproximação testaria de novo o P/VPA com um nome diferente, não o conceito de NAV de fato."
+    }
+  },
+  "gerado_em_utc": "2026-09-14T21:44:39.927966+00:00"
+}
