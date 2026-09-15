@@ -22,6 +22,8 @@
     --cor-parcial-wash: rgba(173,138,77,0.18);
     --cor-n-sweep: #0e7490;
     --cor-n-sweep-wash: rgba(14,116,144,0.16);
+    --cor-saida: #c0362c;
+    --cor-saida-wash: rgba(192,54,44,0.14);
     --shadow: 0 1px 2px rgba(15,23,42,0.06), 0 8px 24px -12px rgba(15,23,42,0.18);
     --font-display: "Archivo", system-ui, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -47,6 +49,8 @@
       --cor-parcial-wash: rgba(201,161,94,0.2);
       --cor-n-sweep: #22d3ee;
       --cor-n-sweep-wash: rgba(34,211,238,0.2);
+      --cor-saida: #e5695f;
+      --cor-saida-wash: rgba(229,105,95,0.2);
       --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.55);
     }
   }
@@ -70,6 +74,8 @@
     --cor-parcial-wash: rgba(201,161,94,0.2);
     --cor-n-sweep: #22d3ee;
     --cor-n-sweep-wash: rgba(34,211,238,0.2);
+    --cor-saida: #e5695f;
+    --cor-saida-wash: rgba(229,105,95,0.2);
     --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.55);
   }
 
@@ -131,6 +137,9 @@
   .abas-estudo .aba-botao:hover { background: var(--surface-2); }
   .abas-estudo .aba-botao.ativa { background: var(--accent); color: #fff; border-color: transparent; }
   .abas-estudo .aba-botao.ativa .contagem { background: rgba(255,255,255,0.22); color: #fff; }
+  .abas-estudo .aba-botao.aba-pendente { border-style: dashed; color: var(--text-muted); }
+  .abas-estudo .aba-botao.aba-pendente .contagem { color: var(--cor-parcial); }
+  .abas-estudo .aba-botao.aba-pendente.ativa { background: var(--cor-parcial); }
   [hidden] { display: none !important; }
 
   /* ---- period strip ---- */
@@ -138,6 +147,9 @@
   .periodo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
   .periodo-cabecalho .rotulo { font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
   .periodo-cabecalho .atual { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+  .badge-periodo { font-family: var(--font-display); font-weight: 700; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+  .badge-periodo.tom-positivo { background: var(--cor-selecionado-wash); border-color: var(--cor-selecionado); color: var(--cor-selecionado); }
+  .badge-periodo.tom-neutro { background: var(--cor-parcial-wash); border-color: var(--cor-parcial); color: var(--cor-parcial); }
   .tira-periodos { display: flex; gap: 2px; align-items: flex-end; height: 46px; overflow-x: auto; padding-bottom: 2px; }
   .barra-periodo {
     flex: 1 1 0; min-width: 6px; cursor: pointer; border: none; border-radius: 2px 2px 0 0;
@@ -154,6 +166,14 @@
   .painel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow); }
   .painel h2 { font-size: 0.95rem; margin: 0 0 4px; }
   .painel .descricao { color: var(--text-secondary); font-size: 0.78rem; margin: 0 0 12px; font-family: var(--font-display); line-height: 1.5; }
+
+  /* ---- aba "pendente" (métrica sem dado suficiente ainda -- ver DECISOES.md, decisão nº43) ---- */
+  .painel-pendente {
+    background: var(--surface); border: 1px dashed var(--cor-parcial); border-radius: 12px;
+    padding: 20px 22px; box-shadow: var(--shadow);
+  }
+  .painel-pendente h2 { font-size: 0.95rem; margin: 0 0 8px; color: var(--cor-parcial); }
+  .painel-pendente .descricao { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.6; margin: 0; font-family: var(--font-display); }
 
   .legenda { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; font-size: 0.72rem; font-family: var(--font-display); color: var(--text-secondary); }
   .legenda .item { display: inline-flex; align-items: center; gap: 6px; }
@@ -203,6 +223,31 @@
   }
   .tooltip-flutuante.visivel { opacity: 1; transform: translateY(0); }
 
+  /* ---- composição da carteira por trimestre (decisão nº52) ---- */
+  .barra-composicao {
+    display: flex; width: 100%; height: 26px; border-radius: 6px; overflow: hidden;
+    background: var(--surface-2); border: 1px solid var(--border);
+  }
+  .segmento-composicao { height: 100%; flex: 0 0 auto; border-right: 1px solid var(--surface); cursor: default; }
+  .segmento-composicao:hover { filter: brightness(1.15); }
+  .composicao-stats { margin-bottom: 10px; }
+  .tabela-composicao-wrap { max-height: 360px; overflow-y: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; }
+  table.tabela-composicao { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+  table.tabela-composicao thead th {
+    position: sticky; top: 0; background: var(--surface-2); text-align: left; font-family: var(--font-display);
+    font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);
+    padding: 7px 10px; border-bottom: 1px solid var(--border-strong);
+  }
+  table.tabela-composicao td { padding: 5px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.tabela-composicao td.num { font-variant-numeric: tabular-nums; }
+  table.tabela-composicao tr.linha-saiu { opacity: 0.6; }
+  table.tabela-composicao tr.linha-saiu td { text-decoration: line-through; text-decoration-color: var(--cor-saida); text-decoration-thickness: 1px; }
+  table.tabela-composicao tr.linha-saiu td:last-child { text-decoration: none; }
+  .status-badge {
+    font-family: var(--font-display); font-weight: 700; font-size: 0.64rem; text-transform: uppercase;
+    letter-spacing: 0.03em; padding: 2px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap;
+  }
+
   footer.app { color: var(--text-muted); font-size: 0.7rem; text-align: center; padding-block: 10px 2px; font-family: var(--font-display); }
   footer.app a { color: inherit; }
 
@@ -226,7 +271,12 @@
 
   <nav class="abas-estudo" id="abas-estudo" hidden></nav>
 
-  <div class="controles">
+  <div class="painel-pendente" id="painel-pendente" hidden>
+    <h2><span id="pendente-titulo-aba">—</span> — dados pendentes</h2>
+    <p class="descricao" id="pendente-motivo">—</p>
+  </div>
+
+  <div class="controles" id="bloco-controles">
     <div class="campo">
       <label for="entrada-n">N — ativos sorteados por trimestre</label>
       <input id="entrada-n" type="range" min="1" max="40" step="1" value="10" />
@@ -246,19 +296,20 @@
     </div>
   </div>
 
-  <div class="periodo-bloco">
+  <div class="periodo-bloco" id="bloco-periodo">
     <div class="periodo-cabecalho">
-      <span class="rotulo">64 janelas trimestrais — clique para navegar (cor = retorno da carteira no trimestre)</span>
+      <span class="rotulo"><span id="contagem-periodos">—</span> janelas trimestrais — clique para navegar (cor = retorno da carteira no trimestre)</span>
       <span class="atual num" id="rotulo-periodo-atual">—</span>
+      <span class="badge-periodo" id="badge-periodo-especial" hidden></span>
     </div>
     <div class="tira-periodos" id="tira-periodos"></div>
     <div class="tira-eixo" id="tira-eixo"></div>
   </div>
 
-  <div class="principal">
+  <div class="principal" id="bloco-principal">
     <section class="painel">
       <h2>Universo de tickers</h2>
-      <p class="descricao">Todos os tickers já negociados em algum momento da série (2010Q1–2025Q4), agrupados por setor macro. A cada trimestre selecionado acima, o estado de cada ticker é atualizado.</p>
+      <p class="descricao">Todos os tickers já negociados em algum momento da série (<span id="intervalo-periodos">—</span>), agrupados por setor macro. A cada trimestre selecionado acima, o estado de cada ticker é atualizado.</p>
       <div class="legenda">
         <span class="item"><span class="amostra" style="background:var(--surface-3); opacity:.3; border:1px solid var(--border)"></span>indisponível (sem negociação/liquidez)</span>
         <span class="item"><span class="amostra" style="background:var(--cor-parcial-wash); border:1px solid var(--cor-parcial)"></span>negociado, sem dado fundamentalista utilizável</span>
@@ -295,542 +346,31 @@
     </section>
   </div>
 
-  <footer class="app">gerado por <code>src/engine/interface_export.py</code> · reaproveitável por qualquer estudo trocando o JSON embutido · ver DECISOES.md, sessão 6</footer>
+  <section class="painel" id="bloco-composicao">
+    <h2>Composição da carteira no trimestre selecionado</h2>
+    <p class="descricao" id="composicao-legenda">—</p>
+    <div class="composicao-stats linha-stats">
+      <div class="cartao-stat"><div class="rotulo">Valor total da carteira (N exibido)</div><div class="valor num" id="composicao-valor-total">—</div></div>
+      <div class="cartao-stat"><div class="rotulo">Posições atuais na carteira</div><div class="valor num" id="composicao-n-posicoes">—</div></div>
+    </div>
+    <div class="barra-composicao" id="barra-composicao"></div>
+    <div class="legenda" style="margin-top:10px; margin-bottom:0;">
+      <span class="item"><span class="amostra" style="background:var(--cor-selecionado)"></span>entrou este trimestre</span>
+      <span class="item"><span class="amostra" style="background:var(--accent)"></span>mantida</span>
+      <span class="item"><span class="amostra" style="background:var(--cor-saida)"></span><span id="legenda-saida-texto">saiu</span></span>
+    </div>
+    <div class="tabela-composicao-wrap">
+      <table class="tabela-composicao">
+        <thead><tr><th>Ticker</th><th>Setor</th><th>Valor (R$)</th><th>% carteira</th><th>Status</th></tr></thead>
+        <tbody id="tabela-composicao-corpo"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="app">gerado por <code>src/engine/interface_export.py</code> · reaproveitável por qualquer estudo trocando o JSON embutido · ver DECISOES.md, sessão 6 e decisão nº52</footer>
 </div>
 
 <div class="tooltip-flutuante" id="tooltip"></div>
 
 <script id="dados-payload" type="application/json">__DADOS_JSON__</script>
-<script>
-(function () {
-  "use strict";
-  const PACOTE = JSON.parse(document.getElementById("dados-payload").textContent);
-  const ABAS = PACOTE.abas; // [{chave, rotulo, n_universo_total, dados}, ...] -- 1 aba (A) ou N abas (B: 1 por setor)
-
-  document.getElementById("rotulo-estudo").textContent = PACOTE.estudo;
-
-  // ---------- estado global (DADOS/NS/PERIODOS/TICKERS/ESTADOS/BENCH mudam a cada troca de aba) ----------
-  let abaIdx = 0;
-  let DADOS, NS, PERIODOS, TICKERS, ESTADOS, BENCH;
-  let nosTicker = [];
-  let barras = [];
-
-  const estado = {
-    n: 10,
-    m: 1000,
-    periodoIdx: 0,
-    reproduzindo: false,
-    timerReproducao: null,
-  };
-
-  // ---------- barra de abas (só aparece com mais de 1 backtest no pacote) ----------
-  const elAbas = document.getElementById("abas-estudo");
-  const botoesAba = [];
-  if (ABAS.length > 1) {
-    elAbas.hidden = false;
-    ABAS.forEach((aba, i) => {
-      const b = document.createElement("button");
-      b.className = "aba-botao";
-      b.innerHTML = `${aba.rotulo} <span class="contagem">${aba.n_universo_total}</span>`;
-      b.addEventListener("click", () => selecionarAba(i));
-      elAbas.appendChild(b);
-      botoesAba.push(b);
-    });
-  }
-  function atualizarBarraAbas() {
-    botoesAba.forEach((b, i) => b.classList.toggle("ativa", i === abaIdx));
-  }
-
-  function selecionarAba(i) {
-    pararReproducao();
-    abaIdx = i;
-    carregarDadosAba();
-    reconstruirGradeTickers();
-    reconstruirTiraPeriodos();
-    ajustarControleN();
-    estado.periodoIdx = PERIODOS.length - 1;
-    atualizarBarraAbas();
-    atualizarTudo();
-  }
-
-  function carregarDadosAba() {
-    DADOS = ABAS[abaIdx].dados;
-    NS = DADOS.meta.ns_disponiveis;
-    PERIODOS = DADOS.periodos;
-    TICKERS = DADOS.tickers;
-    ESTADOS = DADOS.estados; // [T][K] 0/1/2
-    BENCH = DADOS.benchmarks;
-  }
-
-  // N deste subuniverso pode ser bem menor que o teto global de 40 -- ver
-  // `interface_export.n_maximo_sensato` (DECISOES.md, decisão nº35). O
-  // slider (min/max/value) acompanha a aba selecionada; se o N atual não
-  // existe mais no novo intervalo, cai para o maior N disponível.
-  function ajustarControleN() {
-    const nMin = NS[0], nMax = NS[NS.length - 1];
-    entradaN.min = nMin;
-    entradaN.max = nMax;
-    if (estado.n > nMax) estado.n = nMax;
-    if (estado.n < nMin) estado.n = nMin;
-    entradaN.value = estado.n;
-  }
-
-  // ---------- grade de tickers: reconstrói a cada troca de aba (setor tem tickers diferentes) ----------
-  const elGrade = document.getElementById("grade-setores");
-  function reconstruirGradeTickers() {
-    elGrade.innerHTML = "";
-    nosTicker = new Array(TICKERS.length);
-
-    const porSetor = new Map();
-    TICKERS.forEach((t, idx) => {
-      if (!porSetor.has(t.setor)) porSetor.set(t.setor, []);
-      porSetor.get(t.setor).push(idx);
-    });
-    const setoresOrdenados = Array.from(porSetor.keys()).sort((a, b) => {
-      if (a === "Não Classificado") return 1;
-      if (b === "Não Classificado") return -1;
-      return a.localeCompare(b, "pt-BR");
-    });
-    setoresOrdenados.forEach((s) => porSetor.get(s).sort((a, b) => TICKERS[a].ticker.localeCompare(TICKERS[b].ticker, "pt-BR")));
-
-    // com 1 aba só (estudo A: universo inteiro, agrupado por setor) o
-    // agrupamento acima já faz o trabalho; com múltiplas abas (estudo B:
-    // 1 setor por aba) o "grupo" vira sempre 1 só -- omite o cabeçalho de
-    // setor redundante (o nome do setor já está na aba selecionada).
-    const omitirCabecalhoSetor = ABAS.length > 1;
-
-    setoresOrdenados.forEach((setor) => {
-      const idxs = porSetor.get(setor);
-      const grupo = document.createElement("div");
-      grupo.className = "grupo-setor";
-      if (!omitirCabecalhoSetor) {
-        const titulo = document.createElement("div");
-        titulo.className = "nome-setor";
-        titulo.innerHTML = `${setor} <span class="contagem">${idxs.length}</span>`;
-        grupo.appendChild(titulo);
-      }
-      const grade = document.createElement("div");
-      grade.className = "grade-tickers";
-      idxs.forEach((idx) => {
-        const t = TICKERS[idx];
-        const el = document.createElement("span");
-        el.className = "ticker";
-        el.textContent = t.ticker;
-        el.addEventListener("mouseenter", (ev) => mostrarTooltip(ev, idx));
-        el.addEventListener("mousemove", posicionarTooltip);
-        el.addEventListener("mouseleave", esconderTooltip);
-        grade.appendChild(el);
-        nosTicker[idx] = el;
-      });
-      grupo.appendChild(grade);
-      elGrade.appendChild(grupo);
-    });
-  }
-
-  const NOMES_ESTADO = ["indisponível (sem negociação/liquidez mínima)", "negociado, mas sem dado fundamentalista utilizável", "elegível para sorteio"];
-  const tooltip = document.getElementById("tooltip");
-  function mostrarTooltip(ev, idx) {
-    const t = TICKERS[idx];
-    const est = ESTADOS[estado.periodoIdx][idx];
-    const selecionados = new Set(DADOS.cenarios_n[estado.n].selecionados[estado.periodoIdx]);
-    const linhaEstado = selecionados.has(idx) ? "selecionado na carteira" : NOMES_ESTADO[est];
-    tooltip.innerHTML = `<strong>${t.ticker}</strong> · ${t.setor}<br>${linhaEstado}`;
-    tooltip.classList.add("visivel");
-    posicionarTooltip(ev);
-  }
-  function posicionarTooltip(ev) {
-    tooltip.style.left = (ev.clientX + 14) + "px";
-    tooltip.style.top = (ev.clientY + 14) + "px";
-  }
-  function esconderTooltip() { tooltip.classList.remove("visivel"); }
-
-  // ---------- tira de períodos: reconstrói a cada troca de aba ----------
-  const elTira = document.getElementById("tira-periodos");
-  const elEixo = document.getElementById("tira-eixo");
-  function reconstruirTiraPeriodos() {
-    elTira.innerHTML = "";
-    elEixo.innerHTML = "";
-    barras = [];
-    PERIODOS.forEach((p, i) => {
-      const b = document.createElement("button");
-      b.className = "barra-periodo";
-      b.setAttribute("aria-label", p);
-      b.addEventListener("click", () => { pararReproducao(); estado.periodoIdx = i; atualizarTudo(); });
-      elTira.appendChild(b);
-      barras.push(b);
-    });
-    // 5 marcas no eixo, sempre incluindo a primeira e a última -- não
-    // assume mais que PERIODOS tenha exatamente 64 pontos (robusto a
-    // qualquer período/aba).
-    const ultimoIdx = PERIODOS.length - 1;
-    const marcas = new Set([0, ultimoIdx]);
-    for (let k = 1; k < 4; k++) marcas.add(Math.round((ultimoIdx * k) / 4));
-    Array.from(marcas).sort((a, b) => a - b).forEach((i) => {
-      const s = document.createElement("span");
-      s.textContent = PERIODOS[i];
-      elEixo.appendChild(s);
-    });
-  }
-
-  function corRetornoBarra(n, i) {
-    const q = DADOS.cenarios_n[n].quota_mediana;
-    if (i === 0 || q[i] == null || q[i - 1] == null) return "var(--surface-3)";
-    return q[i] >= q[i - 1] ? "var(--cor-selecionado)" : "var(--cor-ibov)";
-  }
-
-  function atualizarTiraPeriodos() {
-    const q = DADOS.cenarios_n[estado.n].quota_mediana;
-    let maxAbs = 0.0001;
-    const deltas = q.map((v, i) => (i === 0 || v == null || q[i - 1] == null) ? 0 : (v / q[i - 1] - 1));
-    deltas.forEach((d) => { if (Math.abs(d) > maxAbs) maxAbs = Math.abs(d); });
-    barras.forEach((b, i) => {
-      const alturaPct = 18 + Math.round((Math.abs(deltas[i]) / maxAbs) * 82);
-      b.style.height = alturaPct + "%";
-      b.style.background = i === 0 ? "var(--surface-3)" : (deltas[i] >= 0 ? "var(--cor-selecionado)" : "var(--cor-ibov)");
-      b.classList.toggle("selecionada", i === estado.periodoIdx);
-    });
-  }
-
-  // ---------- grade de tickers: atualizar estado visual ----------
-  function atualizarGrade() {
-    const est = ESTADOS[estado.periodoIdx];
-    const selecionados = new Set(DADOS.cenarios_n[estado.n].selecionados[estado.periodoIdx]);
-    for (let idx = 0; idx < TICKERS.length; idx++) {
-      const el = nosTicker[idx];
-      const e = est[idx];
-      el.className = "ticker estado-" + e + (selecionados.has(idx) ? " selecionado" : "");
-    }
-  }
-
-  // ---------- gráficos SVG ----------
-  const NS_VB = { w: 640, h: 260, padL: 38, padR: 60, padT: 10, padB: 22 };
-
-  function escalaX(i, n) {
-    const largura = NS_VB.w - NS_VB.padL - NS_VB.padR;
-    return NS_VB.padL + (n <= 1 ? 0 : (i / (n - 1)) * largura);
-  }
-  function construirEscalaY(valores) {
-    let min = Infinity, max = -Infinity;
-    valores.forEach((v) => { if (v != null) { if (v < min) min = v; if (v > max) max = v; } });
-    if (!isFinite(min) || !isFinite(max)) { min = 0; max = 1; }
-    if (min === max) { min -= 1; max += 1; }
-    const folga = (max - min) * 0.08;
-    min -= folga; max += folga;
-    const altura = NS_VB.h - NS_VB.padT - NS_VB.padB;
-    return (v) => NS_VB.padT + altura - ((v - min) / (max - min)) * altura;
-  }
-  function caminho(valores, n, escalaY) {
-    let d = "";
-    for (let i = 0; i < n; i++) {
-      if (valores[i] == null) continue;
-      const x = escalaX(i, PERIODOS.length), y = escalaY(valores[i]);
-      d += (d ? "L" : "M") + x.toFixed(2) + "," + y.toFixed(2);
-    }
-    return d;
-  }
-  function faixa(p10, p90, n, escalaY) {
-    let cima = "";
-    for (let i = 0; i < n; i++) {
-      if (p10[i] == null || p90[i] == null) continue;
-      const x = escalaX(i, PERIODOS.length);
-      cima += (cima ? "L" : "M") + x.toFixed(2) + "," + escalaY(p90[i]).toFixed(2);
-    }
-    return cima + " " + baixoInvertido(p10, n, escalaY);
-  }
-  function baixoInvertido(p10, n, escalaY) {
-    let s = "";
-    for (let i = n - 1; i >= 0; i--) {
-      if (p10[i] == null) continue;
-      const x = escalaX(i, PERIODOS.length);
-      s += "L" + x.toFixed(2) + "," + escalaY(p10[i]).toFixed(2);
-    }
-    return s + "Z";
-  }
-
-  function rotularExtremidades(entradas, minGap) {
-    // entradas: [{y, cor, texto}], já convertidas p/ coordenada de tela (svg)
-    const ordenado = entradas.slice().sort((a, b) => a.y - b.y);
-    for (let i = 1; i < ordenado.length; i++) {
-      if (ordenado[i].y - ordenado[i - 1].y < minGap) ordenado[i].y = ordenado[i - 1].y + minGap;
-    }
-    return ordenado;
-  }
-
-  function desenharGrafico(svgId, series, formatador) {
-    const svg = document.getElementById(svgId);
-    svg.innerHTML = "";
-    const n = estado.periodoIdx + 1;
-    const todosValores = [].concat(
-      series.mediana.slice(0, n), series.p10.slice(0, n), series.p90.slice(0, n),
-      ...series.benchmarks.map((b) => b.valores.slice(0, n))
-    );
-    const escalaY = construirEscalaY(todosValores);
-
-    const ns = "http://www.w3.org/2000/svg";
-    const g = document.createElementNS(ns, "g");
-
-    // eixo Y (4 marcas de grade)
-    for (let k = 0; k <= 3; k++) {
-      const frac = k / 3;
-      const yPix = NS_VB.padT + frac * (NS_VB.h - NS_VB.padT - NS_VB.padB);
-      const linha = document.createElementNS(ns, "line");
-      linha.setAttribute("x1", NS_VB.padL); linha.setAttribute("x2", NS_VB.w - NS_VB.padR);
-      linha.setAttribute("y1", yPix); linha.setAttribute("y2", yPix);
-      linha.setAttribute("stroke", "var(--border)"); linha.setAttribute("stroke-width", "1");
-      g.appendChild(linha);
-    }
-
-    // faixa p10-p90
-    const pathFaixa = document.createElementNS(ns, "path");
-    pathFaixa.setAttribute("d", faixa(series.p10, series.p90, n, escalaY));
-    pathFaixa.setAttribute("class", "faixa-mc");
-    pathFaixa.setAttribute("fill", "var(--accent)");
-    g.appendChild(pathFaixa);
-
-    // benchmarks
-    series.benchmarks.forEach((b) => {
-      const p = document.createElementNS(ns, "path");
-      p.setAttribute("d", caminho(b.valores, n, escalaY));
-      p.setAttribute("class", "linha-benchmark");
-      p.setAttribute("stroke", b.cor);
-      p.setAttribute("stroke-dasharray", b.tracejado);
-      g.appendChild(p);
-    });
-
-    // mediana do estudo
-    const pMed = document.createElementNS(ns, "path");
-    pMed.setAttribute("d", caminho(series.mediana, n, escalaY));
-    pMed.setAttribute("class", "linha-serie");
-    pMed.setAttribute("stroke", "var(--accent)");
-    g.appendChild(pMed);
-
-    svg.appendChild(g);
-
-    // rótulos de extremidade
-    const xFim = escalaX(n - 1, PERIODOS.length);
-    let entradas = [];
-    if (series.mediana[n - 1] != null) entradas.push({ y: escalaY(series.mediana[n - 1]), cor: "var(--accent)", texto: formatador(series.mediana[n - 1]) });
-    series.benchmarks.forEach((b) => { if (b.valores[n - 1] != null) entradas.push({ y: escalaY(b.valores[n - 1]), cor: b.cor, texto: formatador(b.valores[n - 1]) }); });
-    entradas = rotularExtremidades(entradas, 13);
-    entradas.forEach((e) => {
-      const txt = document.createElementNS(ns, "text");
-      txt.setAttribute("x", xFim + 8); txt.setAttribute("y", e.y + 3.5);
-      txt.setAttribute("class", "rotulo-linha"); txt.setAttribute("fill", e.cor);
-      txt.textContent = e.texto;
-      svg.appendChild(txt);
-    });
-  }
-
-  // ---------- gráfico de N: rentabilidade acumulada por tamanho de carteira, no período fixo selecionado ----------
-  // Não é progressivo (ao contrário de grafico-quota/grafico-valor): o eixo X aqui é N (1..40), não tempo -- ver
-  // DECISOES.md, decisão nº32. Cada ponto reaproveita o cenário de N já pré-computado (nenhuma conta nova de motor).
-  function escalaXN(nVal) {
-    const largura = NS_VB.w - NS_VB.padL - NS_VB.padR;
-    const nMin = NS[0], nMax = NS[NS.length - 1];
-    return NS_VB.padL + (nMax === nMin ? 0 : ((nVal - nMin) / (nMax - nMin)) * largura);
-  }
-
-  function desenharGraficoN() {
-    const svg = document.getElementById("grafico-n");
-    svg.innerHTML = "";
-    const periodoIdx = estado.periodoIdx;
-
-    const medianas = NS.map((n) => DADOS.cenarios_n[n].quota_mediana[periodoIdx]);
-    const p10s = NS.map((n) => DADOS.cenarios_n[n].quota_p10[periodoIdx]);
-    const p90s = NS.map((n) => DADOS.cenarios_n[n].quota_p90[periodoIdx]);
-    const escalaY = construirEscalaY([].concat(medianas, p10s, p90s));
-
-    const ns = "http://www.w3.org/2000/svg";
-    const g = document.createElementNS(ns, "g");
-
-    // eixo Y (4 marcas de grade, mesmo padrão dos outros dois gráficos)
-    for (let k = 0; k <= 3; k++) {
-      const frac = k / 3;
-      const yPix = NS_VB.padT + frac * (NS_VB.h - NS_VB.padT - NS_VB.padB);
-      const linha = document.createElementNS(ns, "line");
-      linha.setAttribute("x1", NS_VB.padL); linha.setAttribute("x2", NS_VB.w - NS_VB.padR);
-      linha.setAttribute("y1", yPix); linha.setAttribute("y2", yPix);
-      linha.setAttribute("stroke", "var(--border)"); linha.setAttribute("stroke-width", "1");
-      g.appendChild(linha);
-    }
-
-    // faixa p10-p90 ao longo de N
-    let cima = "";
-    NS.forEach((nVal, i) => {
-      if (p90s[i] == null) return;
-      const x = escalaXN(nVal);
-      cima += (cima ? "L" : "M") + x.toFixed(2) + "," + escalaY(p90s[i]).toFixed(2);
-    });
-    let baixo = "";
-    for (let i = NS.length - 1; i >= 0; i--) {
-      if (p10s[i] == null) continue;
-      const x = escalaXN(NS[i]);
-      baixo += "L" + x.toFixed(2) + "," + escalaY(p10s[i]).toFixed(2);
-    }
-    const pathFaixa = document.createElementNS(ns, "path");
-    pathFaixa.setAttribute("d", cima + " " + baixo + "Z");
-    pathFaixa.setAttribute("class", "faixa-mc");
-    pathFaixa.setAttribute("fill", "var(--cor-n-sweep)");
-    g.appendChild(pathFaixa);
-
-    // linha mediana
-    let dMed = "";
-    NS.forEach((nVal, i) => {
-      if (medianas[i] == null) return;
-      const x = escalaXN(nVal), y = escalaY(medianas[i]);
-      dMed += (dMed ? "L" : "M") + x.toFixed(2) + "," + y.toFixed(2);
-    });
-    const pMed = document.createElementNS(ns, "path");
-    pMed.setAttribute("d", dMed);
-    pMed.setAttribute("class", "linha-serie");
-    pMed.setAttribute("stroke", "var(--cor-n-sweep)");
-    g.appendChild(pMed);
-
-    // eixo X: rótulos de N (evita poluir com 40 rótulos -- passo 5, sempre com as pontas)
-    const passo = NS.length > 20 ? 5 : 2;
-    NS.forEach((nVal) => {
-      if (nVal !== NS[0] && nVal !== NS[NS.length - 1] && nVal % passo !== 0) return;
-      const x = escalaXN(nVal);
-      const txt = document.createElementNS(ns, "text");
-      txt.setAttribute("x", x); txt.setAttribute("y", NS_VB.h - 5);
-      txt.setAttribute("class", "eixo-texto"); txt.setAttribute("text-anchor", "middle");
-      txt.textContent = nVal;
-      g.appendChild(txt);
-    });
-
-    svg.appendChild(g);
-
-    // destaque do N selecionado no controle -- conecta este gráfico (fixo) aos outros dois (progressivos)
-    const idxSelecionado = NS.indexOf(estado.n);
-    if (idxSelecionado >= 0 && medianas[idxSelecionado] != null) {
-      const x = escalaXN(estado.n), y = escalaY(medianas[idxSelecionado]);
-      const linhaV = document.createElementNS(ns, "line");
-      linhaV.setAttribute("x1", x); linhaV.setAttribute("x2", x);
-      linhaV.setAttribute("y1", NS_VB.padT); linhaV.setAttribute("y2", NS_VB.h - NS_VB.padB);
-      linhaV.setAttribute("stroke", "var(--cor-selecionado)"); linhaV.setAttribute("stroke-width", "1.5");
-      linhaV.setAttribute("stroke-dasharray", "3,3");
-      svg.appendChild(linhaV);
-
-      const ponto = document.createElementNS(ns, "circle");
-      ponto.setAttribute("cx", x); ponto.setAttribute("cy", y); ponto.setAttribute("r", 4);
-      ponto.setAttribute("fill", "var(--cor-selecionado)");
-      svg.appendChild(ponto);
-
-      const txt = document.createElementNS(ns, "text");
-      const ancoraDireita = x > NS_VB.w - NS_VB.padR - 70;
-      txt.setAttribute("x", ancoraDireita ? x - 8 : x + 8);
-      txt.setAttribute("y", Math.max(NS_VB.padT + 9, y - 8));
-      txt.setAttribute("text-anchor", ancoraDireita ? "end" : "start");
-      txt.setAttribute("class", "rotulo-linha"); txt.setAttribute("fill", "var(--cor-selecionado)");
-      txt.textContent = "N atual = " + estado.n;
-      svg.appendChild(txt);
-    }
-
-    document.getElementById("rotulo-periodo-n").textContent = PERIODOS[periodoIdx];
-    document.getElementById("rotulo-n-max").textContent = NS[NS.length - 1];
-  }
-
-  function corBenchmarks() {
-    const lista = [{ chave: "cdi", cor: "var(--cor-cdi)", tracejado: "5,4", nome: "CDI" }];
-    if (BENCH.ibovespa) lista.push({ chave: "ibovespa", cor: "var(--cor-ibov)", tracejado: "1.5,3", nome: "Ibovespa" });
-    return lista;
-  }
-
-  function atualizarGraficos() {
-    const cen = DADOS.cenarios_n[estado.n];
-    const listaBench = corBenchmarks();
-
-    desenharGrafico("grafico-quota", {
-      mediana: cen.quota_mediana, p10: cen.quota_p10, p90: cen.quota_p90,
-      benchmarks: listaBench.map((b) => ({ valores: BENCH[b.chave].quota, cor: b.cor, tracejado: b.tracejado })),
-    }, (v) => (v - 1 >= 0 ? "+" : "") + ((v - 1) * 100).toFixed(0) + "%");
-
-    const escalaM = estado.m;
-    desenharGrafico("grafico-valor", {
-      mediana: cen.valor_por_unidade_m_mediana.map((v) => v * escalaM),
-      p10: cen.valor_por_unidade_m_p10.map((v) => v * escalaM),
-      p90: cen.valor_por_unidade_m_p90.map((v) => v * escalaM),
-      benchmarks: listaBench.map((b) => ({ valores: BENCH[b.chave].valor_por_unidade_m.map((v) => v * escalaM), cor: b.cor, tracejado: b.tracejado })),
-    }, formatarReais);
-
-    document.getElementById("leitura-ibov-1").textContent = BENCH.ibovespa ? " e Ibovespa" : " (Ibovespa indisponível neste pacote de dados)";
-
-    desenharGraficoN();
-  }
-
-  function formatarReais(v) {
-    if (v >= 1e6) return "R$ " + (v / 1e6).toFixed(1) + "mi";
-    if (v >= 1e3) return "R$ " + (v / 1e3).toFixed(0) + "mil";
-    return "R$ " + v.toFixed(0);
-  }
-
-  // ---------- estatísticas laterais ----------
-  function atualizarStats() {
-    const cen = DADOS.cenarios_n[estado.n];
-    const n = estado.periodoIdx;
-    document.getElementById("stat-selecionados").textContent = cen.selecionados[n].length + " / " + estado.n;
-    const rentab = cen.quota_mediana[n];
-    document.getElementById("stat-rentab").textContent = rentab == null ? "—" : ((rentab - 1 >= 0 ? "+" : "") + ((rentab - 1) * 100).toFixed(1) + "%");
-  }
-
-  // ---------- laço principal ----------
-  function atualizarTudo() {
-    document.getElementById("rotulo-periodo-atual").textContent = PERIODOS[estado.periodoIdx] + " (" + (estado.periodoIdx + 1) + "/" + PERIODOS.length + ")";
-    document.getElementById("rotulo-n").textContent = "N = " + estado.n;
-    atualizarTiraPeriodos();
-    atualizarGrade();
-    atualizarGraficos();
-    atualizarStats();
-  }
-
-  // ---------- controles ----------
-  const entradaN = document.getElementById("entrada-n");
-  entradaN.addEventListener("input", () => {
-    estado.n = parseInt(entradaN.value, 10);
-    atualizarTudo();
-  });
-
-  const entradaM = document.getElementById("entrada-m");
-  entradaM.addEventListener("input", () => {
-    const v = parseFloat(entradaM.value);
-    estado.m = isFinite(v) && v > 0 ? v : 0;
-    atualizarGraficos();
-  });
-
-  function pararReproducao() {
-    estado.reproduzindo = false;
-    document.getElementById("botao-reproduzir").textContent = "▶ reproduzir";
-    document.getElementById("botao-reproduzir").classList.remove("ativo");
-    if (estado.timerReproducao) { clearInterval(estado.timerReproducao); estado.timerReproducao = null; }
-  }
-  document.getElementById("botao-reproduzir").addEventListener("click", () => {
-    if (estado.reproduzindo) { pararReproducao(); return; }
-    estado.reproduzindo = true;
-    document.getElementById("botao-reproduzir").textContent = "⏸ pausar";
-    document.getElementById("botao-reproduzir").classList.add("ativo");
-    estado.timerReproducao = setInterval(() => {
-      estado.periodoIdx = (estado.periodoIdx + 1) % PERIODOS.length;
-      atualizarTudo();
-      if (estado.periodoIdx === PERIODOS.length - 1) pararReproducao();
-    }, 380);
-  });
-  document.getElementById("botao-anterior").addEventListener("click", () => {
-    pararReproducao(); estado.periodoIdx = Math.max(0, estado.periodoIdx - 1); atualizarTudo();
-  });
-  document.getElementById("botao-proximo").addEventListener("click", () => {
-    pararReproducao(); estado.periodoIdx = Math.min(PERIODOS.length - 1, estado.periodoIdx + 1); atualizarTudo();
-  });
-  document.getElementById("botao-fim").addEventListener("click", () => {
-    pararReproducao(); estado.periodoIdx = PERIODOS.length - 1; atualizarTudo();
-  });
-
-  // ---------- carga inicial (aba 0) ----------
-  carregarDadosAba();
-  reconstruirGradeTickers();
-  reconstruirTiraPeriodos();
-  ajustarControleN();
-  estado.periodoIdx = PERIODOS.length - 1;
-  atualizarBarraAbas();
-  atualizarTudo();
-})();
-</script>
+<script>__SCRIPT_JS__</script>
