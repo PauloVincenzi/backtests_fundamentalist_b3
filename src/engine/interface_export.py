@@ -37,6 +37,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from typing import Callable
+
 import numpy as np
 import pandas as pd
 
@@ -97,6 +99,33 @@ def _serie_para_lista(serie: pd.Series, casas: int = 6) -> list:
     return [None if pd.isna(v) else round(float(v), casas) for v in serie]
 
 
+def _ns_checkpoint_composicao(ns: list[int], alvo: int = 6) -> list[int]:
+    """
+    Escolhe um subconjunto pequeno e uniformemente espaçado de `ns` (padrão
+    ~6 valores, sempre incluindo o menor e o maior) para pré-computar a
+    composição completa da carteira (ver `exportar_dados_interface`,
+    parâmetro `ns_composicao`, e DECISOES.md, decisão nº52).
+
+    Por quê não todos os `ns` (1 a 40): ao contrário de quota/valor (que só
+    guardam 3 números por período por cenário de N), a composição guarda 1
+    entrada por posição detida -- e um estudo que nunca vende (A-E, decisão
+    nº1) acumula posições sem limite ao longo de 56-64 trimestres. Medido
+    com dados reais do Estudo A: exportar a composição completa para os 40
+    valores de N custaria ~7 MB só para 1 aba -- inviável para B (10 abas) e
+    ainda pesado sem necessidade para os demais. Um pequeno conjunto de
+    "checkpoints" (a interface usa o mais próximo do N escolhido no slider
+    principal, ver `interface_script.js`) mantém o custo baixo (dezenas a
+    poucas centenas de KB por aba) preservando a mesma interatividade visual
+    percebida -- o usuário raramente precisa da composição exata em todos os
+    40 valores de N, só de uma leitura representativa perto do N escolhido.
+    """
+    if len(ns) <= alvo:
+        return list(ns)
+    passo = (len(ns) - 1) / (alvo - 1)
+    indices = sorted(set(round(i * passo) for i in range(alvo)))
+    return [ns[i] for i in indices]
+
+
 def exportar_dados_interface(
     painel: pd.DataFrame,
     periodos: list[str],
@@ -107,6 +136,13 @@ def exportar_dados_interface(
     n_sims: int = 500,
     seed_base: int = 42,
     mascara_disponivel: np.ndarray | None = None,
+    remunerar_caixa_cdi: np.ndarray | None = None,
+    rotulos_periodo: list | None = None,
+    motor: Callable[..., portfolio.ResultadoSimulacao] = portfolio.simular_carteira,
+    motor_kwargs: dict | None = None,
+    ns_composicao: list[int] | None = None,
+    deterministico: bool = False,
+    mecanismo_carteira: str = "nunca_vende",
 ) -> dict:
     """
     Monta o payload completo para a interface interativa de um estudo.
@@ -129,11 +165,56 @@ def exportar_dados_interface(
         para uma aba de um estudo multi-aba (B: 1 por setor), passe aqui o
         universo investível restrito àquele setor -- ver
         `B_build_interface.py` e DECISOES.md, decisão nº36.
+    remunerar_caixa_cdi : opcional, `[T]` -- repassado para
+        `monte_carlo.rodar_monte_carlo` e para a simulação ilustrativa
+        (ver `portfolio.simular_carteira`). Usado pelo Estudo D, onde o
+        caixa ocioso nos trimestres "caro" rende CDI -- ver DECISOES.md,
+        decisão nº39. `None` (padrão) preserva o comportamento de A/B/C.
+    rotulos_periodo : opcional, lista alinhada a `periodos` (mesmo `len`).
+        Cada item é `None` (sem rótulo especial naquele trimestre) ou um
+        par `[texto, tom]`, `tom` em `"positivo"`/`"neutro"` (cor do badge
+        na interface -- reaproveita `--cor-selecionado`/`--cor-parcial` já
+        existentes, nenhuma cor nova). Genérico -- pensado para o Estudo D
+        marcar cada trimestre como "Barato — comprando" / "Caro — só
+        caixa (CDI)" (ver `D_build_interface.py`), mas qualquer estudo
+        futuro pode reusar. `None` (padrão) = nenhum trimestre rotulado.
+    motor, motor_kwargs : mesmo mecanismo de `monte_carlo.rodar_monte_carlo`
+        (ver lá) -- qual função de simulação usar (`portfolio.simular_carteira`,
+        o padrão, ou `portfolio.simular_carteira_rotativa` para o Estudo F)
+        e seus kwargs extras (ex. `{"aliquota_ganho_capital": 0.15}`).
+        **Generalizado na sessão em que F foi construído** (DECISOES.md,
+        decisão nº49) -- antes disso a simulação ilustrativa desta função
+        chamava `portfolio.simular_carteira` diretamente, hardcoded, o que
+        teria exigido duplicar toda a função para F. `None`/padrão
+        preserva o comportamento de A-E.
+    ns_composicao : subconjunto de `ns` para o qual a composição completa
+        da carteira (ticker + valor em R$ + % da carteira, por período) é
+        pré-computada -- alimenta a seção "Composição da carteira" da
+        interface (decisão nº52). Padrão `None` = `_ns_checkpoint_composicao(ns)`
+        (~6 valores espaçados, não os 40 -- ver docstring dessa função para
+        o porquê). Passar `ns` inteiro aqui é possível mas caro para um
+        estudo que nunca vende (custo cresce com nº de posições acumuladas,
+        não é limitado por N).
+    deterministico : `True` para um estudo de seleção determinística (E,
+        F -- toda simulação com a mesma seed produz a mesma carteira, não
+        há distribuição Monte Carlo real) -- controla só o texto de aviso
+        mostrado ao lado da composição ("esta é a carteira exata" vs. "esta
+        é 1 simulação ilustrativa entre 500"). `False` (padrão, A-D) não
+        muda nenhum cálculo, só a legenda.
+    mecanismo_carteira : `"nunca_vende"` (padrão, A-E) ou `"rotativo"` (F)
+        -- controla só o texto usado para rotular uma posição que
+        desaparece de um período para o outro na composição ("saiu
+        (deslistagem)" vs. "saiu (vendida na rotação)"). Não afeta nenhum
+        cálculo -- o motor já decide isso sozinho (`motor`/`motor_kwargs`
+        acima); este parâmetro só evita que a interface rotule uma venda
+        deliberada de F como se fosse uma deslistagem.
 
     Retorna um dict pronto para `json.dumps` -- ver DECISOES.md, sessão
-    6, decisão nº27, para o schema completo comentado.
+    6, decisão nº27 (e decisão nº52 para a seção de composição), para o
+    schema completo comentado.
     """
     ns = list(ns) if ns is not None else list(range(1, 41))
+    ns_composicao_set = set(ns_composicao) if ns_composicao is not None else set(_ns_checkpoint_composicao(ns))
 
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
     ticker_pos = {t: i for i, t in enumerate(dados.tickers)}
@@ -186,17 +267,22 @@ def exportar_dados_interface(
         }
 
     # --- um cenário por N: distribuição Monte Carlo (M=1) + seleção ilustrativa ---
+    extras = motor_kwargs or {}
     cenarios_n = {}
     for n in ns:
         mc = monte_carlo.rodar_monte_carlo(
-            dados, mascara_universo, selecionar, n=n, m=M_REFERENCIA, n_sims=n_sims, seed_base=seed_base
+            dados, mascara_universo, selecionar, n=n, m=M_REFERENCIA, n_sims=n_sims, seed_base=seed_base,
+            remunerar_caixa_cdi=remunerar_caixa_cdi, motor=motor, motor_kwargs=motor_kwargs,
         )
         quotas_mc = metrics.indice_quota_monte_carlo(mc)
         dist_quota = metrics.agregar_distribuicao_larga(quotas_mc)
         dist_valor = monte_carlo.agregar_distribuicao(mc, coluna="valor_carteira")
 
-        ilustrativa = portfolio.simular_carteira(
-            dados, mascara_universo, selecionar, n=n, m=M_REFERENCIA, seed=seed_base, guardar_holdings=False
+        guardar_composicao = n in ns_composicao_set
+        ilustrativa = motor(
+            dados, mascara_universo, selecionar, n=n, m=M_REFERENCIA, seed=seed_base,
+            guardar_holdings=guardar_composicao,
+            remunerar_caixa_cdi=remunerar_caixa_cdi, **extras,
         )
         selecionados_por_periodo = []
         for periodo in periodos:
@@ -204,7 +290,7 @@ def exportar_dados_interface(
             posicoes = [pos_exportada[ticker_pos[c]] for c in codigos if ticker_pos.get(c) in pos_exportada]
             selecionados_por_periodo.append(posicoes)
 
-        cenarios_n[str(n)] = {
+        cenario = {
             "quota_p10": _serie_para_lista(dist_quota["p10"]),
             "quota_mediana": _serie_para_lista(dist_quota["mediana"]),
             "quota_p90": _serie_para_lista(dist_quota["p90"]),
@@ -214,9 +300,46 @@ def exportar_dados_interface(
             "selecionados": selecionados_por_periodo,
         }
 
+        if guardar_composicao:
+            # composição completa da carteira ilustrativa, por período --
+            # ver DECISOES.md, decisão nº52. Cada item é
+            # [posicao_ticker_exportada, valor_por_unidade_m, percentual_0_100],
+            # já ordenado por valor decrescente (a interface não precisa
+            # reordenar). `valor_por_unidade_m` segue a mesma convenção do
+            # resto do payload (M=1; a interface multiplica pelo M real) --
+            # o sistema é exatamente linear em M (ver docstring do módulo),
+            # então o percentual não muda com M e não precisa ser recalculado
+            # no navegador.
+            composicao_por_periodo = []
+            for t, periodo in enumerate(periodos):
+                holdings_periodo = ilustrativa.holdings_por_periodo.get(periodo, {})
+                preco_t = dados.preco[t]
+                itens = []
+                valor_total = 0.0
+                for codigo, unidades in holdings_periodo.items():
+                    idx_original = ticker_pos.get(codigo)
+                    if idx_original is None or idx_original not in pos_exportada:
+                        continue
+                    valor_ref = float(unidades) * float(preco_t[idx_original])
+                    if valor_ref <= 0:
+                        continue
+                    itens.append((pos_exportada[idx_original], valor_ref))
+                    valor_total += valor_ref
+                itens.sort(key=lambda par: -par[1])
+                if valor_total > 0:
+                    composicao_por_periodo.append(
+                        [[pos, round(v, 6), round(v / valor_total * 100, 4)] for pos, v in itens]
+                    )
+                else:
+                    composicao_por_periodo.append([])
+            cenario["composicao"] = composicao_por_periodo
+
+        cenarios_n[str(n)] = cenario
+
     return {
         "estudo": nome_estudo,
         "periodos": list(periodos),
+        "rotulos_periodo": list(rotulos_periodo) if rotulos_periodo is not None else [None] * len(periodos),
         "tickers": tickers_export,
         "estados": estados_export,
         "benchmarks": payload_benchmarks,
@@ -226,6 +349,9 @@ def exportar_dados_interface(
             "n_sims": n_sims,
             "seed_base": seed_base,
             "ns_disponiveis": ns,
+            "ns_composicao": sorted(ns_composicao_set),
+            "deterministico": bool(deterministico),
+            "mecanismo_carteira": mecanismo_carteira,
         },
     }
 
@@ -263,19 +389,29 @@ def montar_pacote_interface(nome_estudo: str, abas: list[dict]) -> dict:
     lista de 1 aba -- a interface trata os dois casos de forma idêntica,
     só esconde a barra de abas quando há 1 só (ver DECISOES.md, decisão
     nº35).
+
+    Desde o Estudo E (decisão nº43), uma aba pode ser **pendente** em vez
+    de ter `payload`: `{"chave": str, "rotulo": str, "pendente": {"motivo": str}}`
+    -- usado para uma métrica cujo backtest não foi implementado por
+    falta de dado externo (ver decisão nº42/43). A interface mostra essa
+    aba na barra (com um estilo tracejado distinto) mas, ao selecioná-la,
+    esconde os controles/gráficos/painel de tickers normais e mostra só
+    o texto do motivo -- nenhuma simulação é fingida.
     """
-    return {
-        "estudo": nome_estudo,
-        "abas": [
-            {
-                "chave": aba["chave"],
-                "rotulo": aba["rotulo"],
-                "n_universo_total": len(aba["payload"]["tickers"]),
-                "dados": aba["payload"],
-            }
-            for aba in abas
-        ],
-    }
+    saida = []
+    for aba in abas:
+        if "pendente" in aba:
+            saida.append({"chave": aba["chave"], "rotulo": aba["rotulo"], "pendente": aba["pendente"]})
+        else:
+            saida.append(
+                {
+                    "chave": aba["chave"],
+                    "rotulo": aba["rotulo"],
+                    "n_universo_total": len(aba["payload"]["tickers"]),
+                    "dados": aba["payload"],
+                }
+            )
+    return {"estudo": nome_estudo, "abas": saida}
 
 
 def salvar_json(payload: dict, caminho: Path) -> None:
@@ -285,25 +421,44 @@ def salvar_json(payload: dict, caminho: Path) -> None:
 
 
 _TEMPLATE_PADRAO = Path(__file__).resolve().parent / "interface_template.html"
+_SCRIPT_PADRAO = Path(__file__).resolve().parent / "interface_script.js"
 
 
-def renderizar_html(payload: dict, caminho_saida: Path, template: Path | None = None) -> None:
+def renderizar_html(payload: dict, caminho_saida: Path, template: Path | None = None, script: Path | None = None) -> None:
     """
-    Injeta `payload` no template HTML/CSS/JS único da interface interativa
-    e escreve a página final, autossuficiente (pode ser aberta direto no
-    navegador ou publicada via Artifact).
+    Injeta `payload` no template HTML/CSS + o JS da interface interativa e
+    escreve a página final, autossuficiente (1 único arquivo -- pode ser
+    aberta direto no navegador ou publicada via Artifact).
 
-    O template (`interface_template.html`, ao lado deste módulo) é
-    **compartilhado por qualquer estudo** -- não existe um HTML por
-    `cases/<estudo>/`. Quem muda de um estudo para outro é só o `payload`
-    (gerado por `exportar_dados_interface`); o HTML/CSS/JS em si nunca
-    precisa ser tocado por um novo estudo. Ver DECISOES.md, sessão 6,
-    decisão nº27.
+    O template (`interface_template.html`) e o script
+    (`interface_script.js`, ambos ao lado deste módulo) são **compartilhados
+    por qualquer estudo** -- não existe um HTML/JS por `cases/<estudo>/`.
+    Quem muda de um estudo para outro é só o `payload` (gerado por
+    `exportar_dados_interface`); o HTML/CSS/JS em si nunca precisa ser
+    tocado por um novo estudo. Ver DECISOES.md, sessão 6, decisão nº27.
+
+    **Desde a decisão nº52**: o JS deixou de ficar embutido dentro de
+    `interface_template.html` e passou a viver em `interface_script.js`,
+    um arquivo próprio -- só para facilitar a edição/revisão do código-fonte
+    (syntax highlighting de verdade, diffs de `git` que não misturam
+    HTML/CSS/JS na mesma mudança). Isso **não muda nada para quem abre a
+    página**: `renderizar_html` sempre inlina o conteúdo de
+    `interface_script.js` de volta dentro de uma tag `<script>` no HTML
+    final -- a saída continua sendo 1 único arquivo autossuficiente, exatamente
+    como antes. Separar em arquivo próprio só ajuda quem edita o motor, não
+    muda a experiência visual/interativa de quem usa a interface -- ver
+    DECISOES.md, decisão nº52, para a discussão completa (inclusive por que
+    isso NÃO é a mesma coisa que "JavaScript deixa a interface melhor").
     """
     caminho_template = template or _TEMPLATE_PADRAO
+    caminho_script = script or _SCRIPT_PADRAO
     tpl = caminho_template.read_text(encoding="utf-8")
     if "__DADOS_JSON__" not in tpl:
         raise ValueError(f"placeholder __DADOS_JSON__ não encontrado em {caminho_template}")
+    if "__SCRIPT_JS__" not in tpl:
+        raise ValueError(f"placeholder __SCRIPT_JS__ não encontrado em {caminho_template}")
+
+    script_js = caminho_script.read_text(encoding="utf-8")
 
     dados_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     # evita que um valor textual contendo "</script>" feche a tag prematuramente
@@ -318,5 +473,6 @@ def renderizar_html(payload: dict, caminho_saida: Path, template: Path | None = 
     titulo = f"Explorador B3 — Estudo {letra_estudo}"
     final = tpl.replace("__TITULO__", titulo)
     final = final.replace("__DADOS_JSON__", dados_json)
+    final = final.replace("__SCRIPT_JS__", script_js)
     caminho_saida.parent.mkdir(parents=True, exist_ok=True)
     caminho_saida.write_text(final, encoding="utf-8")
