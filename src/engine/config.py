@@ -22,6 +22,8 @@ class ConfigBacktest:
     reinvestir_dividendos: bool = True
     deslistagem: str = "perda_total"
     custo_transacao: bool = False
+    mecanismo_carteira: str = "nunca_vende"  # "nunca_vende" (A-E) | "rotativa" (F, decisão nº49)
+    aliquota_ganho_capital: float | None = None  # só relevante quando mecanismo_carteira="rotativa"
     universo_filtro: str | None = None  # ex.: nome do setor (B) ou bucket (C)
     extra: dict = field(default_factory=dict)
 
