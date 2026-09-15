@@ -1,0 +1,29 @@
+estudo: F
+descricao: >
+  O mesmo desenho do Estudo E (oito backtests, um por metrica de
+  valuation, mesmo universo elegivel de mercado, mesmo ranking
+  determinístico top-N por trimestre) -- mudando só o mecanismo de
+  carteira: em vez de nunca vender (decisao no1, usada por A-E), aqui a
+  carteira vende integralmente qualquer posicao que saia do top-N da
+  metrica no trimestre (motor.simular_carteira_rotativa), paga imposto
+  de 15% sobre ganho de capital liquido na venda (com compensacao de
+  prejuizo acumulado, sem limite de tempo) e reinveste o produto liquido
+  no novo top-N -- ver DECISOES.md, decisoes no48 e no49, para a mecanica
+  completa e as simplificacoes assumidas (corretagem R$0, sem isencao de
+  R$20.000/mes, dividendo nao tributado). Mesmo N/M/seed_base/n_sims/
+  periodo de E, de proposito -- a unica variavel que muda entre E e F e
+  "vende ao sair do criterio" vs "nunca vende"; qualquer diferenca de
+  resultado entre os dois estudos é atribuível a essa unica mudanca, não
+  a uma amostra ou universo diferente.
+periodo_inicio: "2012Q1"
+periodo_fim: "2025Q4"
+n: 10
+m: 1000.0
+seed_base: 42
+n_sims: 500
+reinvestir_dividendos: true
+deslistagem: perda_total
+custo_transacao: true
+mecanismo_carteira: rotativa
+aliquota_ganho_capital: 0.15
+remunerar_caixa_ocioso_cdi: true
