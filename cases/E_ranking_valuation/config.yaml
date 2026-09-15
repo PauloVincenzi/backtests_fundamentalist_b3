@@ -1,0 +1,28 @@
+estudo: E
+descricao: >
+  Oito backtests individuais, um por metrica de valuation (das dez
+  pedidas pelo usuario -- ver DECISOES.md, decisoes no42/no43): cada um
+  rankeia, a cada trimestre, todos os ativos do universo elegivel de
+  mercado (o mesmo universo de A) pela metrica daquela aba, e compra os
+  top N do ranking -- sem sorteio, sem restricao de setor/bucket. As
+  outras duas metricas pedidas (DCF, NAV) ficam como abas "pendentes" na
+  interface, sem simulacao, ate que o dado externo que falta (ver
+  decisao no42) seja coletado. periodo_inicio comeca em 2012Q1 (nao em
+  2010Q1, como A/B) porque a cobertura das 8 metricas computaveis no
+  universo elegivel e proxima de 0% em 2010 e ainda muito baixa em 2011
+  (ver decisao no43) -- comparar 8 backtests que passariam
+  a maior parte de 2 anos com caixa ocioso por falta de dado, e nao por
+  causa da propria estrategia, distorceria a comparacao entre elas.
+  Mesmo N/M/seed_base/n_sims para as 8, para a comparacao ser justa (só
+  o criterio de ranking muda) -- mesmo desenho de comparabilidade do
+  Estudo B entre setores.
+periodo_inicio: "2012Q1"
+periodo_fim: "2025Q4"
+n: 10
+m: 1000.0
+seed_base: 42
+n_sims: 500
+reinvestir_dividendos: true
+deslistagem: perda_total
+custo_transacao: false
+remunerar_caixa_ocioso_cdi: true
