@@ -52,12 +52,35 @@ def universo_elegivel(painel: pd.DataFrame, periodo: str) -> pd.DataFrame:
 
     Retorna um DataFrame indexado por codigo_cvm_norm, com as colunas
     originais do painel preservadas (para uso por selection/portfolio).
+
+    **Alinhamento point-in-time (decisão nº51)**: antes de filtrar, aplica
+    `data_io.alinhar_fundamentos_point_in_time` ao painel recebido -- todo
+    consumidor de fundamento a partir daqui (classificação C, spread de
+    timing D, métricas de valuation E/F via `valuation.
+    universo_elegivel_com_metrica`) já recebe dado ponto-no-tempo correto,
+    sem precisar lembrar de fazer isso em cada notebook/script. `portfolio.
+    construir_dados_vetorizados`, que precisa do painel bruto (preço/
+    dividendo/ações em circulação em tempo real de mercado, não a versão
+    defasada por disclosure), continua recebendo o `painel` original --
+    esta função nunca é chamada por ele, então não há conflito. Custo:
+    recalcula o realinhamento a cada chamada (~0.1-0.15s no painel
+    inteiro) -- aceitável porque só roda na construção do universo de cada
+    período (uma vez por estudo), nunca dentro do laço de Monte Carlo.
     """
+    painel = data_io.alinhar_fundamentos_point_in_time(painel)
     df = painel[painel["periodo"] == periodo].copy()
     df = df[df["PRECO_FECHAMENTO"].notna()]
     for flag in ("VALOR_MERCADO_SUSPEITO", "MULTIPLO_BAIXA_CONFIANCA"):
         if flag in df.columns:
-            df = df[~df[flag].fillna(False)]
+            # `.astype(bool)` explícito (decisão nº51): depois do
+            # realinhamento point-in-time (`merge_asof`), uma coluna
+            # booleana com linhas sem match vira dtype `object` (bool
+            # misturado com NaN) -- `~` num Series `object` de True/False
+            # aplica o `~` bit a bit do Python em cada escalar (`~True`
+            # == -2, `~False` == -1) em vez de negação lógica, e
+            # `df[array_de_-1_e_-2]` é lido como seleção de COLUNAS, não
+            # de linhas -- `KeyError` opaco sem este cast.
+            df = df[~df[flag].fillna(False).astype(bool)]
 
     investivel = data_io.load_universo_investivel_por_codigo_cvm().get(periodo, frozenset())
     df = df[df["codigo_cvm_norm"].isin(investivel)]
@@ -103,28 +126,74 @@ def universo_investivel_por_setor(periodo: str, setor_macro: str) -> frozenset:
 
 def classificar_crescimento_dividendos(universo: pd.DataFrame) -> pd.Series:
     """
-    Estudo C: classifica cada empresa do universo elegível em 'Dividendos'
-    ou 'Crescimento', usando o DIVIDEND_YIELD (TTM) do próprio período.
+    Estudo C: classifica cada empresa do universo elegível em 'Dividendos',
+    'Crescimento', ou não-classificável (`NaN`), usando o DIVIDEND_YIELD
+    (TTM) do próprio período.
 
-    Regra (ver DECISOES.md):
+    **Reconstrução do DY (decisão nº51)**: desde o alinhamento point-in-time
+    (`data_io.alinhar_fundamentos_point_in_time`), a coluna `DIVIDEND_YIELD`
+    do painel vem sempre `NaN` (é uma coluna híbrida preço+fundamento,
+    invalidada de propósito -- ver a decisão para o racional completo).
+    Por isso esta função reconstrói o DY a partir dos componentes já
+    ponto-no-tempo corretos, na mesma cascata (mais preciso -> mais geral)
+    já usada por `valuation.calcular_dividend_yield`: primeiro
+    `DIVIDENDOS_PAGOS_TTM / VALOR_MERCADO`, com fallback para
+    `_DIVIDENDOS_PAGOS_TRIMESTRE * 4 / VALOR_MERCADO` só onde o TTM não
+    está disponível. Não reimporta `valuation.py` aqui (evitar
+    dependência circular -- `universe` é consumido por `valuation`) --
+    a fórmula é simples o bastante para duplicar as duas linhas, mas
+    qualquer piso/teto de plausibilidade (decisão nº44) fica de fora de
+    propósito, porque aqui o uso é só a mediana do próprio período, não a
+    seleção individual de um ranking.
+
+    Regra (ver DECISOES.md, decisão nº37 -- substitui a regra original da
+    sessão 2, que tratava `DIVIDEND_YIELD` nulo como 'Crescimento' por
+    `fillna(0)`):
       - mediana do DIVIDEND_YIELD entre as empresas do universo elegível
         do período que pagaram dividendo (DIVIDEND_YIELD > 0);
-      - 'Dividendos': DIVIDEND_YIELD > 0 e >= mediana;
-      - 'Crescimento': todo o resto (inclui yield zero, nulo ou < mediana).
+      - 'Dividendos': DIVIDEND_YIELD conhecido, > 0 e >= mediana;
+      - 'Crescimento': DIVIDEND_YIELD conhecido e (== 0 ou < mediana);
+      - **não classificável** (`NaN`): DIVIDEND_YIELD ausente -- excluída
+        de AMBOS os buckets naquele trimestre, pela mesma disciplina já
+        usada em `universo_elegivel` para dado fundamentalista ausente
+        (decisão nº10/nº19: excluir só no(s) trimestre(s) sem dado, nunca
+        imputar nem fabricar uma classificação). `DIVIDEND_YIELD` fica
+        ausente para uma fração grande do universo elegível na maior
+        parte da série (~33-45% classificável entre 2011Q4-2019, ~60-70%
+        a partir de 2020, 0% antes de 2011Q4) -- ver decisão nº37 para os
+        números completos; tratar essa fração como 'Crescimento' por
+        `fillna(0)`, como a versão original desta função fazia, inflaria
+        artificialmente esse bucket com empresas de estilo desconhecido,
+        não realmente "crescimento".
 
     É uma proxy simples e ponto-no-tempo-segura (usa só dado do próprio
     período), não uma classificação fundamentalista rigorosa de estilo.
+    Retorna uma Series com valores 'Dividendos', 'Crescimento', ou `NaN`.
     """
-    dy = universo["DIVIDEND_YIELD"].fillna(0)
-    pagadores = dy[dy > 0]
+    dy = universo["DIVIDEND_YIELD"]
+    if "DIVIDENDOS_PAGOS_TTM" in universo.columns and "VALOR_MERCADO" in universo.columns:
+        dy_ttm = universo["DIVIDENDOS_PAGOS_TTM"] / universo["VALOR_MERCADO"]
+        dy = dy.combine_first(dy_ttm)
+    if "_DIVIDENDOS_PAGOS_TRIMESTRE" in universo.columns and "VALOR_MERCADO" in universo.columns:
+        dy_trimestral = (universo["_DIVIDENDOS_PAGOS_TRIMESTRE"] * 4) / universo["VALOR_MERCADO"]
+        dy = dy.combine_first(dy_trimestral)
+    conhecido = dy.notna()
+    pagadores = dy[conhecido & (dy > 0)]
     mediana = pagadores.median() if len(pagadores) > 0 else 0.0
-    bucket = pd.Series("Crescimento", index=universo.index)
-    bucket[(dy > 0) & (dy >= mediana)] = "Dividendos"
+    bucket = pd.Series(pd.NA, index=universo.index, dtype="object")
+    bucket[conhecido] = "Crescimento"
+    bucket[conhecido & (dy > 0) & (dy >= mediana)] = "Dividendos"
     return bucket
 
 
 def universo_elegivel_por_bucket(painel: pd.DataFrame, periodo: str, bucket: str) -> pd.DataFrame:
-    """Estudo C: universo elegível do período, restrito a 'Crescimento' ou 'Dividendos'."""
+    """Estudo C: universo elegível do período, restrito a 'Crescimento' ou 'Dividendos'.
+
+    Empresas com `DIVIDEND_YIELD` ausente naquele trimestre (não
+    classificáveis -- ver `classificar_crescimento_dividendos`) ficam de
+    fora de ambos os buckets, não só de um -- a comparação `== bucket`
+    já exclui `NaN` naturalmente, sem precisar de filtro explícito.
+    """
     if bucket not in BUCKETS_C:
         raise ValueError(f"bucket deve ser um de {BUCKETS_C}, recebido: {bucket!r}")
     universo = universo_elegivel(painel, periodo)
