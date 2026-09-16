@@ -22,8 +22,8 @@ carregar essa aba, o slider de N no navegador já nasce limitado a esse
 teto por setor (`ajustarControleN` em interface_template.html).
 
 Uso: python src/scripts/B_build_interface.py
-Saída: results/B_aleatorio_setorial/v1/interface.html (autossuficiente) e
-results/B_aleatorio_setorial/v1/dados_interface.json (mesmo payload, para
+Saída: results/B_aleatorio_setorial/interface.html (autossuficiente) e
+results/B_aleatorio_setorial/dados_interface.json (mesmo payload, para
 inspeção/depuração fora do HTML).
 """
 from __future__ import annotations
@@ -38,11 +38,10 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from engine import data_io, interface_export, portfolio, selection, universe  # noqa: E402
+from engine import data_io, interface_export, portfolio, selection, universe, valuation  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "B_aleatorio_setorial"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "B_aleatorio_setorial" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "B_aleatorio_setorial"
 
 
 def main() -> None:
@@ -53,12 +52,19 @@ def main() -> None:
     periodos = sorted(p for p in painel["periodo"].unique() if cfg["periodo_inicio"] <= p <= cfg["periodo_fim"])
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
 
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     abas = []
     t_total0 = time.time()
     for i, setor in enumerate(setores, start=1):
         obter = functools.partial(universe.universo_elegivel_por_setor, setor_macro=setor)
         universos_setor = universe.construir_universos(painel, periodos, obter)
-        mascara_setor = portfolio.construir_mascara_universo(dados, universos_setor)
+        mascara_setor = portfolio.construir_mascara_universo(
+            dados, universos_setor, mascara_excluir=mascara_descontinuidade
+        )
 
         teto = interface_export.n_maximo_sensato(mascara_setor)
         ns = list(range(1, teto + 1))
@@ -85,6 +91,7 @@ def main() -> None:
             n_sims=cfg["n_sims"],
             seed_base=cfg["seed_base"],
             mascara_disponivel=mascara_disponivel_setor,
+            motor_kwargs={"preco_marcacao": preco_marcacao},
         )
         print(f"    concluído em {time.time() - t0:.1f}s")
 
