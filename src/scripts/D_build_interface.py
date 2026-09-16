@@ -24,7 +24,7 @@ cada trimestre como "Barato — comprando" / "Caro — só caixa (CDI)" na
 interface (badge ao lado do período atual).
 
 Uso: python src/scripts/D_build_interface.py
-Saída: results/D_aleatorio_timing_valuation/v1/interface.html
+Saída: results/D_aleatorio_timing_valuation/interface.html
 (autossuficiente) e .../dados_interface.json (mesmo payload, para
 inspeção/depuração fora do HTML).
 """
@@ -39,11 +39,10 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from engine import benchmarks, data_io, interface_export, portfolio, selection, timing, universe  # noqa: E402
+from engine import benchmarks, data_io, interface_export, portfolio, selection, timing, universe, valuation  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "D_aleatorio_timing_valuation"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "D_aleatorio_timing_valuation" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "D_aleatorio_timing_valuation"
 
 
 def main() -> None:
@@ -60,6 +59,12 @@ def main() -> None:
     classificacao_estudo = classificacao.loc[periodos]
 
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
+
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     universo_vazio_modelo = universe.universo_elegivel(painel, periodos[0]).iloc[0:0]
 
     def obter_universo_D(painel, periodo):
@@ -67,7 +72,9 @@ def main() -> None:
         return universe.universo_elegivel(painel, periodo) if barato is True else universo_vazio_modelo
 
     universos_D = universe.construir_universos(painel, periodos, obter_universo_D)
-    mascara_D = portfolio.construir_mascara_universo(dados, universos_D)
+    mascara_D = portfolio.construir_mascara_universo(
+        dados, universos_D, mascara_excluir=mascara_descontinuidade
+    )
 
     cdi_ret_array = benchmarks.retorno_trimestral_cdi().reindex(periodos).to_numpy()
 
@@ -96,6 +103,7 @@ def main() -> None:
         seed_base=cfg["seed_base"],
         remunerar_caixa_cdi=cdi_ret_array,
         rotulos_periodo=rotulos_periodo,
+        motor_kwargs={"preco_marcacao": preco_marcacao},
     )
     print(f"  concluído em {time.time() - t0:.1f}s")
 
