@@ -444,7 +444,7 @@ que não altera A/B/C.
 
 ## 11. Próximos passos (não implementados neste notebook)
 
-- Este resultado é exportado para `results/D_aleatorio_timing_valuation/v1/`
+- Este resultado é exportado para `results/D_aleatorio_timing_valuation/`
   -- `resumo_D.parquet`/`.csv`, `equity_curve.parquet`/`.csv`,
   `auditoria_trimestral.csv` (agora com a coluna `juros_caixa_periodo`),
   os gráficos desta análise em `graficos/`, `interface.html` (1 aba,
