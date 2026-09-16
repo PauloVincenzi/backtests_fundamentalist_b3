@@ -1,4 +1,4 @@
-"""Exporta os resultados duráveis do Estudo C para `results/C_crescimento_vs_dividendos/v1/`.
+"""Exporta os resultados duráveis do Estudo C para `results/C_crescimento_vs_dividendos/`.
 
 Ver DECISOES.md, decisão nº33, para o racional geral da separação cases/
 (definição/fonte do estudo) vs. results/ (saída gerada, versionada,
@@ -18,7 +18,7 @@ bucket×métrica). Rodar este script não substitui o notebook como
 documento metodológico; produz a exportação read-only dele.
 
 Uso: python src/scripts/C_export_resultados.py
-Saída, em results/C_crescimento_vs_dividendos/v1/:
+Saída, em results/C_crescimento_vs_dividendos/:
   - config_usado.json                   (ConfigBacktest.salvar(), + hash/
                                            commit do snapshot do painel +
                                            contagem de vitórias por bucket
@@ -55,11 +55,10 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from engine import benchmarks, config, data_io, metrics, monte_carlo, portfolio, selection, universe, viz  # noqa: E402
+from engine import benchmarks, config, data_io, metrics, monte_carlo, portfolio, selection, universe, valuation, viz  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "C_crescimento_vs_dividendos"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "C_crescimento_vs_dividendos" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "C_crescimento_vs_dividendos"
 GRAFICOS_DIR = RESULTS_DIR / "graficos"
 
 
@@ -83,12 +82,19 @@ def main() -> None:
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
     x = range(len(periodos))
 
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     mascaras_bucket = {}
     for bucket in buckets:
         def obter(painel, periodo, bucket=bucket):
             return universe.universo_elegivel_por_bucket(painel, periodo, bucket)
         universos = universe.construir_universos(painel, periodos, obter)
-        mascaras_bucket[bucket] = portfolio.construir_mascara_universo(dados, universos)
+        mascaras_bucket[bucket] = portfolio.construir_mascara_universo(
+            dados, universos, mascara_excluir=mascara_descontinuidade
+        )
 
     # ------------------------------------------------------------------
     # 2. Cobertura de DIVIDEND_YIELD (seção 3.1) -- gráfico 1
@@ -132,7 +138,7 @@ def main() -> None:
         resultado = portfolio.simular_carteira(
             dados, mascaras_bucket[bucket], selection.selecionar_aleatorio,
             n=cfg["n"], m=cfg["m"], seed=cfg["seed_base"],
-            guardar_holdings=True,
+            guardar_holdings=True, preco_marcacao=preco_marcacao,
         )
         tabela = resultado.historico.copy()
         tabela["indice_quota"] = metrics.indice_quota(tabela)
@@ -161,6 +167,7 @@ def main() -> None:
         mc = monte_carlo.rodar_monte_carlo(
             dados, mascaras_bucket[bucket], selection.selecionar_aleatorio,
             n=cfg["n"], m=cfg["m"], n_sims=cfg["n_sims"], seed_base=cfg["seed_base"],
+            motor_kwargs={"preco_marcacao": preco_marcacao},
         )
         quotas_mc = metrics.indice_quota_monte_carlo(mc)
         distribuicoes_quota[bucket] = metrics.agregar_distribuicao_larga(quotas_mc)
@@ -332,6 +339,11 @@ def main() -> None:
             "cobertura_dividend_yield_media_por_ano": {
                 ano: round(float(grupo), 4)
                 for ano, grupo in cobertura.assign(ano=[p[:4] for p in cobertura.index]).groupby("ano")["cobertura_dy_pct"].mean().items()
+            },
+            "correcao_descontinuidade_preco_decisao_57": {
+                "n_eventos_sinalizados": int(len(eventos_descontinuidade)),
+                "n_tickers_afetados": int(eventos_descontinuidade["ticker"].nunique()) if len(eventos_descontinuidade) else 0,
+                "mecanismo": "mascara_excluir (universo) + preco_marcacao (marcação a mercado)",
             },
         },
     )
