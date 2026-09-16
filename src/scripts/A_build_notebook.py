@@ -937,7 +937,7 @@ número.
 ## 12. Próximos passos (não implementados neste notebook)
 
 - Este resultado já está exportado em
-  `results/A_aleatorio_universo/v1/` -- `equity_curve.parquet`,
+  `results/A_aleatorio_universo/` -- `equity_curve.parquet`,
   `metrics_resumo.parquet`, `auditoria_trimestral.csv`, os gráficos desta
   análise em `graficos/` e `config_usado.json` (ver DECISOES.md, decisão
   nº33, para o que cada arquivo contém e por quê). Este notebook continua
