@@ -30,7 +30,7 @@ classificado neste bucket (hachurado -- inclui tanto "está no outro
 bucket" quanto "DIVIDEND_YIELD ausente"), e indisponível em A (cinza).
 
 Uso: python src/scripts/C_build_interface.py
-Saída: results/C_crescimento_vs_dividendos/v1/interface.html
+Saída: results/C_crescimento_vs_dividendos/interface.html
 (autossuficiente) e .../dados_interface.json (mesmo payload, para
 inspeção/depuração fora do HTML).
 """
@@ -45,11 +45,10 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from engine import data_io, interface_export, portfolio, selection, universe  # noqa: E402
+from engine import data_io, interface_export, portfolio, selection, universe, valuation  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "C_crescimento_vs_dividendos"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "C_crescimento_vs_dividendos" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "C_crescimento_vs_dividendos"
 
 
 def main() -> None:
@@ -59,6 +58,11 @@ def main() -> None:
     painel = data_io.load_painel()
     periodos = sorted(p for p in painel["periodo"].unique() if cfg["periodo_inicio"] <= p <= cfg["periodo_fim"])
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
+
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
 
     # universo elegível de A (sem filtro de bucket) -- referência de
     # "disponível" para as duas abas, ver docstring do módulo.
@@ -71,7 +75,9 @@ def main() -> None:
         def obter(painel, periodo, bucket=bucket):
             return universe.universo_elegivel_por_bucket(painel, periodo, bucket)
         universos_bucket = universe.construir_universos(painel, periodos, obter)
-        mascara_bucket = portfolio.construir_mascara_universo(dados, universos_bucket)
+        mascara_bucket = portfolio.construir_mascara_universo(
+            dados, universos_bucket, mascara_excluir=mascara_descontinuidade
+        )
 
         teto = interface_export.n_maximo_sensato(mascara_bucket)
         ns = list(range(1, teto + 1))
@@ -88,6 +94,7 @@ def main() -> None:
             n_sims=cfg["n_sims"],
             seed_base=cfg["seed_base"],
             mascara_disponivel=mascara_disponivel_a,
+            motor_kwargs={"preco_marcacao": preco_marcacao},
         )
         print(f"    concluído em {time.time() - t0:.1f}s")
 
