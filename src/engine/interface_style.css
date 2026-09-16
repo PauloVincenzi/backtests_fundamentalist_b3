@@ -1,0 +1,294 @@
+/*
+ * CSS da interface interativa — compartilhado por qualquer estudo (A-F),
+ * exatamente como `interface_script.js` (decisão nº52). Extraído do
+ * `<style>` que vivia embutido em `interface_template.html` para
+ * completar a separação estrutura/comportamento/aparência
+ * (.html/.js/.css) pedida explicitamente pelo usuário — ver DECISOES.md,
+ * decisão nº54, para o racional completo e a lista de ajustes de
+ * conforto de leitura feitos junto com a extração.
+ *
+ * Como o `.js`, isso NÃO muda o artefato entregue: `interface_export.
+ * renderizar_html` sempre reinlina este arquivo de volta dentro de uma
+ * tag <style> no `results/<estudo>/v1/interface.html` final — a saída
+ * continua sendo 1 único arquivo autossuficiente.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --surface-3: #e2e5eb;
+  --border: rgba(15,23,42,0.13);
+  --border-strong: rgba(15,23,42,0.24);
+  --text-primary: #0f172a;
+  --text-secondary: #47536b;
+  --text-muted: #8b93a7;
+  --accent: #2a78d6;
+  --accent-wash: rgba(42,120,214,0.12);
+  --cor-cdi: #1baf7a;
+  --cor-ibov: #4a3aa7;
+  --cor-selecionado: #16a34a;
+  --cor-selecionado-wash: rgba(22,163,74,0.16);
+  --cor-parcial: #ad8a4d;
+  --cor-parcial-wash: rgba(173,138,77,0.18);
+  --cor-n-sweep: #0e7490;
+  --cor-n-sweep-wash: rgba(14,116,144,0.16);
+  --cor-saida: #c0362c;
+  --cor-saida-wash: rgba(192,54,44,0.14);
+  --shadow: 0 1px 2px rgba(15,23,42,0.06), 0 8px 24px -12px rgba(15,23,42,0.18);
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101317;
+    --surface: #181c23;
+    --surface-2: #1f2430;
+    --surface-3: #272d3b;
+    --border: rgba(255,255,255,0.11);
+    --border-strong: rgba(255,255,255,0.22);
+    --text-primary: #f1f3f7;
+    --text-secondary: #b3bccd;
+    --text-muted: #78829a;
+    --accent: #3987e5;
+    --accent-wash: rgba(57,135,229,0.18);
+    --cor-cdi: #199e70;
+    --cor-ibov: #9085e9;
+    --cor-selecionado: #22c55e;
+    --cor-selecionado-wash: rgba(34,197,94,0.2);
+    --cor-parcial: #c9a15e;
+    --cor-parcial-wash: rgba(201,161,94,0.2);
+    --cor-n-sweep: #22d3ee;
+    --cor-n-sweep-wash: rgba(34,211,238,0.2);
+    --cor-saida: #e5695f;
+    --cor-saida-wash: rgba(229,105,95,0.2);
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.55);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101317;
+  --surface: #181c23;
+  --surface-2: #1f2430;
+  --surface-3: #272d3b;
+  --border: rgba(255,255,255,0.11);
+  --border-strong: rgba(255,255,255,0.22);
+  --text-primary: #f1f3f7;
+  --text-secondary: #b3bccd;
+  --text-muted: #78829a;
+  --accent: #3987e5;
+  --accent-wash: rgba(57,135,229,0.18);
+  --cor-cdi: #199e70;
+  --cor-ibov: #9085e9;
+  --cor-selecionado: #22c55e;
+  --cor-selecionado-wash: rgba(34,197,94,0.2);
+  --cor-parcial: #c9a15e;
+  --cor-parcial-wash: rgba(201,161,94,0.2);
+  --cor-n-sweep: #22d3ee;
+  --cor-n-sweep-wash: rgba(34,211,238,0.2);
+  --cor-saida: #e5695f;
+  --cor-saida-wash: rgba(229,105,95,0.2);
+  --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -12px rgba(0,0,0,0.55);
+}
+
+* { box-sizing: border-box; }
+
+/* rolagem suave ao navegar entre trimestres pelas setas/Home/End
+   (decisão nº53) ou pelos botões — ajuste de conforto da decisão nº54,
+   não muda nenhum estado, só a transição visual entre eles. */
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  /* tamanho e altura de linha explícitos (decisão nº54) -- antes o
+     corpo herdava o padrão do navegador (~16px, line-height do user
+     agent) sem nenhum controle deliberado; fonte monoespaçada em bloco
+     denso de dashboard financeiro fica mais confortável de ler com uma
+     altura de linha um pouco maior que o padrão do navegador. */
+  font-size: 15px;
+  line-height: 1.55;
+  padding-inline: 16px;
+  padding-block: 20px;
+}
+h1, h2, h3, .display { font-family: var(--font-display); text-wrap: balance; }
+.num { font-variant-numeric: tabular-nums; }
+
+.shell { max-width: 1440px; margin-inline: auto; display: flex; flex-direction: column; gap: 18px; }
+
+header.app { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+header.app .titulo { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.01em; margin: 0; }
+header.app .subtitulo { color: var(--text-secondary); font-size: 0.86rem; margin: 2px 0 0; font-family: var(--font-display); font-weight: 500; }
+header.app .fonte { color: var(--text-muted); font-size: 0.74rem; text-align: right; max-width: 360px; line-height: 1.45; }
+
+/* ---- controls bar ---- */
+.controles {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px 20px; box-shadow: var(--shadow);
+}
+.campo { display: flex; flex-direction: column; gap: 5px; }
+.campo label { font-family: var(--font-display); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+.campo .valor-atual { font-weight: 600; color: var(--accent); }
+input[type="range"] { accent-color: var(--accent); width: 180px; }
+input[type="number"] {
+  font-family: var(--font-mono); font-size: 0.95rem; width: 128px; padding: 6px 9px;
+  border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary);
+}
+input[type="number"]:focus, input[type="range"]:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+.botao {
+  font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; cursor: pointer;
+  border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary);
+  border-radius: 7px; padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px;
+}
+.botao:hover { background: var(--surface-3); }
+.botao:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.botao.ativo { background: var(--accent); color: #fff; border-color: transparent; }
+.grupo-botoes { display: flex; gap: 6px; align-items: center; }
+
+/* ---- tabs (estudos com mais de 1 backtest -- ex.: B, 1 aba por setor) ---- */
+.abas-estudo { display: flex; flex-wrap: wrap; gap: 6px; }
+.abas-estudo .aba-botao {
+  font-family: var(--font-display); font-weight: 600; font-size: 0.72rem; cursor: pointer;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-secondary);
+  border-radius: 999px; padding: 6px 8px 6px 12px; display: inline-flex; align-items: center; gap: 6px;
+}
+.abas-estudo .aba-botao .contagem {
+  color: var(--text-muted); font-weight: 600; background: var(--surface-2); border-radius: 999px;
+  padding: 1px 6px; font-size: 0.66rem;
+}
+.abas-estudo .aba-botao:hover { background: var(--surface-2); }
+.abas-estudo .aba-botao.ativa { background: var(--accent); color: #fff; border-color: transparent; }
+.abas-estudo .aba-botao.ativa .contagem { background: rgba(255,255,255,0.22); color: #fff; }
+.abas-estudo .aba-botao.aba-pendente { border-style: dashed; color: var(--text-muted); }
+.abas-estudo .aba-botao.aba-pendente .contagem { color: var(--cor-parcial); }
+.abas-estudo .aba-botao.aba-pendente.ativa { background: var(--cor-parcial); }
+[hidden] { display: none !important; }
+
+/* ---- period strip ---- */
+.periodo-bloco { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px 12px; box-shadow: var(--shadow); }
+.periodo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px; }
+.periodo-cabecalho .rotulo { font-family: var(--font-display); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+.periodo-cabecalho .atual { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; }
+.badge-periodo { font-family: var(--font-display); font-weight: 700; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 999px; border: 1px solid; }
+.badge-periodo.tom-positivo { background: var(--cor-selecionado-wash); border-color: var(--cor-selecionado); color: var(--cor-selecionado); }
+.badge-periodo.tom-neutro { background: var(--cor-parcial-wash); border-color: var(--cor-parcial); color: var(--cor-parcial); }
+.tira-periodos { display: flex; gap: 2px; align-items: flex-end; height: 46px; overflow-x: auto; padding-bottom: 2px; }
+.barra-periodo {
+  flex: 1 1 0; min-width: 6px; cursor: pointer; border: none; border-radius: 2px 2px 0 0;
+  background: var(--surface-3); position: relative; padding: 0;
+}
+.barra-periodo.selecionada { outline: 2px solid var(--accent); outline-offset: 1px; }
+.barra-periodo:hover { filter: brightness(1.15); }
+.tira-eixo { display: flex; justify-content: space-between; font-size: 0.62rem; color: var(--text-muted); margin-top: 2px; }
+
+/* ---- main layout ---- */
+.principal { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .principal { grid-template-columns: 1fr; } }
+
+.painel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow); }
+.painel h2 { font-size: 0.95rem; margin: 0 0 4px; }
+.painel .descricao { color: var(--text-secondary); font-size: 0.78rem; margin: 0 0 12px; font-family: var(--font-display); line-height: 1.5; }
+
+/* ---- aba "pendente" (métrica sem dado suficiente ainda -- ver DECISOES.md, decisão nº43) ---- */
+.painel-pendente {
+  background: var(--surface); border: 1px dashed var(--cor-parcial); border-radius: 12px;
+  padding: 20px 22px; box-shadow: var(--shadow);
+}
+.painel-pendente h2 { font-size: 0.95rem; margin: 0 0 8px; color: var(--cor-parcial); }
+.painel-pendente .descricao { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.6; margin: 0; font-family: var(--font-display); }
+
+.legenda { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; font-size: 0.72rem; font-family: var(--font-display); color: var(--text-secondary); }
+.legenda .item { display: inline-flex; align-items: center; gap: 6px; }
+.amostra { width: 13px; height: 13px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+
+.grade-setores { display: flex; flex-direction: column; gap: 12px; }
+.grupo-setor .nome-setor {
+  font-family: var(--font-display); font-weight: 700; font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 5px; display: flex; gap: 8px; align-items: baseline;
+}
+.grupo-setor .nome-setor .contagem { color: var(--text-muted); font-weight: 500; text-transform: none; letter-spacing: 0; }
+.grade-tickers { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.ticker {
+  font-family: var(--font-mono); font-size: 0.68rem; font-weight: 500; line-height: 1;
+  /* alvo de leitura levemente maior (decisão nº54) -- a grade de tickers
+     é o elemento mais denso da página; +1px de padding e +0.02rem de
+     fonte ajudam sem quebrar o encaixe da grade. */
+  padding: 6px 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--text-secondary); cursor: default; user-select: none; white-space: nowrap;
+  transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+.ticker.estado-0 { opacity: 0.22; }
+.ticker.estado-1 { background: var(--cor-parcial-wash); border-color: var(--cor-parcial); color: var(--text-primary); opacity: 0.85; background-image: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px); }
+.ticker.estado-2 { background: var(--surface-2); border-color: var(--border-strong); color: var(--text-primary); opacity: 1; }
+.ticker.selecionado { background: var(--cor-selecionado-wash); border-color: var(--cor-selecionado); color: var(--cor-selecionado); font-weight: 700; opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 1px var(--cor-selecionado); }
+
+/* ---- charts ---- */
+.grafico-bloco + .grafico-bloco { margin-top: 16px; }
+.grafico-bloco h3 { font-size: 0.78rem; margin: 0 0 2px; }
+.grafico-bloco .leitura { font-size: 0.72rem; color: var(--text-secondary); font-family: var(--font-display); margin: 0 0 6px; }
+svg.grafico { width: 100%; height: auto; overflow: visible; }
+.linha-serie { fill: none; stroke-width: 2.2; }
+.linha-benchmark { fill: none; stroke-width: 1.4; }
+.faixa-mc { opacity: 0.15; }
+.eixo-texto { font-family: var(--font-mono); font-size: 9px; fill: var(--text-muted); }
+.rotulo-linha { font-family: var(--font-mono); font-size: 10px; font-weight: 600; }
+.linha-zero { stroke: var(--border-strong); stroke-width: 1; }
+
+.resumo-lateral { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.cartao-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+.cartao-stat .rotulo { font-family: var(--font-display); font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.cartao-stat .valor { font-size: 1.02rem; font-weight: 600; margin-top: 2px; }
+.linha-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+
+.tooltip-flutuante {
+  position: fixed; pointer-events: none; z-index: 40; background: var(--text-primary); color: var(--bg);
+  font-family: var(--font-mono); font-size: 0.7rem; padding: 6px 9px; border-radius: 6px; box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(4px); transition: opacity 100ms ease, transform 100ms ease; max-width: 220px;
+}
+.tooltip-flutuante.visivel { opacity: 1; transform: translateY(0); }
+
+/* ---- composição da carteira por trimestre (decisão nº52) ---- */
+.barra-composicao {
+  display: flex; width: 100%; height: 26px; border-radius: 6px; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.segmento-composicao { height: 100%; flex: 0 0 auto; border-right: 1px solid var(--surface); cursor: default; }
+.segmento-composicao:hover { filter: brightness(1.15); }
+.composicao-stats { margin-bottom: 10px; }
+.tabela-composicao-wrap { max-height: 360px; overflow-y: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; }
+table.tabela-composicao { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+table.tabela-composicao thead th {
+  position: sticky; top: 0; background: var(--surface-2); text-align: left; font-family: var(--font-display);
+  font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);
+  padding: 7px 10px; border-bottom: 1px solid var(--border-strong);
+}
+table.tabela-composicao td { padding: 5px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+table.tabela-composicao td.num { font-variant-numeric: tabular-nums; }
+/* realce de linha ao passar o mouse (decisão nº54) -- a tabela pode ter
+   até N=40 linhas por trimestre; sem isso, seguir uma linha específica
+   numa tabela monoespaçada densa exige contar colunas visualmente. */
+table.tabela-composicao tbody tr:hover td { background: var(--surface-2); }
+table.tabela-composicao tr.linha-saiu { opacity: 0.6; }
+table.tabela-composicao tr.linha-saiu td { text-decoration: line-through; text-decoration-color: var(--cor-saida); text-decoration-thickness: 1px; }
+table.tabela-composicao tr.linha-saiu td:last-child { text-decoration: none; }
+.status-badge {
+  font-family: var(--font-display); font-weight: 700; font-size: 0.64rem; text-transform: uppercase;
+  letter-spacing: 0.03em; padding: 2px 7px; border-radius: 999px; border: 1px solid; white-space: nowrap;
+}
+
+footer.app { color: var(--text-muted); font-size: 0.7rem; text-align: center; padding-block: 10px 2px; font-family: var(--font-display); }
+footer.app a { color: inherit; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker, .botao { transition: none; }
+  html { scroll-behavior: auto; }
+}
