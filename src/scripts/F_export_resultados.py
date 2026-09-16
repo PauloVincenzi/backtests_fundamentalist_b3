@@ -1,4 +1,4 @@
-"""Exporta os resultados duráveis do Estudo F para `results/F_rotacao_valuation/v1/`.
+"""Exporta os resultados duráveis do Estudo F para `results/F_rotacao_valuation/`.
 
 Ver DECISOES.md, decisões nº48 e nº49, para o racional completo: a
 mecânica de rotação + imposto de ganho de capital
@@ -12,7 +12,7 @@ só troca `plt.show()` por `fig.savefig(...)` e junta as 8 métricas em
 tabelas "longas", mesmo padrão de `E_export_resultados.py`.
 
 Uso: python src/scripts/F_export_resultados.py
-Saída, em results/F_rotacao_valuation/v1/:
+Saída, em results/F_rotacao_valuation/:
   - config_usado.json
   - resumo_metricas.parquet/csv           (inclui imposto pago e CAGR F-E
                                              por métrica, além das 6
@@ -58,8 +58,7 @@ from engine import (  # noqa: E402
 )
 
 CASE_DIR = REPO_ROOT / "cases" / "F_rotacao_valuation"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "F_rotacao_valuation" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "F_rotacao_valuation"
 GRAFICOS_DIR = RESULTS_DIR / "graficos"
 
 
@@ -85,11 +84,27 @@ def main() -> None:
     x = range(len(periodos))
     metricas_completas = valuation.calcular_todas_as_metricas(painel, periodos)
 
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    # -- ver DECISOES.md para o racional completo. Em F, três mecanismos
+    # agem juntos: `mascara_excluir` impede comprar/manter elegibilidade
+    # num trimestre sinalizado, `mascara_saida_neutra` zera o ganho/imposto
+    # de uma venda forçada nesse trimestre (em vez de tributar o salto de
+    # preço não confiável), e `preco_marcacao` impede que a marcação a
+    # mercado (`valor_antes_aporte`, calculada ANTES da decisão de venda)
+    # capture esse mesmo salto -- essa terceira peça é a que domina o
+    # índice de quota; as duas primeiras sozinhas corrigem só a
+    # tributação/fluxo de caixa da venda, não a performance medida.
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     mascaras_metrica, rankings_metrica, selecionar_metrica = {}, {}, {}
     for m in metricas_lista:
         obter = functools.partial(valuation.universo_elegivel_com_metrica, metrica=m, metricas=metricas_completas)
         universos = universe.construir_universos(painel, periodos, obter)
-        mascaras_metrica[m] = portfolio.construir_mascara_universo(dados, universos)
+        mascaras_metrica[m] = portfolio.construir_mascara_universo(
+            dados, universos, mascara_excluir=mascara_descontinuidade
+        )
         rankings_metrica[m] = valuation.construir_ranking_por_periodo(dados.tickers, periodos, metricas_completas, m)
         selecionar_metrica[m] = functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=rankings_metrica[m])
 
@@ -105,6 +120,7 @@ def main() -> None:
             dados, mascaras_metrica[m], selecionar_metrica[m],
             n=cfg["n"], m=cfg["m"], seed=cfg["seed_base"],
             guardar_holdings=True, remunerar_caixa_cdi=cdi_ret_array, aliquota_ganho_capital=aliquota,
+            mascara_saida_neutra=mascara_descontinuidade, preco_marcacao=preco_marcacao,
         )
         ilustrativas[m] = resultado
         tabela = resultado.historico.copy()
@@ -138,7 +154,12 @@ def main() -> None:
             dados, mascaras_metrica[m], selecionar_metrica[m],
             n=cfg["n"], m=cfg["m"], n_sims=cfg["n_sims"], seed_base=cfg["seed_base"],
             remunerar_caixa_cdi=cdi_ret_array,
-            motor=portfolio.simular_carteira_rotativa, motor_kwargs={"aliquota_ganho_capital": aliquota},
+            motor=portfolio.simular_carteira_rotativa,
+            motor_kwargs={
+                "aliquota_ganho_capital": aliquota,
+                "mascara_saida_neutra": mascara_descontinuidade,
+                "preco_marcacao": preco_marcacao,
+            },
         )
         quotas_mc = metrics.indice_quota_monte_carlo(mc)
         distribuicoes_quota[m] = metrics.agregar_distribuicao_larga(quotas_mc)
@@ -147,7 +168,7 @@ def main() -> None:
         comparacao = portfolio.simular_carteira(
             dados, mascaras_metrica[m], selecionar_metrica[m],
             n=cfg["n"], m=cfg["m"], seed=cfg["seed_base"], guardar_holdings=False,
-            remunerar_caixa_cdi=cdi_ret_array,
+            remunerar_caixa_cdi=cdi_ret_array, preco_marcacao=preco_marcacao,
         )
         quota_nunca_vende[m] = metrics.indice_quota(comparacao.historico)
     print("  concluído.")
@@ -417,6 +438,11 @@ def main() -> None:
                 for m in metricas_lista
             },
             "metricas_pendentes": valuation.METRICAS_PENDENTES,
+            "correcao_descontinuidade_preco_decisao_57": {
+                "n_eventos_sinalizados": int(len(eventos_descontinuidade)),
+                "n_tickers_afetados": int(eventos_descontinuidade["ticker"].nunique()) if len(eventos_descontinuidade) else 0,
+                "mecanismo": "mascara_excluir (universo) + mascara_saida_neutra (venda) + preco_marcacao (marcação a mercado)",
+            },
         },
     )
     cfg_obj.salvar(RESULTS_DIR / "config_usado.json")
