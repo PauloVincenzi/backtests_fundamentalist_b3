@@ -442,7 +442,7 @@ múltiplos, sem precisar de 10 notebooks separados.
 
 ## 11. Próximos passos (não implementados neste notebook)
 
-- Este resultado é exportado para `results/B_aleatorio_setorial/v1/` --
+- Este resultado é exportado para `results/B_aleatorio_setorial/` --
   `resumo_setores.parquet`/`.csv`, `equity_curve_por_setor.parquet`/`.csv`,
   `auditoria_trimestral_por_setor.csv`, os gráficos desta análise em
   `graficos/`, `interface.html` (10 abas, 1 por setor) e
