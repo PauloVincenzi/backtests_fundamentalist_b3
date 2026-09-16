@@ -1,4 +1,4 @@
-"""Exporta os resultados duráveis do Estudo D para `results/D_aleatorio_timing_valuation/<VERSAO>/`.
+"""Exporta os resultados duráveis do Estudo D para `results/D_aleatorio_timing_valuation/`.
 
 Ver DECISOES.md, decisão nº33, para o racional completo da separação
 cases/ (definição/fonte do estudo) vs. results/ (saída gerada,
@@ -8,7 +8,7 @@ exatamente os mesmos passos de `cases/D_aleatorio_timing_valuation/D_backtests.i
 `to_parquet`/`to_csv`.
 
 Uso: python src/scripts/D_export_resultados.py
-Saída, em results/D_aleatorio_timing_valuation/v1/:
+Saída, em results/D_aleatorio_timing_valuation/:
   - config_usado.json      (ConfigBacktest.salvar(), + hash/commit do
                               snapshot, classificação barato/caro, cobertura
                               de P_L por ano, vitórias por bloco de 1 ano)
@@ -41,11 +41,10 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from engine import benchmarks, config, data_io, metrics, monte_carlo, portfolio, selection, timing, universe, viz  # noqa: E402
+from engine import benchmarks, config, data_io, metrics, monte_carlo, portfolio, selection, timing, universe, valuation, viz  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "D_aleatorio_timing_valuation"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "D_aleatorio_timing_valuation" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "D_aleatorio_timing_valuation"
 GRAFICOS_DIR = RESULTS_DIR / "graficos"
 
 
@@ -112,8 +111,15 @@ def main() -> None:
     # ------------------------------------------------------------------
     dados = portfolio.construir_dados_vetorizados(painel, periodos)
 
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     universos_A = universe.construir_universos(painel, periodos, universe.universo_elegivel)
-    mascara_A = portfolio.construir_mascara_universo(dados, universos_A)
+    mascara_A = portfolio.construir_mascara_universo(
+        dados, universos_A, mascara_excluir=mascara_descontinuidade
+    )
 
     universo_vazio_modelo = universe.universo_elegivel(painel, periodos[0]).iloc[0:0]
 
@@ -122,7 +128,9 @@ def main() -> None:
         return universe.universo_elegivel(painel, periodo) if barato is True else universo_vazio_modelo
 
     universos_D = universe.construir_universos(painel, periodos, obter_universo_D)
-    mascara_D = portfolio.construir_mascara_universo(dados, universos_D)
+    mascara_D = portfolio.construir_mascara_universo(
+        dados, universos_D, mascara_excluir=mascara_descontinuidade
+    )
 
     cdi_ret = benchmarks.retorno_trimestral_cdi().reindex(periodos)
     cdi_ret_array = cdi_ret.to_numpy()
@@ -131,11 +139,12 @@ def main() -> None:
     mc_A = monte_carlo.rodar_monte_carlo(
         dados, mascara_A, selection.selecionar_aleatorio,
         n=cfg["n"], m=cfg["m"], n_sims=cfg["n_sims"], seed_base=cfg["seed_base"],
+        motor_kwargs={"preco_marcacao": preco_marcacao},
     )
     mc_D = monte_carlo.rodar_monte_carlo(
         dados, mascara_D, selection.selecionar_aleatorio,
         n=cfg["n"], m=cfg["m"], n_sims=cfg["n_sims"], seed_base=cfg["seed_base"],
-        remunerar_caixa_cdi=cdi_ret_array,
+        remunerar_caixa_cdi=cdi_ret_array, motor_kwargs={"preco_marcacao": preco_marcacao},
     )
 
     distribuicoes_quota = {
@@ -150,7 +159,7 @@ def main() -> None:
     ilustrativa_D = portfolio.simular_carteira(
         dados, mascara_D, selection.selecionar_aleatorio,
         n=cfg["n"], m=cfg["m"], seed=cfg["seed_base"], guardar_holdings=True,
-        remunerar_caixa_cdi=cdi_ret_array,
+        remunerar_caixa_cdi=cdi_ret_array, preco_marcacao=preco_marcacao,
     )
     tabela_evolucao = ilustrativa_D.historico.copy()
     tabela_evolucao["indice_quota"] = metrics.indice_quota(tabela_evolucao)
@@ -342,6 +351,11 @@ def main() -> None:
             "trimestres_nao_classificavel": n_nao_classificavel,
             "juros_cdi_total_caixa_ocioso_simulacao_ilustrativa_m1": juros_total,
             "cobertura_p_l_media_por_ano": cobertura_pl_media_por_ano,
+            "correcao_descontinuidade_preco_decisao_57": {
+                "n_eventos_sinalizados": int(len(eventos_descontinuidade)),
+                "n_tickers_afetados": int(eventos_descontinuidade["ticker"].nunique()) if len(eventos_descontinuidade) else 0,
+                "mecanismo": "mascara_excluir (universo) + preco_marcacao (marcação a mercado)",
+            },
         },
     )
     cfg_obj.salvar(RESULTS_DIR / "config_usado.json")
