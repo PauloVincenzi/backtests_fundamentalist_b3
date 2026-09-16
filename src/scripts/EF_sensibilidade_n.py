@@ -20,8 +20,8 @@ simulações desperdiçadas repetindo o mesmo resultado -- 1 simulação por
 combinação já é exata, não uma aproximação.
 
 Uso: python src/scripts/EF_sensibilidade_n.py
-Saída: results/E_ranking_valuation/v1/sensibilidade_n.parquet/csv e
-       results/F_rotacao_valuation/v1/sensibilidade_n.parquet/csv
+Saída: results/E_ranking_valuation/sensibilidade_n.parquet/csv e
+       results/F_rotacao_valuation/sensibilidade_n.parquet/csv
 """
 from __future__ import annotations
 
@@ -43,14 +43,14 @@ ESTUDOS = [
     {
         "nome": "E",
         "case_dir": REPO_ROOT / "cases" / "E_ranking_valuation",
-        "results_dir": REPO_ROOT / "results" / "E_ranking_valuation" / "v1",
+        "results_dir": REPO_ROOT / "results" / "E_ranking_valuation",
         "motor": portfolio.simular_carteira,
         "motor_kwargs": {},
     },
     {
         "nome": "F",
         "case_dir": REPO_ROOT / "cases" / "F_rotacao_valuation",
-        "results_dir": REPO_ROOT / "results" / "F_rotacao_valuation" / "v1",
+        "results_dir": REPO_ROOT / "results" / "F_rotacao_valuation",
         "motor": portfolio.simular_carteira_rotativa,
         "motor_kwargs": None,  # preenchido com a alíquota do config.yaml, abaixo
     },
@@ -68,9 +68,20 @@ def main() -> None:
         cdi_ret_array = benchmarks.retorno_trimestral_cdi().reindex(periodos).to_numpy()
         n_trimestres = len(periodos)
 
+        # correção de descontinuidades de preço não explicadas (decisão
+        # nº56/57) -- mesma correção usada em E_export_resultados.py e
+        # F_export_resultados.py, recalculada aqui porque este script roda
+        # o motor do zero (não lê nenhum resultado já exportado).
+        eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+        mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+        preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
         motor_kwargs = estudo["motor_kwargs"]
         if motor_kwargs is None:
             motor_kwargs = {"aliquota_ganho_capital": cfg.get("aliquota_ganho_capital", portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO)}
+        motor_kwargs = {**motor_kwargs, "preco_marcacao": preco_marcacao}
+        if estudo["nome"] == "F":
+            motor_kwargs["mascara_saida_neutra"] = mascara_descontinuidade
 
         cdi_ret = benchmarks.retorno_trimestral_cdi().reindex(periodos)
         quota_cdi = (1 + cdi_ret).cumprod()
@@ -84,7 +95,9 @@ def main() -> None:
         for m in valuation.METRICAS_COMPUTAVEIS:
             obter = functools.partial(valuation.universo_elegivel_com_metrica, metrica=m, metricas=metricas_completas)
             universos = universe.construir_universos(painel, periodos, obter)
-            mascara_m = portfolio.construir_mascara_universo(dados, universos)
+            mascara_m = portfolio.construir_mascara_universo(
+                dados, universos, mascara_excluir=mascara_descontinuidade
+            )
             ranking_m = valuation.construir_ranking_por_periodo(dados.tickers, periodos, metricas_completas, m)
             selecionar_m = functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=ranking_m)
 
