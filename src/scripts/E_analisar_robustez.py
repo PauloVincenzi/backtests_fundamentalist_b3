@@ -1,7 +1,7 @@
 """Aplica a bateria de robustez estatística (bootstrap de blocos + Bonferroni
 + estabilidade fora da amostra -- `src/engine/robustez.py`, DECISOES.md,
 decisão nº49) ao Estudo E, gerando `robustez_metricas.parquet/csv` em
-`results/E_ranking_valuation/v1/` -- o mesmo artefato que
+`results/E_ranking_valuation/` -- o mesmo artefato que
 `F_export_resultados.py` já gera nativamente para F.
 
 **Por que um script separado, em vez de regenerar `E_backtests.ipynb`
@@ -18,7 +18,7 @@ DECISOES.md, decisão nº49, para o registro explícito dessa escolha de
 escopo.
 
 Uso: python src/scripts/E_analisar_robustez.py
-Saída: results/E_ranking_valuation/v1/robustez_metricas.parquet/csv
+Saída: results/E_ranking_valuation/robustez_metricas.parquet/csv
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from engine import metrics, robustez  # noqa: E402
 
-RESULTS_DIR = REPO_ROOT / "results" / "E_ranking_valuation" / "v1"
+RESULTS_DIR = REPO_ROOT / "results" / "E_ranking_valuation"
 
 
 def main() -> None:
