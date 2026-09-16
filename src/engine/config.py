@@ -1,6 +1,6 @@
 """
 Schema e utilitário de gravação do config_usado.json que acompanha cada
-resultado salvo em results/<estudo>/<versao>/ (ver README.md).
+resultado salvo em results/<estudo>/ (ver README.md).
 """
 from __future__ import annotations
 
