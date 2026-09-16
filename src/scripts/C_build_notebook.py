@@ -405,7 +405,7 @@ nenhuma lógica de cálculo nova.
 
 ## 10. Próximos passos (não implementados neste notebook)
 
-- Este resultado é exportado para `results/C_crescimento_vs_dividendos/v1/`
+- Este resultado é exportado para `results/C_crescimento_vs_dividendos/`
   -- `resumo_buckets.parquet`/`.csv`, `equity_curve_por_bucket.parquet`/`.csv`,
   `auditoria_trimestral_por_bucket.csv`, os gráficos desta análise em
   `graficos/`, `interface.html` (2 abas, 1 por bucket) e
