@@ -18,8 +18,8 @@ carteira, não uma restrição técnica do motor -- ver DECISOES.md, decisão
 nº49, para a distinção completa.
 
 Uso: python src/scripts/F_build_interface.py
-Saída: results/F_rotacao_valuation/v1/interface.html (autossuficiente) e
-results/F_rotacao_valuation/v1/dados_interface.json.
+Saída: results/F_rotacao_valuation/interface.html (autossuficiente) e
+results/F_rotacao_valuation/dados_interface.json.
 """
 from __future__ import annotations
 
@@ -36,8 +36,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from engine import benchmarks, data_io, interface_export, portfolio, selection, universe, valuation  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "F_rotacao_valuation"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "F_rotacao_valuation" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "F_rotacao_valuation"
 
 
 def main() -> None:
@@ -51,12 +50,19 @@ def main() -> None:
     metricas_completas = valuation.calcular_todas_as_metricas(painel, periodos)
     cdi_ret_array = benchmarks.retorno_trimestral_cdi().reindex(periodos).to_numpy()
 
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     abas = []
     t_total0 = time.time()
     for i, m in enumerate(metricas_lista, start=1):
         obter = functools.partial(valuation.universo_elegivel_com_metrica, metrica=m, metricas=metricas_completas)
         universos = universe.construir_universos(painel, periodos, obter)
-        mascara_m = portfolio.construir_mascara_universo(dados, universos)
+        mascara_m = portfolio.construir_mascara_universo(
+            dados, universos, mascara_excluir=mascara_descontinuidade
+        )
         ranking_m = valuation.construir_ranking_por_periodo(dados.tickers, periodos, metricas_completas, m)
         selecionar_m = functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=ranking_m)
 
@@ -78,7 +84,11 @@ def main() -> None:
             seed_base=cfg["seed_base"],
             remunerar_caixa_cdi=cdi_ret_array,
             motor=portfolio.simular_carteira_rotativa,
-            motor_kwargs={"aliquota_ganho_capital": aliquota},
+            motor_kwargs={
+                "aliquota_ganho_capital": aliquota,
+                "mascara_saida_neutra": mascara_descontinuidade,
+                "preco_marcacao": preco_marcacao,
+            },
             deterministico=True,  # seleção por ranking -- toda simulação com a mesma seed é a mesma carteira (decisão nº52)
             mecanismo_carteira="rotativo",  # rotula "saiu" da composição como venda, não deslistagem (decisão nº52)
         )
