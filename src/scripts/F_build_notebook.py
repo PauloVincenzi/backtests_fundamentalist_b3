@@ -111,7 +111,7 @@ cells.append(nbf.v4.new_markdown_cell(
 A cobertura do universo elegível por métrica é exatamente a mesma de E
 (a métrica e o universo não mudam entre os dois estudos) -- não repetida
 aqui para não duplicar um resultado já publicado; ver
-`results/E_ranking_valuation/v1/graficos/01_cobertura_por_metrica.png` e
+`results/E_ranking_valuation/graficos/01_cobertura_por_metrica.png` e
 a discussão completa no notebook de E, seção 4 (o PEG com 4 trimestres de
 universo vazio no início da série, 2012Q1-2012Q4, e cobertura média mais
 estreita que as outras 7 métricas)."""
@@ -519,13 +519,13 @@ explicitada, nesta amostra específica do mercado brasileiro.
 
 ## 13. Próximos passos (não implementados neste notebook)
 
-- Exportado para `results/F_rotacao_valuation/v1/` -- mesmo schema
+- Exportado para `results/F_rotacao_valuation/` -- mesmo schema
   "longo" de E, com as tabelas adicionais desta rodada (giro/imposto,
   robustez estatística) e `interface.html` com 10 abas (8 reais + DCF/NAV
   pendentes), reaproveitando o mesmo template compartilhado.
 - A mesma bateria de robustez (bootstrap de blocos + correção de
   Bonferroni + estabilidade fora da amostra) também foi aplicada
-  retroativamente ao Estudo E -- ver `results/E_ranking_valuation/v1/
+  retroativamente ao Estudo E -- ver `results/E_ranking_valuation/
   robustez_metricas.csv` e DECISOES.md, decisão nº49, para os números.
 - DT_RECEB (alinhamento da data de recebimento de dividendo, em vez da
   data de pagamento, no cálculo de reinvestimento) fica para quando o
