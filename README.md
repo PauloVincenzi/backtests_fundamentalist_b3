@@ -44,9 +44,9 @@ G, e o antigo G/G+ de ML avançou para H+ — ver DECISOES.md, decisão
 nº49, mesmo padrão de realocação de letra já usado para E.)
 
 Cada etapa vive em `cases/<letra>_<nome>/` com um notebook curto, um
-`config.yaml` e resultado salvo em `results/<estudo>/<versão>/` (ver
+`config.yaml` e resultado salvo em `results/<estudo>/` (ver
 "Estrutura do repositório", abaixo, para o que cada pasta de `results/`
-contém exatamente — DECISOES.md, decisão nº33).
+contém exatamente — DECISOES.md, decisão nº55).
 
 ## Decisões de design (fechadas em 09/09/2026)
 
@@ -141,17 +141,19 @@ backtests_fundamentalist_b3/
 │   ├── E_ranking_valuation/
 │   └── .../                    # 1 notebook + config.yaml por estudo (ver seção abaixo)
 ├── results/
-│   └── <estudo>/<versão>/       # saída gerada, versionada, read-only -- ver detalhe abaixo
+│   └── <estudo>/                # saída gerada, read-only -- ver detalhe abaixo
 ├── DECISOES.md
 ├── CLAUDE.md
 └── README.md
 ```
 
 `cases/<estudo>/` é a **fonte**: o notebook (metodologia, narrativa,
-código de exploração) e o `config.yaml` que o estudo usa. `results/<estudo>/<versão>/`
+código de exploração) e o `config.yaml` que o estudo usa. `results/<estudo>/`
 é a **saída**: o que o notebook produziu, exportado para arquivo, sem
 precisar reabrir o Jupyter para consultar (ver DECISOES.md, decisão nº33,
-para o racional completo dessa separação). Para o Estudo A, hoje:
+para o racional completo dessa separação entre fonte e saída, e decisão
+nº55 para o abandono do subdiretório de versão que essa saída tinha até
+aqui). Para o Estudo A, hoje:
 
 - `config_usado.json` — o `ConfigBacktest` exato que gerou o resultado
   (seed, N, M, `n_sims`, período), mais o hash do snapshot do painel usado
@@ -191,7 +193,7 @@ foi testado, um bug real encontrado e corrigido). Resumo operacional:
   Econômicos" da B3 + um 11º bucket `Não Classificado`, excluído do
   estudo). Gera 10 sub-backtests, no mesmo notebook via laço; resultados
   em formato longo (1 tabela + coluna `setor`, não 1 pasta por setor —
-  ver DECISOES.md, decisão nº35) em `results/B_aleatorio_setorial/v1/`.
+  ver DECISOES.md, decisão nº35) em `results/B_aleatorio_setorial/`.
 - **C — crescimento vs. dividendos.** Repete A restringindo o universo a
   dois buckets por período — Crescimento e Dividendos —, classificados
   pelo `DIVIDEND_YIELD` (TTM) do próprio período via **corte pela
@@ -203,7 +205,7 @@ foi testado, um bug real encontrado e corrigido). Resumo operacional:
   cobertura real do dado (bem abaixo do que se estimava antes: nunca
   passa de ~71%, mesmo nos anos mais recentes). Gera 2 sub-backtests, no
   mesmo formato longo de B, em
-  `results/C_crescimento_vs_dividendos/v1/`.
+  `results/C_crescimento_vs_dividendos/`.
 - **D — timing de valuation.** Repete A, mas só compra no trimestre se o
   mercado estiver classificado "barato"; nos trimestres "caro", o valor
   do aporte fica em caixa rendendo CDI. "Barato" é definido pelo
@@ -218,7 +220,7 @@ foi testado, um bug real encontrado e corrigido). Resumo operacional:
   CAGR nem em risco-ajustado nesta janela específica — ver DECISOES.md,
   decisões nº40-41, para o resultado completo e a ressalva sobre poder
   estatístico. Único backtest (não tem sub-séries como B/C), em
-  `results/D_aleatorio_timing_valuation/v1/`.
+  `results/D_aleatorio_timing_valuation/`.
 - **E — ranking por métrica de valuation.** Primeira regra de seleção
   **não-aleatória** da escada: a cada trimestre, rankeia todo o universo
   elegível de mercado (o mesmo de A) por uma métrica de valuation e
@@ -245,7 +247,7 @@ foi testado, um bug real encontrado e corrigido). Resumo operacional:
   suavização, seguindo a decisão nº8. Decisão nº44 também compara os
   resultados com a literatura acadêmica/de mercado brasileira e
   internacional. Gera 8 sub-backtests reais + 2 pendentes, no mesmo
-  formato longo de B, em `results/E_ranking_valuation/v1/`.
+  formato longo de B, em `results/E_ranking_valuation/`.
 
 Cada estudo vive em **uma pasta só** em `cases/` com **um notebook só** —
 B, C e E não geram 10/2/8 notebooks separados; um laço dentro do notebook
@@ -393,7 +395,7 @@ motor) e `src/engine/interface_template.html` (HTML/CSS/JS único) não
 mudam de um estudo para outro — só o script de fiação por estudo
 (`src/scripts/A_build_interface.py`, `B_build_interface.py`, e
 futuramente `C_build_interface.py`) muda. A saída vai direto para
-`results/<estudo>/<versão>/interface.html` (decisão nº33) — a interface
+`results/<estudo>/interface.html` (decisão nº33) — a interface
 nunca fica em `cases/`.
 
 Desde a sessão 6, continuação (decisão nº35), a interface suporta
@@ -478,7 +480,7 @@ notebook via laço, hipótese pré-registrada antes do Monte Carlo,
 comparação sobreposta entre setores, pequenos múltiplos por setor, taxa
 de vitória por bloco de 1 ano, tabela de métricas-resumo por setor
 (deliberadamente não ordenada por CAGR), e exportação completa em
-`results/B_aleatorio_setorial/v1/` em formato longo (ver DECISOES.md,
+`results/B_aleatorio_setorial/` em formato longo (ver DECISOES.md,
 decisão nº35). `cases/C_crescimento_vs_dividendos/` foi levado à mesma
 profundidade, ainda na sessão 6: 2 sub-backtests (Crescimento e
 Dividendos) no mesmo notebook via laço, cobertura de `DIVIDEND_YIELD`
@@ -486,7 +488,7 @@ medida e documentada (nunca passa de ~71%, mesmo nos anos mais
 recentes), hipótese pré-registrada antes do Monte Carlo, comparação
 sobreposta entre os 2 buckets (com faixa p10-p90 visível, diferente de
 B), taxa de vitória por bloco de 1 ano, tabela de métricas-resumo, e
-exportação completa em `results/C_crescimento_vs_dividendos/v1/` em
+exportação completa em `results/C_crescimento_vs_dividendos/` em
 formato longo (ver DECISOES.md, decisões nº37 e nº38). `cases/D_aleatorio_timing_valuation/`
 foi construído na mesma sessão: 1 backtest condicionado a um sinal de
 timing de mercado (earnings yield do universo elegível menos CDI,
@@ -496,7 +498,7 @@ tempo (2014Q1-2025Q4), hipótese pré-registrada antes do Monte Carlo,
 gráfico de spread/classificação, comparação D vs. A, taxa de vitória por
 bloco de 1 ano, fração do tempo investido vs. em caixa, tabela de
 métricas-resumo, e exportação completa em
-`results/D_aleatorio_timing_valuation/v1/` (ver DECISOES.md, decisões
+`results/D_aleatorio_timing_valuation/` (ver DECISOES.md, decisões
 nº40 e nº41 -- inclusive o resultado real: D não bateu A nesta janela,
 nem em CAGR nem em risco-ajustado). `cases/E_ranking_valuation/` foi
 construído nesta sessão: 8 backtests individuais (um por métrica de
@@ -509,7 +511,7 @@ medida por métrica e por ano antes de fixar `periodo_inicio = 2012Q1`,
 hipótese pré-registrada antes do Monte Carlo, comparação sobreposta
 entre as 8 métricas, pequenos múltiplos, taxa de vitória por bloco de 1
 ano, tabela de métricas-resumo, e exportação completa em
-`results/E_ranking_valuation/v1/` em formato longo (ver DECISOES.md,
+`results/E_ranking_valuation/` em formato longo (ver DECISOES.md,
 decisões nº42-44 -- inclusive um bug real de dado encontrado pelo
 usuário e corrigido nesta sessão, decisão nº44: `ACOES_CIRCULACAO`
 implausível corrompia `VALOR_MERCADO` e as métricas que dependem dele;
@@ -524,9 +526,9 @@ janelas), C (2 abas, uma por bucket de estilo, ambas com teto de N = 40,
 "Barato — comprando" ou "Caro — só caixa (CDI)") e E (10 abas -- 8 com
 simulação real, teto de N = 40 cada, 56 janelas; 2 "pendentes", sem
 simulação, mostrando o motivo do dado faltante). Desde a consolidação da
-sessão 6, `results/A_aleatorio_universo/v1/`, `results/B_aleatorio_setorial/v1/`,
-`results/C_crescimento_vs_dividendos/v1/`, `results/D_aleatorio_timing_valuation/v1/`
-e `results/E_ranking_valuation/v1/` contêm a exportação completa
+sessão 6, `results/A_aleatorio_universo/`, `results/B_aleatorio_setorial/`,
+`results/C_crescimento_vs_dividendos/`, `results/D_aleatorio_timing_valuation/`
+e `results/E_ranking_valuation/` contêm a exportação completa
 (gráficos, tabelas, `config_usado.json` e `interface.html` — ver
 "Estrutura do repositório", acima, e DECISOES.md, decisões nº33, nº35,
 nº37, nº38, nº40, nº41, nº42 e nº43). Com A, B, C, D e E completos --
