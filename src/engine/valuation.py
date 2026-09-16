@@ -635,3 +635,95 @@ def construir_ranking_por_periodo(
     piv = metricas[coluna].unstack("codigo_cvm_norm").reindex(index=periodos, columns=tickers)
     orientado = orientar_para_ranking(piv, metrica)
     return {periodo: orientado.loc[periodo].to_numpy() for periodo in periodos}
+
+
+LIMIAR_RATIO_DESCONTINUIDADE_PRECO = 3.0
+# Mesmo limiar (3x/1/3x) já citado, sem estar implementado, na docstring de
+# `portfolio.detectar_fator_continuidade_desdobramento` (decisão nº50) --
+# ver DECISOES.md, decisão nº56, para a investigação completa que motivou
+# implementar esta função de fato.
+
+
+def diagnosticar_descontinuidades_preco(
+    dados,
+    limiar_ratio: float = LIMIAR_RATIO_DESCONTINUIDADE_PRECO,
+) -> pd.DataFrame:
+    """
+    `dados` : `portfolio.DadosPainelVetorizado` (não importado aqui para
+    evitar import circular -- `portfolio.py` não importa `valuation.py`
+    hoje, e não deveria passar a importar por causa desta função; passe a
+    instância já construída por `portfolio.construir_dados_vetorizados`).
+
+    Enumera toda transição (ticker, trimestre t-1 -> t) em que
+    `dados.preco` muda por um fator de pelo menos `limiar_ratio` (padrão
+    3x, em qualquer direção) **sem** que
+    `portfolio.detectar_fator_continuidade_desdobramento` tenha explicado
+    essa mudança por um desdobramento/grupamento/bonificação real
+    (`dados.fator_continuidade[t, ticker] == 1.0`, ou seja, nenhum ajuste
+    foi aplicado ali).
+
+    **Por que isso importa (decisão nº56)**: o motor de rotação
+    (`portfolio.simular_carteira_rotativa`, Estudo F) **realiza e tributa**
+    qualquer ganho/perda no exato preço do trimestre em que um ticker sai
+    do top-N -- se esse preço for um destes ~250-370 casos não explicados
+    (erro de dado, iliquidez extrema com pregão a preço de tela isolado,
+    ou desdobramento real não registrado em `ACOES_CIRCULACAO`), o ganho
+    "realizado" fica permanentemente incorporado ao índice de quota, sem
+    nunca reverter -- ao contrário de `simular_carteira` (Estudo E, nunca
+    vende), em que o mesmo pico se dilui de volta na marcação a mercado do
+    trimestre seguinte, caso o preço "corrija". Uma investigação real
+    (decisão nº56) mediu isso diretamente nos 8 rankings de valuation do
+    Estudo F: entre 9% (EV/EBITDA) e 68% (EV/Receita) do ganho bruto
+    total realizado numa métrica vinha de menos de 10 vendas cujo preço de
+    saída caía exatamente numa destas descontinuidades -- inclusive um
+    caso de IPO recente (AMOB3/27707, 2025Q1->Q2) com `ACOES_CIRCULACAO`
+    e `PRECO_FECHAMENTO` mutuamente inconsistentes (o valor de mercado
+    implícito salta ~93x no trimestre, quando nem o `ACOES_CIRCULACAO`
+    nem nenhum evento societário documentado explicam isso) e um caso de
+    lag de ajuste de grupamento (EEEL3/3204, 2016Q1->Q2: preço R$0,70 ->
+    R$55,00 sem nenhuma mudança de `ACOES_CIRCULACAO` naquele trimestre
+    específico -- o grupamento de fato ocorrera 2 trimestres antes, em
+    2015Q3, e o preço só "alcançou" o nível pós-ajuste em 2016Q2).
+
+    Esta função **só diagnostica** -- não corrige nada automaticamente
+    (mesma filosofia de `identificar_acoes_circulacao_implausivel`): a
+    decisão de como tratar cada caso (excluir do universo elegível daquele
+    trimestre, congelar no último preço confiável, ou aceitar como
+    movimento real) depende de julgamento caso a caso que este projeto
+    ainda não fechou -- ver DECISOES.md, decisão nº56, "Pendências" para
+    o estado exato da decisão de remediação.
+
+    Retorna um DataFrame com uma linha por transição sinalizada:
+    `periodo_anterior`, `periodo`, `ticker` (codigo_cvm_norm),
+    `preco_anterior`, `preco`, `ratio` (preco / preco_anterior).
+    """
+    preco = dados.preco
+    T, K = preco.shape
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ratio_preco = np.where(
+            preco[:-1] > 0,
+            preco[1:] / np.where(preco[:-1] > 0, preco[:-1], np.nan),
+            np.nan,
+        )
+    sem_split = dados.fator_continuidade[1:] == 1.0
+    descontinuo = (
+        np.isfinite(ratio_preco)
+        & sem_split
+        & ((ratio_preco > limiar_ratio) | (ratio_preco < 1.0 / limiar_ratio))
+    )
+    idx_t, idx_k = np.where(descontinuo)
+    registros = [
+        {
+            "periodo_anterior": dados.periodos[t],
+            "periodo": dados.periodos[t + 1],
+            "ticker": dados.tickers[k],
+            "preco_anterior": float(preco[t, k]),
+            "preco": float(preco[t + 1, k]),
+            "ratio": float(ratio_preco[t, k]),
+        }
+        for t, k in zip(idx_t, idx_k)
+    ]
+    return pd.DataFrame(
+        registros,
+        columns=["periodo_anterior", "periodo", "ticker", "preco_anterior", "preco", "ratio"],
+    )
