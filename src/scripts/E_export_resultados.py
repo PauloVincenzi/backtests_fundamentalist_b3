@@ -1,4 +1,4 @@
-"""Exporta os resultados duráveis do Estudo E para `results/E_ranking_valuation/v1/`.
+"""Exporta os resultados duráveis do Estudo E para `results/E_ranking_valuation/`.
 
 Ver DECISOES.md, decisões nº42 e nº43, para o racional completo: as oito
 fórmulas de valuation com suas cascatas de variantes hierárquicas
@@ -13,7 +13,7 @@ os mesmos passos de `cases/E_ranking_valuation/E_backtests.ipynb` (seções
 métrica×indicador), mesmo padrão de `B_export_resultados.py`.
 
 Uso: python src/scripts/E_export_resultados.py
-Saída, em results/E_ranking_valuation/v1/:
+Saída, em results/E_ranking_valuation/:
   - config_usado.json                     (ConfigBacktest.salvar(), + hash/
                                              commit do snapshot do painel,
                                              cobertura por métrica, vitórias)
@@ -51,8 +51,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from engine import benchmarks, config, data_io, metrics, monte_carlo, portfolio, selection, universe, valuation, viz  # noqa: E402
 
 CASE_DIR = REPO_ROOT / "cases" / "E_ranking_valuation"
-VERSAO = "v1"
-RESULTS_DIR = REPO_ROOT / "results" / "E_ranking_valuation" / VERSAO
+RESULTS_DIR = REPO_ROOT / "results" / "E_ranking_valuation"
 GRAFICOS_DIR = RESULTS_DIR / "graficos"
 
 
@@ -77,11 +76,22 @@ def main() -> None:
     x = range(len(periodos))
     metricas_completas = valuation.calcular_todas_as_metricas(painel, periodos)
 
+    # correção de descontinuidades de preço não explicadas (decisão nº56/57)
+    # -- ver DECISOES.md para o racional completo: `valor_antes_aporte` usa
+    # `holdings @ preco_t` incondicionalmente e é essa marcação a mercado,
+    # não a métrica de ranking em si, que capturava o salto/queda
+    # implausível de um ticker já em carteira no trimestre sinalizado.
+    eventos_descontinuidade = valuation.diagnosticar_descontinuidades_preco(dados)
+    mascara_descontinuidade = portfolio.mascara_de_eventos(dados, eventos_descontinuidade)
+    preco_marcacao = portfolio.neutralizar_preco_marcacao(dados, mascara_descontinuidade)
+
     mascaras_metrica, rankings_metrica, selecionar_metrica = {}, {}, {}
     for m in metricas_lista:
         obter = functools.partial(valuation.universo_elegivel_com_metrica, metrica=m, metricas=metricas_completas)
         universos = universe.construir_universos(painel, periodos, obter)
-        mascaras_metrica[m] = portfolio.construir_mascara_universo(dados, universos)
+        mascaras_metrica[m] = portfolio.construir_mascara_universo(
+            dados, universos, mascara_excluir=mascara_descontinuidade
+        )
         rankings_metrica[m] = valuation.construir_ranking_por_periodo(dados.tickers, periodos, metricas_completas, m)
         selecionar_metrica[m] = functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=rankings_metrica[m])
 
@@ -112,6 +122,7 @@ def main() -> None:
             dados, mascaras_metrica[m], selecionar_metrica[m],
             n=cfg["n"], m=cfg["m"], seed=cfg["seed_base"],
             guardar_holdings=True, remunerar_caixa_cdi=cdi_ret_array,
+            preco_marcacao=preco_marcacao,
         )
         tabela = resultado.historico.copy()
         tabela["indice_quota"] = metrics.indice_quota(tabela)
@@ -141,7 +152,7 @@ def main() -> None:
         mc = monte_carlo.rodar_monte_carlo(
             dados, mascaras_metrica[m], selecionar_metrica[m],
             n=cfg["n"], m=cfg["m"], n_sims=cfg["n_sims"], seed_base=cfg["seed_base"],
-            remunerar_caixa_cdi=cdi_ret_array,
+            remunerar_caixa_cdi=cdi_ret_array, motor_kwargs={"preco_marcacao": preco_marcacao},
         )
         quotas_mc = metrics.indice_quota_monte_carlo(mc)
         distribuicoes_quota[m] = metrics.agregar_distribuicao_larga(quotas_mc)
@@ -323,6 +334,11 @@ def main() -> None:
                 for m in metricas_lista
             },
             "metricas_pendentes": valuation.METRICAS_PENDENTES,
+            "correcao_descontinuidade_preco_decisao_57": {
+                "n_eventos_sinalizados": int(len(eventos_descontinuidade)),
+                "n_tickers_afetados": int(eventos_descontinuidade["ticker"].nunique()) if len(eventos_descontinuidade) else 0,
+                "mecanismo": "mascara_excluir (universo) + preco_marcacao (marcação a mercado)",
+            },
         },
     )
     cfg_obj.salvar(RESULTS_DIR / "config_usado.json")
