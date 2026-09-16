@@ -383,13 +383,26 @@ def sanear_dividendo_por_acao(
 
 
 def construir_mascara_universo(
-    dados: DadosPainelVetorizado, universos: dict[str, pd.DataFrame]
+    dados: DadosPainelVetorizado,
+    universos: dict[str, pd.DataFrame],
+    mascara_excluir: np.ndarray | None = None,
 ) -> np.ndarray:
     """
     Converte `universos` (dict periodo -> DataFrame do universo elegível,
     de universe.construir_universos) na máscara booleana [T, K] usada pelo
     motor vetorizado. Calculado 1x por estudo (A usa universo completo, B
     fixa 1 setor, C fixa 1 bucket -- ver notebooks).
+
+    `mascara_excluir` : `[T, K]` booleano opcional (ver `mascara_de_eventos`)
+    -- onde `True`, força a exclusão daquele (ticker, período) do universo
+    final, **mesmo que** `universos` o incluísse. Uso real (decisão nº56):
+    excluir do universo elegível qualquer (ticker, período) sinalizado por
+    `valuation.diagnosticar_descontinuidades_preco` -- não fica disponível
+    para ser comprado/mantido como alvo, o que por sua vez força
+    `simular_carteira_rotativa` a vender qualquer posição já detida ali
+    (ver `mascara_saida_neutra` dessa função para não realizar o
+    ganho/perda distorcido nessa venda forçada). `None` (o padrão)
+    preserva o comportamento original desta função.
     """
     ticker_pos = {t: i for i, t in enumerate(dados.tickers)}
     T, K = len(dados.periodos), len(dados.tickers)
@@ -397,7 +410,89 @@ def construir_mascara_universo(
     for t, periodo in enumerate(dados.periodos):
         idx = [ticker_pos[c] for c in universos[periodo].index if c in ticker_pos]
         mascara[t, idx] = True
+    if mascara_excluir is not None:
+        mascara &= ~mascara_excluir
     return mascara
+
+
+def mascara_de_eventos(dados: DadosPainelVetorizado, eventos: pd.DataFrame) -> np.ndarray:
+    """
+    Converte uma tabela de eventos por (ticker, período) -- como a que
+    `valuation.diagnosticar_descontinuidades_preco` devolve, com colunas
+    `periodo` e `ticker` -- numa máscara booleana `[T, K]` alinhada a
+    `dados.periodos`/`dados.tickers`, pronta para `construir_mascara_universo`
+    (`mascara_excluir=`) e `simular_carteira_rotativa`
+    (`mascara_saida_neutra=`). Utilitário genérico -- não depende de
+    `valuation.py` (evita import circular: `portfolio.py` não importa
+    `valuation.py`), só do formato de tabela periodo/ticker.
+    """
+    ticker_pos = {t: i for i, t in enumerate(dados.tickers)}
+    periodo_pos = {p: i for i, p in enumerate(dados.periodos)}
+    T, K = len(dados.periodos), len(dados.tickers)
+    mascara = np.zeros((T, K), dtype=bool)
+    if eventos.empty:
+        return mascara
+    for periodo, ticker in zip(eventos["periodo"], eventos["ticker"]):
+        t = periodo_pos.get(periodo)
+        k = ticker_pos.get(ticker)
+        if t is not None and k is not None:
+            mascara[t, k] = True
+    return mascara
+
+
+def neutralizar_preco_marcacao(
+    dados: DadosPainelVetorizado, mascara_neutralizar: np.ndarray
+) -> np.ndarray:
+    """
+    Constrói uma matriz de preços `[T, K]` para uso **exclusivo** na
+    marcação a mercado de posições já existentes (`valor_antes_aporte` e o
+    valor de fechamento do período, ambos calculados como
+    `holdings @ preco`) -- nunca para decisão de compra/venda em si, que
+    continua usando `dados.preco` bruto.
+
+    Ver DECISOES.md, decisão nº56/57. Contexto: `mascara_excluir` (em
+    `construir_mascara_universo`) e `mascara_saida_neutra` (em
+    `simular_carteira_rotativa`) neutralizam, respectivamente, a compra e
+    a venda de um ticker num período sinalizado por
+    `valuation.diagnosticar_descontinuidades_preco` -- mas nenhuma das
+    duas impede que uma posição **já existente em carteira antes do
+    sinalizado** seja marcada a mercado pelo preço não confiável daquele
+    trimestre: `valor_antes_aporte = holdings @ preco_t` é incondicional,
+    roda ANTES de qualquer decisão de venda, e é essa linha (não o
+    eventual imposto/ganho realizado da venda) que domina o índice de
+    quota -- a evidência de que só corrigir compra/venda deixa a maior
+    parte do efeito intacto (Estudo F, CAGR de P/VPA e EV/Receita mal se
+    moveu com `mascara_excluir`+`mascara_saida_neutra` sozinhas, contra
+    -29,6pp/-40,1pp no contrafactual de preço congelado) está documentada
+    na decisão nº57.
+
+    Em toda célula `(t, k)` onde `mascara_neutralizar[t, k]` é `True`, o
+    preço de marcação daquele trimestre é substituído pelo preço de
+    marcação (já corrigido, encadeado no caso de trimestres sinalizados
+    consecutivos para o mesmo ticker) do trimestre anterior -- ou seja,
+    aquele trimestre específico contribui retorno **zero** para o índice
+    de quota a partir dessa posição, em vez do salto/queda implausível
+    sinalizado, simetricamente ao "ganho R$0" já aplicado à venda por
+    `mascara_saida_neutra`. Não tenta adivinhar um preço "correto": só
+    congela a última marcação confiável por um trimestre, deixando o
+    reconhecimento de um eventual movimento real de preço para quando a
+    série voltar a passar no diagnóstico sem sinalização.
+
+    Uso esperado: sempre com a MESMA máscara passada a `mascara_excluir`
+    (via `construir_mascara_universo`) -- isso garante que nenhuma unidade
+    nova seja comprada no trimestre exato em que a marcação está sendo
+    neutralizada (o que criaria uma inconsistência entre caixa investido
+    e valor computado da posição). `None` no parâmetro correspondente das
+    funções de simulação preserva o comportamento original (marcação
+    sempre ao preço bruto do painel).
+    """
+    preco_marcacao = dados.preco.copy()
+    T = preco_marcacao.shape[0]
+    for t in range(1, T):
+        linha = mascara_neutralizar[t]
+        if linha.any():
+            preco_marcacao[t, linha] = preco_marcacao[t - 1, linha]
+    return preco_marcacao
 
 
 def simular_carteira(
@@ -410,6 +505,7 @@ def simular_carteira(
     reinvestir_dividendos: bool = True,
     guardar_holdings: bool = False,
     remunerar_caixa_cdi: np.ndarray | None = None,
+    preco_marcacao: np.ndarray | None = None,
 ) -> ResultadoSimulacao:
     """
     Roda uma simulação completa (1 sorteio) ao longo de todos os períodos.
@@ -434,6 +530,12 @@ def simular_carteira(
         fica parado, em vez de ficar sem remuneração (comportamento
         padrão de A/B/C). Usado pelo Estudo D -- ver DECISOES.md, decisão
         nº39.
+    preco_marcacao : opcional, `[T, K]` (ver `neutralizar_preco_marcacao`),
+        novo na decisão nº57. Quando passado, substitui `dados.preco`
+        **apenas** na marcação a mercado de posições existentes
+        (`valor_antes_aporte` e o valor de fechamento do período) -- a
+        compra em si continua ao preço bruto do painel. `None` (padrão)
+        preserva o comportamento original.
     """
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
@@ -467,7 +569,8 @@ def simular_carteira(
             caixa_ocioso += juros_caixa_periodo
 
         preco_t = dados.preco[t]
-        valor_antes_aporte = float(holdings @ preco_t) + caixa_ocioso
+        preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
+        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
 
         dividendos_periodo = float(holdings @ dados.dividendo_por_acao[t])
         caixa_investivel = m + (dividendos_periodo if reinvestir_dividendos else 0.0) + caixa_ocioso
@@ -495,7 +598,7 @@ def simular_carteira(
             # período em que houver ao menos 1 ativo elegível.
             caixa_ocioso = caixa_investivel
 
-        valor_depois_aporte = float(holdings @ preco_t) + caixa_ocioso
+        valor_depois_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
 
         if guardar_holdings:
             holdings_por_periodo[periodo] = {
@@ -577,6 +680,8 @@ def simular_carteira_rotativa(
     reinvestir_dividendos: bool = True,
     guardar_holdings: bool = False,
     remunerar_caixa_cdi: np.ndarray | None = None,
+    mascara_saida_neutra: np.ndarray | None = None,
+    preco_marcacao: np.ndarray | None = None,
 ) -> ResultadoSimulacao:
     """
     Variante de `simular_carteira` que **vende integralmente** qualquer
@@ -642,6 +747,42 @@ def simular_carteira_rotativa(
     CDI nos dois. `None` (o padrão) preserva o comportamento original da
     função (caixa ocioso sem remuneração).
 
+    `mascara_saida_neutra` : `[T, K]` booleano opcional (ver
+    `mascara_de_eventos`), novo na decisão nº56. Quando uma posição é
+    vendida por sair do conjunto-alvo (item 3 abaixo) **e**
+    `mascara_saida_neutra[t, ticker]` é `True` naquele período, a venda é
+    tratada como **saída neutra**: `valor_venda` passa a ser o próprio
+    `custo_base` do ticker (ganho = R$0, sem imposto devido), em vez de
+    `holdings x preco_t`. Existe para o caso em que a saída forçada não
+    é uma decisão real de rotação (o ticker perdeu o topo do ranking por
+    uma mudança genuína de valuation), mas sim uma exclusão defensiva do
+    universo elegível motivada por uma descontinuidade de preço não
+    explicada (`valuation.diagnosticar_descontinuidades_preco`) -- nesse
+    caso, o `preco_t` daquele trimestre é exatamente o número não
+    confiável que motivou a exclusão, e registrar um ganho/perda de
+    verdade sobre ele incorporaria permanentemente ao índice de quota uma
+    distorção que o motor sabe não confiar. `None` (o padrão) preserva o
+    comportamento original: toda venda usa o preço de mercado do período,
+    sem exceção. Ver DECISOES.md, decisão nº56, para a investigação
+    completa que motivou este parâmetro (9%-68% do ganho bruto realizado
+    por métrica no Estudo F vinha de vendas exatamente nessa situação).
+
+    `preco_marcacao` : `[T, K]` opcional (ver `neutralizar_preco_marcacao`),
+    novo na decisão nº57 -- **necessário para que `mascara_saida_neutra`
+    tenha o efeito pretendido**. `mascara_saida_neutra` sozinha só corrige
+    o ganho/imposto contabilizado NA VENDA; ela não impede que
+    `valor_antes_aporte` (calculado incondicionalmente como
+    `holdings @ preco_t`, antes de qualquer decisão de venda do período)
+    marque a posição ainda existente pelo preço não confiável do
+    trimestre sinalizado -- e é essa marcação, não a venda, que domina o
+    índice de quota (ver docstring de `neutralizar_preco_marcacao` para a
+    evidência completa). Quando passado, substitui `dados.preco` **apenas**
+    nas duas linhas de marcação a mercado (`valor_antes_aporte` e o valor
+    de fechamento do período); a compra/venda em si continuam pelo preço
+    bruto do painel (a venda neutra já usa `custo_base`, não `preco_t`,
+    por `mascara_saida_neutra`). `None` (o padrão) preserva o
+    comportamento original.
+
     Simplificações assumidas (documentadas, não omitidas -- ver DECISOES.md,
     decisão nº48):
       - Corretagem = R$0 (decisão do usuário: corretoras de taxa zero).
@@ -684,6 +825,7 @@ def simular_carteira_rotativa(
     for t, periodo in enumerate(dados.periodos):
         presente_t = dados.presente[t]
         preco_t = dados.preco[t]
+        preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
 
         # 1. Deslistagem = perda total (decisão nº2), antes de qualquer
         # decisão de venda por critério -- some ao prejuízo acumulado.
@@ -713,7 +855,12 @@ def simular_carteira_rotativa(
         # rebalanceamento deste período (mesma convenção de simular_carteira).
         dividendos_periodo = float(holdings @ dados.dividendo_por_acao[t])
 
-        valor_antes_aporte = float(holdings @ preco_t) + caixa_ocioso
+        # marcação a mercado -- usa preco_marca_t (ver docstring de
+        # preco_marcacao/decisão nº57): igual a preco_t exceto nas células
+        # sinalizadas por descontinuidade, onde a posição já existente
+        # (comprada em período anterior, ainda não vendida) é marcada pelo
+        # último preço confiável em vez do salto/queda implausível.
+        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
 
         # 3. Conjunto-alvo do período e vendas de quem saiu dele.
         idx_disponiveis = np.flatnonzero(mascara_universo[t])
@@ -726,7 +873,17 @@ def simular_carteira_rotativa(
         ganho_bruto_periodo = 0.0
         valor_vendido_bruto = 0.0
         for i in vender_idx:
-            valor_venda = float(holdings[i] * preco_t[i])
+            saida_neutra = (
+                mascara_saida_neutra is not None and bool(mascara_saida_neutra[t, i])
+            )
+            if saida_neutra:
+                # decisão nº56: saída forçada por descontinuidade de preço
+                # não explicada -- devolve exatamente o custo-base (ganho
+                # R$0), nunca o preco_t não confiável que motivou a
+                # exclusão do universo elegível.
+                valor_venda = float(custo_base[i])
+            else:
+                valor_venda = float(holdings[i] * preco_t[i])
             ganho_bruto_periodo += valor_venda - float(custo_base[i])
             valor_vendido_bruto += valor_venda
             holdings[i] = 0.0
@@ -764,7 +921,7 @@ def simular_carteira_rotativa(
         else:
             caixa_ocioso = caixa_investivel
 
-        valor_depois_aporte = float(holdings @ preco_t) + caixa_ocioso
+        valor_depois_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
 
         if guardar_holdings:
             holdings_por_periodo[periodo] = {
