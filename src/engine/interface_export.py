@@ -310,10 +310,28 @@ def exportar_dados_interface(
             # o sistema é exatamente linear em M (ver docstring do módulo),
             # então o percentual não muda com M e não precisa ser recalculado
             # no navegador.
+            #
+            # Posições que SAEM da carteira entre um período e o próximo
+            # (venda por rotação ou deslistagem) são exportadas à parte, em
+            # `saidas` -- ver DECISOES.md, decisão nº53. Cada item usa a
+            # MESMA cotação `preco_t` deste período (nunca a do período
+            # anterior): valor = unidades detidas no período anterior ×
+            # cotação atual, exatamente a fórmula pedida pelo usuário e
+            # consistente com o que o motor de fato realiza numa venda por
+            # rotação (`portfolio.simular_carteira_rotativa`, `valor_venda =
+            # holdings[i] * preco_t[i]`) -- e com a decisão nº2 (deslistagem
+            # = perda total) no mecanismo "nunca vende", onde `preco_t` do
+            # ticker deslistado já é 0 por construção
+            # (`construir_dados_vetorizados` zera o preço fora do bloco
+            # "presente"), então `valor` sai naturalmente como 0 sem
+            # nenhuma lógica condicional adicional aqui.
             composicao_por_periodo = []
+            saidas_por_periodo = []
+            holdings_anterior: dict[str, float] = {}
             for t, periodo in enumerate(periodos):
                 holdings_periodo = ilustrativa.holdings_por_periodo.get(periodo, {})
                 preco_t = dados.preco[t]
+
                 itens = []
                 valor_total = 0.0
                 for codigo, unidades in holdings_periodo.items():
@@ -332,7 +350,44 @@ def exportar_dados_interface(
                     )
                 else:
                     composicao_por_periodo.append([])
+
+                # saídas: tickers que a carteira detinha no período anterior
+                # e não detém mais neste. `%` usa como base a carteira
+                # inteira do período anterior revalorizada em `preco_t`
+                # (mesma cotação do valor de saída) -- representa o peso da
+                # posição vendida imediatamente antes do rebalanceamento
+                # deste trimestre, numa base de preço consistente com o
+                # valor mostrado ao lado (em vez do peso obsoleto, calculado
+                # com a cotação do trimestre anterior).
+                codigos_saida = [c for c in holdings_anterior if c not in holdings_periodo]
+                saida_valores = []
+                for codigo in codigos_saida:
+                    idx_original = ticker_pos.get(codigo)
+                    if idx_original is None or idx_original not in pos_exportada:
+                        continue
+                    valor_saida = float(holdings_anterior[codigo]) * float(preco_t[idx_original])
+                    saida_valores.append((pos_exportada[idx_original], valor_saida))
+                total_anterior_revalorizado = 0.0
+                for codigo, unidades_anteriores in holdings_anterior.items():
+                    idx_original = ticker_pos.get(codigo)
+                    if idx_original is None:
+                        continue
+                    total_anterior_revalorizado += float(unidades_anteriores) * float(preco_t[idx_original])
+                saida_valores.sort(key=lambda par: -par[1])
+                if total_anterior_revalorizado > 0:
+                    saidas_por_periodo.append(
+                        [
+                            [pos, round(v, 6), round(v / total_anterior_revalorizado * 100, 4)]
+                            for pos, v in saida_valores
+                        ]
+                    )
+                else:
+                    saidas_por_periodo.append([[pos, round(v, 6), 0.0] for pos, v in saida_valores])
+
+                holdings_anterior = holdings_periodo
+
             cenario["composicao"] = composicao_por_periodo
+            cenario["saidas"] = saidas_por_periodo
 
         cenarios_n[str(n)] = cenario
 
@@ -422,43 +477,60 @@ def salvar_json(payload: dict, caminho: Path) -> None:
 
 _TEMPLATE_PADRAO = Path(__file__).resolve().parent / "interface_template.html"
 _SCRIPT_PADRAO = Path(__file__).resolve().parent / "interface_script.js"
+_ESTILO_PADRAO = Path(__file__).resolve().parent / "interface_style.css"
 
 
-def renderizar_html(payload: dict, caminho_saida: Path, template: Path | None = None, script: Path | None = None) -> None:
+def renderizar_html(
+    payload: dict,
+    caminho_saida: Path,
+    template: Path | None = None,
+    script: Path | None = None,
+    estilo: Path | None = None,
+) -> None:
     """
-    Injeta `payload` no template HTML/CSS + o JS da interface interativa e
-    escreve a página final, autossuficiente (1 único arquivo -- pode ser
-    aberta direto no navegador ou publicada via Artifact).
+    Injeta `payload` no template HTML + o CSS e o JS da interface
+    interativa e escreve a página final, autossuficiente (1 único arquivo
+    -- pode ser aberta direto no navegador ou publicada via Artifact).
 
-    O template (`interface_template.html`) e o script
-    (`interface_script.js`, ambos ao lado deste módulo) são **compartilhados
-    por qualquer estudo** -- não existe um HTML/JS por `cases/<estudo>/`.
-    Quem muda de um estudo para outro é só o `payload` (gerado por
-    `exportar_dados_interface`); o HTML/CSS/JS em si nunca precisa ser
-    tocado por um novo estudo. Ver DECISOES.md, sessão 6, decisão nº27.
+    O template (`interface_template.html`), o script (`interface_script.js`)
+    e a folha de estilo (`interface_style.css`, os três ao lado deste
+    módulo) são **compartilhados por qualquer estudo** -- não existe um
+    HTML/CSS/JS por `cases/<estudo>/`. Quem muda de um estudo para outro é
+    só o `payload` (gerado por `exportar_dados_interface`); o HTML/CSS/JS
+    em si nunca precisa ser tocado por um novo estudo. Ver DECISOES.md,
+    sessão 6, decisão nº27.
 
     **Desde a decisão nº52**: o JS deixou de ficar embutido dentro de
     `interface_template.html` e passou a viver em `interface_script.js`,
-    um arquivo próprio -- só para facilitar a edição/revisão do código-fonte
-    (syntax highlighting de verdade, diffs de `git` que não misturam
-    HTML/CSS/JS na mesma mudança). Isso **não muda nada para quem abre a
-    página**: `renderizar_html` sempre inlina o conteúdo de
-    `interface_script.js` de volta dentro de uma tag `<script>` no HTML
-    final -- a saída continua sendo 1 único arquivo autossuficiente, exatamente
-    como antes. Separar em arquivo próprio só ajuda quem edita o motor, não
-    muda a experiência visual/interativa de quem usa a interface -- ver
-    DECISOES.md, decisão nº52, para a discussão completa (inclusive por que
-    isso NÃO é a mesma coisa que "JavaScript deixa a interface melhor").
+    um arquivo próprio. **Desde a decisão nº54**: o mesmo valendo para o
+    CSS, agora em `interface_style.css` -- completando a separação
+    estrutura (`.html`) / comportamento (`.js`) / aparência (`.css`) em
+    três arquivos de verdade, cada um com realce de sintaxe e diff de
+    `git` próprios. Isso **não muda nada para quem abre a página**:
+    `renderizar_html` sempre inlina o conteúdo de `interface_script.js` e
+    de `interface_style.css` de volta dentro de tags `<script>`/`<style>`
+    no HTML final -- a saída continua sendo 1 único arquivo autossuficiente,
+    exatamente como antes. Separar em arquivos próprios só ajuda quem edita
+    o motor, não muda a experiência visual/interativa de quem usa a
+    interface -- ver DECISOES.md, decisões nº52 e nº54, para a discussão
+    completa (inclusive por que isso NÃO é a mesma coisa que "mais
+    arquivos deixam a interface melhor" -- o que de fato melhora a
+    experiência são os ajustes de conforto de leitura feitos dentro do
+    novo `interface_style.css`, não a separação de arquivo em si).
     """
     caminho_template = template or _TEMPLATE_PADRAO
     caminho_script = script or _SCRIPT_PADRAO
+    caminho_estilo = estilo or _ESTILO_PADRAO
     tpl = caminho_template.read_text(encoding="utf-8")
     if "__DADOS_JSON__" not in tpl:
         raise ValueError(f"placeholder __DADOS_JSON__ não encontrado em {caminho_template}")
     if "__SCRIPT_JS__" not in tpl:
         raise ValueError(f"placeholder __SCRIPT_JS__ não encontrado em {caminho_template}")
+    if "__ESTILO_CSS__" not in tpl:
+        raise ValueError(f"placeholder __ESTILO_CSS__ não encontrado em {caminho_template}")
 
     script_js = caminho_script.read_text(encoding="utf-8")
+    estilo_css = caminho_estilo.read_text(encoding="utf-8")
 
     dados_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     # evita que um valor textual contendo "</script>" feche a tag prematuramente
@@ -474,5 +546,6 @@ def renderizar_html(payload: dict, caminho_saida: Path, template: Path | None = 
     final = tpl.replace("__TITULO__", titulo)
     final = final.replace("__DADOS_JSON__", dados_json)
     final = final.replace("__SCRIPT_JS__", script_js)
+    final = final.replace("__ESTILO_CSS__", estilo_css)
     caminho_saida.parent.mkdir(parents=True, exist_ok=True)
     caminho_saida.write_text(final, encoding="utf-8")
