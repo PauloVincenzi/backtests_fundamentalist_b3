@@ -541,20 +541,27 @@
   }
 
   function linhasComposicao(nSnap, periodoIdx) {
+    // Desde a decisão nº53: "saiu" não é mais reconstruído aqui comparando
+    // o período atual com o anterior (o que produzia o valor obsoleto,
+    // avaliado na cotação do trimestre em que a posição ainda estava na
+    // carteira -- bug relatado pelo usuário). O Python já exporta,
+    // separadamente, `cen.saidas[periodoIdx]` com o valor de saída correto
+    // (unidades detidas × cotação DESTE trimestre) -- aqui só juntamos as
+    // três listas para a tabela/barra.
     const cen = DADOS.cenarios_n[nSnap];
     if (!cen || !cen.composicao) return null;
     const atual = cen.composicao[periodoIdx] || [];
     const anterior = periodoIdx > 0 ? (cen.composicao[periodoIdx - 1] || []) : [];
+    const saidas = (cen.saidas && cen.saidas[periodoIdx]) || [];
     const mapaAtual = new Map(atual.map(([pos, valor, pct]) => [pos, { valor, pct }]));
-    const mapaAnterior = new Map(anterior.map(([pos, valor, pct]) => [pos, { valor, pct }]));
-    const posicoes = new Set([...mapaAtual.keys(), ...mapaAnterior.keys()]);
+    const mapaAnterior = new Map(anterior.map(([pos]) => [pos, true]));
     const linhas = [];
-    posicoes.forEach((pos) => {
-      const emAtual = mapaAtual.get(pos);
-      const emAnterior = mapaAnterior.get(pos);
-      if (emAtual && emAnterior) linhas.push({ pos, valor: emAtual.valor, pct: emAtual.pct, status: "mantida" });
-      else if (emAtual && !emAnterior) linhas.push({ pos, valor: emAtual.valor, pct: emAtual.pct, status: "entrou" });
-      else linhas.push({ pos, valor: emAnterior.valor, pct: emAnterior.pct, status: "saiu" });
+    mapaAtual.forEach((v, pos) => {
+      const status = mapaAnterior.has(pos) ? "mantida" : "entrou";
+      linhas.push({ pos, valor: v.valor, pct: v.pct, status });
+    });
+    saidas.forEach(([pos, valor, pct]) => {
+      linhas.push({ pos, valor, pct, status: "saiu" });
     });
     linhas.sort((a, b) => b.valor - a.valor);
     return linhas;
@@ -684,14 +691,48 @@
       if (estado.periodoIdx === PERIODOS.length - 1) pararReproducao();
     }, 380);
   });
-  document.getElementById("botao-anterior").addEventListener("click", () => {
-    pararReproducao(); estado.periodoIdx = Math.max(0, estado.periodoIdx - 1); atualizarTudo();
-  });
-  document.getElementById("botao-proximo").addEventListener("click", () => {
-    pararReproducao(); estado.periodoIdx = Math.min(PERIODOS.length - 1, estado.periodoIdx + 1); atualizarTudo();
-  });
-  document.getElementById("botao-fim").addEventListener("click", () => {
-    pararReproducao(); estado.periodoIdx = PERIODOS.length - 1; atualizarTudo();
+  // `irParaPeriodo` é a única função que de fato move `estado.periodoIdx` --
+  // tanto os botões (anterior/próximo/fim, abaixo) quanto o atalho de
+  // teclado (decisão nº53) chamam ela, em vez de cada um duplicar o mesmo
+  // clamp + `pararReproducao` + `atualizarTudo`.
+  function irParaPeriodo(idx) {
+    pararReproducao();
+    estado.periodoIdx = Math.max(0, Math.min(PERIODOS.length - 1, idx));
+    atualizarTudo();
+  }
+  document.getElementById("botao-anterior").addEventListener("click", () => irParaPeriodo(estado.periodoIdx - 1));
+  document.getElementById("botao-proximo").addEventListener("click", () => irParaPeriodo(estado.periodoIdx + 1));
+  document.getElementById("botao-fim").addEventListener("click", () => irParaPeriodo(PERIODOS.length - 1));
+
+  // ---------- atalhos de teclado: ←/→ trimestre anterior/próximo, Home/End primeiro/último (decisão nº53) ----------
+  // Ignorado quando o foco está num controle de formulário (`#entrada-n`,
+  // o slider de N, já responde nativamente a ←/→/Home/End para mudar o
+  // próprio valor; `#entrada-m` tem o Home/End nativo de cursor de texto) --
+  // sem essa guarda, o atalho global brigaria com o comportamento nativo
+  // desses dois controles em vez de só navegar trimestre.
+  document.addEventListener("keydown", (ev) => {
+    const alvo = ev.target;
+    const emControleDeFormulario = alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.tagName === "SELECT" || alvo.isContentEditable);
+    if (emControleDeFormulario) return;
+    if (elBlocoPeriodo.hidden) return; // aba pendente (decisão nº43): não há período pra navegar
+    switch (ev.key) {
+      case "ArrowLeft":
+        ev.preventDefault();
+        irParaPeriodo(estado.periodoIdx - 1);
+        break;
+      case "ArrowRight":
+        ev.preventDefault();
+        irParaPeriodo(estado.periodoIdx + 1);
+        break;
+      case "Home":
+        ev.preventDefault();
+        irParaPeriodo(0);
+        break;
+      case "End":
+        ev.preventDefault();
+        irParaPeriodo(PERIODOS.length - 1);
+        break;
+    }
   });
 
   // ---------- carga inicial (aba 0) ----------
