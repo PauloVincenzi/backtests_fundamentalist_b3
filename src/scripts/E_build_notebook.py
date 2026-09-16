@@ -468,7 +468,7 @@ sobre qual fator "funciona" no mercado brasileiro.
 
 ## 12. Próximos passos (não implementados neste notebook)
 
-- Exportado para `results/E_ranking_valuation/v1/` -- mesmo schema
+- Exportado para `results/E_ranking_valuation/` -- mesmo schema
   "longo" de B (`resumo_metricas.parquet/csv`,
   `equity_curve_por_metrica.parquet/csv`,
   `auditoria_trimestral_por_metrica.csv`, `graficos/*.png`,
