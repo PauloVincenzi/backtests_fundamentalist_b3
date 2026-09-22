@@ -5125,3 +5125,4481 @@ silencioso: o usuário confia no `.ipynb` como a fonte executável do
 estudo (é o que ele roda localmente), então qualquer divergência com
 `results/*.csv` quebra essa confiança mesmo que os números publicados
 estejam corretos.
+
+---
+
+## Sessão 10 (16/09/2026) — início da migração da fonte de dado fundamentalista para Economatica, e implementação real do universo investível via COTAHIST
+
+Esta sessão abre a **próxima versão** deste projeto: o usuário teve acesso à
+base comercial da Economatica (dados fundamentalistas + cotações, >40 anos
+de cobertura, confiabilidade praticamente garantida) e decidiu migrar a
+fonte do dado fundamentalista para lá, tratando isso explicitamente como o
+início de uma nova versão, não um ajuste pontual. Pediu, nesta ordem: (1)
+diagnosticar o projeto atual antes de mudar qualquer coisa; (2) sinalizar
+explicitamente — nunca apagar silenciosamente — tudo que fica obsoleto com a
+migração; (3) propor, não decidir sozinho, o que muda estruturalmente; (4)
+não implementar ainda a extração fundamentalista da Economatica (o dado real
+ainda não foi coletado); (5) implementar de verdade — não só remodelar — a
+construção do universo investível via COTAHIST, que não depende da
+Economatica; (6) documentar tudo isso como uma decisão de versão, com o
+mesmo rigor já usado no resto deste arquivo.
+
+### 59. Achado de escopo: o pipeline CVM que ficaria "obsoleto" não existe neste repositório — e por que isso não é uma lacuna desta sessão
+
+O pedido original descrevia sinalizar como obsoleto "qualquer notebook/script
+de coleta e tratamento de DFP/ITR/FRE da CVM, qualquer lógica de mapeamento
+`CD_CONTA` → conceito fundamentalista, qualquer auditoria específica de bugs
+desse pipeline antigo (conflito de escala DFP×ITR, desacumulação trimestral
+do ITR, etc.)". **Verificado por listagem completa da árvore de arquivos
+deste repositório antes de agir (154 entradas não-`.git`): nada disso existe
+aqui.** Por desenho, documentado desde a Sessão 1 e nunca alterado
+(`CLAUDE.md`: "este repositório não reimplementa a extração/normalização dos
+dados fundamentalistas"), `backtests_fundamentalist_b3` sempre foi só o
+motor de simulação — ele **consome** um snapshot já pronto
+(`data/snapshot_painel/`), copiado do repositório separado
+`brazilian_financial_database`. É lá, não aqui, que vivem os notebooks
+04-08 de extração/mapeamento/auditoria de DFP/ITR mencionados no documento
+que motivou esta sessão
+(`universo_investivel_b3_para_projeto_economatica.md`, anexado pelo
+usuário — extraído originalmente daquele outro repositório para alimentar
+este).
+
+**Perguntado diretamente ao usuário** (para não presumir um escopo que
+envolveria editar um repositório de terceiros não conectado a esta sessão):
+conectar também `brazilian_financial_database` para sinalizar a
+obsolescência diretamente lá, ou documentar a migração só aqui, sem tocar
+naquele repositório. **Resposta do usuário: só documentar aqui.** A
+sinalização de obsolescência do pipeline CVM propriamente dito (notebooks de
+extração, mapeamento `CD_CONTA`, auditorias de bug DFP×ITR/desacumulação)
+fica para uma sessão futura, conectada a `brazilian_financial_database` —
+**não feita nesta sessão**, por decisão explícita do usuário, não por
+descuido. Registrado aqui para qualquer sessão futura entender por que uma
+migração que tanto menciona aquele repositório não alterou um único arquivo
+lá.
+
+**O que de fato muda, e fica sinalizado, *neste* repositório** — o único
+escopo real desta migração dentro de `backtests_fundamentalist_b3`:
+
+1. **`data/snapshot_painel/` inteiro é OBSOLETO-PENDENTE de re-origem.**
+   `painel_fundamentalista_wide.parquet`, `registro_empresas_consolidado.csv`,
+   `final_ticker_mapping.csv`, `investable_tickers_per_period_validated.json`,
+   `excluded_tickers.csv` e `manifest.json` têm proveniência CVM via
+   `brazilian_financial_database`, ponta a ponta. Quando o dado fundamentalista
+   migrar de fato para Economatica, toda essa pasta muda de origem —
+   `data_io.py` (`load_painel`, `load_universo_investivel_por_codigo_cvm`,
+   `build_codigo_cvm_to_ticker`, etc.) e o `manifest.json` de proveniência
+   vão precisar ser adaptados ao schema que a Economatica de fato entregar.
+   **Isso ainda não foi implementado** — por pedido explícito do usuário
+   (item 4 do pedido desta sessão), a extração/normalização do dado
+   fundamentalista da Economatica fica para uma etapa futura, quando o dado
+   real e seu formato estiverem em mãos. Sinalizado com a marca
+   `OBSOLETO-PENDENTE` no `README.md` (seção "Estrutura do repositório") e em
+   `data/README.md` — nenhum código foi alterado, e nenhum resultado de A-F é
+   invalidado por esta sessão: os seis estudos continuam consumindo o
+   snapshot atual exatamente como antes.
+2. **`investable_tickers_per_period_validated.json` e `excluded_tickers.csv`
+   são, especificamente, candidatos a substituição** pelo módulo novo desta
+   sessão (decisão nº60) — o segundo arquivo documenta motivos de exclusão
+   como "sem DFP/ITR", um critério que só existe porque a coleta original é
+   via CVM (ver decisão nº60, item sobre a Seção 5 do documento anexado,
+   para o porquê esse critério específico não deve ser replicado num
+   pipeline baseado em COTAHIST). Um substituto candidato começa a existir
+   nesta sessão, mas **deliberadamente não substitui esses dois arquivos
+   ainda** — a saída nova vive em `data/universo_investivel/`, separada de
+   `data/snapshot_painel/`, até o usuário validar o resultado contra dado
+   real e decidir migrar `universe.py`/`data_io.py` para consumir a fonte
+   nova. Nenhuma linha de `universe.py` ou `data_io.py` foi tocada nesta
+   sessão.
+3. **O motor de simulação em si (`src/engine/portfolio.py`,
+   `monte_carlo.py`, `selection.py`, `metrics.py`, etc.) e os 6 estudos A-F
+   não são afetados** — nada ali depende de como o dado fundamentalista foi
+   coletado, só de que ele chegue no formato do painel wide já normalizado.
+   Migrar a fonte para Economatica não deveria, em princípio, exigir tocar
+   no motor — só na camada de leitura (`data_io.py`/`universe.py`) e no
+   `manifest.json` de proveniência, quando essa etapa futura acontecer.
+
+### 60. Universo investível via COTAHIST: implementação real em `src/scripts/construir_universo_investivel_cotahist.ipynb`
+
+Primeira parte desta nova versão que **não depende da Economatica** e foi
+implementada de verdade nesta sessão (não só remodelada), a pedido explícito
+do usuário: um notebook que constrói, a partir do COTAHIST da B3, o universo
+de ações investíveis por trimestre e por mês, com o mesmo rigor de auditoria
+por estágio já praticado neste projeto (nunca aplicar todos os filtros de
+uma vez, sempre imprimir o remanescente entre estágios).
+
+**Herdado de `brazilian_financial_database`** (via o documento anexado
+`universo_investivel_b3_para_projeto_economatica.md`, extraído dos
+notebooks `04_ticker_identity_and_audit` e
+`05_rebuilding_investable_universe_of_stocks` daquele repositório — cada
+seção do notebook novo referencia isso explicitamente inline, não só aqui):
+o layout de leitura do COTAHIST (largura fixa); os 3 estágios de filtro
+(registro/BDI/mercado; regex de ticker; remoção de fundos/BDR/índice via
+`ESPECI`/`NOMRES` com proteção de word-boundary para `CI`/`FIE`, incluindo
+os casos-limite documentados `CCIM3`/`RDNI3`); o corte de liquidez
+trimestral (10 dias / R$ 30.000, deliberadamente não uma divisão linear do
+critério anual); a derivação de período sempre a partir da data real do
+pregão, nunca de âncora semanal (lição do vazamento de 58,6% do universo em
+"2026Q1" no projeto original); o funil de identidade de ticker via
+`codigo_cvm` — Camadas 1 (FCA) e 2 (cadastro geral + `rapidfuzz`), incluindo
+a regra de desduplicar cadastro por CNPJ preferindo sempre `SIT == "ATIVO"`;
+e os dicionários `tickers_mantidos`/`tickers_excluidos` de resolução manual
+de identidade.
+
+**Mudança deliberada, não um esquecimento** (Seção 5-6 do notebook,
+espelhando a Seção 5 do documento anexado): a Camada 3 do funil original
+(cobertura de DFP/ITR) e a primeira camada de exclusão do notebook 05
+original (remover ticker sem nenhum demonstrativo disponível) **não são
+portadas**. Esse critério só faz sentido dentro de um projeto que também
+coleta e consome o dado fundamentalista da CVM — aqui, "ter ou não
+demonstrativo no meu pipeline de coleta" não é um conceito que existe, e
+replicá-lo contra uma fonte diferente da que vai efetivamente fornecer o
+dado (Economatica, numa etapa futura e separada) arriscaria excluir por
+engano um ativo que ela cobre perfeitamente bem. As 2 entradas
+`SEM_DFP_OU_ITR` que existiam em `tickers_excluidos` no projeto original
+também não foram portadas, pelo mesmo motivo.
+
+**Novo desta fase** (não existia no projeto original, que só cobria
+granularidade trimestral): corte de liquidez **mensal**, com limiares
+propostos como ponto de partida a calibrar — `LIMIAR_DIAS_MES = 5`,
+`LIMIAR_VOLUME_MES = 10_000`, deliberadamente **não** uma divisão linear do
+critério trimestral (que daria ~3-4 dias / R$ 10.000 pela razão de ~1/3 nos
+dias de pregão), seguindo a mesma lógica de margem de segurança já usada na
+calibração anual→trimestral do projeto original. **Estes dois números não
+foram validados com dado real nesta sessão** (ver decisão nº61) — ficam
+marcados no código como `# Provisorio` e devem ser recalibrados quando
+houver dado real disponível, comparando a população mensal agregada contra
+a trimestral (a mesma verificação que o documento anexado já sugeria: "qual
+limiar mensal produz uma população de ativos quase idêntica à filtragem
+trimestral agregada?").
+
+**Bug corrigido, não herdado por analogia**: a checagem de consistência
+entre `tickers_mantidos`/`tickers_excluidos` do notebook 05 original
+comparava `tickers_excluidos` com ele mesmo (`set(x) - set(x)`, sempre
+vazio — o `if` seguinte nunca disparava). A versão nova
+(`checar_consistencia_dicionarios`) implementa a comparação que de fato
+funciona (interseção entre os dois dicionários deve ser vazia).
+
+**Lacuna explícita, não uma lista completa**: os dicionários
+`TICKERS_MANTIDOS`/`TICKERS_EXCLUIDOS` no notebook novo reproduzem só os
+exemplos já citados no documento anexado (7 entradas), não a lista completa
+do original (~70 entradas, célula da seção 5.4 de
+`05_rebuilding_investable_universe_of_stocks.ipynb`, em
+`brazilian_financial_database`) — esta sessão não teve acesso àquele
+repositório (decisão nº59), então não havia como copiar a lista integral.
+Marcado como `# TODO(usuário)` no código: sem completar essa lista, ~65
+tickers historicamente reclassificados (fusões, trocas de nome/grupo) vão
+cair em `REVISAR_NOME_DIVERGENTE`/`REVISAR_CODIGO_INEXISTENTE` no funil de
+identidade sem necessidade, quando rodado contra dado real.
+
+**Achado novo desta sessão, corrigindo uma incerteza do documento
+original**: o documento anexado não tinha confirmado se existe endpoint
+programático de download do COTAHIST ("o portal parece exigir
+navegação/seleção manual do ano"). Verificado nesta sessão:
+`https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{ano}.ZIP` é uma
+URL direta e estável, sem necessidade de sessão de navegador (mesmo padrão
+usado por diversos projetos abertos de dados da B3) — o notebook inclui uma
+função `baixar_cotahist(ano)` pronta nesse padrão, e `baixar_fca_cvm`/
+`url_cadastro_cvm` para o FCA/cadastro da CVM, nos mesmos endereços já
+citados no documento anexado.
+
+**Decisão do usuário sobre onde salvar a saída**: os 3 JSONs
+(`universo_investivel_uniao.json`, `universo_investivel_por_trimestre.json`,
+`universo_investivel_por_mes.json`) vão para `data/universo_investivel/` —
+pasta nova, deliberadamente **separada** de `data/snapshot_painel/`.
+Perguntado diretamente: o usuário optou por não pensar ainda essa saída como
+substituta de `investable_tickers_per_period_validated.json`, para não
+misturar a saída nova com o snapshot antigo antes de validá-la contra dado
+real. Essa decisão fica para uma sessão futura.
+
+### 61. Limitação de rede desta sessão de nuvem: pipeline validado com dado sintético, nenhum dado real da B3 processado ainda
+
+O ambiente de nuvem em que esta sessão rodou **não conseguiu baixar arquivos
+de `b3.com.br` nem de `dados.cvm.gov.br`** — testado diretamente (`curl`
+contra os dois domínios), ambos retornaram bloqueio de política de rede do
+sandbox (403 na camada de proxy, não um erro do servidor de destino). Não há
+`device_bash` disponível para esta conexão com o computador do usuário nesta
+sessão (só leitura/escrita de arquivo via ponte de dispositivo), então
+também não foi possível rodar o download a partir do computador do usuário
+dentro desta sessão.
+
+**Consequência prática, comunicada ao usuário durante a sessão**: o notebook
+da decisão nº60 foi implementado por completo e é uma implementação real
+(não um esqueleto) — mas foi validado com um **autoteste sintético** (Seção
+10-11 do notebook), não com COTAHIST/FCA/cadastro reais. O autoteste gera um
+arquivo de texto no mesmo layout de largura fixa do COTAHIST real, com 10
+tickers desenhados para exercitar cada estágio (ticker líquido normal, BDR,
+fundo, instrumento de índice, mercado inválido, baixa liquidez, os dois
+casos-limite `CCIM3`/`RDNI3`, e um ticker fabricado para testar o funil de
+identidade), roda o pipeline completo sobre ele, e confere com `assert`
+explícito que cada um terminou onde deveria — todos os asserts passaram na
+execução desta sessão (`jupyter nbconvert --execute`, sem erro em nenhuma
+célula). As saídas desse autoteste são gravadas em
+`data/universo_investivel/_autoteste_sintetico/`, separadas da pasta de
+saída real, para não serem confundidas com um resultado de produção.
+
+**O que isso prova e o que não prova**: prova que a lógica de cada estágio,
+o corte de liquidez, a derivação de período (incluindo a checagem de
+vazamento de fronteira) e o funil de identidade (camadas 1-2) estão
+implementados corretamente contra um dado no formato certo. **Não prova**
+que o layout de posições de coluna, os códigos de `ESPECI`, ou os padrões de
+`NOMRES` de um arquivo COTAHIST real de qualquer ano — muito menos de anos
+anteriores a 2010 — batem com o que o parser espera; essa é exatamente a
+pendência que o documento anexado já registrava (Seção 1) e que continua em
+aberto.
+
+**Como prosseguir** (registrado no próprio notebook, Seção 0): o usuário
+precisa baixar os arquivos COTAHIST/FCA/cadastro no computador dele (as
+funções de download do notebook usam os endereços corretos, mas não foram
+testadas com rede real nesta sessão) e apontar `USAR_DADO_SINTETICO = False`
+com os caminhos configurados em `DIR_COTAHIST`/`DIR_CVM_FCA`/
+`DIR_CVM_CADASTRO` — nenhuma outra célula do notebook muda entre o modo
+sintético e o modo real, é a mesma execução. Antes de rodar contra a janela
+`[A, B]` completa (potencialmente até 1986), vale seguir as duas pendências
+já herdadas do documento anexado: confirmar compatibilidade de layout em
+anos muito antigos, e auditar manualmente os valores únicos de
+`ESPECI`/`NOMRES` remanescentes após o Estágio 3 contra a janela real (a
+Seção 3 do notebook já deixa essa recomendação registrada).
+
+### Pendências explícitas desta rodada
+
+1. `brazilian_financial_database` não foi tocado — a sinalização de
+   obsolescência do pipeline CVM propriamente dito fica para uma sessão
+   futura conectada àquele repositório (decisão nº59).
+2. Completar `TICKERS_MANTIDOS`/`TICKERS_EXCLUIDOS` no notebook novo com a
+   lista integral do notebook 05 original, célula da seção 5.4 (~65
+   entradas faltando, decisão nº60).
+3. Rodar o notebook com dado real (COTAHIST + FCA + cadastro da CVM
+   baixados pelo usuário) assim que disponíveis, e então: (a) confirmar
+   compatibilidade de layout para anos anteriores a 2010; (b) auditar
+   `ESPECI`/`NOMRES` remanescentes contra a janela real completa; (c)
+   recalibrar `LIMIAR_DIAS_MES`/`LIMIAR_VOLUME_MES` comparando a população
+   mensal agregada contra a trimestral (decisão nº60).
+4. Decidir se/quando `data/universo_investivel/` substitui
+   `investable_tickers_per_period_validated.json`/`excluded_tickers.csv` em
+   `data/snapshot_painel/`, e se/quando `universe.py`/`data_io.py` passam a
+   consumir a fonte nova — nenhuma das duas coisas foi feita nesta sessão
+   (decisão nº59, item 2).
+5. A extração/normalização do dado fundamentalista da própria Economatica
+   — formato ainda desconhecido, dado ainda não coletado pelo usuário — não
+   foi implementada nesta sessão, por pedido explícito (decisão nº59).
+
+## Sessão 10, continuação (17/09/2026) — refatoração completa do notebook: dado real ampliado, funil de identidade removido, downloads removidos, impressão por estágio aprimorada
+
+Retomada da Sessão 10 depois que o usuário baixou, no próprio computador,
+todo o histórico de COTAHIST disponível (1986-2025) e anexou FCA/cadastro
+geral da CVM à pasta `data/`. Nesta continuação, o usuário pediu uma
+refatoração completa do notebook
+`src/scripts/construir_universo_investivel_cotahist.ipynb`, com liberdade
+total para reescrever ("estou lhe dando total liberdade para refatorar o
+notebook por completo"), motivada por uma mudança real no fluxo de
+trabalho: com a Economatica, basta buscar por **ticker** para obter todos
+os dados desejados de uma companhia, incluindo um arquivo de dados
+cadastrais com CNPJ e código ISIN — o mapeamento manual ticker ->
+`codigo_cvm` que o projeto original (`brazilian_financial_database`)
+precisou construir à mão, ao longo de dias, para poder buscar demonstrativos
+na CVM, deixou de ser necessário. Pedido, nesta ordem: (1) remover a
+narrativa do notebook amarrada especificamente ao ano testado na sessão
+anterior (2010-2020); (2) remover o funil de validação de identidade
+ticker -> `codigo_cvm` (Camadas 1-2, Seção 6-7 da versão anterior),
+documentando o racional aqui; (3) remover as funções de download do
+notebook — o usuário baixa os arquivos manualmente agora; (4) imprimir, em
+cada estágio do funil de filtragem, o que foi removido e o que sobrou, de
+forma intuitiva para quem lê o notebook.
+
+### 62. Correção de registro: a validação com dado real já tinha acontecido antes desta continuação, mas não foi documentada em `DECISOES.md` a tempo
+
+Um gap de disciplina de documentação encontrado ao retomar esta sessão: a
+decisão nº61 (acima) registra que o notebook só tinha sido validado com
+autoteste sintético, "nenhum dado real da B3 processado ainda" — mas, entre
+aquele registro e esta continuação, o notebook já havia sido de fato
+executado com sucesso contra dado real (COTAHIST 2010-2020, 5.668.695
+linhas brutas, 676 tickers investíveis, 19 casos de reciclagem de ticker
+confirmados como eventos societários reais), e o texto introdutório do
+próprio notebook já refletia esse resultado — só `DECISOES.md` não chegou a
+ser atualizado para registrar essa mudança de estado antes desta
+continuação. Registrado aqui para que nenhuma sessão futura leia a decisão
+nº61 isoladamente e assuma, incorretamente, que o pipeline nunca rodou
+contra dado real. Esse estado intermediário (2010-2020) não tem mais efeito
+prático depois desta continuação, que reexecuta o notebook contra uma
+janela real ainda mais ampla (ver decisão nº65) — citado aqui só pelo
+registro histórico, seguindo a regra deste arquivo de nunca deixar uma
+lacuna sem explicação.
+
+### 63. Funil de identidade ticker <-> `codigo_cvm` (Camadas 1-2) removido do notebook — o fluxo de trabalho do usuário mudou
+
+**Supera, sem apagar, a parte da decisão nº60 que descreve as Camadas 1-2 e
+os dicionários `TICKERS_MANTIDOS`/`TICKERS_EXCLUIDOS`** — aquele registro
+continua correto como histórico do que foi implementado naquela sessão;
+esta decisão explica por que deixou de existir no notebook a partir de
+agora.
+
+O funil de 2 camadas (Seção 6-7 da versão anterior do notebook) auditava um
+mapeamento ticker -> `codigo_cvm` preenchido manualmente: Camada 1 cruzava
+FCA valor mobiliário + FCA geral (CNPJ <-> `codigo_cvm` <-> ano), Camada 2
+comparava `NOMRES` do COTAHIST com `DENOM_SOCIAL` do cadastro geral da CVM
+via `rapidfuzz` (limiar 80). Isso existia porque, no projeto original
+(`brazilian_financial_database`), `codigo_cvm` é o identificador usado para
+buscar os demonstrativos DFP/ITR na CVM, e não há tabela pública
+consolidada ligando ticker <-> `codigo_cvm` ao longo de toda a série — o
+usuário precisou preencher esse mapeamento manualmente, um processo que,
+nas palavras dele, "deu muito trabalho, fiquei dias pesquisando e
+preenchendo manualmente".
+
+**Por que deixou de ser necessário**: com a Economatica, pesquisar por
+**ticker** já retorna todos os dados desejados de uma companhia, incluindo
+um arquivo de dados cadastrais com CNPJ e código **ISIN**. Não há mais
+`codigo_cvm` nenhum para mapear manualmente — a identificação é direta por
+ticker. O usuário notou, além disso, que o COTAHIST já traz o código ISIN
+de cada ativo (coluna `ISIN`, Seção 1 do notebook, sempre lida mas nunca
+usada em nenhum filtro), o que abre a possibilidade de uma relação direta
+ticker <-> ISIN <-> dado cadastral da Economatica, no lugar do antigo
+mapeamento ticker -> `codigo_cvm`. **Isso não foi implementado nesta
+sessão** — fica registrado só como direção futura (Seção 6 do notebook,
+texto explicativo, sem nenhuma função de código nova): o usuário ainda
+precisa estudar se ticker ou ISIN (ou os dois) apresentam de fato uma
+relação unívoca com os dados da Economatica antes de qualquer lógica de
+vínculo ser construída em cima disso — reciclagem de ticker (Seção 7 do
+notebook, diagnóstico que continua ativo) é exatamente o tipo de caso que
+poderia quebrar uma suposição ingênua de univocidade, então a prudência de
+não implementar isso às pressas é deliberada, não uma lacuna.
+
+**Efeito colateral, também removido**: os dicionários de resolução manual
+de identidade (`TICKERS_MANTIDOS`, com as ~7 entradas de exemplo já citadas
+na decisão nº60, e `TICKERS_EXCLUIDOS`) eram parte do mesmo funil — sem ele,
+não têm mais função. O pendente da decisão nº60 ("completar a lista
+integral de ~70 entradas do notebook 05 original") fica **superado, não
+mais pendente**: não há mais dicionário nenhum para completar. O
+diagnóstico de reciclagem de ticker (Seção 7) continua sendo a ferramenta
+que cobre esse mesmo problema (ticker cujo nome de emissor mudou ao longo
+do tempo), mas de forma automática — sinaliza qualquer `NOMRES` divergente
+entre o início e o fim da janela observada em vez de depender de um
+cadastro editorial pré-populado, cobrindo com mais alcance o que os
+dicionários manuais faziam de forma incompleta.
+
+**Escopo do que continua existindo no notebook, para não haver dúvida**: a
+Camada 3 original (cobertura de DFP/ITR) e a exclusão por "sem DFP/ITR"
+continuam **não replicadas**, pelo mesmo motivo já registrado na decisão
+nº60 (Seção 5.2 do notebook) — isso não muda com esta decisão, só reforça
+que o pipeline inteiro de verificação de identidade ligado à CVM
+(`codigo_cvm`, FCA, cadastro geral) saiu do escopo deste notebook.
+
+### 64. Funções de download removidas do notebook
+
+A versão anterior do notebook (decisão nº60/nº61) incluía `baixar_cotahist`,
+`url_cotahist`, mais os endereços de referência `url_fca_cvm`/
+`url_cadastro_cvm`, registrados como não testados com rede real (o sandbox
+de nuvem bloqueia `b3.com.br`/`dados.cvm.gov.br`, decisão nº61). O usuário
+informou que baixou manualmente todos os arquivos necessários em poucos
+minutos e já deixou nas pastas corretas (`data/B3_COTAHIST/`,
+`data/raw_cvm_fca/`, `data/cad_cia_aberta.csv`) — as funções de download
+nunca chegaram a ser exercitadas com rede real neste projeto, e o
+funil de identidade que consumiria FCA/cadastro foi removido (decisão
+nº63), então a única função de download que ainda faria sentido manter
+(`baixar_cotahist`) também foi removida, por simetria e por pedido
+explícito ("remova as funções feitas para baixar arquivos do notebook").
+O notebook agora só lê arquivos já presentes em `DIR_COTAHIST`, com uma
+mensagem de erro explícita (URL de referência incluída no texto do erro,
+não em código executável) caso algum ano da janela configurada esteja
+faltando.
+
+### 65. Janela `[A, B]` passa a ser auto-detectada a partir dos arquivos presentes em `data/B3_COTAHIST/`, e revalidação com dado real ampliado (1986-2020)
+
+A versão anterior do notebook (decisão nº60) tinha `ANO_INICIO = 2010`/
+`ANO_FIM = 2020` como valores fixos, comentados como "a janela
+efetivamente processada e validada nesta sessão", mas ainda assim
+hardcoded no código — o usuário pediu explicitamente a remoção dessa
+amarração a um ano específico testado. A partir desta continuação,
+`detectar_anos_disponiveis(DIR_COTAHIST)` varre o diretório por arquivos
+`COTAHIST_A{ano}.TXT` e `ANO_INICIO`/`ANO_FIM` usam por padrão o primeiro e
+o último ano encontrado — o parâmetro `[A, B]` continua explícito e
+sobrescrevível (nada mudou nesse requisito original), só o **default**
+passou a se ajustar automaticamente ao que está de fato em disco, em vez
+de exigir edição manual de código toda vez que novos arquivos forem
+adicionados (ou removidos).
+
+**Revalidação com dado real, nesta sessão de nuvem**: como o usuário já
+tinha baixado 1986-2025 por completo, esta continuação aproveitou para
+transferir também 1986-2009 (24 arquivos adicionais, todos abaixo do
+limite de 400MB por arquivo da ponte de transferência desta sessão — ver
+decisão nº61 para o limite) e reexecutar o notebook (`jupyter nbconvert
+--execute`, sem erro em nenhuma célula) contra uma janela real muito mais
+ampla que a da decisão nº62: **1986-2020** (35 anos, 2021-2025 continuam de
+fora só pelo limite de 400MB por arquivo desta sessão de nuvem, não do
+código — ver nota do topo do notebook). Números da execução: 9.377.372
+linhas brutas / 236.964 "tickers" brutos (o Estágio 1 sozinho remove
+231.629 desses — na maior parte, linhas de metadado/resumo de pregão que
+só aparecem com esse volume porque a janela agora inclui os anos 1980-1990,
+onde esse tipo de registro é proporcionalmente mais comum) -> 2.787.311
+linhas / 5.335 tickers depois do Estágio 1 -> 1.725.190 linhas / 1.706
+tickers depois do Estágio 2 -> 1.524.275 linhas / 1.399 tickers depois do
+Estágio 3 -> **1.084 tickers investíveis em pelo menos 1 trimestre** (1.127
+em pelo menos 1 mês) depois do corte de liquidez. A checagem de vazamento
+de período (Seção 7) passou sem nenhum período fora de [1986, 2020]. Os 3
+JSONs de saída: `universo_investivel_uniao.json` (1.128 tickers, união dos
+cortes trimestral e mensal), `universo_investivel_por_trimestre.json` (92
+períodos, 1998Q1-2020Q4 -- o corte de liquidez trimestral só passa a
+aprovar algum ticker a partir de 1998Q1, mesmo com dado bruto desde 1986),
+`universo_investivel_por_mes.json` (274 períodos, 1998-03 a 2020-12).
+
+**Pendência herdada do documento anexado, agora resolvida**: confirmar
+compatibilidade de layout de largura fixa para anos muito anteriores a
+2010 (a pendência nº3(a) da rodada anterior). Confirmado nesta execução —
+0 erros de parsing em nenhum dos 35 anos, incluindo 1986-1999. A auditoria
+recomendada dos valores únicos de `ESPECI` remanescentes após o Estágio 3
+(pendência nº3(b)) também foi feita: dos 504 valores únicos encontrados
+nesta janela de 35 anos, todos são variações legítimas de
+ON/PN/PNA/PNB/PNC/PND/PNE/PRA/PRB/PRC/UNT/R11 (incluindo anotações antigas
+de status societário como `EJ`/`EB`/`ED`/`I9x`/`P9x`, comuns em papéis
+anteriores aos anos 2000, e ausentes na janela 2010-2020 usada na
+validação anterior) — nenhum indício de fundo/BDR/índice escapando do
+Estágio 3 em nenhum dos 35 anos. O diagnóstico de reciclagem de ticker
+(Seção 7) encontrou 155 casos (contra 19 na janela 2010-2020 da decisão
+nº62) -- além dos já conhecidos de 2010 em diante, a janela estendida
+capturou também a privatização dos bancos estaduais nos anos 1990
+(`BECE3/4` -> Banco BEC, `BGOS3/4`, `BAAM3/4`), a cisão do sistema Telebras
+de 1998 em subsidiárias regionais (`TCSL3/4`, `TCSP3/4`, `TEPR3/4/11`,
+`TMGC3/6/7/11`, `TBAC3/6/7`, `TBRC3/6`, `TPRC3/6`, `TRJC3/6`, `TSPC3/6`) e
+`ITAU3/4` -> Itaú Unibanco, entre outros -- todos verificáveis
+publicamente, nenhum ruído aparente. **Pendência nº3(c) da rodada
+anterior (recalibrar `LIMIAR_DIAS_MES`/`LIMIAR_VOLUME_MES` comparando a
+população mensal agregada contra a trimestral) continua em aberto** — os
+dois números continuam marcados `# Provisorio` no código; esta sessão
+validou que o pipeline roda corretamente contra dado real amplo, não que
+os limiares mensais estão calibrados.
+
+**Não incluído nesta revalidação, por decisão explícita do usuário
+registrada na sessão anterior**: FCA/cadastro da CVM (o funil que os
+consumiria foi removido, decisão nº63) — os arquivos que o usuário anexou
+(`data/raw_cvm_fca/`, `data/cad_cia_aberta.csv`) não são mais lidos por
+este notebook.
+
+### 66. Impressão por estágio do funil de filtragem padronizada — sempre mostra o que foi removido e o que sobrou
+
+Pedido explícito do usuário: "Quero também que a cada passo do funil de
+filtragem de ativos de COTAHIST seja printado o que foi removido e o que
+sobrou. Quero que seja algo bem intuitivo para alguém que lê o notebook."
+A versão anterior já imprimia um "antes -> depois" numérico em cada
+estágio (decisão nº60), mas só o Estágio 3 chegava a listar exemplos de
+tickers removidos, e nenhum estágio separava visualmente "removido" de
+"permanece". Substituído por uma função única, `resumo_funil` (Seção 3 do
+notebook), reaproveitada pelos 3 estágios e pelos 2 cortes de liquidez
+(trimestral e mensal, Seção 5): imprime linhas/tickers antes e depois,
+a lista dos tickers removidos especificamente naquela etapa (até 15
+exemplos, com contagem do restante), e o total que permanece — sempre com
+os rótulos explícitos `REMOVIDO`/`PERMANECE`, separadores visuais entre
+estágios, e nunca um `assert` silencioso substituindo o print. O corte de
+liquidez (que já era um pouco diferente por operar sobre pares
+ticker-período, não só tickers) ganhou uma versão adaptada do mesmo
+princípio: mostra quantos tickers foram **descartados por completo**
+(nunca atingem o limiar em nenhum período), não só quantos pares
+ticker-período foram filtrados.
+
+### Pendências desta rodada (atualiza, sem repetir, a lista da rodada anterior)
+
+1. `brazilian_financial_database` continua não tocado — mesma decisão
+   explícita do usuário (nº59), inalterada por esta continuação.
+2. ~~Completar `TICKERS_MANTIDOS`/`TICKERS_EXCLUIDOS` com a lista integral
+   do notebook 05 original~~ — **superado, não mais pendente**: os
+   dicionários foram removidos junto com o funil de identidade (decisão
+   nº63).
+3. ~~Rodar o notebook com dado real~~ — **feito nesta continuação**, numa
+   janela ainda mais ampla que a inicialmente pedida (1986-2020, ver
+   decisão nº65) — layout confirmado compatível desde 1986, `ESPECI`/
+   `NOMRES` remanescentes auditados sem achado de vazamento. Recalibração
+   de `LIMIAR_DIAS_MES`/`LIMIAR_VOLUME_MES` (item (c) da pendência
+   original) continua em aberto.
+4. Decidir se/quando `data/universo_investivel/` substitui
+   `investable_tickers_per_period_validated.json`/`excluded_tickers.csv`
+   em `data/snapshot_painel/`, e se/quando `universe.py`/`data_io.py`
+   passam a consumir a fonte nova — ainda não decidido, inalterado por
+   esta continuação (decisão nº59, item 2).
+5. A extração/normalização do dado fundamentalista da própria Economatica
+   continua não implementada — dado real ainda não coletado pelo usuário,
+   por pedido explícito (decisão nº59), inalterado por esta continuação.
+6. **Novo nesta rodada**: estudar se ticker ou ISIN (ou os dois) têm
+   relação unívoca com os dados cadastrais da Economatica, como possível
+   substituto do antigo vínculo ticker -> `codigo_cvm` (decisão nº63) —
+   nada implementado ainda, o COTAHIST já traz a coluna `ISIN` pronta para
+   quando essa direção for retomada.
+7. **Novo nesta rodada**: transferir os anos 2021-2025 (acima do limite de
+   400MB por arquivo da ponte de transferência desta sessão de nuvem) e
+   reexecutar o notebook com a janela completa fica para quando o usuário
+   rodar este notebook diretamente no próprio computador, ou para uma
+   sessão de nuvem sem esse limite — nenhuma mudança de código necessária,
+   `ANO_FIM` se ajusta sozinho (decisão nº65).
+
+### 67. Bug real corrigido: Estágio 2 rejeitava 100% das linhas de 1986-1997 por causa de uma convenção de ticker que a B3 abandonou em 1998 — não era o corte de liquidez
+
+O usuário reportou, depois de abrir os JSONs gerados pela decisão nº65, que
+`universo_investivel_por_trimestre.json` e `universo_investivel_por_mes.json`
+só tinham dados a partir de **1998-03**, apesar de `ANO_INICIO = 1986`, e
+perguntou se o corte de liquidez estaria filtrando tudo demais para os anos
+antigos (ou se deveria ser mais brando para datas antigas), pedindo
+investigação.
+
+**Investigação, direto nos dados reais** (não é hipótese): comparado
+`com_periodo.groupby("ANO_ARQUIVO")`, os anos 1986-1997 **não apareciam em
+nenhuma linha** depois do Estágio 3 — ou seja, o problema não era o corte
+de liquidez (Seção 5), que só entra em ação depois; algo removia essas
+linhas mais cedo. Isolado estágio por estágio: 100% das linhas de
+1986-1997 sobreviviam ao Estágio 1 (REG/BDI/MERCADO idênticos aos anos
+modernos), e eram **inteiramente removidas no Estágio 2** (regex de
+ticker). Inspecionado o `TICKER` bruto dessas linhas: a B3 usava, até
+1997/1998, uma convenção diferente da atual — a raiz do código (até 4
+letras) preenchida com espaço quando a empresa tinha código mais curto,
+seguida do dígito de classe colado sem separador real: **Petrobras era
+`PET 4`, não `PETR4`; Vale era `VAL 3`; Banco do Brasil era `BB  3`**
+(confirmado lendo `NOMRES` das linhas correspondentes). O regex herdado
+(`^[A-Z]{4}(3|4|5|6|7|8|11)$`, documento anexado, Seção 3) exige raiz de
+**exatamente 4 letras**, então rejeitava tudo antes de 1998. Medido ano a
+ano: 1994-1997 têm 0 linhas no formato novo e ~99% no formato antigo; 1998
+é o ano de transição (39.437 linhas no formato novo contra 8.896 no
+antigo); a partir de 1999 é 100% formato novo — por isso o universo
+investível efetivamente só começava a aparecer perto de 1998Q1 (o
+suficiente do formato novo entrando na base para o corte de liquidez
+trimestral ter o que aprovar).
+
+**Correção, com a preferência do usuário confirmada por pergunta direta**
+(3 opções apresentadas: estender o regex para os dois formatos, deixar só
+o formato moderno documentando a limitação, ou tentar mapear os códigos
+antigos para o ticker moderno equivalente — usuário escolheu a primeira):
+1. `ler_cotahist` (Seção 1) agora remove também o espaço **interno** do
+   `TICKER`, não só as bordas (`PET 4` -> `PET4`, `BB  3` -> `BB3`,
+   `AGR 11` -> `AGR11`) — normalização de um artefato de largura fixa, não
+   uma mudança de identidade do ativo.
+2. `PADRAO_TICKER_ACAO` (Seção 3, Estágio 2) passou de raiz fixa de 4
+   letras para raiz de **1 a 4 letras**
+   (`^[A-Z]{1,4}(3|4|5|6|7|8|11)$`), cobrindo os dois formatos.
+3. **Deliberadamente não convertido para o ticker moderno equivalente** —
+   `PET4` continua `PET4` no universo investível (não vira `PETR4`), pelo
+   mesmo motivo da decisão nº63: qualquer lógica de vínculo entre o código
+   antigo e o moderno é uma forma de resolução de identidade, e o usuário
+   já decidiu remover esse tipo de funil deste notebook. O diagnóstico de
+   reciclagem de ticker (Seção 7) continua sendo a ferramenta correta para
+   sinalizar, quando alguém precisar, que `PET4` (1986-1997) e `PETR4`
+   (1998 em diante) são a mesma companhia sob códigos diferentes — isso
+   fica para quem consumir a saída, não para este notebook decidir
+   silenciosamente.
+
+**Auditoria de segurança depois da correção** (para garantir que ampliar o
+regex não deixou passar ruído): os valores únicos de `ESPECI`
+remanescentes após o Estágio 3 subiram de 504 para 1.006 (226 prefixos
+distintos) — todos são classes de ação legítimas (`ON`, `OE`, `OP`, `PN`,
+série `PNA`-`PNG`, `PP`, série `PPA`-`PPC`, série `PRA`-`PRC`, `UNT`,
+`R11`), incluindo séries de preferenciais A-G comuns em companhias
+pré-1994 e anotações de status societário (`I8x`/`I9x`, `C01`-`C61` de
+subscrição, `BON`, `DIV`, `SUB`) — nenhum indício de fundo/BDR/índice
+escapando do Estágio 3. Apenas 3 tickers ficaram com raiz de 1-2 letras
+(`BB3`, `BB4`, `BB5`, todos Banco do Brasil) — nenhuma raiz de 1 letra
+sozinha, nenhum ruído aparente.
+
+**Resultado da correção**: universo investível trimestral passou a cobrir
+**1986Q1-2020Q4 por completo** (140 períodos, contra 92 antes da
+correção), 2.127 tickers investíveis em pelo menos 1 trimestre (contra
+1.084 antes), e o diagnóstico de reciclagem de ticker subiu de 155 para
+275 casos reais — a diferença captura, além dos já citados na decisão
+nº65, eventos societários adicionais só visíveis com os tickers do
+formato antigo presentes (ex.: `BEP3/4/6` -> Banestado, `CSN3`/`CST3/5/6`
+com razão social atualizada, `ITL3/5/6`, `TRI3/4/5`, entre outros). Os 3
+JSONs de saída foram regravados com esses números.
+
+**Pendência explícita, herdada da decisão nº63, agora mais concreta**: com
+tickers do formato antigo (`PET4`) e do formato moderno (`PETR4`)
+coexistindo no mesmo `universo_investivel_uniao.json` como identificadores
+diferentes para a mesma companhia em períodos diferentes, a futura direção
+de vínculo ticker <-> ISIN (Seção 6 do notebook) ganha um motivo concreto
+a mais para existir — sem esse vínculo, qualquer consumidor futuro desta
+saída que precise de continuidade de identidade ao longo de décadas (não
+só por período) vai precisar tratar isso manualmente.
+
+## Sessão 10, continuação 2 (17/09/2026) — remoção definitiva da detecção automática de janela, calibração de liquidez do usuário preservada, unificação de tickers legados via ISIN, e auditoria do Estágio 3
+
+Retomada depois que o usuário passou a rodar o notebook no próprio
+computador (arquivo `src/scripts/_construir_universo_investivel_cotahist.ipynb`,
+com underline — nome de arquivo definido pelo usuário, não um artefato de
+conflito de edição) com todo o histórico 1986-2025 baixado localmente.
+Nesta sessão o usuário pediu, em uma única mensagem: (a) manter o nome de
+arquivo com underline ao comitar; (b) preservar os limiares de liquidez que
+ele calibrou manualmente no notebook, sem reverter; (c) remover por
+completo a detecção automática de `ANO_INICIO`/`ANO_FIM` (decisão nº65),
+voltando a constantes simples editadas diretamente no código; (d) resolver
+o problema de tickers legados (raiz curta, pré-1998) não terem
+equivalente na Economatica, que indexa a mesma companhia pelo ticker
+moderno; (e) auditar por que o Estágio 3 (fundos/BDR/índice) teria
+removido, numa execução do usuário, só 8 tickers.
+
+### 68. Detecção automática de `ANO_INICIO`/`ANO_FIM` (decisão nº65) revertida — o usuário prefere constantes simples, editadas diretamente
+
+**Reversão explícita de uma decisão de design minha, a pedido direto do
+usuário** — não uma correção de bug. A decisão nº65 tinha introduzido
+`detectar_anos_disponiveis(DIR_COTAHIST)`, que varria o diretório por
+arquivos `COTAHIST_A{ano}.TXT` e derivava `ANO_INICIO`/`ANO_FIM`
+automaticamente do intervalo encontrado — motivação original: "nada
+precisa ser editado manualmente quando novos anos forem adicionados ao
+diretório". O usuário decidiu que prefere o oposto: `ANO_INICIO`/`ANO_FIM`
+como **constantes simples, hardcoded e editadas diretamente na Seção 0**
+(`ANO_INICIO = 1986`, `ANO_FIM = 2020`, sem `ANOS_DISPONIVEIS` nem
+`detectar_anos_disponiveis`) — mais previsível e explícito sobre qual
+janela está sendo processada, ao custo de precisar editar dois números
+manualmente ao adicionar anos novos ao diretório.
+
+**Implementado**: `detectar_anos_disponiveis` e `ANOS_DISPONIVEIS` removidos
+por completo de `cells.py`/do notebook; `ANO_INICIO`/`ANO_FIM` voltam a ser
+atribuições diretas na Seção 0, com um comentário explicando que é para
+serem editadas manualmente. Toda a linguagem de "auto-detectada"/"janela
+detectada automaticamente" foi removida da introdução e da Seção 0 do
+notebook.
+
+### 69. Unificação de tickers legados (pré-1998) ao ticker moderno equivalente, via raiz do ISIN — nova Seção 3.5
+
+**O problema, na formulação exata do usuário**: "os tickers antigos que
+continham apenas 2/3 letras + dígito não estão presentes na Economatica
+(eles são cobertos mas utilizando o ticker após a mudança da B3, ou seja,
+não existe `BB3` na Economatica, mas o ticker `BBAS3` tem dados cobertos
+desde 1986)". A correção da decisão nº67 (ampliar o regex do Estágio 2)
+recuperou corretamente as linhas de 1986-1997 no universo investível, mas
+deliberadamente manteve o código antigo como identificador (`BB3`,
+`PET4`) — decisão que fazia sentido antes de saber que a Economatica
+precisa do ticker **moderno** para essas mesmas linhas.
+
+**Investigação — o ISIN como elo interno ao próprio COTAHIST, sem
+depender de nenhum dado cadastral externo**: o campo `ISIN` do COTAHIST
+muda de formato ao longo do tempo — formato curto (8 a 10 caracteres,
+predominante até meados dos anos 1990: ex. `BBASACON` para `BB3` em 1994)
+e formato ISO completo de 12 caracteres, sempre iniciado por `BR`
+(predominante desde ~1996: ex. `BRBBASACNOR3` para `BBAS3` a partir de
+1998) — mas **a raiz do emissor ocupa as mesmas 4 posições relativas em
+ambos**: as 4 primeiras posições no formato curto, ou as posições 2:6 no
+formato longo (logo após o prefixo `BR`). Verificado diretamente nos
+dados de 1994: `BB3`/`BB4` têm `ISIN` = `BBASACON`/`BBASACPN` (raiz
+`BBAS`) — exatamente a mesma raiz `BBAS` do `ISIN` moderno
+`BRBBASACNOR3`/`BRBBASACNPR0` usado por `BBAS3`/`BBAS4` a partir de 1998.
+Confirmado o mesmo padrão para `PET3/4` -> `PETR3/4` e `VAL3/4` ->
+`VALE3/4`. Checado também: **zero sobreposição de datas de pregão** entre
+o ticker legado e o moderno em todos os casos verificados (`PET3` negociou
+até 1998-03-13, `PETR3` começou em 1998-03-16 — mesma data de corte de
+mercado para `PET4`/`PETR4`, `VAL3/4`/`VALE3/4` e `BB3/4`/`BBAS3/4`) —
+confirma que unificar os dois identificadores não gera nenhuma
+dupla-contagem de dias negociados ou volume no corte de liquidez.
+
+**Regra de mapeamento implementada (`extrair_raiz_isin` +
+`construir_mapa_tickers_legados` + `unificar_tickers_legados`, nova Seção
+3.5, entre o Estágio 3 e a derivação de período)**: para cada ticker,
+constrói-se um "candidato" = raiz do ISIN + dígito de classe do próprio
+ticker (ex. raiz `BBAS` + dígito `3` = candidato `BBAS3`). Deliberadamente
+conservador em dois pontos:
+1. O ticker legado só é remapeado se o candidato **de fato aparece como um
+   ticker real observado em algum ano do dataset** — nunca inventa um
+   ticker que nunca negociou (evita "promover" para um ticker moderno
+   hipotético uma empresa que fechou capital ou foi incorporada antes da
+   B3 adotar a convenção de 4 letras).
+2. Se o mesmo ticker aparece com **mais de uma raiz de ISIN distinta** ao
+   longo do tempo — sinal de reciclagem real do código, não só mudança de
+   formato — o mapeamento é descartado por segurança para esse ticker
+   específico (checado contra o dataset completo 1986-2020: **zero**
+   tickers caíram nesse caso).
+
+A coluna `TICKER` é sobrescrita com o identificador unificado; o valor
+original fica preservado em `TICKER_ORIGINAL` para auditoria. Todas as
+etapas posteriores (período, corte de liquidez, saídas JSON) usam o
+ticker já unificado.
+
+**Resultado real, janela completa 1986-2020**: dos 3.177 tickers que
+sobrevivem ao Estágio 3, **745 são tickers legados unificados a um ticker
+moderno já observado no dataset** (ex. `ACE3`->`ACES3`, `ALP3`->`ALPA3`,
+`BB3`->`BBAS3`, `PET4`->`PETR4`, `VAL3`->`VALE3`) — o universo passa a ter
+**2.432 tickers distintos** com identidade já unificada. Os outros 1.033
+tickers de raiz curta **não têm candidato moderno observado no dataset**
+(ex. `AAP4`, `ABC3`/`5`/`6`) — ficam com o próprio código legado como
+identificador, sem mapeamento, porque não há evidência no COTAHIST de que
+essas empresas chegaram a adotar a convenção moderna (mais provavelmente
+fecharam capital, foram incorporadas ou saíram de listagem antes de
+1998/1999). Confirmado também: **zero conflitos** — nenhum ticker legado
+teve mais de um candidato ao longo do tempo, e nenhum ticker moderno
+recebeu tickers legados de mais de uma raiz ISIN diferente.
+
+**Efeito prático nas saídas**: `BBAS3` (e os demais 744 tickers nesta
+situação) agora aparece no universo investível já em 1986Q1/1986-01, em
+vez de só a partir de 1998 — a Economatica consegue casar essa história
+inteira porque agora usa o mesmo identificador que ela usa. O diagnóstico
+de reciclagem de ticker (Seção 7) caiu de 275 (decisão nº67) para **273
+casos** nesta janela, porque a unificação já resolve, como identidade
+única, alguns pares legado/moderno que antes apareciam separadamente como
+candidato a reciclagem.
+
+**Números finais desta sessão, janela completa `ANO_INICIO=1986`/
+`ANO_FIM=2020` (35 arquivos), com os limiares de liquidez calibrados pelo
+usuário (decisão seguinte)**: 9.377.372 linhas brutas / 236.963 tickers
+brutos -> 2.787.311 linhas / 5.335 tickers após o Estágio 1 -> 2.323.466
+linhas / 3.484 tickers após o Estágio 2 -> 2.122.551 linhas / 3.177
+tickers após o Estágio 3 -> **2.432 tickers após a unificação** (Seção
+3.5) -> **1.717 tickers investíveis em pelo menos 1 trimestre** e **1.980
+investíveis em pelo menos 1 mês**, cobrindo 1986Q1-2020Q4 por completo
+(140 trimestres, 420 meses). Notebook reexecutado ponta a ponta
+(`jupyter nbconvert --execute`, sem erro em nenhuma célula) e os 3 JSONs
+de saída regravados com esses números.
+
+**Limiares de liquidez calibrados manualmente pelo usuário, preservados
+sem reversão**: o usuário editou diretamente no notebook
+`LIMIAR_DIAS_TRIMESTRE` de 10 para **9** dias e `LIMIAR_DIAS_MES` de 5
+para **3** dias, antes desta sessão — como eu reescrevi `cells.py` do zero
+nesta sessão (fonte canônica do notebook), apliquei esses dois valores
+explicitamente para não reverter a calibração do usuário por acidente. Os
+limiares de volume (`LIMIAR_VOLUME_TRIMESTRE = R$30.000`,
+`LIMIAR_VOLUME_MES = R$10.000`) não foram alterados pelo usuário e
+permanecem os mesmos.
+
+**Pendência explícita**: a mesma lógica de unificação por raiz de ISIN
+poderia, em tese, também ajudar a detectar reciclagem de ticker mais cedo
+(um ticker cuja raiz de ISIN muda é candidato flagrado automaticamente,
+não só quando `NOMRES` muda) — não implementado nesta sessão porque o
+diagnóstico existente (Seção 7, via `NOMRES`) já cobre esse caso na
+prática (nenhum dos 273 casos reais ficou sem ser capturado) e ampliar o
+escopo da Seção 3.5 para isso não foi pedido.
+
+### 70. Auditoria do Estágio 3 (fundos/BDR/índice) — por que a contagem de tickers removidos varia tanto com a janela processada
+
+O usuário observou, numa execução própria, que o Estágio 3 removeu "apenas
+8 tickers" e pediu auditoria, achando pouco. **Auditado ano a ano, isolando
+só o efeito do Estágio 3** (quantos tickers presentes após o Estágio 2 em
+cada ano são removidos pelo Estágio 3 naquele mesmo ano): a contagem cresce
+fortemente e de forma monotônica com o tempo — **0 tickers/ano removidos
+em toda a janela 1986-1998** (nenhum FII/BDR/ETF/índice detectável nesses
+anos), subindo gradualmente a partir de 1999 (1, 1, 1, 3, 5, 8, 7, 7...)
+até ultrapassar 200/ano em 2019 (206) e 2020 (232). Isso bate com a
+expectativa de mercado: FIIs, BDRs e ETFs de índice são, no Brasil,
+instrumentos majoritariamente pós-2010 — a listagem desses ativos cresceu
+muito nos anos 2010, não existia quase nada disso nos anos 1980-1990.
+
+**Consequência direta**: o total de tickers removidos pelo Estágio 3
+depende fortemente de **quantos anos recentes** (pós-2010) a janela
+processada inclui, não só do tamanho da janela em si. Testado
+numericamente: qualquer janela terminando em 2020 e cobrindo pelo menos
+2000-2020 remove exatamente os mesmos **307 tickers** no total (o
+conjunto de fundos/BDR/índice é o mesmo, independente de incluir ou não
+1986-1999, porque nenhum desses instrumentos existia antes de 1999) — mas
+um **único ano isolado** pode remover uma contagem bem menor: por
+exemplo, processando só o ano de 2004 isoladamente, o Estágio 3 remove
+exatamente 8 tickers naquele ano — compatível com o número relatado pelo
+usuário, se a execução dele tiver coberto uma janela pequena e/ou
+concentrada em anos com poucos FIIs/BDR/índice listados (início dos anos
+2000, por exemplo), em vez da janela completa 1986-2020 usada nesta
+sessão.
+
+**Não foi possível reproduzir exatamente a configuração da execução do
+usuário** (config/janela usada por ele não ficou registrada) — não há
+indício de bug no Estágio 3 em si: a lógica (`TERMO_FUNDO_GENERICO`,
+`TERMO_FIE_ESPECI`, `TERMO_CI_ESPECI`, `TERMO_INDICE_ESPECI`,
+`TERMO_BDR_ESPECI`, guarda-corpo `CCIM3`/`RDNI3`) é a mesma testada e
+auditada na decisão nº67 (1.006 valores únicos de `ESPECI` remanescentes,
+todos classes de ação legítimas, zero indício de fundo/BDR/índice
+vazando). **Conclusão**: 307 removidos é o número correto para a janela
+completa 1986-2020 usada nesta sessão; um número bem menor como 8 é
+plausível e esperado para uma janela pequena e/ou concentrada em anos
+antigos, não indica um filtro incompleto.
+
+### 71. Auditoria de viés de sobrevivência nos 1.033 tickers legados sem correspondência moderna (Secao 5.4, nova) — conclusão: não há viés, mas foi verificado, não assumido
+
+**A pergunta do usuário, formulada com precisão metodológica correta**:
+depois de ver que 1.033 tickers de raiz curta (decisão nº69) ficaram sem
+candidato moderno observado no dataset — e de checar manualmente alguns na
+Economatica e não achar correspondência —, o usuário considerou remover
+esses tickers do universo, mas parou para perguntar se isso introduziria
+**viés de sobrevivência**: "os tickers legados que não foram atualizados
+com seu ticker moderno não sobreviveram 1998 em diante, ou seja, hoje (no
+futuro) eu estarei removendo os tickers que não sobreviveram dada essa
+questão da formatação do ticker [...] o que devemos fazer para evitar ao
+máximo introduzir vieses e distorções". Pergunta certa a se fazer antes de
+remover qualquer coisa de um dataset histórico.
+
+**Por que a resposta de princípio já era "não" antes mesmo de olhar os
+dados**: este notebook constrói o universo investível **período a
+período** (Seção 4-5) — um ticker só aparece num trimestre/mês se de fato
+foi líquido *naquele* período. Uma empresa que faliu ou fechou capital em
+1996 já para de aparecer a partir de 1997 nas saídas, com ou sem qualquer
+decisão sobre remoção de tickers sem correspondência moderna — isso é
+correto por construção, não um viés introduzido por este notebook. Viés de
+sobrevivência clássico é usar uma lista *atual* de cobertura (ex. "o que a
+Economatica cobre hoje") para filtrar retroativamente **todo** o
+histórico, apagando períodos em que uma empresa hoje extinta foi, de fato,
+investível — este notebook nunca fez isso e continua sem fazer.
+
+**O risco real, mais estreito, que valia a pena checar com dado, não só
+argumentar**: um ticker legado sem candidato moderno *poderia*, em tese,
+ser uma empresa que continuou negociando **depois** da troca de convenção
+da B3 (~1998) sob um ticker moderno que o mapeamento por raiz de ISIN
+(decisão nº69) simplesmente falhou em capturar — esse sim seria um
+problema real de mapeamento (não um caso legítimo de saída do mercado), e
+geraria uma distorção correlacionada: silenciosamente perder o histórico
+1986-1997 de empresas que sobreviveram, especificamente as que tiveram uma
+renomeação "suja" (fusão, troca de grupo controlador) em vez de uma
+simples adição de letras à raiz do ticker.
+
+**Investigado, não assumido** (`auditar_vies_sobrevivencia`, nova Seção
+5.4, chamada na Seção 10 depois do corte de liquidez): para cada um dos
+1.033 tickers sem candidato moderno, comparei a **data do último pregão**
+contra a data em que o **resto do mercado** parou de usar o formato antigo
+(calculada direto do dado — o último pregão em que qualquer ticker de raiz
+curta negociou, não uma data hardcoded). Primeiro filtrado por relevância:
+só 707 dos 1.033 são investíveis em pelo menos 1 período (os outros 326
+já cairiam pelo corte de liquidez de qualquer forma, independente de ter
+ou não ticker moderno — irrelevantes para a pergunta). Desses 707,
+**checados um a um**: **zero** têm última data de negociação **depois**
+da data em que o resto do mercado trocou de convenção (1998-03-13, a
+última sessão em formato antigo em toda a base) — todos pararam de
+negociar antes, ou no mesmo dia, dessa transição de mercado.
+
+**Um bug real de fronteira, encontrado e corrigido durante essa
+verificação**: a primeira versão da checagem usava `>=` em vez de `>` na
+comparação de datas — como a data de referência é, por definição, o
+*máximo* das próprias datas desse conjunto de tickers, `>=` sinalizava
+falsamente como "suspeito" qualquer ticker que negociou exatamente no
+último dia do formato antigo (matematicamente garantido que pelo menos um
+ticker bata nesse valor) — 3 falsos positivos (`CGO8`, `CLS8`, `EMB6`)
+nessa primeira versão, corrigidos trocando para `>` estrito antes de
+aceitar o resultado.
+
+**Conclusão, com o resultado verificado**: nesta janela (1986-2020), a
+ausência de correspondência moderna nos 707 tickers relevantes corresponde
+inteiramente a saídas reais do mercado (falência, incorporação,
+fechamento de capital) que aconteceram **antes** da B3 padronizar o
+formato de 4 letras — nenhuma evidência de empresa que sobreviveu e cujo
+ticker moderno não foi encontrado pelo mapeamento da decisão nº69. **Os
+707 tickers permanecem no universo investível de saída**, sob o próprio
+código legado — não foram e não devem ser removidos: removê-los não
+reduziria viés nenhum (a construção já é point-in-time por período) e só
+perderia o registro histórico de que essas empresas fizeram parte do
+mercado investível nos períodos em que de fato negociaram. A pergunta de
+se a Economatica tem dado para esses ticker-períodos é ortogonal ao escopo
+deste notebook (que só constrói o universo a partir do COTAHIST) — cabe à
+etapa futura de junção com a Economatica, não a este notebook, decidir o
+que fazer quando não encontrar correspondência (e registrar isso de forma
+auditável, análogo ao `excluded_tickers.csv` do pipeline original, em vez
+de descartar silenciosamente).
+
+**Por que isso ficou como auditoria permanente, não uma investigação
+pontual**: a Seção 5.4 roda a cada execução do notebook, não só nesta
+sessão — se uma janela futura (ex. depois de incluir 2021-2025) encontrar
+algum "suspeito" real, o notebook avisa explicitamente ("REVISAR
+MANUALMENTE") em vez de silenciosamente assumir que está tudo bem. Isso
+segue o mesmo princípio dos guardas-corpo já existentes (`CCIM3`/`RDNI3`
+no Estágio 3, raiz de ISIN instável na Seção 3.5): nunca deixar uma
+suposição de correção não verificada rodar silenciosamente para sempre.
+
+### 72. Dois conjuntos de saída JSON — "supostamente investível" (tudo que passa nos filtros) vs "investível" (só o que tem chance real de ter dado na Economatica)
+
+**O usuário refinou a pergunta da decisão nº71, e identificou o problema
+certo**: não é viés de sobrevivência no sentido clássico (isso a decisão
+nº71 já havia descartado, com verificação empírica) — é que, **mesmo
+mantendo os 707 tickers legados sem correspondência moderna no universo
+investível**, eles nunca serão candidatos reais em nenhuma estratégia de
+backtest, porque este notebook só enxerga o COTAHIST (preço/volume), nunca
+fundamento. Sem fundamento (nem cotação, já que a Economatica também não
+cobre esses códigos sob o nome legado) não há como o motor de backtest
+sequer considerar esses tickers, independentemente de terem passado nos 3
+estágios de filtro e no corte de liquidez. Nas palavras do usuário: "eles
+nunca serão investidos em qualquer estratégia de backtest [...] embora
+esses tickers tenham passado nos filtros [...] eles nunca serão
+candidatos."
+
+**Diferença em relação à decisão nº71**: aquela decisão tratava da
+integridade *histórica* da construção do universo (não apagar
+retroativamente empresas que já não existem — isso continua correto, e
+`universo_supostamente_investivel_*.json`, abaixo, preserva esse registro
+completo). Esta decisão trata de uma pergunta diferente e prática: **qual
+subconjunto desse universo é de fato utilizável** pelo motor de backtest,
+dado que ele vai precisar casar cada ticker-período com fundamento da
+Economatica para funcionar.
+
+**Implementado**: `gerar_saidas_json` (Seção 8) ganhou um parâmetro
+`prefixo`, chamado duas vezes na Seção 10.2:
+1. `universo_supostamente_investivel_uniao.json` /
+   `_por_trimestre.json` / `_por_mes.json` -- o universo completo, **sem
+   nenhuma mudança de conteúdo** em relação ao que antes se chamava
+   `universo_investivel_*.json` (1.980 tickers na união, 140 trimestres,
+   420 meses) -- inclui os 707 tickers legados sem correspondência
+   moderna. "Supostamente" porque passam em todos os critérios
+   observáveis só no COTAHIST, mas uma parte não tem (e não vai ter) dado
+   fundamentalista/cotação acessível via Economatica.
+2. `universo_investivel_uniao.json` / `_por_trimestre.json` / `_por_mes.json`
+   (mesmo nome que a saída única tinha antes desta sessão) -- **novo
+   conteúdo**: subconjunto do anterior filtrado por
+   `eh_ticker_formato_moderno` (raiz de exatamente 4 letras — nasceu assim
+   ou foi unificado pela Seção 3.5), removendo os 707 tickers legados.
+   **1.980 -> 1.273 tickers** na união (140 trimestres e 420 meses
+   preservados — só o conjunto de tickers dentro de cada período muda,
+   nunca o conjunto de períodos).
+
+**Por que o critério de filtro é "formato moderno" e não uma lista
+explícita dos 707**: são exatamente equivalentes nesta janela (todo ticker
+de raiz curta remanescente após a Seção 3.5 é, por construção, um dos
+tickers sem correspondência moderna), mas o critério por formato é mais
+robusto a mudanças futuras — se uma janela futura (2021-2025) tiver algum
+ticker legado remanescente diferente, o filtro continua correto sem
+precisar atualizar nenhuma lista hardcoded.
+
+**Nota para a etapa futura de junção com a Economatica** (fora do escopo
+deste notebook, registrada aqui para não se perder): mesmo dentro do
+`universo_investivel_*.json` filtrado, não há garantia de que **todo**
+ticker-período tenha de fato fundamento disponível na Economatica —
+`eh_ticker_formato_moderno` é a melhor aproximação possível só com
+COTAHIST, não uma confirmação direta contra a Economatica. A etapa de
+junção deve registrar de forma auditável qualquer ticker-período que passe
+neste filtro mas ainda assim não encontre fundamento na Economatica (nos
+moldes do antigo `excluded_tickers.csv`), em vez de descartar
+silenciosamente — assim, se o proxy "formato moderno" tiver algum caso
+excepcional que escapou, ele fica visível em vez de virar uma lacuna muda
+nos resultados do backtest.
+
+---
+
+## Sessão 11 (18/09/2026) — primeira implementação real de extração de dado da Economatica: notebook de Cotações via Excel Add-in
+
+Esta sessão dá o primeiro passo na etapa que `DECISOES.md` (Sessão 10 em
+diante) registrava como pendente desde o início da migração: coletar dado
+real da própria Economatica (item 5 das pendências da Sessão 10). O usuário
+tem acesso ao [Add-in para Excel](http://confluence.economatica.com/display/FAQ/Add-in+para+Excel+do+sistema+Economatica)
+da Economatica, que permite extrair dado em lote via a função de planilha
+`=ECONOMATICA(ticker;"atributo";...;"D-0";data_inicio;periodicidade)` —
+muito mais eficiente do que baixar cada série manualmente pela plataforma.
+Pediu, nesta ordem: (1) criar um notebook que cria/manipula/gerencia
+arquivo(s) Excel para essa extração; (2) começar pelo tópico **Cotações**
+(preço/volume diário), o mais simples dos sete tópicos que pretende
+coletar (Cotações, Quantidade de Ações, Proventos, Demonstrações
+Financeiras, Dados Cadastrais, Indicadores Financeiros, Indicadores de
+Mercado); (3) que eu proponha quais atributos de Cotações valem a pena
+coletar (regra explícita: "melhor pecar por excesso de dado do que falta,
+mas evitando coletar informação que não precisamos"), já que o usuário
+mapeia manualmente o nome exato de cada atributo na interface da
+Economatica, mas não quer que eu adivinhe quais atributos importam; (4)
+decidir a forma de armazenamento mais fácil de gerar/ler/manipular (CSV
+único vs. múltiplos, CSV vs. Parquet), sinalizando que tópicos com
+centenas de atributos (Demonstrações Financeiras) provavelmente precisarão
+de uma decisão diferente da de Cotações — não resolvida nesta sessão, de
+propósito, por ainda não ser o tópico em pauta.
+
+### 73. Seleção de atributos de Cotações — todos os 12 mantidos, divididos em diários (série temporal) e estáticos (1 valor por ticker)
+
+**Nenhum atributo foi descartado**, seguindo a regra literal pedida pelo
+usuário. Os 12 atributos disponíveis no tópico Cotações (lista tirada da
+captura de tela anexada pelo usuário: Fechamento, Abertura, Mínimo,
+Máximo, Médio, Q Negócios, Q Títulos, Volume em $, Data do Últ Pregão,
+Data da Últ Cotação, Data do Início da Série, Moeda das Cotações) se
+dividem em duas categorias, cada uma virando uma forma diferente de
+fórmula e uma tabela de saída diferente no notebook:
+
+**Diários** (série temporal completa por ticker, mesma periodicidade `d`
+usada no teste manual do usuário — 9 atributos): `Fechamento` (`Close`, já
+confirmado pelo usuário testando manualmente — é o único já mapeado),
+`Abertura`, `Mínimo`, `Máximo` (completam o OHLC — baratos de coletar
+junto do Fechamento e úteis para qualquer análise futura de faixa/
+volatilidade intradiária que uma série de só-fechamento não permite),
+`Médio` (proxy de preço médio/VWAP do dia — mantido pela regra de excesso
+mesmo sendo o de uso mais especulativo dos 4 preços), `Q Negócios`/
+`Q Títulos`/`Volume em $` (três medidas de liquidez diferentes — número de
+negócios, quantidade de títulos negociados, volume financeiro; o projeto
+já mede liquidez via COTAHIST para o universo investível, então ter a
+mesma família de dado pela Economatica permite comparar as duas fontes
+mais adiante, além de servir de insumo direto a um futuro filtro de
+liquidez baseado em Economatica) e `Moeda das Cotações` (**crítico, não
+opcional**: a janela do projeto, 1986-2025, atravessa 4 trocas de moeda no
+Brasil — cruzeiro, cruzado, cruzado novo, cruzeiro real, real —, e sem essa
+coluna não há como saber, só pela magnitude de um preço antigo, se ele
+está na moeda vigente naquela data ou já convertido pela Economatica;
+coletada diariamente, não uma vez por ticker, porque em tese pode mudar no
+meio da série de um ticker que atravessou uma troca de moeda).
+
+**Estáticos** (1 valor por ticker, não uma série — 3 atributos):
+`Data do Início da Série` (permite comparar a cobertura da Economatica com
+a cobertura já conhecida do universo investível via COTAHIST — decisões
+nº67/nº69 — e sinalizar divergências), `Data da Última Cotação` e
+`Data do Últ Pregão` (sinal de deslistagem/saída de mercado complementar
+ao que o COTAHIST já dá; mantidos os dois mesmo podendo coincidir na
+prática, porque a documentação da Economatica os trata como conceitos
+distintos e o custo de coletar ambos é desprezível).
+
+### 74. Arquitetura do notebook de extração — local, mecanismo de cálculo, universo de tickers, formato de saída
+
+Quatro decisões de arquitetura, as duas primeiras confirmadas com o
+usuário via pergunta direta (as outras duas resolvidas por mim, seguindo
+padrão já estabelecido no projeto, sem necessidade de perguntar):
+
+**Local do notebook — `src/scripts/`, não `data/`.** O usuário pediu
+literalmente "crie um jupyter notebook na pasta data", mas o `CLAUDE.md`
+tem uma regra explícita ("regra de ouro") de que todo código Python do
+projeto — incluindo notebooks — vive dentro de `src/`, nunca em pastas
+soltas, e `data/` é só para os dados em si (nem é versionado no git). O
+notebook irmão mais recente (`_construir_universo_investivel_cotahist.ipynb`,
+Sessão 10) já segue exatamente esse padrão: código em `src/scripts/`,
+saída em `data/`. Perguntado ao usuário, que confirmou seguir a convenção
+do projeto: notebook em
+`src/scripts/_extrair_cotacoes_economatica.ipynb` (prefixo `_`, mesma
+convenção observada nos dois outros scripts auxiliares que não são
+geradores de estudo A-H: `_baixar_ibovespa.py`,
+`_construir_universo_investivel_cotahist.ipynb`), saída em
+`data/cotacoes_economatica/`.
+
+**Mecanismo de cálculo — semi-manual, não automação via xlwings/COM.**
+Duas opções foram apresentadas ao usuário: (a) o notebook gera os `.xlsx`
+em lote já com as fórmulas prontas, o usuário abre cada um no Excel de
+verdade (com o add-in carregado), espera calcular, salva, e o notebook lê
+os valores calculados de volta; (b) automação completa via xlwings/COM, em
+que o próprio notebook abre o Excel, escreve as fórmulas, aciona o
+recálculo e lê o resultado, sem nenhum clique manual. Escolhida a opção
+(a) para esta primeira versão — evita ter que detectar corretamente, via
+automação, quando um add-in financeiro assíncrono terminou de buscar o
+dado (um risco real de ler um valor "carregando"/`#N/A` como se fosse
+definitivo), ao custo de um passo manual por lote. Automação completa via
+xlwings fica como evolução possível de uma versão futura, depois que o
+comportamento de recálculo do add-in for melhor conhecido na prática.
+
+**Universo de tickers — `data/universo_investivel/universo_investivel_uniao.json`
+(conjunto "investível", não "supostamente investível").** Mesmo racional
+da decisão nº72: um ticker em formato legado sem correspondência moderna
+não tem nenhuma chance de ter dado na Economatica sob aquele código, então
+consultá-lo seria desperdiçar tempo/cota de requisição sem chance de
+sucesso. Como cotação diária é uma série contínua desde
+`DATA_INICIO_SERIE`, o notebook usa só a granularidade de união (1.273
+tickers modernos nesta janela, conforme decisão nº72), não a
+granularidade por trimestre/mês daquele universo.
+
+**Formato de saída — 1 tabela longa em Parquet (+ espelho CSV), não 1
+arquivo por atributo nem 1 por ticker.** Resposta direta à pergunta aberta
+do usuário sobre qual forma é mais fácil de armazenar/ler/manipular: com
+só 9 colunas diárias e ~1.273 tickers × até ~40 anos de histórico diário,
+uma única tabela (`TICKER`, `DATA`, 9 colunas de atributo) fica na casa de
+poucos milhões de linhas — perfeitamente tratável num Parquet só, e mais
+simples de filtrar/mesclar do que vários arquivos separados. Metadados
+estáticos (grão diferente — 1 linha por ticker, não por ticker-data) saem
+numa tabela à parte. Nomenclatura de coluna em `UPPER_SNAKE_CASE`
+(`PRECO_FECHAMENTO`, `VOLUME_FINANCEIRO`, etc.), alinhada deliberadamente
+à convenção já usada no painel fundamentalista atual (`PRECO_FECHAMENTO`,
+`VALOR_MERCADO`, ...), para não exigir renomear colunas numa eventual
+integração futura com `data_io.py` — **essa integração não foi feita nem
+começada nesta sessão**, é só uma escolha de nome que evita um obstáculo
+bobo depois. **Explicitamente não resolvido nesta sessão** (sinalizado ao
+usuário): a mesma pergunta para o tópico Demonstrações Financeiras
+(centenas de atributos possíveis) provavelmente tem uma resposta diferente
+— 1 CSV por ticker foi cogitada pelo próprio usuário como alternativa
+melhor naquele caso — mas essa decisão fica para quando o notebook daquele
+tópico for de fato construído.
+
+### Pendências explícitas desta sessão
+
+1. **Mapeamento do nome exato de cada atributo na Economatica** — só
+   `Fechamento` → `"Close"` está confirmado (teste manual do usuário). Os
+   outros 11 atributos (8 diários + 3 estáticos) estão com `None` em
+   `ATRIBUTOS_DIARIOS`/`ATRIBUTOS_ESTATICOS` (Seção 1 do notebook) — um
+   `assert` explícito bloqueia a geração/leitura real de planilha até isso
+   ser preenchido; o autoteste sintético (Seção 11 do notebook) já funciona
+   sem depender disso.
+2. **A fórmula para atributo estático (`FORMULA_TEMPLATE_ESTATICA`, Seção
+   5 do notebook) não foi validada pelo usuário** — é uma hipótese
+   razoável a partir da sintaxe da fórmula diária (mesmo padrão de
+   referenciar a célula-âncora do ticker, sem os parâmetros de
+   periodicidade/data de início), mas precisa ser confirmada manualmente
+   num arquivo pequeno antes de gerar lotes grandes com atributos
+   estáticos.
+3. **Nenhuma execução real foi feita** — o notebook foi validado nesta
+   sessão só via autoteste sintético (valores literais simulando um
+   arquivo já calculado, mesmo padrão do autoteste de
+   `_construir_universo_investivel_cotahist.ipynb`) e via inspeção manual
+   da fórmula gerada (confirmado que `gerar_workbook_lote` produz
+   exatamente o padrão `=ECONOMATICA(B2;"...";;"D-0";"1986-01-01";"d")`
+   que o usuário validou manualmente) — nenhuma consulta real à Economatica
+   foi feita, porque este ambiente de nuvem não tem Excel nem acesso ao
+   add-in.
+4. `BATCH_SIZE` (padrão: 50 tickers por arquivo) não é uma restrição de
+   colunas do Excel (mesmo com os 1.273 tickers numa aba só, 9 atributos ×
+   2 colunas dariam só 2.546 colunas, bem abaixo do limite de 16.384) — é
+   um parâmetro para o usuário calibrar na prática, observando tempo de
+   recálculo e possíveis limites não documentados do add-in.
+5. Os outros 6 tópicos (Quantidade de Ações, Proventos, Demonstrações
+   Financeiras, Dados Cadastrais, Indicadores Financeiros, Indicadores de
+   Mercado) ficam para sessões futuras — Demonstrações Financeiras, em
+   particular, provavelmente precisa de uma decisão de formato de saída
+   diferente da usada aqui (ver decisão nº74, último parágrafo).
+
+---
+
+## Sessão 11, continuação (18/09/2026) — leitura do guia oficial do Add-in, e redução do escopo de Cotações aos 9 atributos diários
+
+### 75. Referência de sintaxe da função `ECONOMATICA()` — aprendida do guia oficial ([quickguide.economatica.com](https://quickguide.economatica.com/PTB/Add-in%20para%20Excel%20do%20sistema%20Economatica.html))
+
+O usuário pediu para eu ler a página oficial do guia rápido do Add-in e
+registrar aqui o que aprender sobre como usar as funções — esta seção é
+essa referência, escrita com minhas próprias palavras (não é uma cópia do
+texto da página), para ser consultada por qualquer notebook futuro de
+extração da Economatica, não só o de Cotações. A página cobre 4 funções
+do Add-in (`ECONOMATICA`, `ECODATASET`, `ECOSECURITIES`, `ECOPORTFOLIO`,
+`ECOBENCHMARK`) — só `ECONOMATICA` interessa por enquanto, é a única usada
+neste projeto até aqui.
+
+**Sintaxe completa, com todos os 12 parâmetros posicionais** (os 10
+últimos são opcionais — nomes em português, minha tradução, para bater
+com o resto deste arquivo):
+
+```
+=ECONOMATICA(ticker; atributo; periodo_do_atributo; data;
+             data_inicio_intervalo; intervalo; moeda; multiplicador;
+             mostrar_datas; mostrar_cabecalho; cabecalho_customizado;
+             opcionais)
+```
+
+1. **`ticker`** — código do ativo. Aceita string literal entre aspas
+   (`"PETR4"`), referência de célula (`B2`) ou um intervalo de células
+   (`B2:B50`, uma linha de resultado por ticker). Ativos não listados
+   (fundos, índices, commodities) usam o mesmo código já usado na
+   interface principal da Economatica.
+2. **`atributo`** — nome do dado desejado (ex. `"Close"`, `"Volume$"`,
+   `"ROE"`, `"Sector"`). **Não há lista pública consultável por API** — o
+   jeito recomendado é o seletor/dropdown da própria interface do
+   Add-in (ícone no editor de fórmula), que devolve o nome exato em
+   inglês, mesmo nome das colunas da janela "Screening" da interface
+   principal. Confirma o que o `CLAUDE.md`/o notebook já registravam:
+   este mapeamento só pode ser feito manualmente pelo usuário.
+3. **`periodo_do_atributo`** — só relevante para atributos com sentido
+   temporal (retorno, volatilidade, itens de demonstração financeira);
+   omitido (`;;`) para atributos como `Close` que não precisam disso.
+   Valores incluem janelas relativas (`"1d"`, `"21d"`, `"52w"`, `"5y"`),
+   relativas ao ano-calendário (`"YTD"`, `"QTD"`, `"MTD"`, `"WTD"`), desde
+   o início da série (`"from start"`), desde uma data (`"yyyy-mm-dd"`), ou
+   referência de célula. Para itens contábeis: `"3m"`, `"12m"`,
+   `"in fiscal year"`.
+4. **`data`** — a data de referência (fim do intervalo, quando há
+   `data_inicio_intervalo`). Para atributos diários: `"yyyy-mm-dd"`,
+   `"D-0"` (último pregão fechado), `"D-1"`/`"D-2"`/... (N pregões antes),
+   `"D-1M"`/`"D-2Y"`/`"D-52W"` (períodos relativos), `"latest"` (última
+   data em que aquele ativo específico negociou — diferente de `D-0` para
+   ativo pouco líquido/deslistado). Para atributos contábeis: `"latest"`,
+   `"Jan/yyyy"` etc., ou faixas de trimestre fiscal
+   (`"<Mar/yyyy"`, `"<Jun/yyyy"`, `"<Sep/yyyy"`, `"<Dec/yyyy"`).
+5. **`data_inicio_intervalo`** — início do intervalo, quando se quer uma
+   série (não só 1 valor): `"yyyy-mm-dd"`, ou uma duração antes da `data`
+   (`"20d"`, `"52w"`, `"2y"`).
+6. **`intervalo`** — granularidade da série: `"d"` (todo dia), `"w"`
+   (sextas-feiras, acumulando a semana), `"m"` (fim de mês, acumulando o
+   mês), `"q"` (fim de trimestre), `"y"` (fim de ano). **Confirma a
+   fórmula já validada pelo usuário e usada no notebook**:
+   `=ECONOMATICA(B2;"Close";;"D-0";"1986-01-01";"d")` pede a série
+   diária inteira de 1986-01-01 até o último pregão fechado.
+7. **`moeda`** — `"USD"`, `"EUR"` (nem toda moeda de origem converte para
+   EUR), `"Inflation adjusted"`, ou (só para série de preço) variantes
+   "rebased to 100" de cada uma das anteriores. Omitido = moeda original.
+8. **`multiplicador`** — `"UNITS"`, `"THOUSANDS"`, `"MILLION"`,
+   `"BILLIONS"`, `"DECIMAL"` (percentual ÷ 100, ex. 12,7% → 0,127).
+9. **`mostrar_datas`** — `"FALSE"` suprime a coluna de data (útil quando
+   várias séries são colocadas lado a lado e as datas já aparecem em
+   outra coluna). Default: mostra.
+10. **`mostrar_cabecalho`** / 11. **`cabecalho_customizado`** — controlam
+    se aparece uma linha de cabeçalho descritivo, e o texto dela.
+12. **`opcionais`** — flags avançadas, sintaxe `Chave=Valor`. A mais
+    relevante para este projeto: **`AdjustByCorporateActions`**
+    (`=Yes` [default], `=No`, `=YesExceptForCashDividends`) — controla se
+    a série de preço vem ajustada por desdobramento/grupamento/
+    bonificação/dividendos ou "crua". Ver decisão nº77 abaixo — **isto é
+    uma pendência real para quando este dado for integrado ao motor**,
+    não resolvida nesta sessão.
+
+**Retorno da função — célula única vs. array/spill**: 1 ticker + 1 data
+→ 1 célula. Múltiplos tickers (intervalo de células) OU uma série
+temporal (com `data_inicio_intervalo`) → array que se espalha
+("spill", automático no Excel 365+; `Ctrl+Shift+Enter` em versões
+antigas). Com `data_inicio_intervalo` presente, o retorno **sempre** tem
+2 colunas (data + valor) — exatamente o layout que o notebook já assume
+(`gerar_workbook_lote`/`ler_workbook_lote`, ticker-âncora + spill de 2
+colunas para baixo).
+
+**Erros possíveis**: `#N/A` (combinação atributo+data inválida ou
+indisponível para aquele ativo — o notebook já trata isso como "bloco sem
+nenhum valor calculado", Seção 7), `#VALUE!` (erro de sintaxe na fórmula),
+`#REF!` (ticker ou referência de célula inexistente).
+
+**Comportamento de atualização/recálculo — relevante para o passo manual
+do notebook (Seção 6)**: o servidor da Economatica atualiza a cada ~5
+minutos (preço, dado financeiro, holdings de fundo, correções). Quando
+células diferentes de uma planilha refletem "fotografias" diferentes do
+servidor (algumas calculadas antes de uma atualização, outras depois), um
+**ícone de sincronização** aparece — clicar nele força recálculo completo
+de todas as fórmulas para um snapshot único e consistente do servidor.
+**Adicionado à Seção 6 do notebook** (instruções do passo manual): checar
+esse ícone e clicar nele antes de considerar um lote "calculado", para não
+salvar um arquivo com trimestres/dias vindos de momentos diferentes do
+servidor.
+
+**Formato de separador de argumento**: vírgula ou ponto-e-vírgula, de
+acordo com o separador de lista da localidade do Excel — Excel em
+português do Brasil usa `;`, que já é o que o notebook usa (e o mesmo que
+o teste manual do usuário já usava).
+
+**Limites**: nada documentado explicitamente sobre timeout ou nº máximo
+de tickers por fórmula/planilha; a única referência numérica encontrada
+(~4.500 células para uma tabela de portfólio de 45 ativos × 100 datas, no
+contexto da função `ECODATASET`, não da `ECONOMATICA`) não é diretamente
+comparável ao caso deste notebook, mas reforça que processar em lotes
+menores (decisão nº74, `BATCH_SIZE`) é uma precaução razoável, não
+paranoia.
+
+### 76. Escopo de Cotações reduzido aos 9 atributos diários — os 3 estáticos descartados, confirmados como redundantes
+
+**Pergunta do usuário**: os 3 atributos estáticos (Data do Início da
+Série, Data da Última Cotação, Data do Últ Pregão — decisão nº73) são
+necessários, ou dá para focar só nos diários?
+
+**Confirmado: não são necessários, e a razão é mais forte do que "baixo
+valor"** — os 3 são **redundantes com o que a própria série diária de
+Fechamento já revela**, sem precisar de nenhuma consulta adicional:
+
+- `Data do Início da Série` = a primeira data com valor não-nulo de
+  `PRECO_FECHAMENTO` na série diária consolidada daquele ticker.
+- `Data da Última Cotação` / `Data do Últ Pregão` = a última data com
+  valor não-nulo de `PRECO_FECHAMENTO` daquele ticker. O motor
+  (`portfolio.py`) já detecta deslistagem/descontinuidade de preço
+  exatamente assim — por ausência de `PRECO_FECHAMENTO` no painel atual
+  (decisão nº50, `LIMIAR_TRIMESTRES_PRECO_OBSOLETO`) —, então uma coluna
+  estática separada não adicionaria nenhum sinal que o pipeline já não
+  vá derivar sozinho da série diária.
+
+**Implementado**: `ATRIBUTOS_ESTATICOS`, a aba `METADADOS`,
+`FORMULA_TEMPLATE_ESTATICA` e toda a leitura/consolidação/exportação de
+metadados foram **removidos** do notebook (não só desativados) — o
+notebook agora coleta só os 9 atributos diários, com uma única tabela de
+saída (`cotacoes_diarias.parquet`/`.csv`), sem a segunda tabela de
+metadados que existia antes. Se uma necessidade real de algum desses 3
+atributos aparecer mais adiante (ex. divergência de cobertura entre
+Economatica e o universo investível via COTAHIST que a série diária
+sozinha não explique), a decisão pode ser revertida — fica registrada
+aqui para não precisar redescobrir esse racional.
+
+**Mapeamento dos 9 atributos diários — confirmado pelo usuário, direto da
+interface da Economatica** (substitui os `None` de `ATRIBUTOS_DIARIOS`
+que a decisão nº73/Sessão 11 tinha deixado pendentes):
+
+| Chave interna       | Coluna de saída      | Nome na Economatica    |
+|----------------------|----------------------|-------------------------|
+| `fechamento`         | `PRECO_FECHAMENTO`   | `Close`                 |
+| `abertura`           | `PRECO_ABERTURA`     | `Open`                  |
+| `minimo`             | `PRECO_MINIMO`       | `Low`                   |
+| `maximo`             | `PRECO_MAXIMO`       | `High`                  |
+| `medio`              | `PRECO_MEDIO`        | `Average`               |
+| `qtd_negocios`       | `QTD_NEGOCIOS`       | `#Trades`               |
+| `qtd_titulos`        | `QTD_TITULOS`        | `#Shares`               |
+| `volume_financeiro`  | `VOLUME_FINANCEIRO`  | `Volume$`               |
+| `moeda_cotacao`      | `MOEDA_COTACAO`      | `Price Series Currency` |
+
+Com isso, **o mapeamento de atributos de Cotações está completo** — o
+`assert` que bloqueava a geração/leitura real de planilha (decisão nº74,
+pendência nº1) não bloqueia mais para este tópico. A pendência nº2
+daquela sessão (validar a fórmula de atributo estático) **deixa de
+existir**, já que não há mais atributo estático neste notebook.
+
+### 77. Pendência aberta, não resolvida nesta sessão: ajuste por proventos/desdobramentos (`AdjustByCorporateActions`) e sua interação com o motor
+
+A fórmula já validada pelo usuário (`=ECONOMATICA(B2;"Close";;"D-0";
+"1986-01-01";"d")`) **não especifica o parâmetro opcional 12**
+(`opcionais`), então usa o default documentado do Add-in:
+`AdjustByCorporateActions=Yes` — ou seja, o `Close` coletado por este
+notebook já vem, por padrão, **ajustado por desdobramento, grupamento,
+bonificação e dividendos** (decisão nº75, item 12).
+
+**Isso é uma tensão real com o desenho atual do motor**, registrada aqui
+para não se perder, mas **não resolvida nem decidida nesta sessão** — só
+diz respeito à extração (este notebook), não ao motor (`src/engine/`),
+que continua consumindo exclusivamente o painel via CVM/`data_io.py` até
+uma decisão explícita de conectar a fonte nova:
+
+- O motor hoje (`portfolio.simular_carteira`/`simular_carteira_rotativa`)
+  reinveste dividendo explicitamente como compra de novas cotas/ações
+  (decisão de design nº3 do resumo fixo do `CLAUDE.md`) e detecta
+  desdobramento/grupamento por conta própria, via salto de
+  `ACOES_CIRCULACAO` combinado com continuidade de valor de mercado
+  implícito (decisão nº50, `detectar_fator_continuidade_desdobramento`)
+  — os dois mecanismos pressupõem preço **não ajustado** (cru) vindo da
+  fonte de dado, com o motor tratando o ajuste ele mesmo.
+- Se o `Close` da Economatica vier pré-ajustado por proventos, usar essa
+  série diretamente no motor **sem desligar o ajuste** (`opcionais`
+  = `AdjustByCorporateActions=No`) daria dividendo/desdobramento **em
+  dobro** — uma vez embutido no preço ajustado da Economatica, outra vez
+  reinvestido/reescalado explicitamente pelo motor.
+- **Não decidido**: se a solução correta é (a) coletar `Close` com
+  `AdjustByCorporateActions=No` (preço cru, mantendo o motor como está),
+  (b) coletar ajustado e **desligar** o reinvestimento/reescalonamento
+  manual do motor quando a fonte for Economatica, ou (c) coletar os dois
+  (cru e ajustado) e decidir caso a caso. Fica para quando este dado for
+  de fato conectado ao motor — o notebook atual não fixa isso, só usa o
+  default do Add-in porque foi o que o usuário já validou manualmente.
+
+---
+
+## Sessão 11, continuação 2 (18/09/2026) — bug real: separador de argumento da fórmula (vírgula vs. ponto-e-vírgula) corrompia todo `.xlsx` gerado
+
+### 78. `openpyxl` escreve formula com `;` (padrão pt-BR) → Excel abre removendo a fórmula em toda aba ("Registros Removidos")
+
+**Sintoma reportado pelo usuário**: ao abrir o `.xlsx` gerado pelo notebook
+(Seção 5) no Excel, apareceu, para cada uma das 9 abas:
+
+```
+Registros Removidos: Fórmula de parte de /xl/worksheets/sheetN.xml
+```
+
+— ou seja, o Excel abriu o arquivo removendo silenciosamente a fórmula
+`ECONOMATICA` de toda célula, em todas as 9 abas, sem calcular nada.
+
+**Causa raiz**: o formato `.xlsx` (OOXML) sempre grava fórmulas com
+argumentos separados por **vírgula**, no chamado formato "canônico" —
+isso é constante e independente do idioma/região do Excel que abre o
+arquivo depois. O `;` que aparece na tela de um Excel em português do
+Brasil (e que o próprio usuário usou, corretamente, no seu teste manual
+digitando direto na interface: `=ECONOMATICA(B2;"Close";;"D-0";
+"1986-01-01";"d")`) é **só uma conversão de exibição/digitação** que o
+Excel faz ao renderizar ou processar uma fórmula — ele traduz vírgula↔`;`
+na hora de mostrar/interpretar, mas grava sempre em vírgula no XML
+interno do arquivo. `openpyxl` não passa pelo Excel nenhuma vez — ele
+escreve a string exatamente como o código Python passa para a célula —
+então `gerar_workbook_lote` (versão anterior do notebook), copiando
+literalmente o `;` que aparece na tela do Excel, gravava um XML de
+fórmula que não bate com a gramática esperada pelo formato do arquivo.
+Excel detecta isso como corrupção estrutural leve e "repara" o arquivo
+removendo a fórmula da célula, sem erro visível além do aviso de reparo.
+
+**Verificado nesta sessão, sem precisar de Excel** (ambiente de nuvem não
+tem Excel — usado LibreOffice, que também segue a especificação OOXML,
+como verificação independente): uma célula com
+`=ECONOMATICA(B2;"Close";;"D-0";"1986-01-01";"d")` (ponto-e-vírgula)
+abre no LibreOffice como **`Err:508`** (erro de sintaxe/operador
+ausente — a fórmula não é reconhecível como tal); a mesma fórmula
+reescrita com vírgula, `=ECONOMATICA(B2,"Close",,"D-0","1986-01-01","d")`,
+abre como **`#NAME?`** — um erro completamente diferente e esperado
+(função `ECONOMATICA` desconhecida, porque este ambiente não tem o
+add-in instalado) — confirma que a fórmula em si está sintaticamente
+correta, só falta o add-in para resolver o nome da função. Essa
+diferença (`Err:508` vs. `#NAME?`) é a evidência direta de que o
+separador, não outra coisa, era o problema.
+
+**Corrigido**: `FORMULA_TEMPLATE_DIARIA`, em `src/scripts/
+_extrair_cotacoes_economatica.ipynb`, agora usa `,` entre todos os
+argumentos. Nenhuma outra parte do notebook precisou mudar — a leitura
+(`ler_workbook_lote`) e a geração de valores (`gerar_workbook_lote`) não
+dependem do separador, só o texto literal da fórmula.
+
+**Ação necessária do usuário**: qualquer `.xlsx` já gerado pela versão
+anterior do notebook (com `;`) está com a fórmula corrompida/removida —
+precisa ser **regerado do zero** (não reaproveitado) com a versão
+corrigida. Como nenhum desses arquivos tinha chegado a `status: "pronto"`
+no `progresso.json` (o usuário não tinha aberto/calculado/salvo nenhum
+ainda quando o bug foi reportado), regenerar é seguro — não há dado
+calculado real para perder.
+
+---
+
+## Sessão 11, continuação 3 (18/09/2026) — primeiro teste real no Excel: 4 correções pedidas pelo usuário
+
+Com a correção do separador de fórmula (decisão nº78) aplicada, o usuário
+conseguiu abrir o `.xlsx` gerado, calcular e salvar pela primeira vez —
+8 das 9 abas funcionaram. Isso gerou 4 pedidos de ajuste, cobertos abaixo.
+
+### 79. `Price Series Currency` é um atributo ESTÁTICO — erro 15320 com o template de série diária
+
+**Sintoma reportado pelo usuário**: a fórmula
+`=@ECONOMATICA(B2;"Price Series Currency";;"D-0";"1986-01-01";"d")` (mesmo
+template usado com sucesso pelos outros 8 atributos, só trocando o nome do
+atributo) retornou, especificamente na aba `MOEDA_COTACAO`, o erro:
+
+```
+15320: can't calculate a data range
+```
+
+**Investigação**: o guia oficial do Add-in (decisão nº75) documenta, em
+termos gerais, que "vários atributos... não estão associados a uma data" e
+devem ser chamados **sem** os parâmetros de data/intervalo/periodicidade —
+cita como exemplo setor e nome da administradora de fundo, mas **não
+documenta especificamente `Price Series Currency`** nem o código de erro
+15320. Uma segunda consulta ao guia, feita nesta sessão especificamente
+sobre isso, confirmou a ausência dessa cobertura específica — a
+recomendação do próprio guia nesse caso é contatar o suporte da
+Economatica. Ou seja: **a causa raiz não está 100% confirmada pelo guia**,
+mas é fortemente sustentada por (a) o texto do próprio erro, que aponta
+para o parâmetro de intervalo de datas como o problema, e (b) o princípio
+geral documentado de que alguns atributos são estáticos/sem data.
+
+**Correção aplicada** (bem-fundamentada, não garantida pelo guia — o
+usuário validou manualmente no Excel real): tratar `Price Series Currency`
+como um **atributo estático separado dos outros 8**, com:
+- Fórmula sem nenhum parâmetro de data/intervalo/periodicidade:
+  `=ECONOMATICA(A2,"Price Series Currency")` (só ticker + nome do
+  atributo) — em vez do template de série diária.
+- Layout de planilha diferente: 1 linha por ticker (coluna A = ticker,
+  coluna B = fórmula), em vez do bloco de 2 colunas com uma linha por data
+  usado pelas 8 séries diárias — porque o retorno agora é 1 valor por
+  ticker, não uma série.
+- Na consolidação (`ler_workbook_lote`/`consolidar_lote`,
+  `src/scripts/_extrair_cotacoes_economatica.ipynb`), o valor único de
+  moeda por ticker é mesclado (`merge` por `TICKER` apenas, não
+  `TICKER`+`DATA`) e replicado em todas as linhas de data daquele ticker
+  no resultado final — a coluna `MOEDA_COTACAO` continua existindo no
+  Parquet/CSV final, só é preenchida de forma diferente por baixo dos
+  panos.
+
+**Consequência para tópicos futuros** (ver também decisão nº82): não dá
+para assumir que um atributo "parecido" com outro (aqui, `Price Series
+Currency` parecia só mais um atributo de Cotações) vai aceitar os mesmos
+parâmetros de fórmula sem testar.
+
+### 80. Nome de lote passa a ser descritivo (`extrair_cotacoes_tickers_loteNNNN`), não `lote_0000`
+
+**Pedido do usuário**: o nome genérico `lote_0000.xlsx` não deixa claro,
+só pelo nome do arquivo, do que se trata — pediu algo relacionado ao
+propósito da extração (`extrair_cotacoes_tickers`).
+
+**Decisão**: `id_lote()` (Seção 4 do notebook) agora gera
+`extrair_cotacoes_tickers_lote{indice}` (ex.
+`extrair_cotacoes_tickers_lote0000.xlsx`), com a largura do índice
+ajustada ao total de lotes (mínimo 4 dígitos, mais se o universo completo
+gerar 10.000+ lotes — não vai acontecer com `BATCH_SIZE=50` e ~1.273
+tickers, ~26 lotes, mas a função não assume isso).
+
+### 81. Fluxo pendente/pronto sem copiar/mover arquivo — detecção automática por data de modificação; correção de bug de sobrescrita
+
+**Duas perguntas do usuário sobre o fluxo de trabalho**, respondidas juntas
+porque a melhor resposta às duas é a mesma mudança de desenho:
+
+1. *"Após gerar o Excel e eu abri-lo para carregar as fórmulas, qual é o
+   ideal? Copiar ou substituir na outra pasta?"* — o desenho anterior
+   (pastas separadas `_lotes_pendentes/` e `_lotes_prontos/`) exigia que o
+   usuário movesse ou copiasse manualmente o arquivo calculado de uma
+   pasta para a outra antes do notebook conseguir lê-lo.
+2. *"Se o Excel já existir e eu rodar o notebook, acho que dá erro..."* —
+   preocupação correta: `gerar_lotes_pendentes()` só pulava lotes com
+   status diferente de `"gerado"`, ou seja, rodar a Seção 5 de novo
+   **sobrescrevia silenciosamente** um lote recém-gerado (status ainda
+   `"gerado"`) — inclusive um que estivesse **aberto no Excel sendo
+   calculado exatamente naquele momento**. Não chegava a dar erro, mas o
+   comportamento real (sobrescrita silenciosa) era pior que um erro.
+
+**Decisão**: eliminar a distinção de pastas e o passo manual de
+copiar/mover. Passa a existir **uma única pasta** (`_lotes/`, em vez de
+`_lotes_pendentes/` + `_lotes_prontos/`) — o mesmo arquivo `.xlsx` é
+gerado, aberto, calculado e salvo no mesmo lugar, do início ao fim. O
+notebook detecta sozinho quando um lote foi calculado e salvo comparando a
+data de modificação (`mtime`) atual do arquivo com a data de modificação
+registrada em `progresso.json` no momento em que ele foi gerado
+(`mtime_geracao`) — se o arquivo foi salvo depois (mtime mais recente,
+com margem de 2 segundos para diferença de resolução de timestamp entre
+sistemas de arquivo), `detectar_lotes_prontos()` marca o lote como
+`"pronto"` automaticamente. Isso responde à pergunta 1 diretamente: **nem
+copiar, nem substituir — só salvar (Ctrl+S) no mesmo lugar**, sem mover
+nada.
+
+Isso também resolve a pergunta 2: `gerar_lotes_pendentes()` foi corrigida
+para **nunca sobrescrever por padrão** um lote que já tenha qualquer
+registro em `progresso.json` (`"gerado"`, `"pronto"` ou `"consolidado"` —
+antes só pulava os dois últimos), e também para avisar e pular um arquivo
+`.xlsx` que já exista em disco mesmo **sem** registro em
+`progresso.json` (ex. arquivo copiado manualmente, ou `progresso.json`
+perdido/apagado por engano) — em vez de sobrescrevê-lo sem aviso. Rodar a
+Seção 5 de novo, a qualquer momento, só gera os lotes que ainda não
+existem; regenerar um lote existente exige `forcar_regerar=True` explícito
+na chamada.
+
+**Trade-off aceito conscientemente**: a detecção por `mtime` pode dar falso
+positivo se o usuário abrir o arquivo no Excel e salvar (Ctrl+S) **sem**
+esperar o cálculo terminar (ex. fechar achando que terminou) — o notebook
+marcaria como `"pronto"` mesmo com fórmulas ainda não calculadas, e a
+Seção 7 (leitura) já avisa nesse caso via `AVISO: ... sem nenhum valor
+calculado`, mas só na hora de consolidar, não na hora de detectar. Não
+resolvido nesta sessão — considerado aceitável porque o aviso existente na
+leitura já cobre o caso, e o ganho de eliminar o passo manual de
+mover/copiar (fonte de erro mais provável no dia a dia) supera esse risco
+residual.
+
+### 82. Mandato geral: validar como cada atributo da Economatica é de fato extraído/apresentado, antes de confiar nele para informação ou cálculo
+
+**Contexto do pedido do usuário**: ao ser informado (nesta sessão) que o
+`Close` coletado por este notebook já vem, por padrão, ajustado por
+proventos/desdobramentos (decisão nº77, ainda não resolvida), o usuário
+pediu para **não mexer nisso agora**, mas registrar aqui um princípio mais
+amplo — motivado tanto por aquele caso quanto pelo erro 15320 do atributo
+`Price Series Currency` (decisão nº79), descoberto na mesma sessão: um
+atributo que parece simples/comparável aos demais pode ter comportamento
+de extração ou apresentação diferente do esperado, e isso só apareceu ao
+testar de verdade.
+
+**Decisão (mandato de processo, não específico a um atributo)**: para
+**qualquer** atributo da Economatica que este projeto venha a coletar, em
+**qualquer** tópico (Cotações, Quantidade de Ações, Proventos,
+Demonstrações Financeiras, Dados Cadastrais, Indicadores Financeiros,
+Indicadores de Mercado — não só os já cobertos), antes de tratar o valor
+coletado como confiável para informação ou para entrar em algum cálculo do
+motor, deve-se verificar explicitamente:
+
+- Se o valor vem ajustado por algum evento corporativo (proventos,
+  desdobramento, grupamento, bonificação) por padrão, e se isso é
+  configurável (como o parâmetro opcional 12, `AdjustByCorporateActions`,
+  já documentado na decisão nº75) ou fixo.
+- Se o atributo é uma série (associada a data) ou um valor
+  estático/pontual (sem data) — a suposição errada quebra a fórmula
+  (decisão nº79) ou, pior, poderia produzir um valor tecnicamente válido
+  mas semanticamente errado se a Economatica aceitasse os parâmetros sem
+  travar.
+- Qualquer outra convenção de apresentação não óbvia (unidade, moeda,
+  base 100 vs. valor absoluto, ponto vs. vírgula decimal — já resolvido
+  pela decisão nº78 para o separador de argumento de fórmula, mas o
+  princípio vale para o **conteúdo** do dado retornado, não só para a
+  sintaxe da fórmula).
+
+Isso **generaliza e não substitui** a pendência específica da decisão
+nº77 (ajuste por proventos do `Close`) — aquela continua em aberto e
+específica ao `Close`; esta decisão nº82 é o lembrete de processo para
+tratar cada atributo novo com o mesmo ceticismo, em vez de assumir que o
+que valeu para um atributo vale para os próximos.
+
+---
+
+## Sessão 11, continuação 4 (18/09/2026) — "lote" não significa "vários arquivos"; `KeyError` real ao mudar o schema de `progresso.json`
+
+### 83. Um único arquivo Excel para todos os tickers — não mais um `.xlsx` por lote
+
+**Mal-entendido identificado pelo usuário**: mesmo depois de renomear o
+arquivo de `lote_0000.xlsx` para `extrair_cotacoes_tickers_lote0000.xlsx`
+(decisão nº80), o sufixo `lote0000` continuava lá — porque a versão
+anterior deste notebook, desde a decisão nº74, particionava os tickers em
+**vários arquivos `.xlsx` separados** (`BATCH_SIZE`, Seção 3 daquela
+versão), um por lote de tickers. O usuário esclareceu o que "lote" queria
+dizer desde o início: processar **vários tickers numa única
+execução/código** — não gerar vários arquivos físicos. Na visão do
+usuário, todas as cotações vêm, em tese, de **um único arquivo Excel**
+(que já era dividido em várias páginas, uma por atributo — isso continua
+igual).
+
+**Decisão**: removida inteiramente a lógica de particionamento em
+múltiplos arquivos (`BATCH_SIZE`, `lotear()`, `id_lote()`, e a antiga
+Seção 3 "Particionamento em lotes"). Agora há **um único arquivo**
+(`CAMINHO_EXCEL = data/cotacoes_economatica/extrair_cotacoes_tickers.xlsx`,
+sem nenhum sufixo de índice), contendo todos os tickers sendo processados
+(3 em `TESTE_RAPIDO`, ~1.273 no universo completo) — cada uma das 8
+páginas de série diária ganha um bloco de 2 colunas por ticker, e a
+página do atributo estático (decisão nº79) ganha uma linha por ticker,
+dentro desse mesmo arquivo.
+
+**Trade-off aceito conscientemente, não testado ainda**: o racional
+original de particionar (decisão nº74/Seção 3 da versão anterior) era
+evitar recalcular ~1.273 séries diárias de até ~40 anos de uma vez só, por
+risco de o Excel travar por tempo longo o suficiene para ser difícil saber
+se algo deu errado no meio. Isso **não deixou de ser uma preocupação
+real** — só que agora, por instrução explícita do usuário, o notebook não
+tenta mitigar isso via múltiplos arquivos. Não é uma limitação de colunas
+do Excel (8 atributos x 2 colunas x 1.273 tickers ≈ 2.546 colunas por
+página, bem abaixo do limite de 16.384), só uma incógnita de tempo/
+estabilidade de recálculo ainda não testada com o universo completo — só
+com os 3 tickers de `TESTE_RAPIDO` até agora. Se isso se provar lento ou
+instável demais na prática, **o particionamento em vários arquivos pode
+voltar a fazer sentido como solução técnica** — mas nesse caso o nome dos
+arquivos não deveria usar mais a palavra "lote" isoladamente (fonte da
+confusão original), e sim algo que deixe claro que é uma divisão técnica
+interna, não o conceito de "lote" do usuário (que é sobre processar vários
+tickers de uma vez, e continua sendo isso mesmo com um arquivo só).
+
+A decisão nº80 (nome de arquivo descritivo) fica **superada** por esta —
+não há mais múltiplos arquivos para nomear de forma distintiva entre si.
+
+### 84. `progresso.json` ganha número de versão de schema — corrige `KeyError: 'caminho'` real ao mudar o formato
+
+**Sintoma reportado pelo usuário**: `KeyError: 'caminho'` ao rodar o
+notebook. **Causa raiz**: o usuário já tinha rodado a versão anterior do
+notebook (decisões nº80-81), que gravou um `progresso.json` no formato
+antigo — um dicionário `"lotes"` com uma entrada por lote, cada uma usando
+as chaves `caminho_pendente`/`caminho_pronto` (ou, numa iteração
+intermediária dentro da própria decisão nº81, `caminho`, mas ainda dentro
+de `"lotes"`). A correção da decisão nº83 (Seção 3 atual) muda o schema
+para um único objeto no nível raiz (sem `"lotes"`, com uma chave `caminho`
+direta) — o código novo lia `PROGRESSO["caminho"]` esperando esse formato
+novo, e quebrava com `KeyError` ao encontrar o `progresso.json` antigo
+ainda em disco, gerado por uma execução anterior.
+
+**Isso não é a primeira vez que uma mudança de schema neste notebook quebra
+compatibilidade com um `progresso.json` já existente em disco** (a própria
+decisão nº83, acima, já é a segunda mudança de formato desse arquivo desde
+a decisão nº74) — e não vai ser a última, dado que este notebook ainda
+está em desenvolvimento ativo. Em vez de corrigir só o sintoma pontual,
+`carregar_progresso()` (`src/scripts/_extrair_cotacoes_economatica.ipynb`,
+Seção 3) ganhou um número de versão de schema
+(`VERSAO_ESQUEMA_PROGRESSO`, hoje `2`): se o `progresso.json` em disco não
+tiver essa chave ou tiver um valor diferente do esperado, o notebook
+**guarda o arquivo antigo como `.bak`** (nunca apaga) e recomeça do zero,
+avisando explicitamente o que aconteceu e por quê — em vez de tentar
+adivinhar como migrar um formato desconhecido, ou quebrar com um erro
+opaco.
+
+**Por que regenerar do zero é seguro aqui**: como em toda mudança de schema
+anterior deste notebook (decisão nº78, último parágrafo), nenhum lote de
+nenhuma versão anterior tinha chegado a `status: "pronto"` no
+`progresso.json` até agora — ou seja, não existe dado real calculado no
+Excel que dependa do registro de progresso antigo para ser recuperado.
+**Ação necessária do usuário**: nenhuma — na próxima execução, o notebook
+detecta o formato antigo sozinho, faz o backup e recomeça; o único efeito
+colateral é que o arquivo `.xlsx` antigo (`_lotes_pendentes/lote_0000.xlsx`
+ou equivalente, de antes da decisão nº83) fica órfão em disco e pode ser
+apagado manualmente — o notebook não apaga arquivos sozinho.
+
+---
+
+## Sessão 11, continuação 5 (18/09/2026) — 1º teste real completo: bug de leitura, universo completo, log de eventos
+
+O usuário completou o fluxo pela primeira vez de ponta a ponta: gerou o
+`.xlsx` (decisão nº83, arquivo único), abriu no Excel real, todas as 9
+páginas calcularam e ele salvou, e o notebook rodou até exportar
+`cotacoes_diarias.parquet`/`.csv`. Isso gerou 3 pontos.
+
+### 85. Bug real: o parquet/csv só continha texto (frases), não número — a própria `ECONOMATICA` insere linhas de cabeçalho antes da série começar
+
+**Sintoma reportado pelo usuário**: o `.csv` gerado, para os 8 atributos
+diários, só tinha frases como `"Fechamento ajust p/ prov Em moeda orig"` na
+coluna de valor e o texto literal `"data"` na coluna de data — nunca uma
+data ou número de verdade — apesar de o Excel mostrar a série completa
+calculada corretamente na tela.
+
+**Diagnóstico, feito lendo o `.xlsx` real do usuário direto do computador
+dele** (via ponte de arquivos, já que a extração roda só lá): a célula
+onde a fórmula foi digitada (`LINHA_INICIO_DADOS`, linha 6) **não contém a
+1ª data da série** — contém um **cabeçalho descritivo que a própria
+`ECONOMATICA` insere automaticamente** quando `data_inicio_intervalo` está
+preenchido: `B6="data"`, `C6="Fechamento ajust p/ prov Em moeda orig"`. A
+linha seguinte (7) repete o ticker na coluna de valor (`C7="PETR4"`, com a
+coluna de data vazia). **Só a partir da linha 8** aparecem data e valor de
+verdade (`B8=1986-01-01, C8=None` — sem negócio nesse feriado — depois
+`B9=1986-01-02, C9=2.27e-10`, etc. — valores extremamente pequenos porque a
+série de 1986 até hoje atravessa as trocas de moeda do Brasil sem nenhum
+reajuste nosso, decisão nº77/nº82 seguem cobrindo essa validação). Isso não
+está documentado explicitamente no guia oficial (decisão nº75 só menciona
+que existe um parâmetro `mostrar_cabecalho`, sem detalhar o comportamento
+default nem quantas linhas ele ocupa).
+
+**Causa raiz no código**: `ler_workbook` (Seção 6) assumia que a série de
+dados começava exatamente em `LINHA_INICIO_DADOS`, e seu critério de parada
+era `if data_val is None: break`. Como a célula de cabeçalho (`"data"`,
+texto) **não é `None`**, ela passava no teste e era lida como se fosse a
+1ª linha de dado real; a linha seguinte do bloco de cabeçalho tem a coluna
+de data vazia, então o loop parava ali — nunca chegava nas linhas 8+, onde
+os dados de verdade estavam.
+
+**Corrigido**: em vez de assumir que a série começa numa linha fixa ou de
+usar "não é `None`" como critério de "é uma data", a leitura agora usa
+`_eh_data()` (`isinstance(valor, (datetime.date, datetime.datetime))`) —
+só aceita um valor que seja de fato um objeto de data, nunca texto.
+`_primeira_linha_de_dados()` pula, a partir de `LINHA_INICIO_DADOS`,
+qualquer linha inicial cuja coluna de data não seja uma data de verdade
+(limite de segurança de 5 linhas, para não rodar indefinidamente num bloco
+genuinamente vazio) — funciona **independente de quantas linhas de
+cabeçalho a Economatica inserir**, sem precisar acertar um número fixo
+nem depender de `mostrar_cabecalho` estar ligado ou desligado. O loop de
+leitura em si também passou a usar `_eh_data()` como critério de parada
+(não mais "é `None`"), então qualquer texto inesperado no meio da série
+também para a leitura em vez de ser tratado como dado.
+
+**Autoteste sintético atualizado para cobrir esse bug** (Seção 10): o
+gerador agora escreve, de propósito, as mesmas 2 linhas de cabeçalho
+observadas no arquivo real do usuário antes da série de datas/valores de
+teste — isso faz do autoteste um teste de regressão de verdade para este
+bug específico, não só uma validação genérica de leitura/consolidação. A
+página do atributo estático (`MOEDA_COTACAO`) foi conferida separadamente
+no arquivo real do usuário e **não sofre desse bug** (não tem
+`data_inicio_intervalo`, então não tem cabeçalho extra) — nenhuma mudança
+foi necessária em `ler_tabela_estatica`.
+
+**Nota lateral, não um problema**: os valores de preço para datas de 1986
+apareceram na ordem de `1e-10` — isso é esperado, não um bug: a série
+completa de 1986 até hoje atravessa múltiplas trocas de moeda no Brasil
+(Cruzeiro → Cruzado → Cruzado Novo → Cruzeiro → Cruzeiro Real → Real, cada
+uma com um fator de conversão de milhares), e a Economatica aparentemente
+expressa a série inteira numa única unidade monetária corrente (o atributo
+estático `MOEDA_COTACAO` retornou `"Real"` para todos os tickers, não uma
+moeda histórica variável por data) — então um preço nominal de 1986 vira um
+número minúsculo quando expresso em Reais de hoje. Isso é exatamente o
+tipo de comportamento que a decisão nº82 pede para validar antes de
+confiar no dado para cálculo — registrado aqui para retomar quando este
+dado for de fato conectado ao motor, não resolvido nem decidido agora.
+
+### 86. Os 3 tickers de teste dão lugar ao universo investivel completo (`TESTE_RAPIDO = False` por padrão)
+
+**Pedido do usuário**: agora que o layout foi validado ponta a ponta no
+Excel real (nº79, nº85), trocar os 3 tickers de exemplo pelos tickers reais
+do projeto (`data/universo_investivel/universo_investivel_uniao.json`,
+~1.273 tickers — decisão nº72), para já coletar o universo completo com
+este notebook.
+
+**Decisão**: `TESTE_RAPIDO` (Seção 0) passa a ter **default `False`** — a
+execução real agora carrega o universo investivel completo em vez dos 3
+tickers fixos. O modo antigo continua disponível (`TESTE_RAPIDO = True`)
+para validar rapidamente alguma mudança futura no notebook sem esperar o
+Excel recalcular ~1.273 séries inteiras. **Trade-off ainda não medido na
+prática** (já registrado na decisão nº83): o tempo de recálculo do universo
+completo de uma vez só no Excel real ainda não foi observado — só o de 3
+tickers. Não é limitação de colunas (2.546 no máximo, decisão nº83), só
+uma incógnita de tempo/estabilidade a observar quando o usuário rodar essa
+primeira geração em escala real.
+
+### 87. Log de eventos append-only (`historico.jsonl`) — antes o notebook não registrava histórico de execuções
+
+**Pergunta do usuário**: os arquivos `progresso.json`/`.bak` registram o
+histórico do notebook — por exemplo, que ele gerou um Excel de X KB e,
+depois de reexecutado com o Excel atualizado, passou a ter Y KB, e quais
+tickers foram coletados — para fins de documentação?
+
+**Resposta, antes desta decisão: não.** `progresso.json` guarda só o
+**estado mais recente** (é sobrescrito inteiro a cada chamada de
+`salvar_progresso`) — não um histórico. O `.bak` (decisão nº84) também não
+é um histórico de execuções: é uma cópia única, feita só na hora em que o
+notebook detecta um formato de schema incompatível, não um registro
+contínuo.
+
+**Implementado**: `historico.jsonl` (`DIR_SAIDA/historico.jsonl`), um log
+**append-only** (nunca sobrescrito, sempre acrescentado) em formato JSON
+Lines (1 evento por linha, cada linha um JSON válido — lê-se inteiro com
+`pd.read_json(caminho, lines=True)`). Eventos registrados, cada um com
+timestamp: `"gerado"` (arquivo criado, com tamanho em bytes, nº de tickers,
+primeiro/último ticker), `"pronto"` (arquivo detectado como
+recalculado/salvo pelo Excel, com o novo tamanho em bytes — dá para
+comparar com o tamanho no momento da geração e ver quanto o cálculo real
+acrescentou), `"consolidado"` (nº de linhas e de tickers distintos no
+resultado final) e `"progresso_reiniciado"` (quando a decisão nº84 detecta
+e reseta um `progresso.json` de formato incompatível). Isso responde
+diretamente à pergunta do usuário: sim, agora há esse registro, para
+qualquer execução futura — as execuções anteriores a esta sessão não têm
+histórico retroativo (o log só começa a existir a partir de quando o
+notebook atualizado rodar pela primeira vez).
+
+**Nota: os tipos de evento `"pronto"` e `"progresso_reiniciado"` descritos
+acima deixaram de existir na sessão seguinte** (decisão nº88, abaixo) —
+`progresso.json` foi removido inteiramente, então não há mais "detecção de
+pronto" nem "reinício de progresso" para registrar; ficam só `"gerado"` e
+`"consolidado"`. Esta entrada é mantida como está para preservar o
+histórico de por que o log foi criado.
+
+---
+
+## Sessão 11, continuação 6 (18/09/2026) — bug real: apagar o `.xlsx` não disparava regeração; `progresso.json` removido a pedido do usuário
+
+### 88. `progresso.json` removido inteiramente — o notebook decide olhando direto para o arquivo em disco, não para um status gravado
+
+**Sintoma reportado pelo usuário**: ele apagou manualmente
+`extrair_cotacoes_tickers.xlsx` e rodou o notebook de novo (Run All) para
+testar se todas as etapas continuavam funcionando. O arquivo **não foi
+gerado de novo**, e a última célula mostrou `Status atual: consolidado`
+seguido de um aviso de que o arquivo não existia — ou seja, o notebook
+"lembrava" de uma execução anterior (quando o `.xlsx` tinha sido gerado,
+calculado e consolidado com sucesso) e, por causa disso, achava,
+incorretamente, que não havia nada a fazer.
+
+**Causa raiz**: `gerar_arquivo_se_necessario()` decidia se devia gerar o
+arquivo checando `PROGRESSO["status"] != "nao_gerado"` — um valor lido de
+`progresso.json`, gravado na **execução anterior**. Como o usuário apagou
+só o `.xlsx` (sem apagar ou resetar `progresso.json`), esse arquivo ainda
+dizia `"consolidado"` de antes, e a condição de geração nunca disparava. O
+mesmo valia para `detectar_arquivo_pronto()`/`consolidar()`, que também
+liam esse status em vez de checar o arquivo em si. Esse é um problema mais
+fundamental do que um bug pontual: **qualquer status gravado em disco pode
+ficar dessincronizado da realidade** sempre que algo muda por fora do
+notebook (o usuário apaga, move ou substitui o arquivo manualmente) — como
+de fato aconteceu aqui.
+
+**Pedido explícito do usuário, indo além de só corrigir o sintoma**: (a)
+"sempre gere o excel se o arquivo não existir"; (b) "eu quero registro
+apenas em historico.jsonl, não quero os arquivos progresso, tire o código
+que envolve progresso."
+
+**Decisão**: `progresso.json` foi **removido inteiramente** —
+`VERSAO_ESQUEMA_PROGRESSO`, `carregar_progresso()`, `salvar_progresso()`,
+o dicionário `PROGRESSO` e todo o conceito de status (`nao_gerado`/
+`gerado`/`pronto`/`consolidado`) saíram do notebook
+(`src/scripts/_extrair_cotacoes_economatica.ipynb`). **Isso torna a
+decisão nº84 (versionamento de schema do `progresso.json`) sem objeto** —
+não há mais schema nenhum para versionar, porque não há mais o arquivo.
+Cada célula agora decide olhando **direto para a realidade em disco**, a
+cada execução, sem guardar nada entre uma chamada e outra:
+
+- `gerar_arquivo_se_necessario()`: gera o arquivo sempre que
+  `CAMINHO_EXCEL.exists()` for `False` — não importa o que aconteceu em
+  execuções anteriores. Se o arquivo já existir, não sobrescreve por
+  padrão (mantém a proteção da decisão nº81 contra sobrescrever um arquivo
+  que pode estar aberto/sendo calculado no Excel), mas agora por uma razão
+  visível e re-verificável a qualquer momento (o arquivo existe agora),
+  não por causa de um estado invisível gravado antes.
+- `consolidar()` (Seção 7): substitui `detectar_arquivo_pronto()` — não
+  existe mais uma etapa separada de "detectar que ficou pronto"; a própria
+  leitura decide. Se o arquivo não existir, avisa para gerar primeiro. Se
+  existir mas nenhum dos 8 atributos diários tiver nenhuma linha com data
+  de verdade (usando `_eh_data()`, decisão nº85), avisa que o passo manual
+  ainda não foi feito. Só segue para consolidar quando encontra pelo menos
+  1 data de verdade calculada.
+
+**O que sobra, e por quê**: só `historico.jsonl` (decisão nº87), que
+continua existindo, mas agora com um papel mais estritamente definido —
+**é só um log para documentação/auditoria externa, nunca lido de volta
+pelo próprio notebook para decidir o que fazer**. Isso elimina de raiz a
+categoria inteira de bug que motivou esta decisão: não há como um arquivo
+de estado ficar dessincronizado da realidade se nenhum arquivo de estado é
+consultado para decidir algo.
+
+**Teste de regressão**: reproduzido o cenário exato do usuário (gerar →
+simular cálculo real → consolidar/exportar → apagar o `.xlsx` → rodar tudo
+de novo) — confirmado que a segunda execução gera o arquivo do zero
+normalmente, em vez de ficar presa achando que o trabalho já tinha sido
+feito.
+
+**Ação necessária do usuário**: ele mesmo disse que vai apagar os arquivos
+de progresso — nenhum `progresso.json`/`.bak` antigo é lido por esta versão
+do notebook (o código que os lia foi removido, não só ignorado), então
+deixá-los no disco ou apagá-los não faz diferença para o funcionamento;
+ficam órfãos até serem removidos manualmente.
+
+---
+
+## Sessão 11, continuação 7 (18/09/2026) — bug real de desempenho: leitura do Excel levava quase 1 hora para o universo completo
+
+### 89. `openpyxl` em modo `read_only=True` não é O(1) por célula acessada via `ws["A1"]` — mesmo para frente; a leitura foi reescrita para uma única passada sequencial (`iter_rows()`)
+
+**Sintoma reportado pelo usuário**: rodando o notebook pela primeira vez
+com `TESTE_RAPIDO = False` (universo completo, 1.383 tickers), a célula
+final (`consolidar()`, Seção 7) passou de 45 minutos rodando e, pelos
+avisos impressos, ainda não tinha processado nem a 3ª das 8 páginas
+diárias. O usuário descartou corretamente, com testes próprios, as causas
+mais comuns desse tipo de sintoma no Windows (antivírus interceptando I/O,
+pasta sincronizada com OneDrive/Google Drive, disco saturado) — o disco
+estava em 10-20% de uso e um arquivo Excel manual salvava
+instantaneamente na mesma pasta. Isso apontava para algo específico do
+código/processo Python, não do ambiente.
+
+**Causa raiz, confirmada por reprodução isolada** (gerando um arquivo
+idêntico ao produzido pela Seção 4, com as mesmas 1.383 tickers reais do
+universo investível, e cronometrando cada etapa separadamente): a função
+`ler_tabelas_diarias()` (Seção 6) acessava cada célula por referência
+solta (`pagina["B2"].value`, depois `pagina["B6"].value`, depois
+`pagina["D2"].value` de novo para o próximo ticker, ...). O arquivo é
+aberto com `read_only=True` (escolha deliberada para não estourar memória
+com um arquivo desse tamanho, uma vez calculado). **No modo `read_only`,
+o `openpyxl` é otimizado exclusivamente para leitura sequencial
+(`iter_rows()`)** — a própria documentação do projeto avisa que acesso por
+`ws[célula]` nesse modo "não é eficiente". Medido: cada "volta" para o
+início de um novo bloco de ticker (da linha de dados de volta para a
+linha 2, onde fica o ticker) custava **~0,32 segundos**, porque forçava o
+parser a reiniciar a leitura do XML da planilha desde o começo. Com 1.383
+tickers × 8 páginas, isso extrapola para **quase 1 hora** — batendo
+exatamente com o relato do usuário (travado perto da 3ª página depois de
+45+ minutos).
+
+**Uma 2ª instância do mesmo problema raiz**, mais sutil, foi encontrada em
+`ler_tabela_estatica()` (página `MOEDA_COTACAO`): esse loop **nunca
+"volta"** — a linha só é incrementada, sempre para frente, do início ao
+fim da página. Mesmo assim, medido isoladamente, essa função levava **~50
+segundos para apenas 1.383 linhas**. Ou seja: em modo `read_only`, o
+problema não é só "não voltar" — **qualquer acesso individual por
+`ws[célula]`** paga um custo alto por chamada, sequencial ou não.
+
+**Correção**: as duas funções foram reescritas para fazer **uma única
+passada sequencial** pela planilha via `pagina.iter_rows(values_only=True)`:
+
+- `ler_tabelas_diarias()` → `_ler_pagina_diaria()`: processa **todos os
+  blocos de ticker da página ao mesmo tempo**, linha a linha, mantendo um
+  pequeno estado por ticker (`"buscando"` — ainda pulando linhas de
+  cabeçalho que a Economatica insere, decisão nº85; `"coletando"` — já
+  achou a 1ª data de verdade; `"parado"` — série terminou ou bloco vazio).
+  Isso preserva exatamente a mesma semântica por ticker do código antigo
+  (inclusive o tratamento do bug nº85), só que numa única varredura da
+  planilha em vez de uma varredura por ticker.
+- `ler_tabela_estatica()`: virou uma única `iter_rows(min_row=2,
+  values_only=True)`, parando no primeiro `ticker is None`.
+
+**Medido depois da correção**, usando o arquivo real de 1.383 tickers:
+`gerar_arquivo_se_necessario()` (gera o `.xlsx`) em ~0,5s;
+`consolidar()` (lê as 9 páginas, já com dado calculado simulado) em ~4s;
+`validar_consolidado()` + `exportar()` em menos de 0,5s — o ciclo completo
+(gerar → ler → validar → exportar) do universo inteiro roda em **menos de
+5 segundos**, contra a quase 1 hora projetada pelo código antigo.
+
+**Autoteste de regressão adicionado (Seção 10b)**: o autoteste de
+corretude existente (Seção 10, decisão nº85) não seria capaz de pegar essa
+classe de bug — o código antigo dava a **resposta certa**, só que lento
+demais. A Seção 10b gera um `.xlsx` sintético com 300 tickers (mesma
+ordem de grandeza que expôs o bug: ~97s no código antigo só para 300
+tickers numa página) e cronometra a leitura, falhando se ultrapassar um
+limite generoso (15s, contra <1s do código correto). Isso protege contra
+reintrodução do padrão de acesso aleatório/individual a células em modo
+`read_only` no futuro.
+
+**Relevância para os +100 atributos futuros**: como o usuário apontou,
+Cotações é só o mais simples dos 7 tópicos que ele pretende extrair da
+Economatica. Esse bug de desempenho não era específico do layout de
+Cotações — era um problema geral de "como ler um arquivo `.xlsx` grande
+com `openpyxl` em modo `read_only`". A lição (ler sempre via
+`iter_rows()`, nunca por referência solta a células individuais quando o
+arquivo é aberto em modo `read_only`) vale para qualquer notebook futuro
+que leia arquivos grandes gerados por este mesmo padrão (Excel +
+Economatica Add-in).
+
+---
+
+## Sessão 11, continuação 8 (18/09/2026) — bug real: erro 35067/"Bad Gateway" da Economatica ao calcular ~11.000 fórmulas de uma vez
+
+### 90. Arquivo único vira 1 arquivo `.xlsx` por atributo (pasta `cotacoes/`) — corrige sobrecarga de concorrência do servidor da Economatica, sem abrir mão de um único CSV/Parquet final
+
+**Sintoma reportado pelo usuário**: ao abrir pela primeira vez o arquivo
+único (8 páginas + 1, ~11.000 fórmulas `ECONOMATICA` ao todo, um por
+ticker × atributo) para o cálculo real no Excel, várias células de
+tickers diferentes retornaram ao mesmo tempo o erro **35067 ("Error
+retrieving Data. Please try again.")** com **"Bad Gateway"** — visível no
+print enviado pelo usuário: não uma célula isolada, mas várias colunas de
+tickers diferentes (AALR3, ABCB4, ABEV3, ABNB3, ABRE3, ACES3, ACES4,
+ACGU3, ...) com `#VALOR!` simultaneamente.
+
+**Diagnóstico**: "Bad Gateway" é um erro de rede/servidor (equivalente a
+um HTTP 502) — o gateway/proxy à frente do backend da Economatica falhou
+em responder à requisição. Não é erro de sintaxe da fórmula (a mesma
+fórmula já tinha sido validada em testes anteriores com 3 tickers). O
+padrão observado — múltiplas células de tickers diferentes falhando ao
+mesmo tempo, não uma célula isolada e aleatória — é consistente com
+sobrecarga de concorrência do lado do servidor: quando o Excel recalcula
+um arquivo com ~11.000 fórmulas de uma vez, ele dispara uma rajada de
+milhares de requisições quase simultâneas para os servidores da
+Economatica. Pesquisada a documentação oficial do Add-in (FAQ da
+Economatica, PT-BR/EN/ES) atrás de um limite documentado de requisições
+simultâneas para a função `ECONOMATICA` — **não existe nenhum publicado**
+(a única menção a limite técnico no FAQ é para uma função diferente,
+`ECOPORTFOLIO`, ~4.500 células de matriz ativos×datas — não se aplica
+aqui). Ou seja: não há confirmação pública de um teto de concorrência,
+mas o padrão do erro é o clássico de um backend sobrecarregado rejeitando
+pedidos em lote.
+
+**Pedido explícito do usuário**: particionar o Excel por **atributo** —
+1 arquivo `.xlsx` por atributo (9 ao todo: 8 diários + 1 estático), cada
+um com todos os ~1.383 tickers, salvos numa pasta nova `cotacoes/` (nome
+do arquivo = nome da coluna de saída, ex. `PRECO_FECHAMENTO.xlsx`,
+`MOEDA_COTACAO.xlsx`) — para que cada arquivo dispare o mesmo número de
+requisições (~1.383, 1 por ticker), em vez de ~11.000 de uma vez.
+Explicitamente mantendo a saída final como **um único** CSV/Parquet
+consolidado, lendo o dado de cada uma das 9 planilhas.
+
+**Isto NÃO contradiz a decisão nº83** ("arquivo único, não vários
+lotes"): aquela decisão rejeitava particionar por **bloco de tickers**
+(ex. `lote_0000.xlsx` com 200 tickers, `lote_0001.xlsx` com outros 200,
+etc.) porque, para o usuário, "lote" sempre significou "processar vários
+tickers numa execução", nunca "gerar vários arquivos". A decisão nº90
+particiona por um eixo **diferente** — atributo, não ticker — motivada
+por um problema diferente (sobrecarga de concorrência do servidor da
+Economatica, não o bug de leitura do `openpyxl` da decisão nº89) — e
+cada um dos 9 arquivos continua tendo **todos** os ~1.383 tickers dentro
+dele, exatamente como a decisão nº83 pedia.
+
+**Implementação** (`src/scripts/_extrair_cotacoes_economatica.ipynb`,
+notebook v8):
+- `DIR_COTACOES = data/cotacoes_economatica/cotacoes/` substitui
+  `CAMINHO_EXCEL` (arquivo único) da versão anterior.
+- Seção 4 (geração): `gerar_workbook_atributo_diario()`/
+  `gerar_workbook_atributo_estatico()` — cada uma gera 1 arquivo com 1
+  única página (não mais 8/9 páginas dentro de 1 arquivo).
+  `gerar_arquivos_se_necessario()` decide arquivo por arquivo (mesma
+  filosofia da decisão nº88: olha a existência real em disco, nunca um
+  status gravado) — se só alguns dos 9 existirem, gera só os que faltam.
+  `historico.jsonl` (decisão nº87) grava 1 evento `"gerado"` por arquivo
+  (com o nome do atributo), granularidade mais fina que o evento único de
+  antes.
+- Seção 5 (passo manual): reescrita para deixar explícito o ponto
+  operacional crucial — **os 9 arquivos precisam ser abertos, calculados,
+  salvos e FECHADOS um de cada vez**. Só criar arquivos separados não
+  resolve nada se todos ficarem abertos ao mesmo tempo no Excel: o Excel
+  ainda tentaria recalcular tudo junto, reproduzindo a mesma rajada de
+  requisições simultâneas que causou o erro 35067 no arquivo único.
+- Seção 6 (leitura): a lógica de leitura sequencial da decisão nº89
+  (`_ler_pagina_diaria`, `iter_rows()`) não mudou — só passou a ser
+  chamada 1 vez por **arquivo** (`_ler_arquivo_atributo_diario`), em vez
+  de 1 vez por página de um arquivo único.
+- Seção 7 (consolidação): **bug real encontrado e corrigido durante o
+  teste desta mudança, antes de qualquer entrega** — a primeira versão de
+  `consolidar()` checava só `all(len(df) == 0 for df in
+  tabelas_diarias.values())` para decidir se nada tinha sido calculado
+  ainda. Isso quebra com `KeyError: 'TICKER'` no cenário **normal e
+  esperado** desta arquitetura: o usuário calcula um arquivo de cada vez,
+  então é rotineiro rodar `consolidar()` com alguns atributos prontos e
+  outros não — um DataFrame vazio (`pd.DataFrame.from_records([])`) não
+  tem nenhuma coluna, e o `merge` por `TICKER`/`DATA` explode ao tentar
+  juntá-lo com os DataFrames que têm dado de verdade. Corrigido em duas
+  frentes: (1) toda função de leitura agora devolve um DataFrame vazio
+  **com as colunas certas** (`pd.DataFrame(registros, columns=[...])`) em
+  vez de um DataFrame vazio sem coluna nenhuma; (2) `consolidar()` agora
+  identifica **quais** atributos específicos ainda faltam calcular (não
+  só um booleano "tudo ou nada") e só consolida quando os 9 estiverem
+  prontos — evita tanto o crash quanto gerar um CSV/Parquet parcial e
+  silenciosamente enganoso (colunas inteiras faltando). Detecção de
+  pendência é diferente para os 2 tipos de atributo: as 8 tabelas diárias
+  usam `len(df) == 0` (nenhuma data de verdade encontrada); a tabela do
+  atributo estático usa `tabela_estatica[nome_coluna].isna().all()`,
+  porque esse arquivo sempre tem 1 linha por ticker (coluna A é texto
+  literal, não fórmula) mesmo antes de calculado — "não calculado" ali é
+  o valor da coluna `MOEDA_COTACAO` vir `None` em todas as linhas, não a
+  tabela ter 0 linhas.
+- Seção 9 (exportação) e a saída final: **inalteradas** — continua sendo
+  1 único `cotacoes_diarias.parquet` + `.csv`, exatamente como antes da
+  partição. A partição em 9 arquivos existe só durante a etapa de
+  cálculo no Excel; é invisível no dado de saída.
+- Seções 10/10b (autotestes): reescritas para gerar/ler 9 arquivos
+  sintéticos em vez de 1 arquivo com 9 páginas, incluindo um novo teste
+  de regressão explícito para o cenário de conclusão parcial (calcula só
+  3 dos 9 atributos, roda `consolidar()`, confirma que devolve vazio e
+  reporta a pendência corretamente, sem quebrar — exatamente o bug real
+  encontrado e corrigido acima).
+
+**Teste de regressão completo** (reproduzido no ambiente de sandbox com
+os 1.383 tickers reais do universo investível, simulando cálculo real do
+Excel): (1) gera os 9 arquivos (~0,5s); (2) calcula só 3 dos 9 e roda
+`consolidar()` — confirma que reporta corretamente quais 6 faltam, sem
+quebrar; (3) termina de calcular os 9 e roda `consolidar()` de novo —
+27.660 linhas (1.383 tickers × 20 datas de teste), consolidação completa
+em ~4s; (4) apaga 1 dos 9 arquivos e roda `gerar_arquivos_se_necessario()`
+de novo — regenera só o apagado (decisão nº88, agora por arquivo), e
+`consolidar()` volta a reportar a pendência corretamente nesse único
+arquivo. Todos os autotestes (Seções 10 e 10b) continuam passando.
+
+**Pendência que o usuário precisa resolver empiricamente**: mesmo com a
+partição, não há garantia documentada de que ~1.383 requisições
+simultâneas por arquivo está definitivamente abaixo de qualquer limite
+real do servidor da Economatica — o número de tickers por arquivo continua
+sendo o universo completo, só o número de *atributos* simultâneos caiu de
+8 para 1. Se o erro 35067 persistir mesmo por arquivo, o próximo passo
+seria reduzir também o número de tickers calculados de uma vez dentro de
+cada arquivo (ex. selecionar um intervalo de colunas no Excel e forçar
+recálculo só dele, em vez do arquivo inteiro) — não implementado nesta
+sessão, pendente de confirmação do usuário sobre se a correção atual (só
+particionar por atributo) já é suficiente na prática.
+
+## Sessão 11, continuação 9 (18/09/2026) — nem todo ticker do universo COTAHIST existe na base da Economatica: renomeação dos dois universos e criação de um terceiro, confirmado por dado real
+
+**Achado do usuário, motivado por uma tentativa real de extração**: ao
+tentar extrair Cotações da Economatica para os 1.383 tickers de
+`universo_investivel_uniao.json` (o universo "moderno" da Sessão 10,
+decisão nº72 — só filtrado por formato de ticker via COTAHIST, nunca
+confirmado contra a base real da Economatica), uma parte deles não
+retornou dado nenhum, em nenhum atributo, em nenhum trimestre. O usuário
+confirmou manualmente que isso não era um problema transitório de
+cálculo do Excel: são tickers que de fato não existem na base da
+Economatica. Diagnóstico feito lendo `MOEDA_COTACAO.xlsx` (`Price Series
+Currency`, decisões nº79/nº90) — o atributo com **menor volume de dado
+por ticker** entre os 9 extraídos (um único valor estático, sem série de
+datas), por isso o sinal mais direto e barato de presença/ausência: um
+ticker sem nenhum valor calculado ali não está na Economatica, ponto
+final.
+
+**Conclusão do usuário, registrada como decisão de projeto**: não há
+como contornar essa lacuna — a decisão óbvia e a única viável é
+simplesmente excluir esses tickers do universo, exatamente como a
+decisão nº71 já fez para os tickers legados sem correspondência moderna.
+Isso cria, de fato, um **terceiro universo**, mais estrito que os dois já
+existentes, que passa a ser **o universo real de fato usado** pelo motor
+de backtest a partir de agora. O usuário também registrou explicitamente
+que não acredita que essa remoção comprometa a confiabilidade do estudo
+— mesmo racional da decisão nº71: um ticker sem cotação/fundamento real
+acessível via Economatica nunca seria elegível a nenhuma carteira do
+motor de qualquer forma, então excluí-lo do universo de entrada não muda
+o resultado de nenhum backtest, só evita desperdiçar requisições de
+extração com tickers que nunca vão ter dado.
+
+**Renomeação dos dois universos existentes** (`src/scripts/
+_construir_universo_investivel_cotahist.ipynb`, Seção 8): os nomes
+antigos ficaram ambíguos diante desse terceiro universo — em particular,
+`universo_investivel_*.json` sugeria erroneamente que "investível" já
+significava "confirmado na Economatica", quando sempre significou apenas
+"ticker em formato moderno" (decisão nº72). Renomeados para deixar
+explícito que os dois primeiros vêm *só* do COTAHIST, sem nenhuma
+confirmação de presença na Economatica:
+
+- `universo_supostamente_investivel_*.json` → `universo_tickers_legados_negociadas_cotahist_*.json`
+- `universo_investivel_*.json` → `universo_tickers_modernos_negociados_cotahist_*.json`
+
+Nenhuma mudança de lógica de filtro nessas duas saídas — só de nome de
+arquivo (`prefixo` passado a `gerar_saidas_json`, e o default da própria
+função). Todas as referências a esses nomes em células de markdown do
+notebook (título/prosa da Seção 0, Seção 8, Seção 10.2) foram atualizadas
+junto.
+
+**Terceiro universo, novo (`_construir_universo_investivel_cotahist.ipynb`,
+Seção 11 nova, ao final do notebook)**: `universo_investivel_economatica_*.json`
+— subconjunto de `universo_tickers_modernos_negociados_cotahist_*.json`,
+removendo qualquer ticker que a Economatica confirmou não ter em sua
+base. Implementado como:
+
+```python
+def carregar_tickers_disponiveis_economatica(caminho: Path) -> set[str]:
+    # le MOEDA_COTACAO.xlsx (iter_rows, min_row=2, mesma leitura sequencial
+    # da decisao no89): ticker sem valor calculado na coluna B -- ausente.
+    ...
+
+tickers_economatica = carregar_tickers_disponiveis_economatica(CAMINHO_MOEDA_COTACAO)
+ativos_trimestre_economatica = ativos_trimestre_moderno[
+    ativos_trimestre_moderno["TICKER"].isin(tickers_economatica)
+].copy()
+ativos_mes_economatica = ativos_mes_moderno[
+    ativos_mes_moderno["TICKER"].isin(tickers_economatica)
+].copy()
+gerar_saidas_json(ativos_trimestre_economatica, ativos_mes_economatica,
+                   _saida_execucao, prefixo="universo_investivel_economatica")
+```
+
+Reaproveita, dentro do mesmo notebook/execução, os DataFrames
+`ativos_trimestre_moderno`/`ativos_mes_moderno` já calculados pela Seção
+8 (nenhum recarregamento do disco necessário) — só o conjunto de tickers
+"confirmados na Economatica" vem de fora (leitura do `.xlsx`). A célula
+checa a existência real de `MOEDA_COTACAO.xlsx` em disco antes de rodar
+(mesma filosofia "checar a realidade em disco" da decisão nº88, aqui
+aplicada a um arquivo de *outro* notebook) — se o arquivo ainda não
+existir, avisa e pula a geração do terceiro conjunto, sem quebrar o
+resto do notebook nem o autoteste sintético da Seção 9 (que não tem como
+gerar esse `.xlsx`).
+
+**Notebook `_extrair_cotacoes_economatica.ipynb` atualizado em espelho**
+(Seção 2, "Universo de tickers"): passa a carregar
+`universo_investivel_economatica_uniao.json` em vez de
+`universo_investivel_uniao.json` (agora
+`universo_tickers_modernos_negociados_cotahist_uniao.json`). Markdown das
+Seções 0/2/"Status do mapeamento"/11 atualizado para não mais citar
+"1.383 tickers" como se fosse o universo atual (esse número descreve
+especificamente a extração que motivou esta decisão, com o universo
+*anterior* à filtragem — mantido como fato histórico onde a prosa já
+descrevia eventos passados, ex. o diagnóstico do erro 35067 da decisão
+nº90). O restante do notebook (Seções 4-11: geração/leitura/consolidação
+por atributo, decisão nº90) não muda nada — só a fonte do universo de
+tickers na Seção 2.
+
+**Ordem de execução combinada, definida pelo usuário** (não é circular,
+apesar de `_construir_universo...` ler um `.xlsx` que só existe porque
+`_extrair_cotacoes...` já rodou uma vez antes — é um *bootstrap* de
+descoberta seguido de um *refinamento*, não um ciclo):
+
+1. Usuário apaga os 6 arquivos JSON atuais (`universo_supostamente_investivel_*`/
+   `universo_investivel_*`) e roda `_construir_universo_investivel_cotahist.ipynb`
+   por completo — Seção 8 grava os 2 conjuntos renomeados, Seção 11 lê o
+   `MOEDA_COTACAO.xlsx` **ainda existente** (da tentativa de extração que
+   motivou esta sessão, contra o universo de 1.383 tickers antigo) e grava
+   o 3º conjunto (`universo_investivel_economatica_*.json`) — 9 arquivos
+   JSON ao todo.
+2. Usuário limpa `historico.jsonl` e apaga os 9 `.xlsx` antigos (calculados
+   contra o universo de 1.383 tickers, que incluía tickers hoje sabidos
+   ausentes da Economatica).
+3. Usuário roda `_extrair_cotacoes_economatica.ipynb` do zero — Seção 2
+   agora carrega `universo_investivel_economatica_uniao.json` (já sem os
+   tickers ausentes), gerando os 9 `.xlsx` novos só com tickers que
+   realmente têm chance de ter dado na Economatica.
+
+**Testes de regressão** (sandbox, universo real de 1.383 tickers —
+número exato de tickers removidos pelo terceiro filtro só será conhecido
+quando o usuário rodar a extração real e a Seção 11 do outro notebook
+sobre o resultado): (1) notebook `_construir_universo_investivel_cotahist.ipynb`
+validado com `nbformat.validate` + `ast.parse` em toda célula de código
+(sem erro de sintaxe, sem novo caractere não-ASCII introduzido); (2)
+lógica de `carregar_tickers_disponiveis_economatica` testada
+isoladamente contra um `MOEDA_COTACAO.xlsx` sintético (tickers com e sem
+valor calculado) — confirma exclusão correta do ticker ausente; (3)
+célula da Seção 11 completa testada de ponta a ponta com DataFrames
+sintéticos simulando a saída da Seção 8, incluindo a chamada real a
+`gerar_saidas_json` — confirma os 3 arquivos `_uniao`/`_por_trimestre`/
+`_por_mes` corretos, sem o ticker ausente; (4) suite completa de
+`_extrair_cotacoes_economatica.ipynb` (autoteste de corretude Seção 10,
+autoteste de desempenho Seção 10b, e o fluxo completo de particionamento
+por atributo da decisão nº90 — gerar 9 arquivos, completude parcial,
+consolidação, apagar-e-regenerar 1 arquivo) reexecutada do zero com a
+nova fonte de universo (`universo_investivel_economatica_uniao.json`) —
+todos os testes continuam passando sem nenhuma mudança de comportamento
+fora da Seção 2.
+
+## Sessão 11, continuação 10 (18/09/2026) — bug real: `openpyxl` não devolve `None` para célula com erro do Excel, então a Seção 11 nunca detectava um único ticker ausente
+
+**Sintoma relatado pelo usuário**: ao rodar pela primeira vez a célula da
+Seção 11 (decisão nº91, que lê `MOEDA_COTACAO.xlsx` para decidir quais
+tickers do universo moderno não estão na base da Economatica), o
+resultado foi "Tickers do universo moderno ausentes na base da
+Economatica: 0 de 1.383 (0.0%)" — apesar de o usuário ver visualmente
+várias células com `#VALOR!` no Excel real. Sinal claro de que a lógica
+de detecção estava sistematicamente errada, não que a Economatica de
+fato tivesse dado para todos os 1.383 tickers (o que a própria motivação
+da Seção 11 já contradizia).
+
+**Causa raiz, confirmada por reprodução sintética antes de entregar
+qualquer correção ao usuário** (dado o custo de 12+ minutos por execução
+do notebook, nenhuma correção foi proposta só por inspeção de código):
+`openpyxl`, com `data_only=True`, **não** devolve `None` para uma célula
+que contém um erro de fórmula do Excel cacheado (`#VALOR!`/`#VALUE!`,
+`#N/D`, etc.) — devolve a própria string do erro como valor. A versão
+original de `carregar_tickers_disponiveis_economatica` (Seção 11)
+checava só `if valor is not None`, então uma célula de erro contava como
+"tem dado real" e nunca era classificada como ausente — daí o "0 de
+1.383" espúrio. Confirmado também que o token de erro armazenado no XML
+do `.xlsx` é sempre a forma canônica em inglês (`#VALUE!`), independente
+do idioma de exibição do Excel na tela — o usuário via "#VALOR!" na
+interface em PT-BR, mas o arquivo guarda e o `openpyxl` lê "#VALUE!" — o
+que descarta qualquer correção por comparação de string como frágil e
+dependente de locale.
+
+**Correção**: trocar a leitura de `iter_rows(min_row=2, values_only=True)`
+(que só devolve valores soltos, sem acesso ao objeto `Cell`) por
+`iter_rows(min_row=2)` sem `values_only`, e checar
+`cel_valor.data_type != "e"` — o próprio marcador de tipo do `openpyxl`
+para "isto é um erro", independente de string/locale — em vez de
+`valor is not None`. Verificado que isso não reintroduz o bug de
+desempenho da decisão nº89 (célula solta em modo `read_only=True`):
+continua sendo uma única passada sequencial via `iter_rows`, só com o
+objeto `Cell` completo em vez do valor extraído — mesmo padrão de acesso,
+custo idêntico.
+
+**Restrição explícita do usuário nesta rodada**: como o notebook demora
+12+ minutos para rodar por completo, o usuário pediu explicitamente
+**para não editar o arquivo do notebook** desta vez — só queria o código
+corrigido da última célula, para colar manualmente e testar antes de
+qualquer edição permanente. Atendido à risca: nenhuma escrita em
+`_construir_universo_investivel_cotahist.ipynb`, `DECISOES.md`,
+`CLAUDE.md`, `README.md`, no Project ou no dispositivo do usuário
+naquela rodada — só uma mensagem de chat com o código.
+
+**Confirmação empírica antes da entrega**: reproduzido o bug com um
+workbook sintético (`cell.value = "#VALUE!"; cell.data_type = "e"`,
+salvo e recarregado com `data_only=True, read_only=True`), confirmando
+que `data_type == "e"` sobrevive ao round-trip e que a correção exclui
+corretamente o ticker de erro mantendo os tickers com valor real.
+
+**Resultado confirmado pelo usuário** ao aplicar a correção por conta
+própria: "339 de 1.383 (24,5%)" tickers ausentes — número plausível e
+consistente com o que o usuário via visualmente no Excel, contra o "0 de
+1.383" espúrio de antes. Esta decisão registra, retroativamente, uma
+correção que o usuário já aplicou e validou por conta própria na sessão
+anterior; o arquivo do notebook em disco (verificado nesta sessão via a
+ponte de dispositivo) já continha exatamente este código na Seção 11
+antes de qualquer edição desta continuação — nenhuma reaplicação foi
+necessária, só a documentação estava pendente.
+
+## Sessão 11, continuação 11 (18/09/2026) — recuperação de tickers ausentes via variação do sufixo final (Seção 12 nova), e por que a Economatica pode ter `AMBV4` sem ter `AMBV3`
+
+**Achado do usuário, ao inspecionar os 339 tickers ausentes da decisão
+nº92**: uma parte relevante deles não está de fato fora da Economatica —
+está lá, só sob outro sufixo de classe de ação do mesmo radical (ex.:
+`AMBV3` ausente, mas `AMBV4`, da mesma empresa, presente). O usuário
+pediu, nesta ordem: (1) uma célula nova no notebook de construção do
+universo para recuperar esses casos; (2) uma explicação para por que a
+Economatica teria `AMBV4` e não `AMBV3`, já que o filtro de liquidez do
+próprio COTAHIST escolheu `AMBV3` como a classe mais negociada na B3;
+(3) testar a hipótese variando o sufixo dos tickers ausentes contra a
+Economatica, via um Excel dedicado igual ao mecanismo de atributo
+estático já usado (`MOEDA_COTACAO`/`Price Series Currency`, decisões
+nº79/nº90), mas num arquivo/pasta separados — o que torna obsoleta a
+dependência de rodar a extração de produção inteira (os 9 arquivos de
+`data/cotacoes_economatica/cotacoes/`) só para testar disponibilidade de
+um ticker; (4) cruzar qualquer candidato encontrado contra a base COTAHIST
+para garantir que o substituto é de fato uma ação, não qualquer
+instrumento que por acaso bateu no formato de ticker.
+
+Esta decisão registra o **desenho final** do mecanismo, depois de três
+correções feitas ainda dentro da mesma sessão, antes de qualquer resultado
+ser publicado em `results/` ou usado por um estudo — nenhuma versão
+intermediária chegou a ser executada ponta a ponta pelo usuário como
+definitiva, então não há aqui uma "versão anterior" a documentar por
+completude, só o racional de por que o desenho final é o que é.
+
+**Resposta à pergunta "por que AMBV4 e não AMBV3"**: as duas coisas não
+são contraditórias, e a resposta não é definitiva porque depende de um
+critério que a Economatica não documenta publicamente. O filtro do
+COTAHIST mede liquidez **na B3** — qual classe de ação foi mais negociada
+em cada trimestre/mês, um critério de negociação real e mensurável. A
+cobertura de dado da Economatica é uma decisão editorial **do provedor
+comercial**, independente disso: pode ser que a Economatica rastreie
+historicamente só uma classe "canônica" por empresa (nem sempre a mais
+líquida em cada período específico), ou que a classe secundária tenha
+ficado de fora da base deles por decisão de produto, sem relação direta
+com liquidez real na B3. Os resultados da Seção 12 (quantos "ausentes" se
+resolvem por troca de sufixo) dão evidência empírica adicional, mas não
+uma resposta causal definitiva — registrado como uma pergunta em aberto
+sobre o critério de cobertura da Economatica, não como algo resolvido.
+
+### Seção 11 reescrita — probe dedicado, desacoplada da extração de produção
+
+A versão original da Seção 11 (decisão nº91) lia
+`data/cotacoes_economatica/cotacoes/MOEDA_COTACAO.xlsx` — a saída de
+produção de `_extrair_cotacoes_economatica.ipynb`, gerada só depois de
+calcular os 9 atributos para o universo inteiro. Isso criava uma
+dependência de execução única: `_construir_universo_investivel_cotahist.ipynb`
+só conseguia decidir presença/ausência na Economatica depois de a
+extração completa já ter rodado pelo menos uma vez — e qualquer
+refinamento futuro dessa detecção (como a recuperação por sufixo desta
+mesma decisão) ficava amarrado a rodar a extração de novo. Corrigido: a
+Seção 11 passou a gerar e ler seu **próprio** Excel dedicado
+(`data/universo_investivel/probe_disponibilidade_economatica_universo.xlsx`,
+mesma fórmula estática de `Price Series Currency`/`MOEDA_COTACAO`, 1 linha
+por ticker de `universo_tickers_modernos_negociados_cotahist_*`), no mesmo
+mecanismo de 3 passos que a Seção 12 já usava para os candidatos de
+sufixo (gerar → calcular manualmente no Excel → ler, decisão nº88: cada
+célula checa a realidade em disco, nunca um status gravado). Com isso,
+`_construir_universo_investivel_cotahist.ipynb` fica inteiramente
+autossuficiente para decidir presença/ausência na Economatica, sem
+depender de `_extrair_cotacoes_economatica.ipynb` ter rodado nunca — o
+arquivo de produção `MOEDA_COTACAO.xlsx` deixa de ser lido por este
+notebook em qualquer célula.
+
+### Mecanismo de recuperação por sufixo, `_construir_universo_investivel_cotahist.ipynb`, Seção 12 (5 subseções)
+
+- **12.1 — geração de candidatos + Excel de teste dedicado.**
+  `radical_e_sufixo(ticker)` decompõe um ticker em radical + sufixo via o
+  mesmo regex `PADRAO_TICKER_ACAO` já usado no resto do notebook.
+  `gerar_candidatos_sufixo(tickers)` gera, para cada ticker ausente, os
+  demais sufixos válidos do mesmo radical (`3,4,5,6,7,8,11`, excluindo o
+  já testado). `gerar_workbook_probe_sufixos` grava um único `.xlsx`
+  pequeno e dedicado — mesma fórmula estática de `Price Series Currency` —
+  em `data/universo_investivel/probe_disponibilidade_economatica.xlsx`
+  (nome mantido sem sufixo adicional, distinto do
+  `probe_disponibilidade_economatica_universo.xlsx` da Seção 11 acima —
+  arquivos separados, sem colisão). Guardado contra reexecução acidental
+  (decisão nº88).
+- **12.2 — passo manual**, idêntico em espírito ao de
+  `_extrair_cotacoes_economatica.ipynb` (decisão nº90).
+- **12.3 — leitura do probe**: `carregar_valores_calculados` reaproveita
+  a lógica de detecção de erro da decisão nº92
+  (`cel_valor.data_type != "e"`).
+- **12.4 — cruzamento com a base COTAHIST pós-Estágio 3, não com o
+  universo moderno (correção real desta sessão).** A primeira versão
+  desta subseção cruzava o candidato contra
+  `universo_tickers_modernos_negociados_cotahist_*` (`_tickers_moderno`)
+  — exigindo que o substituto já tivesse passado pelo corte de liquidez
+  mínima (Seção 5/8), não só pelos Estágios 1-3 de "isto é uma ação". O
+  usuário identificou que isso é um filtro forte demais para este
+  propósito: um substituto pode ser uma ação real, negociada na B3, sem
+  nunca ter sido líquida o bastante para entrar no universo investível
+  por conta própria — o que não o desqualifica como ação de verdade, só
+  como candidato a `_tickers_moderno` isolado. Corrigido para cruzar
+  contra `apos_estagio3` (a base COTAHIST somada de todos os anos
+  carregados, já sem fundos/BDR/índice, mas **antes** de qualquer corte
+  de liquidez, variável já calculada dentro da célula da Seção 10) —
+  a checagem correta para "isto é uma ação, não é", sem exigir que o
+  substituto tenha sido líquido em algum momento. Quando mais de um
+  candidato do mesmo radical passa nos dois testes (presente na
+  Economatica e presente em `apos_estagio3`), o desempate também mudou:
+  a primeira versão usava uma ordem fixa de sufixo (`3,4,5,6,7,8,11`),
+  sem relação nenhuma com qual classe é de fato mais relevante para o
+  motor de backtest; corrigido para escolher o candidato com **mais
+  cobertura histórica em `ativos_trimestre_moderno`** (mais trimestres
+  elegíveis) — a classe que a própria empresa mais negociou ao longo do
+  tempo, um critério baseado em dado real de mercado. A ordem de sufixo
+  continua só como desempate final para os raros casos empatados em
+  cobertura. Considerou-se e descartou-se usar **todos** os candidatos
+  válidos simultaneamente (em vez de escolher um): isso faria a mesma
+  empresa aparecer múltiplas vezes no ranking de seleção de um mesmo
+  trimestre (ex.: `AMBV4` e `AMBV5` ambos cobrindo os períodos de
+  `AMBV3`), inflando artificialmente sua exposição na carteira — risco
+  que a arquitetura atual (1 ticker = 1 posição possível) não foi
+  pensada para tolerar. A ambiguidade continua sempre reportada
+  explicitamente, nunca uma escolha silenciosa.
+- **12.5 — reconstrução final: manter a identidade original, não
+  relabelar (segunda correção real desta sessão).** A primeira versão
+  desta subseção renomeava as linhas elegíveis do ausente para o nome do
+  substituto (`AMBV3` virava `AMBV4` no universo final) — o usuário
+  esclareceu que essa não era a intenção: "recuperar" um ticker significa
+  mantê-lo no universo com sua **própria identidade histórica**, usando o
+  substituto só como fonte de dado. Corrigido: as linhas em que o ausente
+  era elegível (Seção 8) entram no universo final **com o nome do próprio
+  ausente**, não relabeladas. `universo_investivel_economatica_substituicoes.json`
+  muda de papel: deixa de servir para renomear qualquer coisa dentro deste
+  notebook e passa a ser o mapeamento que `_extrair_cotacoes_economatica.ipynb`
+  consulta para saber, ticker a ticker, qual nome de fato usar na fórmula
+  `=ECONOMATICA(...)` no lugar de um ticker recuperado — o dado retornado
+  fica gravado sob a identidade original. Consequência direta e esperada:
+  o número de tickers **distintos** do universo final agora **aumenta**
+  com a recuperação (cada ausente recuperado passa a contar como mais um
+  ticker) — ao contrário da primeira versão (relabel), em que o total
+  nunca podia crescer, porque todo substituto válido já precisava estar
+  confirmado presente por conta própria, então já fazia parte da
+  contagem antes da "recuperação" (esse comportamento gerou uma dúvida
+  legítima do usuário: um teste real relatou "108 substituições
+  encontradas" mas o universo final saiu com o mesmo número de tickers
+  de antes — 1.044 antes e depois — precisamente porque cada substituto
+  válido, por definição, já estava confirmado presente e portanto já
+  contado; a correção de manter a identidade original resolve isso,
+  fazendo o total ir para 1.044 + 108 = 1.152).
+
+### Mudança correspondente em `_extrair_cotacoes_economatica.ipynb`
+
+Manter a identidade original no universo exige que a fórmula
+`=ECONOMATICA(...)` consulte um ticker (o substituto) diferente do nome
+sob o qual o dado é gravado (o ausente recuperado) — as duas coisas não
+podem mais vir da mesma célula, como acontecia antes (a célula de
+identidade também era o argumento da fórmula). Corrigido em
+`gerar_workbook_atributo_diario`/`gerar_workbook_atributo_estatico`
+(Seção 4): a célula de identidade (lida de volta na Seção 6) continua
+sempre com o nome original; quando o ticker tem substituto
+(`SUBSTITUICOES_UNIVERSO`, carregado na Seção 2 a partir de
+`universo_investivel_economatica_substituicoes.json`), o argumento da
+fórmula passa a ser o **nome do substituto como string literal entre
+aspas** (`=ECONOMATICA("AMBV4","MOEDA_COTACAO")`), não mais uma referência
+de célula — sintaxe válida do Add-in, o Excel aceita string literal ou
+referência de célula como primeiro argumento indiferentemente. Sem
+substituto, o comportamento é idêntico ao anterior (referência de célula).
+Mudança aditiva (`substituicoes: dict[str, str] | None = None`, default
+vazio) — nenhuma célula das Seções 6-9 (leitura/consolidação/exportação)
+precisou mudar, porque a identidade lida sempre vem da célula de rótulo,
+nunca do argumento da fórmula; o autoteste sintético da Seção 10 continua
+passando sem alteração, já que não passa `substituicoes`.
+
+### Verificação pedida pelo usuário: o ticker recuperado cobre exatamente os mesmos períodos que tinha antes de ser removido
+
+Confirmado por inspeção direta do código da Seção 12.5: as linhas
+adicionadas para um ticker recuperado vêm de
+`ativos_trimestre_moderno[ativos_trimestre_moderno["TICKER"].isin(substituicoes)]`
+(e o equivalente mensal) — um filtro pelo **próprio nome do ausente**
+(chave do dicionário `substituicoes`) sobre a base já point-in-time
+correta para elegibilidade (`ativos_trimestre_moderno`/`ativos_mes_moderno`,
+saída da Seção 8: já passou pelos 3 estágios do COTAHIST, unificação de
+tickers legados e corte de liquidez mínima). O critério de elegibilidade
+usado é exatamente o mesmo do ticker antes de ele ser removido por
+ausência na Economatica — a substituição de sufixo não influencia em
+nada quais períodos entram, só decide (a) se o ticker volta a fazer parte
+do universo, e (b) qual nome consultar na Economatica para buscar seu
+dado. Os períodos próprios do substituto (`AMBV4`) permanecem uma entrada
+totalmente separada no universo final, com sua própria elegibilidade
+independente — as duas identidades nunca se misturam, mesmo quando os
+substitutos previamente já apareciam nesse universo. O `drop_duplicates`
+por `["TICKER","periodo"]`/`["TICKER","periodo_mensal"]` na concatenação
+final é defensivo (nunca deveria colidir, já que o ausente nunca tinha
+linha prévia sob seu próprio nome em `ativos_trimestre_economatica`), mas
+foi mantido por segurança.
+
+**Testes isolados contra dado sintético** (mesma disciplina da decisão
+nº91/nº92, dado o custo de 12+ minutos de qualquer execução real): (1)
+`radical_e_sufixo`/`gerar_candidatos_sufixo` — decomposição e geração de
+candidatos corretas para radicais de 3 e 4 letras, incluindo sufixo `11`;
+(2) `gerar_workbook_probe_sufixos` + `carregar_valores_calculados` —
+workbook sintético com 1 ticker de valor real e 1 de erro do Excel
+(`data_type="e"`), confirmando que só o primeiro é lido como presente;
+(3) cruzamento com um cenário sintético de `apos_estagio3` — candidato
+presente na Economatica mas ausente de `apos_estagio3` corretamente
+descartado, e um radical com dois candidatos válidos com cobertura
+diferente corretamente resolvido para o de maior cobertura; (4)
+reconstrução final — cenário `AMBV3`/`AMBV4` sintético completo: `AMBV3`
+ausente mantém sua própria identidade no universo final, com exatamente
+os mesmos períodos em que era elegível antes da remoção, unido sem
+duplicar período com as linhas em que `AMBV4` já era elegível por conta
+própria (identidade separada), e `universo_investivel_economatica_substituicoes.json`
+gravado corretamente. Notebook validado com `nbformat.validate` +
+`ast.parse` em toda célula de código, sem nenhum caractere não-ASCII
+novo introduzido.
+
+## Sessão 11, continuação 12 (21/09/2026) — periodicidade mensal, segunda partição por ticker, notebook restaurado de um descarte acidental, e lacuna real no atributo Average/PRECO_MEDIO
+
+### Periodicidade diária → mensal (decisão nº94)
+
+O usuário continuou recebendo o erro 35067/"Bad Gateway" mesmo depois da
+partição por atributo (decisão nº90), e seu foco analítico real é
+mensal/trimestral — os próprios dados fundamentalistas só são extraídos
+trimestralmente. Alterado `PERIODICIDADE` de `"d"` para `"m"` na Seção 0
+de `_extrair_cotacoes_economatica.ipynb`. O argumento `"D-0"` (4º
+argumento da fórmula, `data` na nomenclatura da decisão nº78 — data de
+referência final da série) **não muda** — é independente do 6º argumento
+(`intervalo`, o que `PERIODICIDADE` alimenta), que já documentava `"d"`/
+`"w"`/`"m"`/`"q"`/`"y"` desde a decisão nº78, item 6 ("m" = fim de mês,
+acumulando o mês). Isso foi confirmado não só por documentação mas por
+inspeção direta do `.xlsx` real gerado: a coluna de datas sob
+periodicidade mensal vem com datas corretas de fim de mês (nunca cai em
+fim de semana/feriado), idêntica entre atributos diferentes — descartando
+por evidência, não só por leitura da doc, a hipótese inicial do usuário
+de trocar `"D-0"` por `"latest"`. Os arquivos de saída finais foram
+renomeados de `cotacoes_diarias.parquet`/`.csv` para
+`cotacoes_mensais.parquet`/`.csv`, para não deixar um artefato com dado
+mensal nomeado como diário.
+
+### Segunda partição, agora por TICKER (decisão nº95)
+
+Mesmo com a partição por atributo isolada (decisão nº90, 9 arquivos, um
+por atributo), o usuário continuou recebendo o erro 35067/"Bad Gateway"
+— confirmado empiricamente que remover metade dos tickers (colunas) de
+um arquivo resolve. Implementado `N_PARTICOES_TICKERS = 2` (Seção 0); os
+8 atributos diários passam a gerar `{NOME_COLUNA}_particao{n}.xlsx` (um
+subconjunto disjunto de tickers por arquivo); `MOEDA_COTACAO` continua
+**1 único arquivo, sem partição por ticker** — poucas fórmulas, sem
+parâmetro de data/intervalo (decisão nº79), nunca apresentou o erro.
+
+Mudanças no motor do notebook: a leitura (Seção 6) passa a ler cada
+partição do MESMO atributo separadamente e empilhá-las (`pd.concat`,
+adiciona tickers/linhas) — nunca mesclá-las (`merge`, que adicionaria
+colunas) entre si; o `merge` entre atributos DIFERENTES (`_juntar_diario_e_estatico`)
+continua inalterado. A consolidação (Seção 7) teve sua granularidade de
+checagem de pendência elevada de "por atributo" para "por arquivo"
+(atributo × partição) — calcular só metade de um atributo (uma partição
+sim, a outra não) é detectado e reportado nominalmente por
+`consolidar()`, nunca misturado silenciosamente num resultado parcial
+enganoso (mesma filosofia da decisão nº90, agora um nível mais fundo).
+
+**Bug real encontrado e corrigido durante a própria implementação**: a
+primeira tentativa de editar o notebook rodou um script Python que
+falhou no meio (um `AssertionError` de um `replace` mais adiante
+interrompeu a execução antes do `json.dump` final) — a constante
+`N_PARTICOES_TICKERS` (Seção 0) nunca chegou a ser gravada no arquivo,
+apesar de todo o resto do particionamento (Seções 4, 6, 7, autotestes)
+ter sido escrito com sucesso em chamadas separadas. Detectado **antes**
+de devolver o notebook ao usuário: executá-lo inteiro via `nbclient`
+com dado sintético (`TESTE_RAPIDO=True` temporário, nunca salvo de
+volta) acusou `NameError: name 'N_PARTICOES_TICKERS' is not defined` na
+Seção 5. Corrigido, e o notebook inteiro reexecutado com sucesso (todas
+as 24 células de código, incluindo os dois autotestes) antes de ser
+gravado de volta no computador do usuário — lição para qualquer edição
+futura de notebook por script: um script de edição em várias etapas deve
+salvar o resultado, ou nenhuma etapa deve ser considerada aplicada até a
+gravação final ter de fato acontecido.
+
+**Achado colateral, não um bug desta sessão**: ao reabrir o arquivo real
+do usuário para aplicar a mudança de periodicidade, o mecanismo de
+recuperação por sufixo da decisão nº93 (carregar `SUBSTITUICOES_UNIVERSO`
+na Seção 2, e consultar o substituto como string literal na fórmula na
+Seção 4) tinha desaparecido do notebook — o usuário, ao descartar
+mudanças não salvas no Jupyter/VS Code, acabou revertendo para um
+checkpoint mais antigo do que percebia, anterior à própria decisão nº93.
+Restaurado nesta sessão, junto com a mudança de periodicidade e a nova
+partição por ticker.
+
+**Validação funcional específica** (além de "roda sem erro"): gerados
+dois arquivos sintéticos do mesmo atributo — um com dado calculado, outro
+deliberadamente com fórmula nunca calculada (célula com a string literal
+`"=ECONOMATICA(...)"`, simulando um arquivo gerado mas nunca
+aberto/salvo no Excel) — confirmando que a checagem de pendência por
+partição detecta corretamente qual arquivo específico ainda falta
+calcular, sem misturar os tickers da partição incompleta no resultado.
+Verificado também, já com os 1.152 tickers reais do usuário após a 1ª
+extração completa (563.328 linhas): a distribuição dos tickers
+problemáticos do achado seguinte (decisão nº96) não se concentra numa
+partição específica (~37% na partição 1, ~43% na partição 2, proporcional
+ao tamanho de cada uma) — descartando "partição esquecida de calcular"
+como explicação alternativa antes de investigar a causa real daquele
+achado.
+
+### Atributo `Average`/`PRECO_MEDIO` tem cobertura real muito menor que os demais — confirmado pelo usuário direto na Economatica (decisão nº96)
+
+A 1ª extração real completa (1.152 tickers, periodicidade mensal,
+1986-01 a 2026-09, 563.328 linhas) revelou `PRECO_MEDIO` com **97,6%** de
+linhas nulas no total — muito acima do ~63,7%-63,8% dos demais atributos
+de preço/volume (`PRECO_FECHAMENTO`/`ABERTURA`/`MINIMO`/`MAXIMO`,
+`QTD_NEGOCIOS`, `QTD_TITULOS`, `VOLUME_FINANCEIRO`), patamar esperado já
+que nem todo ticker do universo negociou nos 40 anos inteiros da janela
+(ausência = ainda não listado ou já deslistado naquele mês, não um
+problema). `MOEDA_COTACAO`, para registro, está em 0% de linhas nulas —
+o usuário inicialmente leu a tabela de `validar_consolidado` ao
+contrário: a coluna reporta `True` quando a coluna está 100% nula para
+aquele ticker (problema) e `False` quando tem algum dado (ok);
+`MOEDA_COTACAO=False` nas linhas mostradas na verdade confirmava
+presença de dado, não ausência.
+
+**Investigação antes de qualquer suposição** (disciplina da decisão
+nº82): abertura direta do `.xlsx` bruto de `PRECO_MEDIO` mostrou que,
+para os tickers afetados (ex. `AALR3`), a coluna de DATA vem 100%
+preenchida (489 meses, mesma janela do `PRECO_FECHAMENTO`) mas a coluna
+de VALOR ao lado vem inteiramente vazia em todos os meses — inclusive em
+meses onde o próprio `PRECO_FECHAMENTO` tem preço real. Não é uma célula
+de erro do Excel (`#VALUE!`/`#N/A`, que o `data_type == "e"` já
+detectaria desde a decisão nº92) — é uma célula vazia de verdade,
+silenciosa. 463 dos 1.152 tickers (40%) têm `PRECO_MEDIO` 100% vazio em
+toda a história; os outros 689 (60%) têm valor em pelo menos alguns
+meses. Confirmado que essa lacuna não se concentra numa partição
+específica de ticker (~37%/43%, proporcional ao tamanho de cada uma —
+ver decisão nº95 acima), descartando erro de cálculo/salvamento no Excel
+como causa.
+
+**Confirmado pelo próprio usuário diretamente na Economatica, fora do
+notebook**: digitando a mesma fórmula usada pelo notebook
+(`=ECONOMATICA("AALR3","Average",,"D-0","1986-01-01","m")`) direto numa
+célula solta do Excel, a coluna de valor volta vazia — não é um problema
+de leitura/geração deste notebook nem de periodicidade/partição, é o
+próprio atributo `Average` da Economatica que não tem dado para esses
+tickers. Hipótese mais provável (não confirmada, e não confirmável só
+com as ferramentas deste notebook): `Average`/`Médio` na Economatica
+provavelmente depende de dado de negociação intradiária (tick a tick)
+que não existe para uma fatia dos tickers — tipicamente os menos
+líquidos e/ou mais antigos — enquanto `Close`/`Open`/`High`/`Low` vêm de
+uma base de preço diário (OHLC) mais completa e universal.
+
+**Caminho prático definido para os estudos futuros que precisarem de um
+"preço médio"**: `PRECO_FECHAMENTO` continua sendo o preço de referência
+para marcação de posição/simulação de carteira em todo o motor
+(`portfolio.py`), como já era antes desta sessão — essa decisão não
+muda. Quando um estudo específico precisar de um preço médio do período
+(não de fechamento), a reconstrução correta é
+`VOLUME_FINANCEIRO / QTD_TITULOS` — preço médio ponderado pelo volume de
+fato negociado no período, a própria definição de VWAP mensal — e
+**não** `(PRECO_MAXIMO + PRECO_MINIMO) / 2` nem
+`(ABERTURA + MAXIMO + MINIMO + FECHAMENTO) / 4`: médias de OHLC ignoram
+como o volume se distribuiu dentro do mês e podem se distanciar bastante
+do preço em que a maior parte do dinheiro de fato trocou de mãos,
+principalmente num mês com movimento de preço grande concentrado num
+extremo — exatamente a distorção que o usuário suspeitou antes de
+perguntar. Verificado nos dados reais: para os 463 tickers sem
+`PRECO_MEDIO` nativo, `VOLUME_FINANCEIRO`/`QTD_TITULOS` estão disponíveis
+em 99,8% das linhas onde o ticker de fato negociou naquele mês
+(`PRECO_FECHAMENTO` presente) — reconstrução viável na prática, não só
+na teoria. Essa reconstrução **ainda não foi implementada** em nenhum
+lugar do motor (nem em `_extrair_cotacoes_economatica.ipynb`, nem em
+`src/engine/`) — fica registrada aqui como o caminho a seguir quando/se
+um estudo futuro precisar de um preço médio de período, para não repetir
+esta investigação do zero.
+
+## Decisão nº97 — novo notebook `_extrair_proventos_economatica.ipynb`, formula ainda não confirmada, gate explícito
+
+Segundo tópico de extração real via Economatica (depois de Cotações),
+cobrindo **Proventos** (dividendos, JCP, bonificações e afins). Pedido
+explícito do usuário: mesma arquitetura de
+`_extrair_cotacoes_economatica.ipynb` (gerar `.xlsx` com fórmulas,
+usuário abre/calcula/salva manualmente, notebook lê e consolida em
+csv/parquet), adaptada para os 4 atributos que a interface da Economatica
+mostra no tópico Proventos: `Date of last corporate action`, `Date Ex-1
+(Record Date)`, `Date Ex`, `Payment Date`.
+
+**Estrutura de pastas, por pedido explícito e literal do usuário**:
+`data/proventos_economatica/` (raiz nova, paralela a
+`cotacoes_economatica/`) contendo `proventos/atributos/` (os `.xlsx`, 1
+por atributo x partição — nome do arquivo aninhado 2 níveis abaixo da
+raiz, diferente de Cotações onde `atributos/` fica direto dentro da raiz;
+mantido assim porque foi o desenho pedido, não um desvio de convenção),
+`historico.jsonl` (mesma filosofia append-only-só-para-auditoria das
+decisões nº87/88, nunca lido de volta) e, na raiz, `proventos.parquet`/
+`.csv` (saída final).
+
+**Particionamento aplicado aos 4 atributos por igual** (`N_PARTICOES_TICKERS
+= 2`, mesma mecânica da decisão nº95): diferente de Cotações, onde só
+`MOEDA_COTACAO` ficava sem partição por ser genuinamente estático (1
+valor por ticker, nunca uma série), aqui **nenhum dos 4 atributos tem seu
+caráter série-vs-estático confirmado ainda** (ver Pendência 1 abaixo) —
+particionar todos os 4 é a opção segura enquanto isso não for resolvido;
+se algum se confirmar estático (1 valor por ticker, como `MOEDA_COTACAO`),
+a partição não causa nenhum problema, só gera um arquivo por partição
+maior do que o estritamente necessário.
+
+**Formato de consolidação: longo puro (`TICKER`, `DATA`, `ATRIBUTO`,
+`VALOR`), não largo como Cotações**. Cotações mescla (`merge`) os 9
+atributos numa única linha por `TICKER`+`DATA` porque todos compartilham
+o mesmo eixo de datas de pregão. Proventos não tem essa garantia — datas
+de anúncio, data-com, data-ex e data de pagamento de um mesmo evento são,
+por natureza, datas *diferentes* umas das outras — então empilhar
+(`pd.concat`) em formato longo, com uma linha por
+`TICKER`+`ATRIBUTO`+`DATA`, é a representação correta; forçar um `merge`
+largo aqui juntaria por engano datas de atributos diferentes que não têm
+nenhuma relação de igualdade entre si.
+
+**Duas pendências reais, documentadas no próprio notebook (Seção 1) e
+aqui, ainda sem resposta do usuário**:
+
+1. **A fórmula certa da Economatica para estes 4 atributos é
+   desconhecida** — diferente de Cotações, que já começou com `Close`/`d`
+   validado manualmente pelo usuário (decisão nº73). O usuário tentou
+   alguns testes rápidos no Excel sem sucesso e pediu candidatos para
+   testar. Três propostas, em ordem de prioridade sugerida:
+   (a) fórmula "nua", sem parâmetro de data/intervalo —
+   `=ECONOMATICA("PETR4";"Payment Date")` — testar primeiro, é a forma
+   mais simples e Payment Date é o atributo com maior chance de ter dado
+   populado para blue chips pagadoras regulares como PETR4/VALE3/ITUB4
+   (mesmos 3 tickers de teste rápido de Cotações, escolhidos aqui pelo
+   mesmo motivo); (b) com `periodo_do_atributo="from start"` (3º
+   parâmetro posicional) — proventos são eventos históricos acumulados,
+   não um valor "no momento atual" como preço, então o parâmetro que
+   Cotações deixa em branco pode ser obrigatório aqui; (c) reaproveitar o
+   padrão de Cotações (`D-0`, data de início, intervalo `"m"`/`"y"`) --
+   menos provável de funcionar, já que datas de evento não têm
+   periodicidade regular como preço, mas mantido como último candidato
+   caso a Economatica exija os mesmos parâmetros por uniformidade de
+   assinatura da função. Um `FORMULA_VALIDADA_PELO_USUARIO: bool = False`
+   (Seção 0) trava a geração real (`gerar_arquivos_se_necessario`) com um
+   `AssertionError` explícito enquanto isso não for confirmado — a
+   intenção é nunca gastar o passo manual (Seção 5, sujeito ao mesmo
+   erro 35067 de sobrecarga) numa fórmula ainda não validada. `ECODATASET`
+   (função separada do mesmo Add-in, mencionada na decisão nº75 como mais
+   adequada a dado tabular) fica registrado como alternativa a explorar
+   se nenhum dos 3 candidatos acima funcionar.
+2. **Nenhum dos 4 atributos conhecidos carrega o valor em R$ do
+   provento** — todos os 4 são datas (anúncio, data-com, data-ex,
+   pagamento). O usuário ainda precisa identificar, na própria interface
+   da Economatica, um atributo de **valor** (ex. algo como "Dividend
+   Value"/"Value per Share") e, idealmente, um atributo de **tipo de
+   evento** (dividendo vs. JCP vs. bonificação têm tratamento tributário
+   e de reinvestimento diferentes — decisão nº3 do resumo fixo do
+   projeto, "dividendos reinvestidos automaticamente", pressupõe saber
+   que tipo de provento é cada eventos) antes de este dataset ser
+   utilizável para o motor. Sem essas duas informações, `proventos.parquet`
+   por si só não substitui `DIVIDENDOS_PAGOS_TTM`/
+   `_DIVIDENDOS_PAGOS_TRIMESTRE` do painel CVM atual em nenhum estudo.
+
+**Correção de caminho em `_extrair_cotacoes_economatica.ipynb`**: por
+pedido explícito do usuário (que já tinha renomeado a pasta manualmente
+no disco), `DIR_COTACOES = DIR_SAIDA / "cotacoes"` virou
+`DIR_COTACOES = DIR_SAIDA / "atributos"` — puramente uma correção de
+referência para acompanhar uma renomeação já feita fora do notebook, sem
+nenhuma mudança de lógica.
+
+Ambos os notebooks (o novo de Proventos e o de Cotações já com a correção
+de caminho) foram validados de ponta a ponta via execução programática
+completa (`nbclient`, mesma disciplina estabelecida nas decisões
+anteriores desta sessão) antes de serem entregues — ver decisão nº98 logo
+abaixo para um bug real encontrado durante essa validação.
+
+## Decisão nº98 — bug real nos dois autotestes sintéticos: comparação de data falhava silenciosamente (`datetime.date` != `datetime.datetime`/`Timestamp`)
+
+Encontrado durante a validação de ponta a ponta (via `nbclient`) do novo
+`_extrair_proventos_economatica.ipynb` — mas rastreado depois até o
+**autoteste sintético já em produção de `_extrair_cotacoes_economatica.ipynb`**,
+que reportava "Autoteste OK" sem, na prática, checar nenhum valor de
+coluna diária desde que a partição por atributo foi introduzida (bug
+pré-existente, não introduzido pela decisão nº95 -- afetava a lógica de
+comparação, não a de leitura/partição em si).
+
+**Causa raiz**: `openpyxl` sempre devolve `datetime.datetime` ao ler de
+volta uma célula de data, mesmo quando o valor escrito era um
+`datetime.date` puro (verificado por round-trip direto: escrever
+`datetime.date(2020, 3, 15)` numa célula e reabrir com
+`load_workbook(..., data_only=True)` devolve
+`datetime.datetime(2020, 3, 15, 0, 0)`). Em Python, `datetime.date(...) ==
+datetime.datetime(...)` é sempre `False` (e os hashes diferem), mesmo
+quando representam o mesmo dia -- comparação entre instância de `date` e
+de sua subclasse `datetime` é definida como desigual, não como "compara
+só a parte de data". O mesmo vale para `pandas.Timestamp` (subclasse de
+`datetime.datetime`) comparado a um `datetime.date` puro.
+
+**Onde isso quebrava, especificamente**: em `rodar_autoteste_sintetico()`
+de Cotações, `esperado_diario` é construído com chaves
+`(ticker, data_val)` onde `data_val` vem de uma lista de
+`datetime.date` literais; a comparação usa
+`chave = (linha["TICKER"], linha["DATA"])`, onde `linha["DATA"]` vem do
+`.xlsx` lido de volta (portanto `datetime.datetime`, por causa do
+round-trip do `openpyxl` descrito acima). `esperado_diario.get(chave,
+{})` **nunca encontrava a chave** (tipos diferentes = hash diferente),
+então o dicionário vazio devolvido fazia o laço interno de comparação de
+colunas (`for nome_coluna, valor_esperado in ...`) nunca executar --
+**nenhuma coluna diária era de fato comparada**, apenas a contagem total
+de linhas e os valores do atributo estático (cujas chaves são strings de
+ticker, não datas, então não sofriam do mesmo problema) continuavam
+sendo verificados de verdade. O autoteste imprimia "Autoteste OK"
+igualmente, dando falsa confiança de cobertura -- confirmado
+experimentalmente: ao rodar o autoteste original (pré-correção) via
+`nbclient`, ele reportava sucesso; ao **injetar de propósito** um valor
+errado num `valor_fake` de teste (+999 num ponto específico), o autoteste
+pré-correção continuava reportando "OK" (não pegava o erro), enquanto a
+versão corrigida reportava corretamente "AUTOTESTE FALHOU -- 16
+divergência(s)" com o valor exato lido vs. esperado.
+
+**Correção**: normalizar ambos os lados da comparação para
+`pandas.Timestamp` no momento da comparação (não no momento da geração
+dos dados de teste) -- `pd.Timestamp(x)` aceita `datetime.date`,
+`datetime.datetime` ou outro `Timestamp` indistintamente e dois
+`Timestamp` que representam o mesmo instante são iguais e têm o mesmo
+hash, então funciona como chave de dicionário independente da origem do
+valor. Em Cotações: `esperado_diario.setdefault((ticker,
+pd.Timestamp(data_val)), {})[...]` e `chave = (linha["TICKER"],
+pd.Timestamp(linha["DATA"]))`. Em Proventos, o mesmo problema também
+afetava a coluna de **valor** (não só a de data), já que os 4 atributos
+conhecidos são todos datas (decisão nº97) -- corrigido de forma análoga:
+`esperado[(ticker, nome_coluna, pd.Timestamp(data_evento))] =
+pd.Timestamp(data_valor)` e comparação via
+`pd.Timestamp(linha["VALOR"]) != valor_esperado`.
+
+**Validação da correção, nos dois notebooks, nas duas direções** (mesma
+disciplina de prova que motivou a descoberta do bug): (1) dado correto ->
+"Autoteste OK" continua saindo depois da correção (não é regressão); (2)
+dado deliberadamente corrompido (injetado só para este teste, revertido
+em seguida) -> autoteste agora **falha corretamente**, apontando o valor
+lido vs. o esperado. Sem essa segunda checagem, uma correção de dict-key
+poderia parecer certa só por ainda imprimir "OK" no caso feliz, sem provar
+que o teste de fato voltou a discriminar erro de acerto.
+
+**Lição registrada para qualquer autoteste sintético futuro deste
+projeto que compare datas**: nunca comparar/indexar por `datetime.date`
+bruto contra um valor que passou por `openpyxl`/Excel -- sempre
+normalizar via `pd.Timestamp(...)` (ou equivalente) nos dois lados da
+comparação, no ponto de comparação, não só na geração dos dados
+sintéticos. Um autoteste que "passa" sem nunca de fato comparar valor
+nenhum é pior do que não ter autoteste, porque dá falsa confiança --
+qualquer autoteste novo deveria, idealmente, ser demonstrado capaz de
+falhar com dado errado antes de ser confiado com dado certo (mesmo
+princípio já aplicado, por outro motivo, ao autoteste de desempenho da
+decisão nº89/Seção 10b).
+
+## Decisão nº99 — pesquisa documental da Economatica: como cada tópico de dado é montado (Cotações, Proventos, Demonstrações Financeiras, Indicadores Financeiros, Indicadores de Mercado, Quantidade de Ações), e um achado crítico sobre ajuste de preço por proventos
+
+Motivada por três pedidos diretos do usuário depois que os 3 candidatos
+de fórmula da decisão nº97 falharam no teste manual do Excel: (1) mais
+candidatos de fórmula para Proventos, já que nenhum dos 3 funcionou; (2)
+uma pergunta de metodologia -- se a cotação já vem ajustada por provento,
+seria possível fazer engenharia reversa (cotação ajustada vs. não
+ajustada + datas de provento) para obter o valor do provento em si; (3)
+pesquisa documental completa de como a Economatica monta/calcula cada um
+dos 6 tópicos de dado do projeto. Pesquisa feita via busca e leitura da
+documentação pública oficial da Economatica (`WebSearch`/`WebFetch`
+nesta sessão -- não há acesso a Excel/Add-in real neste ambiente de
+nuvem, então nada aqui foi testado, só documentado; ver lista de fontes
+ao final desta decisão).
+
+### Achado mais importante, prioridade máxima: as cotações já extraídas por este projeto provavelmente estão AJUSTADAS por provento, não brutas
+
+A documentação oficial do Add-in Excel (`quickguide.economatica.com`,
+fonte 1 abaixo) confirma um parâmetro `OPTIONALS` (12º argumento
+posicional da função `ECONOMATICA()`) chamado `AdjustByCorporateActions`,
+com **três valores possíveis e default explícito**:
+
+- `AdjustByCorporateActions=Yes` -- **default quando o argumento é
+  omitido**. Ajusta a série histórica por TODOS os eventos corporativos
+  (desdobramento, grupamento, bonificação, e **dividendo em dinheiro**).
+- `AdjustByCorporateActions=No` -- devolve o valor original, sem nenhum
+  ajuste retroativo.
+- `AdjustByCorporateActions=YesExceptForCashDividends` -- ajusta por
+  eventos estruturais (desdobramento/grupamento/bonificação) mas **não**
+  por dividendo em dinheiro.
+
+A citação literal da documentação: *"A função retorna por default as
+cotações ajustadas por proventos."* `_extrair_cotacoes_economatica.ipynb`
+nunca especifica esse parâmetro em nenhuma das fórmulas geradas
+(`FORMULA_TEMPLATE_DIARIO`/`FORMULA_TEMPLATE_ESTATICO`, decisão nº73 em
+diante) -- ou seja, **por omissão, todo o `cotacoes_mensais.parquet`/
+`.csv` já extraído (1.152 tickers, 563.328 linhas, decisões nº91-96)
+está usando o default `Yes`**: `PRECO_FECHAMENTO`, `PRECO_ABERTURA`,
+`PRECO_MAXIMO`, `PRECO_MINIMO` e `PRECO_MEDIO` são, muito provavelmente,
+séries **ajustadas** por todos os eventos corporativos (splits,
+bonificações e dividendos em dinheiro), não o preço bruto de fechamento
+do pregão daquele dia.
+
+**Por que isso importa para o motor** (`src/engine/portfolio.py`): o
+motor de simulação de carteira (`construir_dados_vetorizados`,
+`simular_carteira`/`simular_carteira_rotativa`) foi desenhado assumindo
+que `PRECO_FECHAMENTO` é o preço observável de mercado E que dividendos
+são reinvestidos separadamente a partir de uma coluna de provento própria
+do painel CVM (`dividendo_por_acao`, decisão nº2 do resumo fixo). Se
+`PRECO_FECHAMENTO` da Economatica vier ajustado por dividendo em
+dinheiro, ele já **embute o efeito do dividendo na própria série de
+preço** (o preço "salta para baixo" no ex-date de forma retroativa e
+contínua, sem o salto real que aconteceria no pregão) -- **incompatível**
+com o desenho de reinvestimento explícito de dividendo do motor, que
+pressupõe preço bruto + provento separado. Usar a série ajustada como
+`PRECO_FECHAMENTO` do motor, junto com reinvestir dividendo de novo a
+partir de uma coluna separada, **contaria o efeito do dividendo duas
+vezes** (uma vez embutida no preço ajustado, outra vez no reinvestimento
+explícito) -- um bug real em potencial, ainda **não confirmado como
+efetivamente presente** (a migração de fonte fundamentalista/Proventos
+para Economatica ainda não terminou -- ver cabeçalho deste arquivo,
+Sessão 10 -- então o motor hoje continua rodando 100% sobre o painel CVM
+antigo; este achado só afeta dado já coletado, ainda não conectado a
+nenhuma função de `src/engine/`).
+
+**Não é possível confirmar com certeza, só a partir da documentação, se
+o `PRECO_MEDIO`/`Average` da decisão nº96 também seguiria essa mesma
+regra de ajuste** -- fica como pendência de teste explícito quando a
+extração de Cotações for revisitada.
+
+**Recomendação prática, ainda não aplicada** (decisão de escopo: exige
+recoletar os 9 atributos com um parâmetro adicional, custoso e sujeito
+ao mesmo erro 35067 -- fica para o usuário decidir quando priorizar):
+reextrair pelo menos `PRECO_FECHAMENTO` com `AdjustByCorporateActions=No`
+como uma 10ª coluna nova (`PRECO_FECHAMENTO_BRUTO`, por exemplo), sem
+substituir o que já existe -- permite (a) confirmar de fato se a série
+atual está ajustada, comparando as duas; (b) ter as duas séries
+disponíveis para o motor escolher a correta quando a migração de
+fundamentos acontecer; (c) viabilizar a engenharia reversa do valor de
+provento descrita a seguir.
+
+### Resposta à pergunta do usuário: dá para obter o valor do provento por engenharia reversa (cotação ajustada vs. bruta)?
+
+**Sim, e a documentação sustenta um caminho mais preciso do que "ajustada
+menos bruta" simples**: como existem os três modos de
+`AdjustByCorporateActions` (acima), o caminho correto é comparar
+`YesExceptForCashDividends` contra `No` -- isso isola exatamente o salto
+causado por dividendo em dinheiro, sem misturar splits/bonificações
+(que também mudam o preço, mas não são "provento em R$" no sentido que o
+usuário quer). Nas datas em que as duas séries coincidem, não houve
+dividendo em dinheiro naquele dia; nas datas em que divergem, a razão
+entre elas dá o fator de ajuste, e aplicando esse fator ao preço bruto do
+dia anterior ao ex-date obtém-se o valor do dividendo em R$ por ação --
+cruzado com a data (`Date Ex`, um dos 4 atributos de Proventos já
+mapeados na decisão nº97) para confirmar que a mudança de fator cai
+exatamente na data-ex esperada. Isso é uma reconstrução indireta, sujeita
+a arredondamento e a possíveis eventos combinados no mesmo dia (ex.:
+JCP e dividendo no mesmo ex-date apareceriam somados, sem separar tipo)
+-- **não substitui** ter o valor do provento direto de um atributo/fonte
+dedicado (ver próxima seção), mas é um caminho válido e documentado
+oficialmente, não uma suposição do projeto. **Ainda não implementado**
+-- fica registrado aqui como o método a seguir se a extração direta via
+`ECODATASET` (abaixo) não se confirmar viável ou não trouxer o valor em
+R$.
+
+### Proventos: nova pendência sobre a fórmula -- os 3 candidatos da decisão nº97 falharam no teste manual, novo candidato mais promissor identificado
+
+O usuário testou os 3 candidatos (`ECONOMATICA(...,"Payment Date")` nu,
+com `"from start"`, e com os parâmetros de série de Cotações) e nenhum
+retornou valor no Excel real. A pesquisa desta sessão sugere uma causa
+provável: **"Payment Date"/"Date Ex"/"Date of last corporate action"**
+são, muito provavelmente, **rótulos de coluna da janela interativa de
+Proventos da Economatica**, não necessariamente strings de `atributo`
+válidas para a função `ECONOMATICA()` -- diferente de Cotações, onde o
+usuário confirmou os 9 nomes de atributo direto no seletor/dropdown da
+função (decisão nº76), este mapeamento nunca foi confirmado da mesma
+forma para Proventos.
+
+A documentação oficial descreve uma função **separada e dedicada** a
+isso: `ECODATASET()`, com um tipo de dado `"CA"` (**Corporate Actions**)
+descrito explicitamente como cobrindo "dividends, bonuses, interest
+payments" (dividendos, bonificações, pagamentos de juros/JCP) -- exatamente
+o escopo de Proventos. Sintaxe documentada:
+
+```
+=ECODATASET("ticker";"data_type";"range_end_date";"range_start_date";"currency";"multiplier";"optionals")
+```
+
+**Novo candidato principal, a testar antes de qualquer variante de
+`ECONOMATICA()`**:
+
+```
+=ECODATASET("PETR4";"CA";;"1986-01-01")
+```
+
+(4º e 5º argumentos posicionais aqui seriam `range_end_date` e
+`range_start_date` -- deixar `range_end_date` vazio para "até hoje" e
+`range_start_date` como a data de início da série, seguindo o mesmo
+padrão de campo vazio com separador duplo já usado em Cotações).
+
+A documentação **não especifica** as colunas exatas que `ECODATASET("CA")`
+devolve (nem no manual público, nem nas páginas de FAQ acessíveis sem
+login) -- só confirma que a função existe e cobre esse escopo. **Pendência
+explícita**: o usuário precisa testar essa fórmula no Excel real e
+reportar (a) se calcula sem erro; (b) quantas colunas/linhas aparecem por
+ticker; (c) se alguma coluna do resultado já traz o valor em R$ do
+provento e/ou o tipo de evento (dividendo vs. JCP vs. bonificação). Como
+o formato de saída de `ECODATASET` é descrito como tabular por natureza
+(diferente do "spill" de 1 valor por célula de `ECONOMATICA()`), é
+provável que a lógica de geração/leitura do notebook
+(`_extrair_proventos_economatica.ipynb`, Seções 4 e 6) precise ser
+**reestruturada**, não só trocar o nome da função dentro do mesmo molde
+de `FORMULA_TEMPLATE_PROVENTOS` -- por isso essa reestruturação **não foi
+feita ainda** nesta sessão, só documentada como o próximo passo assim
+que o formato de saída real for conhecido. Se `ECODATASET("CA")` não
+funcionar ou não trouxer o valor em R$, os 3 candidatos de
+`ECONOMATICA()` da decisão nº97 continuam como plano B, mas com prioridade
+mais baixa dado o que a documentação sugere.
+
+### Cotações -- como são montadas (confirmado pela documentação oficial)
+
+Fonte 2 abaixo (`Cotacoes/Caracteristicas.htm`, manual oficial):
+Economatica obtém as cotações diretamente das bolsas, poucos minutos
+depois de cada bolsa disponibilizar o pregão do dia. Uma cotação diária
+completa tem: número de negócios, quantidade de títulos negociados,
+volume financeiro, abertura, mínima, máxima, fechamento e valores médios
+-- os mesmos 7 atributos "de série" já mapeados neste projeto (decisão
+nº76) mais o atributo estático de moeda. Cotação expressa na moeda do
+país de origem da bolsa, convertível via parâmetro `currency` da função
+(já usado neste projeto só para manter BRL, nunca testado com `"USD"`).
+**Confirmado, e reconciliado com o achado crítico acima**: "os valores
+originais de cotação são armazenados como estão no banco de dados" -- ou
+seja, a base interna da Economatica guarda o preço bruto; é a função
+`ECONOMATICA()` (e, na plataforma interativa, um toggle equivalente
+"Corrigir por proventos" dentro do menu Parâmetros da janela de
+Cotações) que aplica o ajuste **na hora da consulta**, por default. As
+duas fontes não se contradizem: o dado bruto existe e está preservado na
+origem, só não é o que este projeto pediu até agora (por omitir o
+parâmetro `AdjustByCorporateActions`). Histórico disponível desde 1986
+para empresas brasileiras (mesma janela já usada neste projeto,
+`DATA_INICIO_SERIE = "1986-01-01"`), mais curto (desde 1997) em outros
+países.
+
+### Proventos -- tipos e datas (confirmado pela documentação oficial)
+
+Fonte 3 abaixo (`Proventos/Caracteristicas.htm`): a Economatica reconhece
+mais de uma dezena de tipos de evento -- a documentação cita
+explicitamente bonificação, desdobramento, ajuste de capital, redução de
+capital, agrupamento, subscrição, colocação, dividendo, cisão, emissão de
+ações para fusão/aquisição e conversão de títulos em ações, entre outros
+não listados individualmente na página consultada. Os dados vêm "das
+bolsas e de informações divulgadas pelas próprias empresas", incorporados
+"assim que divulgados", com antecedência de disclosure que varia de
+"poucos dias a vários meses" antes do evento -- ou seja, ao contrário do
+CVM/`PERIODO_DISPONIBILIDADE` (decisão nº51), aqui o dado de provento
+pode ficar **conhecido antes** do evento em si (data de anúncio vs. data
+de pagamento), o que é relevante para qualquer futura disciplina
+point-in-time sobre proventos da Economatica.
+
+Confirma-se a existência da coluna **"Data (EX-1)"**, definida
+textualmente como "a última data COM o direito, ou seja, o dia anterior à
+data EX direito" -- isso bate exatamente com o atributo `Date Ex-1
+(Record Date)` que o usuário já tinha identificado na interface (decisão
+nº97), com uma nuance de nomenclatura a registrar: "Ex-1" aqui é definido
+pela documentação como **a última data COM direito** (portanto ainda
+"data-com", véspera da data-ex), não uma segunda data-ex -- o que sugere
+que a tradução para o inglês da interface ("Date Ex-1 (Record Date)") usa
+"Record Date" no sentido brasileiro tradicional de "data-com", e **não**
+no sentido de "record date" do mercado americano (que em muitos mercados
+é *depois* da ex-date, não antes) -- ponto de atenção para não inverter
+a interpretação das duas datas ao consumir esse atributo no futuro.
+
+A documentação também confirma, de forma geral (sem fórmula fechada),
+que valores de provento por ação **precisam ser ajustados
+retroativamente** para continuarem comparáveis depois de um
+desdobramento/grupamento -- ex. literal da documentação: um provento de
+R$0,50/ação pago antes de um desdobramento 10:1 passa a ser reportado
+como R$0,05/ação depois, para manter a série comparável -- e que a
+plataforma interativa tem um toggle "Corrigir por proventos" equivalente
+ao `AdjustByCorporateActions` de Cotações, aplicado à própria série de
+proventos. Isso implica que, quando o valor em R$ do provento for
+finalmente localizado (ver pendência acima), a mesma pergunta
+"ajustado ou bruto" vai se aplicar a ele, e a mesma disciplina de
+registrar qual dos dois foi extraído (decisão nº82, "checar como cada
+atributo é de fato extraído antes de confiar nele") se aplica.
+
+**Não confirmado pela documentação pública**: em qual coluna/atributo
+mora o valor em R$ do provento, nem se há um atributo de "tipo de
+evento" dedicado (a documentação descreve os tipos em prosa, não como
+uma lista de valores de um atributo consultável via fórmula). Continua
+pendência aberta, dependente do teste de `ECODATASET("CA")` acima.
+
+### Demonstrações Financeiras -- como são montadas (confirmado pela documentação oficial)
+
+Fonte 4 abaixo (`Demonstrativos_financeiros/Caracteristicas.htm`): a
+Economatica organiza demonstrações financeiras em **5 conjuntos**:
+Ativo, Passivo, Demonstrativo de Resultados (DRE), Demonstrativo de
+Fluxo de Caixa ou DOAR, e **Quantidade de Ações** -- ou seja, pela
+documentação oficial, Quantidade de Ações **não é um tópico
+independente**, e sim um dos 5 demonstrativos que compõem o mesmo pacote
+trimestral (mesma cadência, mesma defasagem de disclosure) -- mesmo que
+a interface do usuário o apresente como uma aba/tópico separado na tela.
+Isso é uma informação nova relevante para quando esse tópico for
+implementado: não precisa de um notebook de extração à parte com lógica
+diferente de "demonstrações financeiras" -- pode reaproveitar a mesma
+lógica (mesma cadência trimestral, mesmo tipo de disclosure) que
+Demonstrações Financeiras vier a usar.
+
+Contas **padronizadas seguindo as normas contábeis de cada país** --
+formatos diferem significativamente entre países e setores (a
+documentação cita como exemplo a diferença estrutural do ativo entre um
+banco chileno e uma indústria americana), então comparação direta de
+linha bruta entre empresas de setores diferentes não é segura sem
+normalização adicional (relevante para qualquer estudo futuro que
+combine setores, o que já é uma disciplina deste projeto -- `setor_
+mapping.csv`). Frequência: 4 demonstrativos por ano (1 de encerramento de
+exercício + 3 intermediários), com exceções não detalhadas na página
+consultada. **Defasagem de disclosure**: tipicamente **menos de 24
+horas** depois da divulgação oficial (às vezes menos de 1 hora,
+raramente mais de 1 dia) -- ordem de grandeza muito menor que a mediana
+de 56 dias encontrada no painel CVM atual (`PERIODO_DISPONIBILIDADE`,
+decisão nº51); se confirmado na prática quando a extração real for
+implementada, a disciplina point-in-time herdaria uma defasagem bem
+menor da Economatica que da fonte CVM atual -- não elimina a necessidade
+da disciplina (decisão nº6 do resumo fixo), só muda a magnitude do
+atraso a modelar. Demonstrativos "expressos na moeda do país-sede da
+empresa", convertíveis via `currency`; existem versões consolidada e
+não-consolidada com o mesmo formato. Histórico: desde 1986 para empresas
+brasileiras (mesma janela do projeto), mais curto (desde 1997) para
+outros países -- mesma janela documentada para Cotações acima.
+
+### Indicadores Financeiros -- indicadores confirmados e premissas (documentação oficial, lista parcial)
+
+Fonte 5 abaixo (`Indicadores/Indicadores_financeiros.htm` +
+`Fórmulas dos Indicadores`, FAQ): "indicadores que usam em seus cálculos
+informações contidas nos demonstrativos financeiros" -- ou seja, não
+usam preço de mercado (isso é o que distingue de Indicadores de Mercado,
+abaixo). Indicadores confirmados nominalmente pela documentação, sem a
+fórmula fechada em texto público (a documentação diz que a fórmula exata
+de cada indicador só aparece dentro do próprio programa, clicando no
+ícone de interrogação ao lado do indicador -- não replicável só com
+pesquisa externa):
+
+- **Retorno sobre o Patrimônio** -- divisão do lucro líquido pelo
+  patrimônio líquido, usando 12 meses de resultado por padrão.
+- **Vendas por Ação** -- divisão das vendas pela quantidade de ações da
+  empresa.
+- **Liquidez Seca** -- indisponível para bancos (a fórmula exige a conta
+  Estoques, que bancos não têm).
+- **Lucro por Ação** e **Valor Patrimonial por Ação** -- família "Dados
+  por Ação", explicitamente **afetados pelo ajuste por proventos** (a
+  quantidade de ações usada no denominador é ajustada por
+  desdobramento/bonificação/grupamento independente de qualquer
+  parâmetro -- ver Indicadores de Mercado abaixo, mesma regra).
+- **Dívida/Patrimônio** -- indicador percentual, não afetado por
+  deflator (por ser uma razão entre duas contas monetárias do mesmo
+  período).
+- **Capital de Giro**, **EBITDA**, **Dívida Financeira Total** --
+  expressos em dinheiro, portanto **afetados pelo deflator** quando o
+  usuário pedir correção monetária (parâmetro de inflação da função).
+- Parâmetro geral recomendado: "meses de resultados" = 12 (TTM) como
+  padrão para indicadores que envolvem DRE.
+
+### Indicadores de Mercado -- indicadores confirmados e premissas (documentação oficial, lista parcial)
+
+Mesma fonte 5. "Indicadores que usam em seus cálculos informações
+contidas nos demonstrativos financeiros **e também o preço do ativo**"
+-- a distinção central frente a Indicadores Financeiros. Confirmados:
+
+- **P/L** -- cotação dividida pelo lucro por ação.
+- **Valor de Mercado** -- cotação de fechamento multiplicada pela
+  quantidade de ações da empresa (mesma fórmula que este projeto já usa
+  em `data_io.alinhar_fundamentos_point_in_time`, decisão nº51, para
+  reconstruir `VALOR_MERCADO` a partir de `PRECO_FECHAMENTO ×
+  ACOES_CIRCULACAO` -- confirma que a fórmula adotada no motor bate com
+  a definição oficial da Economatica, não é uma aproximação do
+  projeto).
+- **Dividendo pago por Ação** -- soma dos dividendos pagos dentro de um
+  período determinado (existe como indicador de mercado agregado,
+  distinto de qualquer atributo bruto de Proventos).
+- **Price/Sales** -- cotação dividida por vendas por ação, indisponível
+  para bancos (mesma limitação de Liquidez Seca acima).
+- **P/VPA** -- razão entre cotação e valor patrimonial por ação.
+- **Firm Value** (Enterprise Value) -- derivado do Valor de Mercado.
+
+**Premissa metodológica confirmada, de aplicação transversal e relevante
+para qualquer indicador "por ação" que uma extração futura de
+Indicadores de Mercado/Financeiros vier a trazer pronta da Economatica**:
+"a quantidade de ações é sempre ajustada" por bonificações,
+desdobramentos, reduções de capital e emissões, **independentemente de
+qualquer parâmetro de ajuste** -- ou seja, ao contrário do preço (onde
+`AdjustByCorporateActions=No` devolve o valor bruto de verdade), a
+quantidade de ações usada internamente para calcular indicadores "por
+ação" ou "Valor de Mercado" **não tem uma opção "não ajustada"**: a
+Economatica sempre usa a base de ações comparável historicamente. Isso é
+uma diferença metodológica importante frente ao painel CVM atual deste
+projeto, onde `ACOES_CIRCULACAO` tem o defeito sistêmico já documentado
+(decisão nº44) e nenhum ajuste automático por desdobramento é aplicado
+pela origem -- outro ponto a favor da migração para Economatica quando
+ela acontecer (DECISOES.md, Sessão 10), mas também um lembrete de que a
+métrica "quantidade de ações" da Economatica não vai bater trivialmente
+com `ACOES_CIRCULACAO` do painel CVM em datas com desdobramento no meio,
+por serem duas convenções (ajustada vs. não-ajustada) diferentes.
+
+Cálculo diário confirmado: "refere-se à cotação daquele mesmo dia" para
+o indicador do dia, cruzada com o "demonstrativo imediatamente anterior"
+disponível naquela data -- ou seja, a Economatica já teria uma disciplina
+point-in-time própria embutida no cálculo de indicadores de mercado
+(usa o último demonstrativo *disponível*, não o do trimestre-calendário
+corrente) -- consistente com a disciplina que este projeto já aplica
+manualmente via `PERIODO_DISPONIBILIDADE` (decisão nº51) sobre o painel
+CVM, mas a documentação não detalha se o "demonstrativo imediatamente
+anterior" da Economatica usa a data de disclosure real ou a data de
+fechamento do trimestre -- pendência a confirmar quando indicadores
+prontos da Economatica forem de fato consultados.
+
+### Quantidade de Ações -- nota de escopo
+
+Ver seção "Demonstrações Financeiras" acima: pela documentação oficial,
+não é um tópico à parte, e sim um dos 5 demonstrativos financeiros. Não
+foi encontrada, na documentação pública consultada, uma página dedicada
+detalhando se a Economatica distingue ações ordinárias/preferenciais,
+ações em tesouraria, ou ações em circulação (ex-tesouraria) dentro desse
+demonstrativo -- pendência que só um teste real na interface (mesmo
+método já usado para confirmar os 9 atributos de Cotações, decisão
+nº76) pode resolver.
+
+### O que a pesquisa NÃO conseguiu confirmar (limitações desta rodada)
+
+- Colunas exatas devolvidas por `ECODATASET("CA")` -- a documentação
+  pública confirma a existência e o escopo da função, não seu formato de
+  saída linha a linha.
+- Se existe, e qual é, um atributo de valor monetário (R$) do provento
+  consultável via `ECONOMATICA()` ou `ECODATASET()`.
+- Se existe um atributo de "tipo de evento" (dividendo vs. JCP vs.
+  bonificação) consultável diretamente, além da prosa descritiva da
+  documentação.
+- Fórmulas fechadas (a expressão matemática exata) de qualquer indicador
+  de Indicadores Financeiros/de Mercado -- a documentação pública
+  descreve o indicador em prosa, mas remete a fórmula exata para dentro
+  do próprio programa (ícone de interrogação ao lado do indicador),
+  atrás de login.
+- Documentação técnica de API/DataFeed (`news-api.economatica.com/docs/pt`,
+  `economatica.com/apis`) existe mas está **atrás de acesso de cliente
+  pago** -- não é o mesmo produto que o usuário tem (Excel Add-in) e não
+  foi possível confirmar se cobriria os mesmos tópicos com nomes de
+  campo diferentes.
+- Se o atributo `Average`/`PRECO_MEDIO` (decisão nº96) segue a mesma
+  regra de `AdjustByCorporateActions` que os demais atributos de preço.
+
+Qualquer uma dessas pendências só pode ser fechada com acesso real ao
+Excel/Add-in (que este ambiente de nuvem não tem) -- ou seja, pelo
+usuário testando e reportando de volta, mesmo método já estabelecido
+para todas as decisões anteriores desta migração (nº73 em diante).
+
+### Fontes consultadas nesta pesquisa
+
+1. Sintaxe completa de `ECONOMATICA()`, `ECODATASET()`, `ECOSECURITIES()`,
+   `ECOPORTFOLIO()`, `ECOBENCHMARK()`, e o parâmetro
+   `AdjustByCorporateActions` --
+   https://quickguide.economatica.com/PTB/Add-in+para+Excel+do+sistema+Economatica.html
+2. Características das cotações (fonte, timing, componentes, ajuste,
+   histórico) -- https://cdn.economatica.com/manual/portugues/Cotacoes/Caracteristicas.htm
+3. Características dos proventos (tipos, datas, ajuste retroativo) --
+   https://cdn.economatica.com/manual/portugues/Proventos/Caracteristicas.htm
+4. Características dos demonstrativos financeiros (5 conjuntos,
+   padronização, frequência, defasagem, moeda, histórico) --
+   https://cdn.economatica.com/manual/portugues/Demonstrativos_financeiros/Caracteristicas.htm
+5. Indicadores financeiros e de mercado (lista de indicadores,
+   premissas) -- https://cdn.economatica.com/manual/portugues/Indicadores/Indicadores_financeiros.htm ,
+   https://cdn.economatica.com/manual/portugues/Indicadores/Indicadores_de_mercado.htm ,
+   https://quickguide.economatica.com/PTB/F%C3%B3rmulas+dos+Indicadores.html
+6. APIs/DataFeed modernos da Economatica (fora de escopo, atrás de
+   acesso pago, mencionados só por completude) --
+   https://www.economatica.com/apis , https://news-api.economatica.com/docs/pt
+
+## Decisão nº100 — `ECODATASET("CA")` confirmado com dado real pelo usuário, Cotações reescrita para 3 variantes de `AdjustByCorporateActions`, Proventos reescrito em torno da fórmula real, e nova auditoria cruzando os dois datasets
+
+Continuação direta da decisão nº99. O usuário testou `=ECODATASET("PETR4","CA",,"1986-01-01")`
+no Excel real (candidato identificado na decisão nº99) e obteve dado real —
+imagem anexada mostrando 3 colunas populadas para PETR4, 1986–1998: **Data
+(EX-1)**, **Descrição** (tipo de evento, texto truncado na largura da
+coluna — "Dividendo...", "Bonificaçã...") e **Fator** (0,995 para um
+dividendo pequeno, 0,75/0,1 para eventos maiores, tipo
+bonificação/desdobramento). A partir dessa confirmação, o usuário pediu
+três coisas nesta mesma mensagem: (1) responder duas perguntas de
+metodologia; (2) reescrever `_extrair_cotacoes_economatica.ipynb` para
+extrair as cotações nas 3 formas de `AdjustByCorporateActions` (`Yes`/
+`No`/`YesExceptForCashDividends`); (3) reescrever
+`_extrair_proventos_economatica.ipynb` em torno da fórmula agora
+confirmada, e acrescentar uma etapa de auditoria cruzando os dois
+datasets. As três coisas foram feitas nesta sessão.
+
+### Pergunta 1 — "Data (EX-1)" é a mesma coisa que "data-com", ou falta alguma informação?
+
+**Não falta nenhuma informação — é só uma questão de nomenclatura.**
+Pesquisa direcionada na documentação oficial (`cdn.economatica.com/manual/
+portugues/Proventos/Caracteristicas.htm`, refetchada nesta sessão)
+confirma, com trecho literal: *"a última data COM o direito, ou seja, é o
+dia anterior à data EX direito"*. Ou seja, `Data (EX-1)` **já é** a
+data-com — o nome "EX-1" só está descrevendo que é "1 dia antes da data
+EX", não que falte um campo separado de "data com". A data EX propriamente
+dita não precisa de uma função/parâmetro à parte: é simplesmente o próximo
+pregão após a Data (EX-1). Nenhuma segunda fonte encontrada contradiz isso.
+
+### Pergunta 2 — há outra função/parâmetro para coleta de dividendos, com o valor em R$?
+
+**Não, confirmado por busca dirigida na documentação oficial.** O Add-in
+do Excel documenta exatamente 5 funções: `ECONOMATICA`, `ECODATASET`,
+`ECOSECURITIES`, `ECOPORTFOLIO`, `ECOBENCHMARK` — só as duas primeiras
+tratam de proventos/eventos corporativos, e nenhuma delas tem um optional
+documentado para trazer o valor monetário do evento. Especificamente para
+`ECODATASET` com `DATA_TYPE="CA"`, a documentação aceita só 3 campos
+(RANGE END DATE, RANGE START DATE, CURRENCY) e afirma explicitamente que o
+campo de multiplicador "não deve ser preenchido" para este tipo de dado —
+sem menção a nenhum optional de filtro por tipo de evento ou de valor
+monetário.
+
+**Achado indireto relevante**: o próprio blog da Economatica
+(`economatica.com/blog/melhor-dividend-yield-2`, sobre o cálculo do
+Dividend Yield deles) usa a fórmula "Dividend Yield = (dividendos + JCP's
+distribuídos em 12 meses) / preço da ação sem ajuste no início dos 12
+meses analisados" — confirma que a Economatica **tem**, internamente,
+valores em R$ de proventos por trás do cálculo do próprio indicador de
+Dividend Yield deles, só não expõe isso como um atributo direto e
+documentado do Add-in de Excel (ou, se expõe, a busca não encontrou o nome
+exato do atributo). Isso reforça que o caminho realista para obter o valor
+em R$ do lado de fora é a engenharia reversa via as 3 variantes de
+Cotações (abaixo), não esperar por um atributo direto.
+
+### Cotações — extração em 3 variantes de `AdjustByCorporateActions` (`_extrair_cotacoes_economatica.ipynb`)
+
+Os 8 atributos diários passam a ser extraídos em **3 variantes** do
+parâmetro `AdjustByCorporateActions` (12º argumento posicional da
+`ECONOMATICA()`), sempre especificado **explicitamente** — inclusive a
+variante `Yes`, que antes (decisão nº77/nº99) era só o default implícito
+do Add-in:
+
+| Sufixo         | Valor do parâmetro          | Significado |
+|-----------------|--------------------------------|---------------|
+| `AJUSTADO`      | `Yes`                          | Ajustado por todos os eventos — o dado já coletado antes desta sessão usava isto implicitamente. |
+| `BRUTO`         | `No`                          | Sem nenhum ajuste — a cotação de fato negociada. |
+| `EX_DIVIDENDO`  | `YesExceptForCashDividends`   | Ajustado por desdobramento/bonificação, mas não por dividendo em dinheiro — isola o efeito de dividendo quando comparado às outras duas. |
+
+Aplicada uniformemente aos 8 atributos (não só aos que "deveriam" ser
+afetados por ajuste de preço) — decisão deliberada de simplicidade, já que
+não há resposta oficial confirmada sobre quais dos 8 são de fato afetados
+pelo parâmetro; se um atributo não for afetado, as 3 colunas saem
+idênticas, o que é informativo por si só, nunca um erro. `MOEDA_COTACAO`
+(estático) não recebe variante — não é um valor de preço.
+
+**Custo real, registrado sem suavizar**: o número de arquivos `.xlsx` que
+o usuário precisa abrir/calcular/salvar manualmente, um de cada vez
+(decisão nº90), sobe de 17 (8 atributos × 2 partições + 1 estático) para
+**49** (8 × 3 variantes × 2 partições + 1 estático). Não há atalho
+conhecido para isso além do que as decisões nº90/nº95 já descobriram.
+
+**Mudanças de código**: novo dicionário `VARIANTES_AJUSTE` (Seção 1);
+`FORMULA_TEMPLATE_DIARIA` ganhou o 12º argumento posicional (exigiu
+preencher com vazio os argumentos 7–11, já que o template anterior só
+usava os 6 primeiros); `caminho_arquivo_atributo`, `gerar_workbook_
+atributo_diario`, `gerar_arquivos_se_necessario`, `instrucoes_passo_
+manual`, `_ler_particoes_diarias`, `ler_tabelas_diarias`, `_arquivos_
+esperados`, `consolidar` e `validar_consolidado` ganharam a dimensão de
+variante. Decisão de design que evitou reescrever `_juntar_diario_e_
+estatico` (Seção 7): `ler_tabelas_diarias` devolve um dict chaveado pelo
+nome de coluna JÁ COMBINADO (`{atributo}_{variante}`, ex.
+`PRECO_FECHAMENTO_BRUTO`), tratando cada combinação exatamente como uma
+"coluna" independente — a função de merge/reduce já operava
+genericamente sobre `.values()` do dict, sem precisar saber que uma
+"coluna" agora é atributo×variante em vez de só atributo. `validar_
+consolidado` ganhou uma checagem nova: para cada atributo, o % de linhas
+em que as 3 variantes saem idênticas (não é erro por si só, mas sinal
+para conferência manual).
+
+O autoteste sintético (Seção 10) foi reescrito para cobrir as 24
+combinações (8×3) com valores distintos por (atributo, variante, partição,
+ticker, data), mais duas checagens novas: nenhuma colisão de nome de
+coluna combinada, e nenhuma coluna esperada ausente do resultado de
+leitura. Validado nas duas direções via execução completa por `nbclient`
+(cópia isolada, `TESTE_RAPIDO=True`, `DECISOES.md` fictício para detecção
+de `REPO_ROOT`): (1) dado correto — "Autoteste OK: 6 linhas, 24 colunas
+combinadas..."; (2) corrupção deliberada — um bug injetado de propósito em
+`caminho_arquivo_atributo` (ignorando o parâmetro `variante` ao montar o
+nome do arquivo, fazendo a leitura procurar o arquivo errado) foi
+corretamente detectado (`AUTOTESTE FALHOU — CONTAGEM_LINHAS: 0 vs 6`).
+
+### Proventos — reescrito em torno da fórmula real (`_extrair_proventos_economatica.ipynb`)
+
+`FORMULA_VALIDADA_PELO_USUARIO` passa de `False` para **`True`** — o gate
+que bloqueava a Seção 4 desde a decisão nº97 foi resolvido pela
+confirmação real do usuário. Os 4 "atributos" originalmente cogitados
+(decisão nº97 — `Date of last corporate action`, `Date Ex-1 (Record
+Date)`, `Date Ex`, `Payment Date`, via `ECONOMATICA()`, nenhum funcionou
+no teste manual) foram **abandonados** em favor de uma única fórmula por
+ticker: `=ECODATASET(ticker,"CA",,data_inicio)`.
+
+**Simplificação estrutural real**: como agora há 1 única "tabela" por
+ticker (não 4 atributos × ticker), todo o aparato de mapeamento de nome de
+atributo (`ATRIBUTOS_PROVENTOS`, `mapeamento_completo()`, `listar_
+pendencias_mapeamento()`) foi removido — não há mais nada para mapear. O
+eixo de partição "por atributo" (que essa arquitetura nunca chegou a usar
+de fato, já que os 4 atributos antigos eram um artifício para acomodar
+candidatos ainda não confirmados) desaparece — resta só partição por
+TICKER (decisão nº95), controlada por `N_PARTICOES_TICKERS` (2 por
+padrão) — **de 8 arquivos (4 atributos × 2 partições) para apenas 2**.
+
+**Layout de bloco muda de 2 para 3 colunas por ticker** (`_bloco_colunas`)
+— `Data EX-1`, `Descrição do evento`, `Fator de ajuste` — porque
+`ECODATASET("CA")` é uma única fórmula de matriz dinâmica que se espalha
+nas 3 colunas E no número de linhas necessário, variável por ticker (0 a N
+eventos — uma empresa que nunca distribuiu nada tem, legitimamente, 0
+linhas). A leitura (`_ler_pagina_eventos`) reaproveita a mesma máquina de
+estados por ticker ("buscando"/"coletando"/"parado") de Cotações, adaptada
+para 3 colunas e alturas de bloco desiguais entre tickers vizinhos na
+mesma página — sem quebrar quando um ticker já "parou" e o vizinho ainda
+está "coletando". O caso de 0 eventos passou de "aviso de erro" (na
+arquitetura anterior, qualquer bloco vazio era tratado como sinal de
+problema) para um aviso mais brando ("pode ser legítimo OU sinal de
+problema"), já que aqui 0 é um resultado real possível.
+
+A saída (`proventos.parquet`/`.csv`) fica mais simples também: 1 linha por
+evento, colunas `TICKER`, `DATA_EX_1`, `DESCRICAO_EVENTO`, `FATOR_AJUSTE`
+— sem o melt para formato longo `ATRIBUTO`/`VALOR` que a arquitetura
+anterior precisava (decisão nº97, motivada por 4 séries independentes sem
+eixo de data compartilhado; não se aplica mais com 1 única tabela).
+
+**Ainda não confirmado com dado real calculado**: quantas linhas de
+cabeçalho descritivo (se alguma) a própria `ECODATASET` insere antes da 1ª
+data de verdade, de forma análoga ao que a decisão nº85 encontrou para
+`ECONOMATICA` — a leitura usa a mesma detecção robusta por `_eh_data()`
+(nunca assume uma linha fixa), então deve funcionar de qualquer jeito, mas
+fica registrado como algo a conferir no primeiro cálculo real no Excel
+(mesmo mandato geral da decisão nº82).
+
+O autoteste sintético (Seção 10) foi reescrito para gerar tickers com
+número DIFERENTE de eventos (0, 1, 3, 5) — testando de verdade blocos de
+altura variável, incluindo o caso de 0 eventos — em vez do padrão anterior
+de altura fixa (3 linhas por ticker, decisão nº97). Validado nas duas
+direções via `nbclient`: (1) dado correto — "Autoteste OK: 9 eventos, 3
+ticker(s) com pelo menos 1 evento..."; (2) corrupção deliberada — um bug
+injetado de propósito em `_bloco_colunas` (largura de bloco errada, 2
+colunas em vez de 3, causando desalinhamento entre os blocos de tickers
+vizinhos) foi corretamente detectado (`AUTOTESTE FALHOU` com 3
+divergências: valor de `FATOR_AJUSTE` lido como uma data, contagem de
+linhas errada, e conjunto de tickers-com-evento errado).
+
+### Seção 12 nova — auditoria cruzando Cotações (3 variantes) e Proventos (`Fator`)
+
+Pedido explícito do usuário: cruzar a cotação ajustada com (cotação bruta
++ proventos extraídos) "para ver se bate". Implementado como uma nova
+Seção 12 em `_extrair_proventos_economatica.ipynb` (não em Cotações, nem
+como notebook separado — os dois datasets já existem nesse notebook por
+import, e criar um terceiro arquivo só para isso contrariaria a "regra de
+ouro" de não fragmentar lógica sem necessidade).
+
+**Mecânica**: para cada ticker e cada mês `t` de Cotações, o fator
+cumulativo esperado é o produto de `FATOR_AJUSTE` de todo evento com
+`DATA_EX_1` **estritamente posterior** a `t` (a Economatica reajusta
+retroativamente toda a série histórica quando um evento novo acontece —
+um evento de fevereiro afeta o preço "ajustado" de janeiro, mas não o de
+março). Isso é comparado à razão empírica `PRECO_FECHAMENTO_AJUSTADO(t) /
+PRECO_FECHAMENTO_BRUTO(t)` observada em Cotações.
+
+**Limitações explícitas, registradas sem suavizar (decisão nº8)**: (1) é
+uma primeira aproximação, não uma reconciliação certificada — a direção de
+composição dos fatores (ordem cronológica, múltiplos eventos no mesmo mês)
+foi inferida da definição textual da documentação, nunca verificada contra
+um caso real calculado; (2) usa só `PRECO_FECHAMENTO`, não os outros 7
+atributos; (3) não distingue eventos que de fato afetam preço dos que
+talvez não afetem; (4) granularidade mensal, sem distinção de dia dentro
+do mês. Só pode ser validada de verdade quando os dois `.xlsx` (Cotações +
+Proventos) estiverem calculados e salvos pelo usuário.
+
+O autoteste sintético da auditoria (`rodar_autoteste_auditoria`) prova a
+MECÂNICA do cálculo com dado sintético conhecido, nas duas direções: (1)
+um cenário construído para ser exatamente consistente por definição passa
+100% dentro da tolerância; (2) uma corrupção deliberada de +50% num preço
+ajustado é corretamente detectada como fora da tolerância. Validado via
+`nbclient` — ambos os casos passaram como esperado.
+
+### Validação de ponta a ponta desta sessão
+
+Os dois notebooks foram executados por completo via `nbclient` (cópia
+isolada em `/tmp`, `TESTE_RAPIDO=True` aplicado só na cópia, `DECISOES.md`
+fictício para detecção de `REPO_ROOT`) — 0 erros nas células reais
+(config, universo, geração sintética, leitura, autotestes, geração de
+arquivo real com fórmula, mostra do passo manual, tentativa de
+consolidação — que corretamente reporta "faltam calcular" sem quebrar,
+já que nenhum Excel real foi aberto neste ambiente). Cada bug de teste
+injetado deliberadamente (2 no total, 1 por notebook) foi corretamente
+detectado pelo autoteste correspondente antes de qualquer entrega ao
+usuário — mesma disciplina de prova nas duas direções estabelecida pela
+decisão nº98 nesta mesma sessão.
+
+### Pendências abertas depois desta rodada
+
+1. O usuário ainda precisa excluir os `.xlsx` antigos, rodar os dois
+   notebooks, abrir/calcular/salvar cada arquivo no Excel real (49 para
+   Cotações, 2 para Proventos), e rodar de novo para gerar os bancos de
+   dados reais — nenhum dado real foi extraído nesta sessão (ambiente de
+   nuvem não tem Excel/Economatica).
+2. A mecânica de composição de `FATOR_AJUSTE` na Seção 12 (auditoria)
+   ainda não foi confirmada contra um caso real — só a mecânica de
+   cálculo foi provada com dado sintético.
+3. Ainda não confirmado se `ECODATASET("CA")` insere linhas de cabeçalho
+   descritivo antes da 1ª data de verdade (análogo à decisão nº85) — a
+   leitura já é defensiva quanto a isso, mas vale conferir no primeiro
+   cálculo real.
+4. O valor em R$ do provento continua não disponível diretamente — a
+   Seção 12 é o primeiro passo em direção à reconstrução via engenharia
+   reversa (razão entre as 3 variantes de Cotações), mas ainda não
+   devolve um valor em R$ isolado, só uma auditoria de consistência.
+5. `N_PARTICOES_TICKERS = 2` em Proventos é uma escolha conservadora,
+   herdada de Cotações — como `ECODATASET` é 1 única formula por ticker
+   (carga bem menor que os 8 atributos de Cotações), pode ser que o
+   universo completo calcule sem erro 35067 num único arquivo; não
+   testado ainda com dado real desta fórmula.
+
+
+## Decisão nº101 — Bug real: `DIR_COTACOES` nunca foi de fato renomeado para `atributos/`; a pasta `cotacoes/` continuava sendo criada e o dado "duplicado" era, na verdade, invisível para o motor de detecção
+
+**Contexto**: depois da entrega da decisão nº100 (extração em 3 variantes de
+Cotações + reescrita de Proventos em torno de `ECODATASET("CA")`), o
+usuário reportou três problemas na mesma execução real: (1) os notebooks
+"não foram salvos, talvez por já estar com o arquivo aberto"; (2) a
+execução ainda cria uma pasta `cotacoes/` dentro de
+`cotacoes_economatica/`, mesmo com o histórico deste arquivo (CLAUDE.md)
+afirmando que esse rename já tinha acontecido numa sessão anterior; (3)
+mesmo com os `.xlsx` já gerados, a execução gerou arquivos duplicados.
+
+**Investigação**: reler `_extrair_cotacoes_economatica.ipynb` (célula 2,
+Seção 0) confirmou, por evidência direta do código (não da prosa do
+histórico), que a linha real era:
+
+```python
+DIR_COTACOES = DIR_SAIDA / "cotacoes"             # 1 arquivo .xlsx por atributo -- decisao no90
+```
+
+— ou seja, o rename que o `CLAUDE.md` descrevia como já concluído em
+sessão anterior **nunca chegou a entrar de fato no código deste
+notebook**: só a documentação (prosa) tinha sido atualizada, não a célula
+de configuração em si. Esse é o único bug real por trás dos três sintomas
+reportados, e explica os três de uma vez: o notebook sempre olha para a
+realidade em disco antes de gerar (decisão nº88, `caminho.exists()`),
+mas olhava para o lugar errado (`cotacoes/`) enquanto os arquivos
+já calculados pelo usuário (de uma sessão de trabalho anterior, com o
+Excel manualmente reorganizado para uma pasta `atributos/`, seguindo a
+convenção que o próprio `CLAUDE.md` já documentava) ficavam **invisíveis**
+para essa checagem — daí "gerado em duplicata": o notebook não via os
+arquivos reais existentes e recriava tudo do zero, com formulário vazio,
+numa pasta paralela.
+
+O item (1) ("notebooks não foram salvos") **não é, em si, um bug de
+código** — não há evidência, deste lado, de falha na escrita do arquivo:
+o `device_commit_files` da sessão anterior reportou sucesso, e um
+`device_list_dir` de verificação, feito depois do commit, confirmou
+tamanho/timestamp exatamente iguais ao que a sessão gerou. A explicação
+mais provável, dada pelo próprio usuário ("talvez por já estar com o
+arquivo aberto"), é consistente com o Jupyter/Excel local segurando um
+handle do arquivo aberto e a gravação subsequente do editor não
+conseguindo sobrescrever, ou o usuário estar vendo uma versão em cache no
+próprio editor — mas como o efeito observável (o notebook rodando com o
+código antigo) é indistinguível do efeito do bug (2) já confirmado
+acima, a causa raiz mais provável de TODOS os sintomas reportados é
+simplesmente (2): o notebook que o usuário rodou realmente tinha
+`DIR_COTACOES = ".../cotacoes"`, porque essa linha nunca tinha sido
+corrigida antes desta sessão — não havia nenhuma versão "certa" a ser
+sobrescrita por uma versão "velha" fantasma.
+
+**Correção aplicada** (`_extrair_cotacoes_economatica.ipynb`, célula 2):
+
+```python
+DIR_COTACOES = DIR_SAIDA / "atributos"            # 1 arquivo .xlsx por atributo/variante/particao --
+                                                   # decisao no90/no100; nome "atributos" (nao
+                                                   # "cotacoes") para paridade com Proventos
+                                                   # (DIR_ATRIBUTOS) -- decisao no101, bug real:
+                                                   # este rename tinha sido documentado no CLAUDE.md
+                                                   # como ja feito em sessao anterior, mas nunca
+                                                   # chegou a entrar de fato no codigo deste notebook.
+```
+
+Além da célula 2, corrigidas 2 referências cosméticas de nome de pasta
+temporária nos autotestes (Seção 10 e 10b, `tempfile.mkdtemp(...) /
+"cotacoes"` → `/ "atributos"` — não afetavam o comportamento, já que são
+diretórios isolados por execução, mas mantidas consistentes com o novo
+nome de produção) e um comentário desatualizado na célula de execução
+real ("Gera os 9 .xlsx" → "Gera os 49 .xlsx", refletindo a extração em 3
+variantes da decisão nº100) e duas menções de prosa (célula 0) que ainda
+citavam o caminho antigo `data/cotacoes_economatica/cotacoes/` como
+destino dos arquivos.
+
+**O que NÃO foi alterado**: a lógica de `gerar_arquivos_se_necessario()`
+em si (o `caminho.exists()` por arquivo, decisão nº88) já estava correta
+e continua idêntica — o bug nunca esteve na lógica de detecção de
+existência, só no valor de `DIR_COTACOES` que essa lógica consultava.
+`_extrair_proventos_economatica.ipynb` foi conferido em paralelo e **não
+tinha o mesmo bug**: `DIR_ATRIBUTOS = DIR_SAIDA / "proventos" /
+"atributos"` já estava correto desde a decisão nº97, e serviu de
+referência para a correção acima.
+
+**Validação**: os dois notebooks foram reexecutados via `nbclient`
+(diretório isolado, `TESTE_RAPIDO=True`), 0 erros nos dois. Confirmado
+diretamente por inspeção do sistema de arquivos do teste que:
+
+- a execução completa da Seção 4 cria `data/cotacoes_economatica/atributos/`
+  com os 49 arquivos esperados, e **nenhuma pasta `cotacoes/` é criada**;
+- rodar `gerar_arquivos_se_necessario()` uma segunda vez contra os
+  mesmos 49 arquivos já existentes não gera nenhum arquivo novo, não
+  sobrescreve nenhum existente (mtimes idênticos antes/depois) — prova
+  direta de que a idempotência funciona de verdade, agora que a pasta
+  consultada é a correta;
+- os dois autotestes sintéticos (Cotações: 24 colunas combinadas a partir
+  de 49 arquivos; Proventos: 9 eventos em 3 tickers, incluindo o caso de
+  0 eventos) continuam passando sem alteração de lógica;
+- o autoteste de auditoria (Seção 12 de Proventos, decisão nº100)
+  continua passando, incluindo a prova de corrupção deliberada.
+
+**Pendência explícita para o usuário**: como este bug fazia o notebook
+nunca reconhecer os `.xlsx` reais já calculados no Excel (se algum já
+tiver sido calculado e salvo em qualquer pasta que não seja
+`cotacoes_economatica/atributos/`), o usuário deve conferir, na próxima
+execução real, se os arquivos `.xlsx` já calculados estão de fato dentro
+de `data/cotacoes_economatica/atributos/` — se estiverem em
+`data/cotacoes_economatica/cotacoes/` (pasta antiga, criada pelo bug),
+precisam ser movidos manualmente para `atributos/` antes de rodar
+`consolidar()`, ou o notebook vai reportar "faltam gerar" e, se
+`gerar_arquivos_se_necessario()` for chamado, vai gerar novas planilhas
+vazias (com fórmula, mas sem cálculo) na pasta correta, exigindo
+recálculo no Excel do zero.
+
+
+## Decisão nº102 — bug real confirmado com dado real: `QTD_NEGOCIOS`/`VOLUME_FINANCEIRO` não aceitam `AdjustByCorporateActions=No`/`YesExceptForCashDividends`; excludeção adicionada, e resposta às perguntas do usuário sobre o comportamento de `consolidar()`/`exportar()`
+
+Continuação da extração real via Economatica (decisão nº100/nº101). O
+usuário rodou o passo manual (Seção 5) contra o universo investível
+completo e reportou: dos 49 arquivos `.xlsx` gerados, exatamente 8
+retornaram o erro **"Adjust By Corporate Actions not supported"** em toda
+célula de fórmula —
+
+- `QTD_NEGOCIOS_BRUTO_particao1.xlsx` / `_particao2.xlsx`
+- `QTD_NEGOCIOS_EX_DIVIDENDO_particao1.xlsx` / `_particao2.xlsx`
+- `VOLUME_FINANCEIRO_BRUTO_particao1.xlsx` / `_particao2.xlsx`
+- `VOLUME_FINANCEIRO_EX_DIVIDENDO_particao1.xlsx` / `_particao2.xlsx`
+
+Os outros 41 arquivos (incluindo `QTD_NEGOCIOS_AJUSTADO`/
+`VOLUME_FINANCEIRO_AJUSTADO`, já calculados com sucesso) não tiveram esse
+erro.
+
+### Diagnóstico
+
+`QTD_NEGOCIOS` (`#Trades`) e `VOLUME_FINANCEIRO` (`Volume$`) são
+contagens/valores medidos no próprio pregão — número de negócios
+fechados e valor financeiro negociado naquele dia/mês — nunca uma
+grandeza "por ação". Um desdobramento/grupamento/bonificação não produz
+uma versão alternativa "sem ajuste" dessas duas séries: o número de
+negócios de um dia já é o que é, independente de eventos societários
+futuros. Por isso a Economatica rejeita `No` e
+`YesExceptForCashDividends` para esses 2 atributos especificamente — só
+aceita `Yes` (o único que faz sentido pedir, mesmo sendo apenas o
+default do Add-in). Isso contrasta com `QTD_TITULOS` (`#Shares`, número
+de ações em circulação), que **muda de fato** com um desdobramento — daí
+as 3 variantes continuarem fazendo sentido e funcionando sem erro para
+ele — e com os 5 atributos de preço (`Close`/`Open`/`Low`/`High`/
+`Average`), que são obviamente afetados por ajuste de preço.
+
+Nenhuma fonte pública consultada nas decisões nº99/nº100 documentava
+essa exceção — só foi possível confirmá-la rodando o passo manual real
+contra o universo completo, consistente com o mandato geral da decisão
+nº82 ("checar como cada atributo é de fato extraído/apresentado antes
+de confiar nele").
+
+### Correção
+
+`_extrair_cotacoes_economatica.ipynb`: novo `ATRIBUTOS_SEM_VARIANTE_AJUSTE
+= {"qtd_negocios", "volume_financeiro"}` (Seção 1) e uma função
+`variantes_aplicaveis(chave_interna)` que devolve as 3 variantes de
+`VARIANTES_AJUSTE` para qualquer atributo, exceto para os 2 da exceção,
+que devolve só `{"AJUSTADO": "Yes"}`. Toda geração/leitura/consolidação/
+validação (Seções 4, 6, 7, 8, mais o autoteste sintético da Seção 10)
+passou a chamar essa função em vez de iterar `VARIANTES_AJUSTE` direto —
+um único ponto de decisão, não um `if` espalhado pelo notebook.
+
+**Nome de arquivo/coluna mantido `_AJUSTADO`, não removido** (decisão
+deliberada): os 4 arquivos `QTD_NEGOCIOS_AJUSTADO_particao{1,2}.xlsx` e
+`VOLUME_FINANCEIRO_AJUSTADO_particao{1,2}.xlsx` já tinham sido calculados
+com sucesso pelo usuário antes desta correção — trocar o nome de saída
+(removendo o sufixo, já que agora é a única variante) forçaria recálculo
+manual no Excel sem nenhum ganho real, o que contradiz o pedido explícito
+do usuário nesta mesma rodada de nunca perder trabalho já pronto.
+
+**Total de arquivos esperados: 41, não mais 49** — 6 atributos diários x
+3 variantes + 2 atributos (`QTD_NEGOCIOS`, `VOLUME_FINANCEIRO`) x 1
+variante = 20 combinações, x `N_PARTICOES_TICKERS` (2) + 1 estático.
+`_arquivos_esperados()`/`consolidar()` já refletem isso — os 8 arquivos
+com erro **saem da lista de arquivos esperados**, então, depois que o
+usuário apagar esses 8 `.xlsx` manualmente do disco, o notebook não vai
+mais tentar gerá-los nem vai ficar esperando por eles em `consolidar()`.
+
+Prosa de todas as células markdown do notebook (contagens de arquivo,
+tabela de variantes, Seções 0, 1/1.1, 4, 5, 7, 8, 9, 10, 10b, 11)
+atualizada para 41 no lugar de 49, com a exceção documentada no ponto
+relevante de cada uma — nenhuma referência a "49 arquivos"/"3 variantes
+para os 8"/"24 colunas" sobrou no notebook (conferido por busca de texto
+nos arquivos exportados da célula).
+
+### Duas perguntas do usuário sobre o comportamento existente — respondidas por inspeção do código, sem mudança necessária
+
+**"O notebook sempre verifica se o Excel já existe antes de recriá-lo?"**
+Sim, desde a decisão nº88 (e reconfirmado, sem regressão, pela correção
+da decisão nº101): `gerar_arquivos_se_necessario()` checa
+`caminho.exists()` arquivo por arquivo, direto no disco, toda vez que a
+célula roda; se existir, imprime `"{nome} ja existe -- nao gerando de
+novo."` e pula, sem sobrescrever, a menos que `forcar_regerar=True` seja
+passado explicitamente. Continua valendo, sem nenhuma mudança, para o
+novo conjunto de 41 arquivos desta correção — confirmado por execução
+programática dupla (`nbclient`, universo sintético): a 2ª chamada de
+`gerar_arquivos_se_necessario()` contra os mesmos 41 arquivos já
+existentes não gerou nem sobrescreveu nenhum. Ou seja, o fluxo que o
+usuário descreveu (dentre N arquivos, 1 com defeito: corrigir o código,
+apagar só esse arquivo manualmente, rodar o notebook de novo) já
+funciona como esperado — os outros N-1 permanecem intocados.
+
+**"A consolidação roda só quando tudo está pronto, ou sempre consolida?
+Se consolidar antes, as bases são sobrescritas com a versão mais
+atual?"** `consolidar()` (Seção 7) **só produz uma saída quando os 41
+arquivos esperados TÊM, TODOS, dado calculado** (decisões nº90/nº95/
+nº100, sem mudança nesta correção além do total de arquivos esperados
+cair para 41): se qualquer um estiver faltando ou ainda só com fórmula
+não resolvida, a função imprime exatamente quais faltam e devolve um
+`DataFrame` vazio, sem gerar nada — nunca uma consolidação parcial. Só
+quando todos os 41 passam nessa checagem é que
+`ler_tabelas_diarias()`/`ler_tabela_estatica()` são de fato chamadas e o
+`DataFrame` final é montado. `exportar()` (Seção 9), por sua vez,
+**sempre sobrescreve** `cotacoes_mensais.parquet`/`.csv` por inteiro
+(`to_parquet`/`to_csv` sem nenhum merge incremental com a saída
+anterior) — então, toda vez que `consolidar()` de fato produzir um
+resultado (ou seja, com os 41 completos), `exportar()` substitui a
+versão anterior pela mais recente, nunca acumula. Como a consolidação
+nunca roda parcialmente, a pergunta "e se consolidar antes de tudo
+pronto" não tem um cenário real em que se aplique — mas o comportamento
+de sobrescrita integral em `exportar()` já garante que, quando a saída
+final existir, ela é sempre a versão mais atual disponível.
+
+### Validação
+
+Reexecutado via `nbclient` de ponta a ponta (diretório isolado,
+`TESTE_RAPIDO=True`, kernel Python real, sem depender de Excel/
+Economatica): 0 erros. Confirmado programaticamente que (1) a Seção 4
+gera exatamente 41 arquivos, com `QTD_NEGOCIOS`/`VOLUME_FINANCEIRO`
+aparecendo só na variante `AJUSTADO` na lista impressa por
+`instrucoes_passo_manual()`; (2) uma segunda chamada de
+`gerar_arquivos_se_necessario()` contra os mesmos 41 arquivos não gera
+nem sobrescreve nada ("ja existe -- nao gerando de novo" para todos);
+(3) o autoteste sintético (Seção 10) passa com "20 colunas combinadas...
+a partir de 41 arquivos separados", incluindo a asserção de que não há
+colisão de nome de coluna combinada nem coluna esperada ausente; (4)
+`consolidar()` contra arquivos recém-gerados (só fórmula, sem cálculo —
+o cenário real deste ambiente de nuvem, sem Excel) reporta corretamente
+que nenhum dos 41 tem dado calculado, sem gerar saída parcial.
+
+**Pendência explícita para o usuário**: apagar manualmente os 8 arquivos
+com erro listados acima antes da próxima execução — o notebook não vai
+mais tentar gerá-los nem vai esperar por eles, mas não os apaga sozinho
+(nenhuma célula deste notebook deleta arquivo, por design).
+
+
+## Decisão nº103 — reorganização dos 3 documentos: `CLAUDE.md` tinha virado um segundo `DECISOES.md`; papéis fixados por escrito, `README.md` reescrito como panorama + árvore de diretórios
+
+O usuário observou, revisando os 3 arquivos depois de várias rodadas sem
+checá-los, que `CLAUDE.md` tinha acumulado, ao longo de várias sessões, a
+mesma narrativa de decisão/bug/sessão que já vivia em `DECISOES.md` (a
+seção "Migração de fonte de dado fundamentalista" e, principalmente, a
+seção "Estado atual", que chegou a ~60KB de texto narrando sessão a sessão
+cada módulo do motor e cada estudo). `README.md` também tinha crescido na
+mesma direção — a seção "Estudos A, B, C, D e E — detalhamento" e boa
+parte de "Migração para Economatica" eram narrativa de sessão, não
+panorama de projeto.
+
+### Verificação antes de mover qualquer coisa
+
+Antes de copiar o texto de `CLAUDE.md` para cá, verificado que ele **já
+estava** em `DECISOES.md`, para não duplicar dentro do próprio arquivo que
+deveria ser a fonte única: todos os números de decisão de 1 a 102 citados
+em `CLAUDE.md`/`README.md` têm uma seção correspondente aqui (checado por
+busca de cada cabeçalho `### N.`/`## Sessão ... decisão nºN`/`## Decisão
+nºN`, sem nenhum buraco real na sequência — o único número "faltando" na
+busca automática, nº58, está presente como um cabeçalho de sessão em vez
+de um cabeçalho numerado, não como conteúdo ausente). Uma amostra de fatos
+específicos e números (ex. "1.152 tickers", "212 linhas / 34 tickers",
+`sanear_dividendo_por_acao`, `MNPR3`, `EEEL3`, `n_maximo_sensato`,
+`interface_script.js`/`interface_style.css`) também foi conferida
+diretamente no texto deste arquivo, não só pelos números de decisão. Ou
+seja: a narrativa que estava em `CLAUDE.md`/`README.md` era uma cópia
+(geralmente mais resumida) do que já está registrado aqui, sessão a
+sessão, desde a decisão nº1 — nada foi perdido ao removê-la de lá.
+
+### O que mudou em cada arquivo
+
+- **`CLAUDE.md`** — reduzido de ~100KB para uma constituição curta:
+  governança dos 3 documentos (a regra desta seção, ver abaixo), regra de
+  ouro (um motor, muitos estudos), convenção de nome dos geradores,
+  ponteiro de 1 parágrafo para a migração Economatica (sem a narrativa
+  sessão a sessão), convenções de código, regra de markdown em notebooks,
+  e regras de Git. A seção "Estado atual" (descrição módulo a módulo do
+  `src/engine/`, resultado de cada estudo A–F, arquitetura da interface)
+  foi **removida** — já estava aqui, em detalhe maior, nas decisões
+  correspondentes.
+- **`README.md`** — reescrito como panorama: objetivo (pergunta central +
+  tabela da escada de estudos A→H), meios (bullets curtos + as 8 decisões
+  de design, mantidas quase verbatim — são metodologia, não narrativa), e
+  uma **árvore de diretórios completa e atualizada** (nome real de cada
+  arquivo/pasta hoje em disco, com 1 frase do que ele faz ao lado — pedido
+  explícito do usuário). A árvore antiga estava desatualizada: faltava
+  `cases/F_rotacao_valuation/`, vários módulos de `src/engine/`
+  (`robustez.py`, `interface_style.css`, `interface_script.js`, o próprio
+  `valuation.py`/`timing.py` sem descrição), os nomes reais dos notebooks
+  de `src/scripts/` (todos com `_` na frente — `_extrair_cotacoes_economatica.ipynb`,
+  não `extrair_cotacoes_economatica.ipynb`), a pasta `references/` (estava
+  grafada `docs/referencias/`, nome que não existe em disco), e o conteúdo
+  atual de `data/universo_investivel/`, `data/cotacoes_economatica/`
+  (incluindo a subpasta `atributos/`, decisão nº101). A seção "Estudos A,
+  B, C, D e E — detalhamento" (~250 linhas de resultado numérico por
+  estudo) foi removida — os números e o racional completo de cada estudo
+  já estão aqui, nas decisões de cada um (nº33-58 para A–D, nº42-44 para
+  E, nº49/nº56-58 para F); o README aponta para este arquivo em vez de
+  repetir os números, que ficariam desatualizados aqui e lá toda vez que
+  um estudo for reexecutado.
+- **`DECISOES.md`** (este arquivo) — recebe esta entrada, e mais nenhuma
+  outra mudança: nada foi de fato "transferido" porque já estava presente
+  (ver verificação acima). Esta entrada existe para documentar a própria
+  reorganização como o que ela é — uma decisão de projeto — e para
+  registrar por escrito, num único lugar, a checagem de que nada foi
+  perdido.
+
+### Regra permanente estabelecida (registrada também em `CLAUDE.md`)
+
+A partir desta decisão, os 3 documentos têm papel fixo pelo resto do
+projeto: `README.md` é panorama (objetivo, metodologia, árvore de
+diretórios), atualizado só quando a estrutura/objetivo real muda, e fica
+pequeno; `CLAUDE.md` é regra de conduta da IA, e fica pequeno o tempo
+todo — se uma seção dele vira narrativa de sessão, ela pertence a
+`DECISOES.md` e deve ser movida, não deixada lá; `DECISOES.md` é o único
+lugar que cresce linearmente até o fim do projeto — todo prompt relevante,
+observação, decisão, bug, resultado e mudança de rumo (inclusive "algo que
+era buscado e deixou de ser") vai aqui, sempre por adição, nunca por
+remoção. Qualquer sessão futura que perceber narrativa de sessão dentro de
+`README.md`/`CLAUDE.md` deve corrigir do mesmo jeito desta decisão: checar
+primeiro se o conteúdo já está aqui (não duplicar dentro deste arquivo) e
+só então limpar os outros dois.
+
+
+## Decisão nº104 — esclarecimento sobre `PRECO_*_AJUSTADO` vs. `PRECO_*_BRUTO` vs. `PRECO_*_EX_DIVIDENDO`: `BRUTO < AJUSTADO` é esperado (não é bug), confirmado com dado real (`PDGR3`)
+
+Lendo a base consolidada, o usuário notou casos em que `PRECO_..._BRUTO` é
+**menor** que `PRECO_..._AJUSTADO` e perguntou se a lógica de ajuste estava
+invertida. Resposta: não está invertida — as três variantes (decisão
+nº99/nº100) diferem em **quais eventos societários retroagem sobre o preço
+histórico**, e o sinal de `AJUSTADO − BRUTO` depende do tipo de evento, não
+é sempre no mesmo sentido:
+
+- **`BRUTO`** (`AdjustByCorporateActions=No`) é o preço realmente negociado
+  naquele pregão, em número de ações da época — nunca é reescrito.
+- **`AJUSTADO`** (`=Yes`) reescreve todo o histórico para o padrão "retorno
+  total": remove o efeito artificial de desdobramento, grupamento,
+  bonificação **e** dividendo em dinheiro, de forma que a série represente
+  o retorno do investidor como se tivesse reinvestido tudo.
+- **`EX_DIVIDENDO`** (`=YesExceptForCashDividends`) faz o mesmo ajuste
+  estrutural (desdobramento/grupamento/bonificação) mas **não** ajusta
+  dividendo em dinheiro — isola o efeito dos dois tipos de evento.
+
+O ajuste retroativo pode subir ou descer o preço histórico dependendo do
+evento:
+- **Desdobramento** (1 ação vira N) ou **bonificação**: dilui a base de
+  ações — o preço histórico ajustado é reescrito **para baixo**
+  (`AJUSTADO < BRUTO` nas datas anteriores ao evento).
+- **Grupamento** (N ações viram 1, comum em ações que ficaram "centavo" —
+  ex.: recuperação judicial, penny stock) ou **dividendo em dinheiro**: o
+  preço histórico ajustado é reescrito **para cima**
+  (`AJUSTADO > BRUTO`, ou seja `BRUTO < AJUSTADO`, nas datas anteriores ao
+  evento) — este é exatamente o padrão que o usuário observou.
+
+Ambos os sentidos são esperados e coexistem na mesma base: medido na
+própria `cotacoes_mensais.parquet` (204.268 linhas com os dois valores
+preenchidos, coluna `PRECO_FECHAMENTO_*`), **57,1%** têm `BRUTO > AJUSTADO`
+(efeito líquido de desdobramento/bonificação predominando), **32,4%** têm
+`BRUTO < AJUSTADO` (efeito líquido de grupamento/dividendo predominando) e
+10,5% são iguais (nenhum evento retroagiu sobre aquela data, tipicamente
+datas muito recentes, após o último evento).
+
+Exemplo concreto encontrado na própria base — **`PDGR3`** (PDG Realty, que
+fez múltiplos grupamentos por ser penny stock após recuperação judicial):
+
+| DATA | BRUTO | AJUSTADO | EX_DIVIDENDO |
+|---|---|---|---|
+| 2025-10-31 | 0,0100 | 2,0000 | 2,0000 |
+| 2025-11-30 | 0,8500 | 0,8500 | 0,8500 |
+| 2025-12-31 | 1,4300 | 1,4300 | 1,4300 |
+
+Em out/2025 a ação foi negociada a R$ 0,01 (`BRUTO`), mas a Economatica já
+sabia que um grupamento ocorreria em seguida (nov/2025) e reescreveu esse
+preço histórico em termos de "ações de hoje": R$ 0,01 × 200 = R$ 2,00
+(`AJUSTADO`/`EX_DIVIDENDO`, iguais aqui porque grupamento é evento
+estrutural, não dividendo em dinheiro). A partir de nov/2025 — já depois do
+grupamento, sem mais nenhum evento futuro registrado pendente de ajuste —
+as três colunas coincidem (`razão AJUSTADO/BRUTO = 1`), como esperado.
+
+Outros tickers com razão `AJUSTADO/BRUTO` muito alta (>10⁶, indício de
+grupamentos extremos e/ou series que atravessam trocas de moeda
+Cruzeiro→Real na década de 1990) confirmados na base: `BLUT3`/`BLUT4`,
+`PDGR3`, `GAZO4`, `CPFL3`/`CPFL4`, `SIBR6`/`SIBR7`. Do lado oposto
+(desdobramento/bonificação dominante, `AJUSTADO/BRUTO` bem menor que 1):
+`IVIL3`/`IVIL4`, `WHRL3`/`WHRL4`, `LAME4`, `BCNA3`/`BCNA4`.
+
+**Conclusão**: nenhuma correção de código é necessária — o comportamento é
+o esperado da fórmula `AdjustByCorporateActions` da Economatica (mesma
+lógica documentada nas decisões nº99/nº100), validado agora com dado real
+consolidado, não só com a documentação do add-in.
+
+
+## Decisão nº105 — Proventos: 2 bugs reais confirmados com dado calculado de verdade (`DIR_ATRIBUTOS` com nível extra `proventos/`; `FATOR_AJUSTE='-'` quebrando `to_parquet`), `_extrair_proventos_economatica.ipynb` corrigido usando Cotações como modelo
+
+Depois de validar a extração de Cotações (decisão nº102/nº104), o usuário
+seguiu para `_extrair_proventos_economatica.ipynb`, gerou os 2 `.xlsx`
+reais (`eventos_corporativos_particao1/2.xlsx`), abriu/calculou/salvou no
+Excel, e reportou 2 problemas ao rodar de novo.
+
+### Bug 1 — `DIR_ATRIBUTOS` com um nível de pasta a mais
+
+`DIR_ATRIBUTOS = DIR_SAIDA / "proventos" / "atributos"` (Seção 0) criava
+`data/proventos_economatica/proventos/atributos/`, um nível a mais do que
+o padrão do projeto (`DIR_SAIDA / "atributos"`, mesmo usado em Cotações
+desde a decisão nº101). Mesma família de bug da decisão nº101 (um rename
+planejado que nunca foi de fato refletido no código), agora em Proventos.
+Corrigido para `DIR_SAIDA / "atributos"`.
+
+**Sem ferramenta de exclusão no ambiente de nuvem** (só há leitura/escrita
+de arquivo via bridge, não exclusão de pasta): os 2 `.xlsx` já calculados
+pelo usuário em `proventos/atributos/` foram copiados para o caminho
+correto (`data/proventos_economatica/atributos/`, bytes idênticos,
+conferido por `diff`) para não perder o trabalho manual no Excel — mas a
+pasta antiga `data/proventos_economatica/proventos/` (agora com uma cópia
+redundante dos mesmos 2 arquivos) **precisa ser apagada manualmente pelo
+usuário**.
+
+### Bug 2 — `FATOR_AJUSTE` com texto literal `'-'` quebrando `to_parquet`
+
+Ao rodar `consolidar()`/`exportar()` uma 2ª vez sobre o Excel já
+calculado, `ArrowInvalid: ("Could not convert '-' with type str: tried to
+convert to double", 'Conversion failed for column FATOR_AJUSTE with type
+object')`. Diagnóstico, confirmado inspecionando os 2 `.xlsx` reais
+diretamente (não só a mensagem de erro): a Economatica devolve o texto
+literal `-` na coluna `Fator` de `ECODATASET("CA")` quando não define um
+multiplicador para aquele evento específico — **1.432 de 40.527 eventos
+(3,5%)** nos 2 arquivos reais do usuário, espalhados entre Dividendo, JCP
+e Subscrição (não concentrado num único tipo de evento — não dá para
+prever antecipadamente quais eventos vêm sem fator). Como a coluna também
+tem `float`/`int` nas outras linhas, o `DataFrame` fica com tipo misto
+(`object`), e o `pyarrow` (usado por `to_parquet`) infere `double` pelo
+padrão da coluna e quebra ao encontrar o `'-'`.
+
+**Correção** (`_parse_fator()`, nova função na Seção 6 —
+`_ler_pagina_eventos`): converte cada valor bruto da célula Fator para
+`float` (número), `NaN` (texto `'-'` — "fator não informado", nunca
+`0.0`, que significaria "preço foi a zero") ou `NaN` com aviso separado
+(qualquer outro texto nunca visto no dado real, para investigação). A
+conversão acontece na leitura (não no export), então `consolidar()`,
+`validar_consolidado()` (agora também reporta quantos `FATOR_AJUSTE`
+ficaram ausentes) e `exportar()` recebem uma coluna já limpa e numérica.
+`_fator_cumulativo_por_ticker()` (Seção 12, auditoria) passou a excluir
+explicitamente (`.dropna()`, comentado) os eventos com fator ausente do
+produto acumulado — documentado como uma **limitação nova (item 5)** na
+Seção 12: se o evento realmente afeta o preço mas a Economatica só não
+informou o multiplicador, o fator cumulativo esperado fica subestimado
+para os meses anteriores, o que pode inflar `DIVERGENCIA_PCT` sem
+significar um bug de verdade.
+
+**Validação em 2 camadas, ambas via dado real, não só teoria**:
+1. O autoteste sintético (Seção 10, `rodar_arquivos_sinteticos`/
+   `rodar_autoteste_sintetico`) passou a gerar de propósito 1 evento com
+   `Fator = '-'`, confere que ele vira `NaN` (nunca `0.0`), e agora também
+   grava o consolidado num `to_parquet` real dentro do próprio autoteste —
+   reproduzindo e provando a correção exata do bug relatado.
+2. As funções de leitura corrigidas foram rodadas fora do notebook,
+   diretamente contra os 2 `.xlsx` reais do usuário (mesmos arquivos
+   commitados nesta decisão): 40.527 linhas lidas, 1.432 `NaN` em
+   `FATOR_AJUSTE` (bate com a contagem de `'-'` encontrada por inspeção
+   direta), `to_parquet` concluído sem erro.
+
+Notebook inteiro revalidado via `nbclient` de ponta a ponta (0 erros,
+`TESTE_RAPIDO=True`, mesmo mecanismo de `REPO_ROOT` fictício das decisões
+anteriores) — incluindo os dois autotestes (Seção 10 e Seção 12) passando.
+
+### Pendências abertas depois desta rodada
+
+1. O usuário precisa apagar manualmente
+   `data/proventos_economatica/proventos/` (conteúdo já copiado para
+   `data/proventos_economatica/atributos/`, ver Bug 1).
+2. `consolidar()`/`exportar()` ainda não foram rodados pelo usuário sobre
+   o dado real pós-correção (só validado nesta sessão lendo os `.xlsx`
+   diretamente, fora do fluxo do notebook) — falta confirmar
+   `proventos.parquet`/`.csv` gerados de fato no computador do usuário.
+3. A limitação nova da Seção 12 (item 5 — fator ausente excluído do
+   produto acumulado) ainda não foi confirmada quanto a impacto real na
+   auditoria, já que a auditoria de ponta a ponta com os dois datasets
+   reais (Cotações + Proventos) ainda está pendente (mesma pendência 2 da
+   decisão nº100/nº104, agora com o bug do Fator já resolvido).
+
+
+## Decisão nº106 — bug introduzido pela própria decisão nº105, encontrado pelo usuário rodando no Windows real: `tempfile.mkstemp()` no autoteste sintético quebra com `PermissionError` (WinError 32)
+
+Ao rodar o notebook corrigido pela decisão nº105 no Windows real do
+usuário, o autoteste sintético (Seção 10) quebrou com `PermissionError:
+[WinError 32] O arquivo já está sendo usado por outro processo:
+'C:\\Users\\paulo\\AppData\\Local\\Temp\\tmp43qhm6aq.parquet'`.
+
+**Causa raiz**: o trecho de prova do `to_parquet` que a decisão nº105
+acrescentou ao autoteste (para reproduzir e provar a correção do bug do
+`FATOR_AJUSTE`) usou `tempfile.mkstemp(suffix=".parquet")` -- essa função
+já ABRE o arquivo e devolve um file handle (o `fd` em `(fd, path)`), que o
+código descartava (`[1]`) sem fechar. Em Linux/Mac isso não causa
+problema (o SO permite abrir o mesmo arquivo de novo mesmo com um handle
+aberto, e até apagar um arquivo aberto); no Windows, um handle aberto
+BLOQUEIA qualquer outro processo (inclusive o próprio `pyarrow`, dentro do
+mesmo processo Python, tentando abrir o mesmo caminho para escrever) --
+daí o "arquivo já está sendo usado por outro processo". Só apareceu agora
+porque a validação da decisão nº105 rodou inteiramente em Linux (ambiente
+de nuvem, via `nbclient`) -- não havia Windows disponível para testar essa
+parte antes da entrega.
+
+**Correção**: trocado `tempfile.mkstemp()` por `tempfile.mkdtemp()` (só
+cria um diretório, nunca abre um arquivo) seguido de um caminho de arquivo
+dentro dele, exatamente o mesmo padrão que `gerar_arquivos_sinteticos`
+já usava, no mesmo notebook, para os `.xlsx` sintéticos -- não era um
+padrão novo, só não foi reaproveitado da primeira vez. `shutil.rmtree(...,
+ignore_errors=True)` no lugar de `Path.unlink()` para a limpeza, pelo
+mesmo motivo de robustez.
+
+**Validação**: revalidado via `nbclient` de ponta a ponta (0 erros, mesmo
+autoteste do Fator ausente passando). O fix em si só pode ser confirmado
+de fato como resolvido pelo usuário rodando no Windows real -- decisão
+registrada assim que ele reportou o erro original, não depois de uma
+suposta confirmação, para manter o registro fiel à ordem real dos fatos.
+
+**Licção geral, vale para qualquer notebook futuro deste projeto**: quando
+o autoteste/validação sintética for rodada só no ambiente de nuvem
+(Linux) antes de entregar ao usuário (que roda em Windows), qualquer
+`tempfile.mkstemp()`/`NamedTemporaryFile()` sem fechar o handle
+explicitamente é um risco real de `PermissionError` específico de
+Windows -- preferir sempre `tempfile.mkdtemp()` (diretório) para esse
+tipo de teste de round-trip de arquivo, nunca `mkstemp()`.
+
+
+## Decisão nº107 — Análise da base real `proventos.parquet`: `DESCRICAO_EVENTO` tem 16 categorias 100% cobertas por regex; achado novo — o valor em R$ do provento JÁ ESTÁ no texto (contraria a decisão nº100); sufixos `/M`/`/B`/`/T`/`/Q` decodificados empiricamente (10⁶/10⁹/10¹²/10¹⁵); plano de ação para uma base estruturada
+
+O usuário, já com `proventos.parquet` real gerado (40.527 eventos, 1.133
+tickers, 1986–2026), perguntou como extrair informação útil de
+`DESCRICAO_EVENTO` (texto livre, não tabular), se o valor vem em dólar, e
+como isolar só o dividendo — pedindo uma análise da base real antes de
+qualquer código.
+
+### Achado 1 — 16 categorias, cobertura 100% por regex simples no início do texto
+
+| Categoria | N eventos | Payload numérico no texto |
+|---|---|---|
+| Dividendo | 22.856 | valor R$/ação |
+| Juros sobre capital próprio (JCP) | 11.884 | valor R$/ação |
+| Subscrição | 2.200 | razão de ações novas + preço de subscrição R$/ação |
+| Bonificação | 1.735 | razão de ações novas por ação possuída |
+| Grupamento | 916 | razão N ações → 1 |
+| Desdobramento | 572 | razão 1 ação → N |
+| Cisão | 98 | % do total original |
+| Ajuste (genérico, "de cotações anteriores") | 84 | nenhum -- só `FATOR_AJUSTE`, sem texto numérico |
+| Amortização | 70 | valor R$/título |
+| Cotação em lote | 56 | tamanho do lote |
+| Rendimento | 35 | valor R$/título |
+| Restituição | 8 | valor R$/ação |
+| Resgate | 8 | nenhum (flag de resgate antecipado de título) |
+| Prêmio | 3 | valor R$/título |
+| Ajuste de Capital | 1 | razão de ações novas |
+| Vencimento | 1 | nenhum (flag) |
+
+Zero linhas ficaram fora dessas 16 categorias (`df['CAT'].isna().sum() ==
+0`) -- confirma que `DESCRICAO_EVENTO` sozinho já classifica 100% dos
+eventos reais, sem precisar de nenhuma outra fonte para a TIPAGEM do
+evento.
+
+### Achado 2 — o "$" não é dólar; é R$, com um sufixo de escala em ~18% dos eventos de Dividendo/JCP
+
+Cruzado com `MOEDA_COTACAO` de Cotações (decisão nº100): **100% dos
+tickers do universo (563.328 linhas) têm `MOEDA_COTACAO = "Real"`**, nunca
+dólar. O "$" é só o símbolo genérico que a Economatica usa na descrição,
+independente da moeda real do ticker -- não indica conversão cambial.
+
+Em ~7.720 dos 34.740 eventos de Dividendo/JCP (22%) o número vem com um
+sufixo de escala: `/T`, `/B`, `/M` ou `/Q` (ex. `"Dividendo de $964/B por
+ação"`). **Nunca documentado antes neste projeto** -- decodificado agora
+por engenharia reversa empírica: para cada evento, comparado o valor
+literal do texto contra o dividendo IMPLÍCITO pelo próprio dado do
+projeto (`PRECO_FECHAMENTO_BRUTO` do mês × `(1 - FATOR_AJUSTE)`, mesma
+mecânica da Seção 12/decisão nº100). A razão `valor_texto / valor_implícito`
+converge, com mediana quase exata, em potências de 10 consistentes com o
+padrão curto brasileiro de escala:
+
+| Sufixo | Razão mediana (n) | Interpretação |
+|---|---|---|
+| (nenhum) | **1,00** (n=23.345, p10–p90: 0,93–1,08) | valor já em R$/ação, direto |
+| `/M` | **1.000.000** (n=3.947) | Milhão -- dividir por 10⁶ |
+| `/B` | **999.000.000 (~10⁹)** (n=1.566) | Bilhão -- dividir por 10⁹ |
+| `/T` | **999.999.999.050 (~10¹²)** (n=1.219) | Trilhão -- dividir por 10¹² |
+| `/Q` | ~1,25–1,33×10¹⁵ (n=2, LAME3/LAME4) | Quatrilhão -- dividir por 10¹⁵ (padrão consistente, amostra pequena) |
+
+A dispersão do caso "sem sufixo" (mediana exatamente 1,00, mas p10/p90 em
+0,93/1,08) é o ruído esperado de comparar contra preço **mensal** (não o
+preço exato do dia anterior à data-ex) -- não enfraquece a conclusão, já
+que a mediana bate exatamente em 1 com >23 mil amostras independentes.
+
+**Correção de um limite registrado na decisão nº100**: aquela decisão
+concluiu, por busca na documentação oficial, que "não existe nenhum
+optional... que devolva o valor monetário do provento diretamente" --
+verdade ao nível da fórmula/API (nenhum parâmetro numérico separado
+devolve R$), mas **o valor em R$ estava o tempo todo dentro do texto de
+`DESCRICAO_EVENTO`**, não em outra coluna. A engenharia reversa via
+Cotações (Seção 12) proposta pela decisão nº100 como ÚNICO caminho para
+chegar num valor em R$ deixa de ser necessária para a extração em si --
+continua útil, mas como CONFERÊNCIA de qualidade do valor já parseado do
+texto, não mais como a única fonte.
+
+### Plano de ação proposto (ainda não implementado -- usuário pediu só o plano nesta rodada)
+
+1. **Novo notebook/script** (`src/scripts/_estruturar_proventos.py` ou
+   `.ipynb`, nome a definir) que lê `proventos.parquet` e devolve
+   `proventos_estruturado.parquet` com 1 linha por evento, mantendo
+   `TICKER`/`DATA_EX_1`/`DESCRICAO_EVENTO` (auditoria) e `FATOR_AJUSTE`
+   (já correto), acrescentando:
+   - `TIPO_EVENTO` (as 16 categorias acima, por regex no início do texto).
+   - `VALOR_RS_POR_ACAO` (Dividendo/JCP/Restituição -- e `VALOR_RS_POR_TITULO`
+     separado para Amortização/Rendimento/Prêmio, que são "por título", não
+     "por ação") -- parseado do número + convertido pelo divisor do sufixo
+     (tabela do Achado 2).
+   - `RAZAO_ACOES_NOVAS` (Bonificação/Desdobramento/Ajuste de Capital).
+   - `RAZAO_GRUPAMENTO` (Grupamento -- N ações antigas por 1 nova).
+   - `PRECO_SUBSCRICAO_RS` + `RAZAO_SUBSCRICAO` (Subscrição -- 2 campos).
+   - `PERCENTUAL_CISAO` (Cisão).
+2. **Validação obrigatória antes de entregar** (mesma disciplina de prova
+   em 2 direções já usada no projeto): reexecutar a comparação do Achado 2
+   (valor parseado × valor implícito por preço) sobre a base inteira
+   (não só a amostra desta análise) e reportar quantos eventos ficam fora
+   de uma tolerância (ex. 20%) -- sinal de parsing errado ou evento
+   atípico, não assumir 100% de acerto sem medir.
+3. **"Só o dividendo"**: filtrar `TIPO_EVENTO == "DIVIDENDO"` e usar
+   `VALOR_RS_POR_ACAO` direto -- já é o valor em R$, sem nenhuma
+   engenharia reversa necessária daqui pra frente. Se o objetivo for
+   "retorno total em caixa" (não só dividendo no sentido fiscal), decidir
+   junto ao usuário se `JCP` entra na mesma soma (tratamento fiscal
+   diferente do dividendo, mas efeito de caixa para o acionista é
+   comparável) -- registrar essa escolha em `DECISOES.md` quando for
+   tomada.
+4. **Casos sem payload numérico** (`Ajuste` genérico, `Resgate`,
+   `Vencimento` -- 93 eventos no total, 0,2% da base): `VALOR_RS_POR_ACAO`
+   fica `NaN` de propósito; `FATOR_AJUSTE` continua a única informação
+   quantitativa disponível para esses -- não é um bug de parsing, é
+   ausência real de payload na fonte.
+
+### Pendências abertas depois desta rodada
+
+1. Implementação do plano acima (script + `proventos_estruturado.parquet`)
+   -- usuário vai decidir se quer prosseguir.
+2. Decidir se `JCP` entra junto com `Dividendo` num "proventos em dinheiro
+   total" para fins de retorno, ou se ficam sempre separados.
+3. Sufixo `/Q` tem só 2 amostras confirmadas (LAME3/LAME4) -- reconfirmar
+   quando a base estruturada rodar sobre o universo inteiro, caso apareça
+   mais casos.
+
+
+## Decisão nº108 — Implementado o plano da decisão nº107: novo notebook `_extrair_proventos_estruturado.ipynb` gera `proventos_estruturados.parquet/csv` com 2 auditorias independentes (estrutural exata + via Cotações); correção de um erro de sinal da decisão nº104 (Dividendo/JCP reescrevem o preço para BAIXO, não para cima)
+
+Implementado o plano proposto na decisão nº107: novo notebook
+`src/scripts/_extrair_proventos_estruturado.ipynb` que lê `proventos.parquet`
+(40.527 linhas) e `cotacoes_mensais.parquet`, parseia `DESCRICAO_EVENTO` em
+colunas tipadas por categoria, audita cada valor por 2 caminhos
+independentes, classifica a relevância de cada categoria para o estudo, e
+salva `data/proventos_economatica/proventos_estruturados.parquet` (1.593.819
+bytes) e `.csv` (7.489.168 bytes) -- nomes exatos pedidos pelo usuário.
+Executado de ponta a ponta contra o dado real via `nbclient` antes de
+entregar (não só "deveria funcionar") -- 0 erros, autoteste sintético
+passando nas 2 direções em todos os blocos.
+
+### O que significa `FATOR_AJUSTE` (registrado por completo no notebook, Seção 1)
+
+`FATOR_AJUSTE` é um multiplicador retroativo de preço: para um evento com
+`FATOR_AJUSTE = F` e `DATA_EX_1 = d`, todo preço BRUTO anterior a `d` deve
+ser multiplicado por `F` para virar comparável ao preço atual, descontando
+só o efeito daquele evento. Os fatores de vários eventos se acumulam por
+produto (mesma mecânica da Seção 12/decisão nº100).
+
+**Correção à decisão nº104**: aquela decisão (resposta à pergunta "por que
+`BRUTO < AJUSTADO` em alguns casos") colocou "dividendo em dinheiro" na
+mesma linha de "reescrito para cima" que Grupamento -- **isso estava
+errado**. Com os `FATOR_AJUSTE` reais de Dividendo/JCP em mãos agora
+(33.615 linhas com fator não-nulo), **100% são `<= 1`** (só 1 exceção exata
+em 1,0, nunca um único caso `> 1`) -- ou seja, Dividendo/JCP reescrevem o
+preço histórico **para baixo**, no mesmo sentido de Desdobramento/
+Bonificação, não para cima. O exemplo da decisão nº104 (`PDGR3`, `BRUTO <<
+AJUSTADO`) continua correto como observação, mas por causa do GRUPAMENTO
+daquele caso (fator >> 1, dominando qualquer dividendo da mesma janela), não
+por causa do dividendo em si -- a tabela geral daquela decisão generalizou
+errado esse caso específico para toda a categoria "dividendo em dinheiro".
+Causa raiz do erro original: a decisão nº104 nunca isolou um caso
+"dividendo puro" (sem evento estrutural concorrente) para checar o sinal
+independentemente. Esta correção fica registrada aqui e no próprio notebook
+(Seção 1) -- `DECISOES.md` nunca remove, só acrescenta a correção ao lado do
+que foi dito antes.
+
+### Caminho C — auditoria estrutural exata (Seção 4 do notebook, não depende de preço)
+
+Para as 5 categorias que mudam a quantidade de ações (o texto já dá a razão
+de ações), existe uma fórmula fechada para o `FATOR_AJUSTE` esperado, sem
+olhar nenhum preço:
+
+| `TIPO_EVENTO` | Fórmula teórica | N (real) | Divergência mediana | Divergência máxima |
+|---|---|---|---|---|
+| `DESDOBRAMENTO` | `1 / razão_novas_por_antiga` | 572 | 0% | 0,0041% |
+| `GRUPAMENTO` | `razão_antigas_por_nova` | 916 | 0% | 0,0027% |
+| `BONIFICACAO` | `1 / (1 + razão_novas_por_possuída)` | 1.705 | ~0% | 0,0029% |
+| `AJUSTE_CAPITAL` | `1 / (1 + razão_novas_por_possuída)` | 1 | 0,000094% | 0,000094% |
+| `CISAO` | `1 - fração_valor_cindido` | 98 | 0,0001% | 0,036% |
+
+Meta de <1% superada com folga nas 5 -- divergência residual é ruído de
+arredondamento do texto, não erro de fórmula. **`COTACAO_LOTE` (56 linhas)
+fica de fora de propósito**: o texto só informa o tamanho NOVO do lote
+("Cotação em lote de N ações"), nunca a transição -- sem saber o lote
+ANTERIOR, `FATOR_AJUSTE` tanto pode ser `N` (lote aumentando) quanto `1/N`
+(lote diminuindo). Confirmado com dado real: `AEDU11` tem texto "de 1.00
+ações" mas `FATOR_AJUSTE = 0,142857 = 1/7`, não `1,0` -- não há fórmula
+fechada confiável a partir de 1 linha isolada. Fica marcado
+`SEM_CROSSCHECK_DISPONIVEL` em vez de receber uma fórmula que às vezes
+estaria errada sem aviso.
+
+### Caminho B — auditoria via Cotações (Seção 5 do notebook, preço implícito)
+
+Para as categorias de caixa (sem razão de ações no texto), a auditoria cruza
+`VALOR_RS_POR_ACAO` (parseado do texto) contra um valor implícito calculado
+do preço real: `VALOR_IMPLICITO = PRECO_FECHAMENTO_BRUTO(mesmo mês) × (1 -
+FATOR_AJUSTE)`. Para Subscrição, calcula um `FATOR_AJUSTE` teórico pela
+fórmula padrão de diluição por direito de subscrição: `(P + razão×preço_sub)
+/ (P×(1+razão))`.
+
+**Escolha do mês de referência**: testadas 3 opções de preço BRUTO (mesmo
+mês do evento, mês anterior, mês seguinte) -- "mesmo mês" deu a menor
+divergência mediana nas 3 categorias com volume suficiente (Dividendo, JCP,
+Subscrição), adotada no notebook.
+
+| `TIPO_EVENTO` | N (real) | Divergência mediana | % de linhas dentro de 1% |
+|---|---|---|---|
+| `RENDIMENTO` | 32 | 0,0007% | 90,6% |
+| `SUBSCRICAO` | 1.608 | 0,47% | 57,6% |
+| `JCP` | 10.661 | 2,25% | 36,6% |
+| `DIVIDENDO` | 19.418 | 2,80% | 35,4% |
+| `AMORTIZACAO` | 53 | 9,58% | 18,9% |
+| `RESTITUICAO` | 8 | 25,28% | 0% |
+
+**Resultado honesto sobre a meta de <1% (não suavizado)**: Rendimento e
+Subscrição batem a meta; **Dividendo e JCP NÃO batem** (mediana ~2,3-2,8%).
+Testado e descartado como causa antes de aceitar o resultado: granularidade
+diária (`DATA_EX_1` no meio do mês vs. preço mensal inteiro), décadas mais
+recentes (pós-2010) e liquidez (top-200 tickers mais líquidos) -- a
+divergência mediana continuou na faixa de 2-2,4% em todos os recortes
+testados. Conclusão: o ruído restante é volatilidade ORDINÁRIA do preço
+dentro do mês (não relacionada ao dividendo em si), um limite de
+GRANULARIDADE do dado MENSAL de Cotações, não um erro de parsing ou de
+fórmula -- `Amortização` e `Restituição` têm divergência ainda maior, mas
+com volume tão baixo (53 e 8 linhas) que a mediana é instável, não
+necessariamente pior qualidade de dado.
+
+### Relevância de cada categoria para o estudo prático (Seção 6 do notebook, `RELEVANCIA_ESTUDO`)
+
+| Categoria | Relevância | Por quê |
+|---|---|---|
+| Dividendo, JCP | **ALTA** | fluxo de caixa real que o motor precisa (README -- proventos reinvestidos pelo critério do estudo); JCP tem tratamento fiscal diferente de Dividendo, decisão pendente se soma num "provento em dinheiro total" |
+| Bonificação, Desdobramento, Grupamento, Cotação em lote, Ajuste de Capital | **BAIXA** | estrutural -- já embutido em `PRECO_*_AJUSTADO` de Cotações |
+| Subscrição | **MÉDIA -- decisão pendente** | não é caixa gratuito (acionista PAGA para exercer) -- precisa de decisão de modelagem própria |
+| Cisão | **MÉDIA -- fora de escopo por ora** | cria posição NOVA (ticker da empresa cindida) -- infraestrutura que o motor não tem hoje |
+| Ajuste genérico | **BAIXA** | correção administrativa retroativa sem payload numérico |
+| Amortização, Rendimento, Restituição, Prêmio | **AVALIAR** | caixa real, mas volume muito baixo (3 a 70 linhas) -- checar se os tickers estão no universo investível |
+| Resgate, Vencimento | **SINALIZADOR** | sem payload numérico -- sinaliza fim de vida do ticker (relevante para a decisão do README de que deslistagem = perda total; um resgate pode NÃO ser perda total) |
+
+### `FLAG_QUALIDADE` final (base inteira, 40.527 linhas)
+
+| Flag | N | Significado |
+|---|---|---|
+| `DIVERGENCIA_VS_COTACOES_ALTA` | 20.042 | Caminho B rodou, mas divergência > 1% (majoritariamente Dividendo/JCP, ver limitação acima) |
+| `CONFIRMADO_VS_COTACOES` | 11.738 | Caminho B rodou e confirmou (dentro de 1%) |
+| `SEM_CROSSCHECK_DISPONIVEL` | 5.362 | sem auditoria possível (`COTACAO_LOTE`, ou sem preço de Cotações naquele mês/ticker) |
+| `ALTA_CONFIANCA_FORMULA_EXATA` | 3.292 | Caminho C, dentro da tolerância |
+| `SEM_PAYLOAD_NUMERICO` | 93 | `AJUSTE_GENERICO`/`RESGATE`/`VENCIMENTO` -- ausência real de payload na fonte, não erro |
+
+### Autoteste sintético (Seção 8 do notebook) -- prova as 2 direções antes do dado real
+
+Mesma disciplina já usada nos outros 2 notebooks do projeto: todo autoteste
+prova que dado sintético CORRETO passa e dado sintético deliberadamente
+CORROMPIDO é sinalizado, não só o caso feliz. 3 blocos, todos passando: (a)
+`parse_evento()` contra 26 casos sintéticos (as 16 categorias + subtipos
+"outra classe/empresa" + placeholder `-` + sufixo de escala `/M` + sufixo de
+quantidade `k` + 1 caso `NAO_RECONHECIDO` de propósito); (b)
+`auditar_estrutural()` com as 5 categorias do Caminho C, cada uma em par
+correto/corrompido; (c) `auditar_via_cotacoes()` com Dividendo e Subscrição,
+cada um em par correto/corrompido, usando preço e `FATOR_AJUSTE` sintéticos
+construídos à mão. Achado lateral do processo de escrever esse autoteste:
+os números de `DESCRICAO_EVENTO` usam separador decimal **norte-americano**
+(`.`), não brasileiro -- ex. `"Dividendo de $0.084539 por ação"`,
+`"Desdobramento: Cada ação será substituída p/ 80.00 novas ações"` -- e
+vírgula é separador de MILHAR (`"Cotação em lote de 1,000.00 ações"`,
+`"Grupamento: Cada 1,000k ações..."`). O primeiro rascunho do autoteste
+usou formatação brasileira por engano (`"0,50"`) e falhou de forma
+esclarecedora: `_num()` faz só `texto.replace(",", "")`, então `"0,50"`
+virava `"050"` = 50,0 em vez de 0,50 -- exatamente o comportamento correto
+da função para o formato real (onde vírgula É separador de milhar), só
+errado para o formato de teste que não refletia o dado real. Corrigido nos
+dados sintéticos, não na função (a função já estava certa).
+
+### Saída
+
+- `data/proventos_economatica/proventos_estruturados.parquet` (1.593.819
+  bytes, 40.527 linhas, 27 colunas).
+- `data/proventos_economatica/proventos_estruturados.csv` (7.489.168 bytes).
+- Colunas: `TICKER`, `DATA_EX_1`, `DESCRICAO_EVENTO`, `FATOR_AJUSTE` (as 4
+  originais, mantidas para auditoria) + `TIPO_EVENTO`, `VALOR_RS_POR_ACAO`,
+  `UNIDADE_VALOR`, `RAZAO_ACOES_NOVAS_POR_ANTIGA`, `RAZAO_DERIVADA_DO_FATOR`,
+  `TAMANHO_LOTE`, `RAZAO_SUBSCRICAO_ACOES`, `PRECO_SUBSCRICAO_RS`,
+  `SUBSCRICAO_EXCETO_NOVAS`, `SUBSCRICAO_SUBTIPO`,
+  `RAZAO_ACOES_NOVAS_POR_ACAO_POSSUIDA`, `BONIFICACAO_SUBTIPO`,
+  `RAZAO_ACOES_ANTIGAS_POR_NOVA`, `FRACAO_VALOR_CINDIDO`,
+  `FATOR_TEORICO_ESTRUTURAL`, `DIVERGENCIA_ESTRUTURAL_PCT`,
+  `DENTRO_TOLERANCIA_ESTRUTURAL`, `VALOR_IMPLICITO_COTACOES_RS`,
+  `DIVERGENCIA_COTACOES_PCT`, `FATOR_TEORICO_SUBSCRICAO`,
+  `DENTRO_TOLERANCIA_COTACOES`, `RELEVANCIA_ESTUDO`, `FLAG_QUALIDADE`.
+- `filtrar_categoria(df, tipo)` / `filtrar_dividendo(df)` / `filtrar_jcp(df)`
+  (Seção 7 do notebook) devolvem só 1 categoria, com colunas 100% vazias
+  removidas.
+
+### Pendências abertas depois desta rodada
+
+1. **Meta de <1% não atingida para Dividendo/JCP via Cotações** (~2,3-2,8%
+   de mediana) -- limite de granularidade mensal, não bug; se o estudo
+   precisar de precisão maior no valor em R$ do dividendo, a única saída
+   seria conseguir preço DIÁRIO (fora do escopo hoje, decisão nº94 fixou
+   granularidade mensal para Cotações).
+2. Decidir se `JCP` entra junto com `Dividendo` num "proventos em dinheiro
+   total" para fins de retorno, ou se ficam sempre separados (mesma
+   pendência da decisão nº107, ainda não resolvida).
+3. `SUBSCRICAO` e `CISAO` seguem sem decisão de modelagem/infraestrutura --
+   dado já extraído e auditado, mas não integrado ao motor.
+4. Sufixo `/Q` (Cisão/Dividendo) reconfirmado com o universo inteiro nesta
+   rodada -- nenhum caso novo além dos 2 já conhecidos (LAME3/LAME4).
+
+
+## Decisão nº109 — Arquitetura: qual preço o motor deve usar (recomendação: `EX_DIVIDENDO`), glossário dos eventos societários, metodologia de consolidação Cotações+Proventos, e confirmação de viabilidade dos 2 cenários de reinvestimento
+
+Antes de encerrar as etapas de Cotações/Proventos, o usuário pediu
+esclarecimento de arquitetura: qual variante de preço (`BRUTO`/`AJUSTADO`/
+`EX_DIVIDENDO`) usar no motor para simular fielmente um investidor seguindo
+uma regra; confiabilidade de `proventos_estruturados` e como fazer os 2
+caminhos de auditoria (texto × Cotações) se complementarem numa base final
+melhor, não ficarem paralelos; glossário dos eventos societários que ele não
+conhecia; e confirmação de que dá para simular reinvestimento integral E
+não-reinvestimento de proventos com o dado atual.
+
+### Recomendação: `EX_DIVIDENDO` como preço-base do motor
+
+As 3 variantes (decisão nº100/nº104): `BRUTO` = preço realmente negociado,
+nunca reescrito; `AJUSTADO` = reescreve TUDO (estrutural + dividendo em
+dinheiro), assumindo reinvestimento total; `EX_DIVIDENDO` = reescreve só o
+estrutural (desdobramento/grupamento/bonificação/ajuste de capital),
+preservando o efeito real do dividendo em dinheiro no preço.
+
+Confirmado com caso real ISOLADO (só dividendo, sem evento estrutural
+concorrente) -- `BESP3`, dividendo de 29/09/2005:
+
+| DATA | BRUTO | AJUSTADO | EX_DIVIDENDO |
+|---|---|---|---|
+| 2005-06-30 | 0,265 | 0,2193 | 0,265 |
+| 2005-08-31 | 0,275 | 0,2319 | 0,275 |
+| 2005-09-30 | 0,305 | 0,2572 | 0,305 |
+
+`EX_DIVIDENDO` == `BRUTO` byte a byte (nenhum evento estrutural nesse
+ticker) enquanto `AJUSTADO` já embute retroativamente o efeito do dividendo
+-- prova visual de que `EX_DIVIDENDO` isola exatamente o que a definição diz.
+
+**Por que `EX_DIVIDENDO`, não os outros 2**: o objetivo do usuário é simular
+2 cenários (reinvestimento integral vs. nenhum reinvestimento) a partir da
+MESMA série de preço. Isso só é possível se o dividendo for um fluxo de
+caixa EXPLÍCITO e controlável pelo motor, não algo já embutido no preço:
+
+- `AJUSTADO` **não serve como preço-base**: já assume reinvestimento total
+  de todo dividendo dentro do próprio preço -- usar `AJUSTADO` e depois
+  tentar simular "sem reinvestir" seria contraditório (a série já reflete
+  a hipótese oposta à que se quer testar).
+- `BRUTO` puro **também não serve isolado**: eventos estruturais
+  (desdobramento/grupamento/bonificação) mudam a quantidade de ações de
+  forma não-opcional -- um investidor real não "escolhe" participar de um
+  grupamento, é mecânico. Usar `BRUTO` sem tratar isso separadamente faria
+  o motor ler quedas/saltos de preço artificiais como se fossem
+  ganho/perda real (ex.: um grupamento 200:1 pareceria uma queda de 99,5%
+  do patrimônio, quando na real o valor da posição não mudou).
+- `EX_DIVIDENDO` resolve os 2 problemas ao mesmo tempo: absorve os eventos
+  estruturais (não-opcionais, tratados automaticamente pela própria série,
+  igual nos 2 cenários) e preserva o efeito do dividendo como uma queda
+  REAL de preço no dia -- o motor então trata o dividendo como um valor em
+  R$/ação recebido `naquela data` (de `proventos_estruturados`,
+  `VALOR_RS_POR_ACAO`), que pode ser (a) somado a um saldo de caixa parado
+  (cenário sem reinvestimento) ou (b) usado para comprar mais ações na
+  própria data pelo critério de seleção do estudo (cenário com
+  reinvestimento) -- as 2 simulações partem da mesma série `EX_DIVIDENDO`,
+  só o tratamento do fluxo de caixa do dividendo muda.
+
+Nota lateral: `cotacoes_mensais.parquet` também tem `QTD_TITULOS_BRUTO`/
+`_AJUSTADO`/`_EX_DIVIDENDO` (quantidade de títulos nas mesmas 3 variantes)
+-- não usado ainda, mas é um recurso disponível para validar a contagem de
+ações da posição simulada, se necessário mais adiante.
+
+**Sobre o cálculo da REGRA em si** (o gatilho de compra/venda, não a
+evolução do patrimônio): se a métrica usa preço de mercado (ex.: dividend
+yield = dividendo / preço), o preço do dia deve ser o preço de mercado REAL
+daquele dia -- `BRUTO` ou `EX_DIVIDENDO` dão o mesmo valor na maioria das
+datas (só divergem quando há dividendo pendente de ajuste retroativo, o que
+não deveria acontecer numa regra point-in-time bem implementada, já que o
+motor não sabe de eventos futuros); `AJUSTADO` para esse fim seria
+inadequado pelo mesmo motivo do parágrafo anterior (contamina o preço do
+dia com informação de eventos futuros).
+
+**Pendência de arquitetura a resolver com o usuário**: a decisão nº3 do
+`README.md` ("Dividendos são reinvestidos, pelo mesmo critério de seleção
+do estudo em curso -- nunca ficam em caixa parado") fixa reinvestimento
+como premissa ÚNICA do motor principal (etapas A-H). O pedido desta rodada
+("confirmar que dá pra simular COM e SEM reinvestimento") é uma comparação
+NOVA, não coberta por essa decisão -- precisa ficar claro se isso vira (a)
+um estudo/caso adicional rodado em paralelo ao motor principal (decisão
+nº3 continua valendo para A-H, sem-reinvestimento é só uma sensibilidade à
+parte) ou (b) uma revisão formal da decisão nº3 para o motor virar
+parametrizável nos 2 modos. Architeturalmente tanto faz para o dado (os 2
+cenários são viáveis com o que já existe), mas muda a superfície do motor
+-- decisão do usuário, não somente técnica.
+
+### Glossário dos eventos societários (o que cada termo significa)
+
+| Termo | O que é, em linguagem simples |
+|---|---|
+| **Desdobramento** (*stock split*) | A empresa troca 1 ação por N ações novas, sem mudar nada do negócio -- é só "picotar" a mesma fatia em pedaços menores. Quem tinha 100 ações a R$ 20 passa a ter 200 ações a R$ 10 (mesmo valor total). Feito geralmente para deixar o preço "mais acessível" ao pequeno investidor. |
+| **Grupamento** (*reverse split*) | O oposto: a empresa junta N ações antigas em 1 ação nova. Quem tinha 1.000 ações a R$ 0,10 passa a ter 10 ações a R$ 10 (mesmo valor total). Comum em ações que caíram muito (viraram "centavo") e a empresa quer voltar a um preço "apresentável" -- às vezes sinal de dificuldade (ex.: `PDGR3`, recuperação judicial, decisão nº104). |
+| **Bonificação** | A empresa distribui ações NOVAS de graça aos acionistas, proporcional ao que já possuem (ex.: 10% de bonificação = quem tem 100 ações ganha mais 10, de graça). Diferente de dividendo: não é dinheiro, é mais ação -- geralmente vem de reservas de lucro incorporadas ao capital, sem sair caixa da empresa. |
+| **Ajuste de Capital** | Mesma mecânica de bonificação (mais ações, proporcional, sem custo) -- só muda o motivo/rótulo administrativo do evento, não o efeito econômico. Caso raríssimo na base (1 linha). |
+| **Cisão** (*spin-off*) | Uma parte do negócio "sai" da empresa e vira uma empresa nova e independente, com ações próprias distribuídas aos acionistas da empresa original. O acionista passa a ter 2 posições (a original, agora menor, + a nova). Diferente das anteriores porque cria um TICKER novo -- é por isso que `CISAO` está marcada "fora de escopo por ora" na Seção 6 do notebook: o motor hoje não sabe rastrear uma posição que nasce no meio do caminho. |
+| **Cotação em lote** | Convenção antiga de negociação onde o preço era cotado por um "lote" de N ações (não por 1 ação) -- mudança de UNIDADE de cotação, não evento econômico. Relevante só para séries bem antigas. |
+| **Subscrição** | Direito (não obrigação) de comprar ações NOVAS a um preço pré-definido (geralmente abaixo do mercado), proporcional ao que já se possui -- é uma "oferta" para o acionista colocar MAIS dinheiro na empresa, diferente de bonificação (que é de graça). Se o acionista exerce, dilui o preço; se não exerce, o direito pode ser vendido a outros (o texto de `SUBSCRICAO_EXCETO_NOVAS` cobre um caso derivado disso). É por isso que a Seção 6 do notebook marca Subscrição como "decisão pendente": o motor precisa decidir se assume que o estudo sempre exerce, nunca exerce, ou vende o direito -- isso muda o retorno simulado, não é só um dado a extrair. |
+
+**Resposta direta à dúvida "a cotação sem ajuste automático seria válida"**:
+`BRUTO` sozinho não é uma boa base para o motor evoluir patrimônio (ver
+seção acima) -- mas os eventos acima (exceto Subscrição e Cisão) já são
+tratados automaticamente por `EX_DIVIDENDO`, então o usuário não precisa
+decidir manualmente "o que fazer" com Desdobramento/Grupamento/Bonificação/
+Ajuste de Capital -- a série de preço já resolve isso. Só Subscrição e
+Cisão exigem uma decisão explícita de modelagem (que ainda não foi tomada).
+
+### Confiabilidade de `proventos_estruturados` (Dividendo/JCP) -- resposta breve
+
+Sim, o histórico completo de Dividendo (22.856 eventos) e JCP (11.884
+eventos) está em `proventos_estruturados`, com o valor em R$/ação já
+parseado do texto da Economatica (não é uma estimativa). Confiabilidade:
+**alta para o VALOR em si** (o texto é a fonte primária/literal da
+Economatica, não uma inferência) -- **moderada para a AUDITORIA via
+Cotações** (mediana de divergência 2,3-2,8%, decisão nº108), por um motivo
+que este exame aprofundou nesta rodada (ver Achado novo abaixo): a maior
+parte da divergência não é erro de dado, é limite de granularidade mensal
+do preço de comparação.
+
+**Como consolidar os 2 caminhos numa base final melhor (não paralela)**:
+a estrutura já é complementar, não paralela -- `proventos_estruturados`
+tem 1 tabela só, com o valor do texto (`VALOR_RS_POR_ACAO`) e o resultado
+da auditoria via Cotações (`DIVERGENCIA_COTACOES_PCT`,
+`DENTRO_TOLERANCIA_COTACOES`) lado a lado na mesma linha. A regra de
+consolidação proposta (e já implicitamente seguida no notebook):
+1. **Fonte de valor = sempre o texto parseado** (`VALOR_RS_POR_ACAO`) --
+   não substituir pelo valor implícito de Cotações, porque o texto é a
+   informação literal da Economatica e o Caminho B tem ruído estrutural
+   próprio (granularidade mensal) que o tornaria uma fonte pior, não
+   melhor.
+2. **Cotações funciona como PORTÃO DE CONFIANÇA, não como fonte de
+   valor** -- `FLAG_QUALIDADE`/`DIVERGENCIA_COTACOES_PCT` dizem o quanto
+   confiar naquela linha, sem trocar o valor.
+3. Esta rodada refina esse portão com 2 achados novos (abaixo) que
+   ajudam a separar "ruído esperado" de "possível erro real".
+
+### Achados novos desta rodada (aprofundando a decisão nº108)
+
+1. **A cauda extrema de divergência (>100%, até 252.733%) é um artefato
+   matemático, não erro de dado.** Investigado nesta rodada: as piores 15
+   linhas por divergência têm todas `FATOR_AJUSTE` extremamente perto de
+   1,0 (ex. 0,999992) -- ou seja, a Economatica registrou um dividendo tão
+   pequeno frente ao preço que o efeito no preço é quase indetectável.
+   Como `VALOR_IMPLICITO = PRECO × (1 - FATOR_AJUSTE)`, dividir por
+   `(1 - FATOR_AJUSTE) ≈ 0,00001` amplifica qualquer diferença mínima em
+   uma divergência percentual gigante -- não é o texto que está errado
+   (`DPPI3`, `$198/M por ação` = R$ 0,000198, plausível para um dividendo
+   de centavos), é a MÉTRICA de auditoria que fica instável perto desse
+   limite. **Recomendação**: ao usar `FLAG_QUALIDADE`, tratar divergências
+   extremas (`> 100%`, ~235 linhas de 30.079 com dado, 0,8%) com a mesma
+   confiança do valor de texto, não como sinal de erro -- o dado em si é
+   plausível.
+2. **Tickers "unit" (sufixo `11`) têm divergência ~2,7x maior que o
+   resto** -- mediana 6,79% (n=1.470) vs. 2,48% (n=28.609) para os demais.
+   Hipótese não totalmente confirmada nesta rodada (fica como pendência):
+   units agregam mais de uma classe de ação numa cota só, e o
+   dividendo/JCP declarado pode ter base de cálculo (por ação
+   subjacente) diferente do preço cotado (por unit) -- se confirmado, isso
+   é uma fonte de ruído ADICIONAL à granularidade mensal já identificada
+   na decisão nº108, específica desse tipo de papel.
+
+### Confirmação: os 2 cenários de reinvestimento são viáveis com o dado atual
+
+**Sim, confirmado.** Com `PRECO_FECHAMENTO_EX_DIVIDENDO` (ou a variante de
+preço equivalente escolhida) de `cotacoes_mensais.parquet` + `TICKER`/
+`DATA_EX_1`/`VALOR_RS_POR_ACAO` de `proventos_estruturados` (filtrado por
+`TIPO_EVENTO` em `["DIVIDENDO", "JCP"]`), dá para simular:
+- **Reinvestimento integral**: na data do evento, o valor recebido
+  (quantidade de ações × `VALOR_RS_POR_ACAO`) compra mais ações pelo
+  critério de seleção do estudo em curso (mesma regra da decisão nº3 do
+  README), ao preço `EX_DIVIDENDO`/`BRUTO` daquela data.
+- **Sem reinvestimento**: o mesmo valor recebido é somado a um saldo de
+  caixa parado (sem render, ou rendendo CDI se quiser um cenário mais
+  realista -- decisão de modelagem separada, não coberta aqui) -- a
+  contagem de ações da posição original não muda por causa do dividendo
+  (só muda por eventos estruturais, já embutidos em `EX_DIVIDENDO`).
+
+Nenhuma extração adicional é necessária para isso -- é implementação do
+motor (`src/engine/`), não uma pendência de dado.
+
+### Pendências abertas depois desta rodada
+
+1. Resolver a pendência de arquitetura acima: reinvestimento comparável
+   (com/sem) é um caso novo ao lado do motor principal, ou uma revisão da
+   decisão nº3 do README? Decisão do usuário.
+2. Investigar a hipótese de units (sufixo `11`) com base de cálculo
+   diferente entre preço e provento -- não confirmada, só levantada.
+3. `SUBSCRICAO` e `CISAO` seguem exigindo decisão de modelagem antes de
+   entrar no motor (mesma pendência da decisão nº108).
+4. Decidir se `JCP` soma com `Dividendo` num "provento em dinheiro total"
+   ou fica sempre separado (pendência repetida desde a decisão nº107).
