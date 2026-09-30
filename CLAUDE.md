@@ -46,6 +46,39 @@ padrão, coluna, mudança de escopo), verificar primeiro se `DECISOES.md` já
 não decidiu isso — não contradizer uma decisão registrada sem escrever uma
 nova entrada lá explicando por quê.
 
+## Reaproveitar, não reimplementar — ler `DECISOES.md` antes de qualquer execução
+
+**Antes de escrever ou alterar código em resposta a um prompt do
+usuário** — especialmente algo que pareça similar a um notebook, função ou
+fluxo já existente no projeto (extração via Economatica, leitura de
+Excel, geração de arquivo, etc.) — buscar em `DECISOES.md` por decisões,
+bugs e correções já registrados na mesma área, e reaproveitar o
+código/padrão já corrigido como ponto de partida, em vez de reescrever do
+zero a partir da descrição ou da memória do que o código-modelo faz.
+
+Copiar a **estrutura** de um notebook/módulo-modelo (config, gate,
+geração, consolidação) não garante copiar as **correções de bug** já
+aplicadas nele — cada bug fica documentado na decisão, mas o *código*
+precisa ser efetivamente reaproveitado (idealmente lido/adaptado a partir
+do arquivo real, não reescrito de memória a partir do que ele "deveria"
+fazer), ou a lição reaplicada deliberadamente e conferida com um teste
+antes de entregar. Isso já causou retrabalho real neste projeto: um
+notebook novo reintroduziu um bug de desempenho (leitura célula-a-célula
+em vez de sequencial) que já tinha sido corrigido e documentado num
+notebook-modelo, e também deixou de reproduzir um passo de UX (mostrar a
+lista de arquivos do passo manual logo após gerá-los) que os notebooks-
+modelo já faziam de forma consistente — ver `DECISOES.md`, decisões
+nº110-nº112.
+
+Concretamente, isso significa: antes de gerar uma implementação nova (não
+só notebooks de extração — qualquer código), gastar 1-2 buscas por
+palavra-chave em `DECISOES.md` sobre o padrão/arquivo/mecanismo envolvido,
+e usar o que já foi decidido/corrigido/descartado como ponto de partida —
+principalmente antes de qualquer implementação potencialmente lenta (ex.:
+leitura de arquivo grande, loop sobre milhares de linhas/tickers) ou
+propensa a erro silencioso (ex.: parsing de formato numérico, detecção de
+"já calculado vs. ainda não").
+
 ## Regra de ouro: um motor, muitos estudos
 
 Não criar notebook/repositório isolado por variação de estratégia. Cada
