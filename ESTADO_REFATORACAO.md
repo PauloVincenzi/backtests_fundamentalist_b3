@@ -9,7 +9,7 @@ Sessão 14 (nº148 em diante).
 | Camada | Status | Portão | Arquivos tocados |
 |---|---|---|---|
 | 0 — plano, registro, handoff | CONCLUÍDA | passou | `ESTADO_REFATORACAO.md`, `DECISOES.md` (nº148–nº165) |
-| 1 — testes de caracterização | NÃO INICIADA | — | — |
+| 1 — testes de caracterização | CONCLUÍDA | passou (41/41) | `src/tests/` (conftest, sintetico, 5 arquivos de teste), `pytest.ini`, `DECISOES.md` nº166 |
 | 2 — camada de dados nova | NÃO INICIADA | — | — |
 | 3 — runner e matriz de 6 cenários | NÃO INICIADA | — | — |
 | 4 — estudos A–F | NÃO INICIADA | — | — |
@@ -23,12 +23,15 @@ Sessão 14 (nº148 em diante).
   qualquer alteração: `3be9952` (`_consolidar_dados.ipynb`), `a2b8c90`
   (`DECISOES.md` nº146–nº147), `61e976f` (`README.md`), `c493909`
   (`ANALISE_MIGRACAO_ARQUITETURA.md`).
+- Camada 1: `src/tests/` com 41 testes de caracterização do núcleo, verdes no motor ainda na fonte CVM (nº166); pytest instalado no Python do usuário (`pip install --user pytest`).
 - `DECISOES.md`, Sessão 14: nº148 (exceção de commit), nº149–nº158 (D1–D14),
   nº159 (B.1 séries), nº160 (B.3 cenários), nº161 (B.4 dedupe), nº162 (B.2
   medição, decisão final pendente da sensibilidade), nº163–nº164 (achados
   independentes), nº165 (nº7 com o peso do mensal).
 
 ## 3. O que NÃO foi feito
+
+- Testes das funções puras de `interface_export` ficam até a camada 5 (o módulo será substituído).
 
 - B.2 ainda sem decisão final: depende da sensibilidade 1995/1996/1997 com o
   runner (camada 3).

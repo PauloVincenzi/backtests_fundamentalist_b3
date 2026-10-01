@@ -13501,3 +13501,26 @@ M × Q de F é, por isso, um **teto** para o benefício da frequência mensal. N
 mensal, a apuração do imposto de F passa a ser mensal (o regime real); a
 isenção de R$ 20 mil/mês continua não modelada (conservador, nº48).
 **Invalida**: nada da nº7; acrescenta a ressalva.
+
+### Decisão nº166 — Camada 1: suíte de caracterização do núcleo (41 testes), verde no motor ainda na fonte CVM
+
+`src/tests/` (pytest 9.1.1; `pytest.ini` na raiz aponta `testpaths`), com
+dado sintético de resposta calculada à mão: `simular_carteira` (aporte
+dividido, reinvestimento do provento no caixa da rodada — o contrato do
+tratamento `carteira` —, provento não reinvestido registrado e descartado,
+deslistagem, caixa ocioso com e sem CDI, `preco_marcacao`, fator de
+continuidade, reprodutibilidade pela seed), `simular_carteira_rotativa`
+(venda de quem sai, imposto, compensação de prejuízo, deslistagem como
+prejuízo, saída neutra, quem continua no alvo não é vendido),
+`_liquidar_imposto_periodo`, `selecionar_*`, `rodar_monte_carlo`/
+`agregar_distribuicao`, `metrics` (quota, CAGR, TIR com aportes, valor com
+aportes, volatilidade, drawdown, Sharpe, Sortino, Calmar, janelas móveis,
+blocos), `robustez` (índices do bootstrap, IC do CAGR, teste contra
+benchmark, Bonferroni, metades) e a linearidade em M nos dois motores (a
+propriedade em que a interface se apoia). Os testes constroem
+`DadosPainelVetorizado` direto, sem a camada de dados: é isso que os deixa
+valer antes e depois da troca de fonte. **41 passaram** no motor atual.
+Ajuste único: a TIR com aportes em retorno zero sai −1,26×10⁻⁸ (precisão da
+bissecção), registrada como comportamento e testada com tolerância 10⁻⁷.
+Testes das funções puras de `interface_export` serão migrados quando a
+interface v2 substituir o módulo (camada 5).
