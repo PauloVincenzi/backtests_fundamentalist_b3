@@ -13699,3 +13699,228 @@ seleção determinística (E, F) rodam **1 simulação** por cenário (as 500 se
 idênticas — dispersão zero, nº42/nº49); os aleatórios mantêm 500 (nº4).
 Estimativa a partir do custo medido (não medida de ponta a ponta): A ≈ 6
 cenários × 10 N × 500 × ~13 ms ≈ 6,5 min; B ≈ 10× isso; C e D ≈ 2× cada.
+
+### Decisão nº168 — Camada 3: runner de estudo com a matriz de 6 cenários, exportador genérico, 4 bugs do motor e o portão 3 decomposto
+
+**O que foi construído**:
+- `src/engine/estudo.py` — o runner comum a todos os estudos. `Contexto`
+  (calculado uma vez por estudo: universo, `Mercado`, as matrizes por
+  tratamento, métricas de valuation, buckets de C, classificação de D);
+  `Variante` (máscara + seletor + mecanismo; `deterministico` = 1 simulação;
+  `pendente` = DCF/NAV sem simulação); `variantes_do_estudo(cfg)` monta as
+  variantes a partir de `tipo` no `config.yaml` (`aleatorio`, `setorial`,
+  `bucket_dividendos`, `timing`, `ranking`, `ranking_rotativo`) — o notebook
+  e o exportador chamam a mesma função; `rodar_estudo` roda variantes × 6
+  cenários × N e, em todo estudo que não é o A, acrescenta a variante
+  `A_ref` (aleatório no universo inteiro, mesma janela, mesmos cenários —
+  D12/nº157); tabelas `tabela_resumo` (CAGR, volatilidade, drawdown, Sharpe,
+  Sortino, Calmar, excesso sobre CDI e sobre A, valor final nominal e em R$
+  de dez/2025 — nº155), `tabela_vitorias_blocos` (blocos de 12 meses),
+  `tabela_robustez` (IC 90% por bootstrap de blocos de 12 meses, teste
+  pareado contra CDI/Ibovespa/A, Bonferroni por cenário × família — nº49),
+  `excesso_sobre_referencia`, `eventos_em_posicoes` (nº152);
+  `exportar_resultados` grava `results/<estudo>/<freq>_<tratamento>/`
+  (`config_usado.json` com o sha da base final e as duas dimensões,
+  `metrics_resumo`, `equity_curve`, `auditoria_ilustrativa`) e as tabelas do
+  estudo na raiz da pasta.
+- `src/scripts/exportar_estudo.py --estudo X [--freq M|Q] [--dividendo
+  nenhum|acao|carteira] [--n-sims K] [--sem-graficos]` — substitui os 12
+  `{A..F}_export_resultados.py`/`_build_interface.py` (apagados na camada 6).
+- `viz.py`: `grafico_rentabilidade`, `grafico_cenarios` (a mesma variante nos
+  6 cenários), `grafico_excesso` (quota ÷ quota de A), `grafico_vitorias`,
+  `salvar_graficos_estudo`; cor neutra `COR_REFERENCIA_A`.
+- Teste `test_runner_matriz_de_cenarios_e_exportacao` (base real, marcado
+  `dados`): 6 cenários, `A_ref` incluído, DCF/NAV pendentes, 1 simulação nas
+  determinísticas, início efetivo Q = 2019-03 e M = 2019-01, `config_usado`
+  por cenário com o sha. Passou (216 s, quase tudo universo + métricas).
+
+**Convenções de medida fixadas aqui**:
+- a quota e os benchmarks valem 1,0 no fim do 1º mês; o CAGR usa `len − 1`
+  meses de retorno (antes a estratégia e o benchmark usavam contagens
+  diferentes);
+- a medição de cada cenário começa no **1º mês de rodada** (`inicio_efetivo`):
+  no Q com início em janeiro a 1ª compra é em março, e medir desde janeiro
+  misturaria 2 meses de quota parada no CAGR.
+
+**Bugs encontrados e corrigidos** (todos com teste):
+1. **O índice de quota não contava o dividendo reinvestido como rendimento**
+   (`simular_carteira` e `simular_carteira_rotativa`, herdado do motor CVM):
+   `valor_antes_aporte` era medido antes de somar o provento do período, e o
+   provento reinvestido entrava na quota como se fosse aporte. Efeito: a quota
+   de todo cenário "com reinvestimento" era, na prática, só preço — o CAGR
+   15,88% do Estudo A antigo é uma quota sem dividendos (o valor em R$ tinha
+   os dividendos; a quota, não). Corrigido nos dois motores; teste
+   `test_provento_reinvestido_conta_como_rendimento_no_indice_de_quota`
+   (preço 10 constante, provento 1 → quota 1,10 reinvestindo; 1,00 sem).
+2. **Quota NaN no trimestral** antes da 1ª rodada (0/0 em
+   `metrics.serie_retorno_periodo`): retorno com valor anterior zero passa a
+   ser 0.
+3. **Provento com unidade errada no texto de Proventos**. Exemplos:
+   `AELP3` 2008-04 (dividendo de R$ 0,62 com preço R$ 0,026: 23,5× o preço —
+   texto em R$ por lote), units `TAEE11` subavaliadas. `valor_provento_conferido`
+   (`portfolio.py`): mantém o valor do texto (nº109) **salvo** quando ele
+   discorda do yield implícito no fator de ajuste do evento por mais de 2× e
+   por mais de 0,5 ponto percentual do preço — aí usa `(1 − fator) × P_anterior`,
+   que é o que a série `AJUSTADO` usa. Medido nos tickers do universo
+   1997–2025 (série inteira): 32.115 eventos em dinheiro, 27.526 conferíveis
+   pelo fator, **495 trocados** (102 com o texto acima de 2× o fator, 393
+   abaixo da metade). Auditoria em `Mercado.auditoria_proventos`.
+4. **Guarda de ajuste inconsistente refinada** (nº167 dizia 0 casos): o
+   evento `AJUSTE_GENERICO` deixou de contar como explicação de salto da razão
+   série/bruto, e no tratamento `acao` os eventos em dinheiro passam a contar
+   (a `AJUSTADO` os ajusta). O caso que revelou: `GSHP3` 2019-03, série
+   `EX_DIVIDENDO` ×74 e `AJUSTADO` ×129 contra bruto −31% com dividendo, sob um
+   `AJUSTE_GENERICO`. Medido 1997–2025: **8 transições corrigidas na
+   `EX_DIVIDENDO`** (IVIL4 1998-03, RPAD3 1998-11, FAPC4 2000-02, USIM6 2000-04,
+   CRGT5 2001-01, GSHP3 2019-03, LAND3 2021-08, SRNA3 2021-12) e **6 na
+   `AJUSTADO`** (as mesmas, menos USIM6 e GSHP3). Nesses meses a posição segue
+   o retorno do bruto (+ provento em dinheiro no `acao`).
+
+**Achado nos resultados antigos**: o Estudo A antigo tinha dois números
+publicados — `metrics_resumo.csv` e o notebook com CAGR 15,88%, e
+`metrics_resumo.parquet`/`equity_curve.csv` com uma quota que implica 13,47%.
+Rodar de novo o motor CVM (cópia do commit `0af7ab0`) dá 15,88%: o parquet era
+de uma rodada mais antiga que não foi regravada. A referência do portão é
+15,88%.
+
+**Portão 3 — passou, com o desvio explicado em partes medidas separadamente**.
+Estudo A, N = 10, R$ 1.000/trimestre, 2010-01 a 2025-12:
+
+| Passo (cada linha muda uma coisa) | CAGR da quota |
+|---|---|
+| Motor CVM antigo, completo (500 sim.; notebook) | 15,88% |
+| idem, 300 simulações (base das linhas abaixo) | 16,03% |
+| sem o detector de desdobramento (fator = 1), com a neutralização | 12,44% |
+| sem detector e sem neutralização | 13,55% |
+| idem, só nas células com preço CVM e Economatica (18.009 de 19.644) | 12,00% |
+| idem, trocando só a matriz de preço CVM pela Economatica | **4,84%** |
+| motor novo, Economatica, universo CVM (mapeado), `nenhum` | 3,23% |
+| motor novo, universo novo, sem dedupe, `Q_nenhum` | 2,04% |
+| motor novo, universo novo, com dedupe, `Q_nenhum` | 1,86% |
+| idem, `Q_carteira` (com a quota corrigida) | **6,30%** |
+| idem, `Q_acao` | 7,07% |
+| CDI / Ibovespa (mesma medição) | 9,72% / 5,40% |
+
+- **Efeito de fonte** (o grande): (a) o detector de desdobramento da era CVM
+  disparou 285 vezes na janela (202 aumentando unidades, 83 reduzindo); nos
+  disparos > 1 o retorno de preço mediano do trimestre era 0,869 e o valor
+  implícito da posição (fator × preço) ia a ×1,61 — aumentos de capital lidos
+  como desdobramento, +3,6 pp de CAGR fictício; (b) a série de preço da CVM,
+  nas mesmas células, rende 12,00% contra 4,84% da Economatica (−7,2 pp): o
+  preço bruto da CVM esconde grupamentos e perdas — retorno log acumulado por
+  empresa CVM − Economatica: 455 empresas, média +0,287, mediana 0,0, 87
+  acima de log 2 e 87 abaixo de −log 2; `PDGR3` −2,34 na CVM contra −22,48 na
+  Economatica. Motor novo no universo CVM, por tratamento: `nenhum` 3,23%,
+  `carteira` 7,97%, `acao` 8,78%. A regra de deslistagem pesa: no universo CVM
+  com preço Economatica, perda total 3,31% × saída pelo último preço 5,49%
+  (191 de 528 tickers deslistam antes de 2025-12).
+- **Efeito do universo** (CVM → Economatica, sem dedupe, `nenhum`): 3,23% →
+  2,04% (−1,2 pp).
+- **Efeito do dedupe por empresa**: `Q_nenhum` −0,19 pp (2,04% → 1,86%),
+  `Q_carteira` −0,52 pp (6,82% → 6,30%), `Q_acao` −0,56 pp (7,63% → 7,07%).
+- **Efeito da janela** (1997-01 em vez de 2010-01, motor novo, com dedupe):
+  `Q_nenhum` 1,86% → 6,23% (+4,4 pp), `Q_carteira` 6,30% → 11,66% (+5,4 pp),
+  `Q_acao` 7,07% → 12,79% (+5,7 pp); CDI 9,72% → 13,40%; Ibovespa 5,40% →
+  10,54%. Sem dedupe em 1997-01: 6,58% / 12,15% / 13,07%.
+
+Leitura: o "A bate o CDI e o Ibovespa" do projeto antigo era quase todo
+artefato de dado (detector + preço CVM). Na fonte nova, 2010–2025, o
+aleatório perde do CDI nos três tratamentos e só bate o Ibovespa reinvestindo
+dividendos.
+
+**Invalida**: o CAGR 15,88% do Estudo A antigo como número de referência do
+projeto (e todos os resultados antigos de A–F, que herdam o detector, o preço
+CVM e a quota sem dividendo); a afirmação da nº167 de "0 transições" da
+guarda de ajuste inconsistente.
+
+### Decisão nº169 — B.2 (final): a janela de todos os estudos começa em 1997-01
+
+**Sensibilidade rodada** (camada 3; `rodar_estudo` com N = 10, R$ 4.000/ano,
+seed 42, 500 simulações para o aleatório; Estudo E com P/L, P/VPA e Dividend
+Yield, e o aleatório A na mesma janela — um estudo de preço e um de
+fundamento; cenários `Q_carteira` e `M_carteira`; fim 2025-12):
+
+| Início | Cenário | A | CDI | Ibovespa | P/L − A | P/VPA − A | DY − A | p Bonferroni P/L · P/VPA · DY |
+|---|---|---|---|---|---|---|---|---|
+| 1995-01 | Q | 12,08% | 14,72% | 13,86% | +2,80 | +5,19 | +5,38 | 0,198 · 0,1095 · 0,006 |
+| 1995-01 | M | 11,51% | 14,91% | 12,80% | +2,27 | +5,08 | +4,94 | 0,216 · 0,0645 · 0,0225 |
+| 1996-01 | Q | 12,68% | 13,76% | 12,42% | +2,37 | +6,08 | +5,38 | 0,2505 · 0,081 · 0,0045 |
+| 1996-01 | M | 12,69% | 13,85% | 12,20% | +1,38 | +6,05 | +4,49 | 0,606 · 0,0405 · 0,0345 |
+| 1997-01 | Q | 11,66% | 13,40% | 10,54% | +2,62 | +7,94 | +6,09 | 0,1935 · 0,0165 · 0,009 |
+| 1997-01 | M | 12,06% | 13,45% | 10,96% | +2,29 | +6,53 | +5,65 | 0,195 · 0,0135 · 0,0 |
+
+(excessos em pontos percentuais de CAGR; teste pareado contra o aleatório A,
+bootstrap de blocos de 12 meses.) Vitórias em blocos de 1 ano do aleatório A
+sobre o CDI: 13/30, 14/29, 12/28 (Q) e 15/31, 14/30, 14/29 (M).
+
+**O que muda com o início e o que não muda**:
+- não muda: o aleatório A perde do CDI nos três inícios e nas duas
+  frequências (−1,1 a −3,4 pp); a ordem DY ≈ P/VPA > P/L > A; o sinal de todos
+  os excessos sobre A; DY significativo a 5% (Bonferroni) nos 6 casos; P/L
+  nunca significativo;
+- muda: (a) **P/VPA** só é significativo a 5% nas duas frequências com início
+  em 1997 (em 1996 só no M; em 1995 em nenhuma) — e 1995–1996 são exatamente os
+  anos com balanço da era da correção monetária (100%/72% das linhas, TTM
+  dessa era em 100% — nº162), que distorce preço ÷ patrimônio; (b) **A × Ibovespa**
+  troca de sinal: com início em 1995 o Ibovespa bate o aleatório (−1,8 pp Q,
+  −1,3 pp M); com 1996 ou 1997 o aleatório bate o Ibovespa (+0,3 a +1,1 pp).
+  Isso é efeito de janela (1995–1996 favoreceu as grandes), não de qualidade
+  do dado de preço.
+
+**Decisão**: **início único 1997-01 para todos os estudos** (A–F), fim
+2025-12 — 348 meses, 29 blocos de 1 ano (28 no Q, que mede a partir de
+março). Pelos 3 critérios: janela favorece 1995, qualidade do dado favorece
+1997 para fundamento (e é indiferente para preço), reprodutibilidade é igual
+(a disponibilidade de 1995–2009 é toda o fallback +90/+140 d — nº143). Os
+critérios discordam → vale a comparabilidade (pedido do usuário): todos os
+estudos na mesma janela, para o excesso sobre o aleatório A ser a mesma
+régua em A–F, e o primeiro ano limpo para fundamento é o que todo estudo
+aguenta. Exceção técnica, não de janela de dado: **D** precisa de 24 meses de
+histórico do spread antes da 1ª decisão — a série do spread começa em 1997-01
+e a simulação de D começa em **1999-01** (a referência `A_ref` de D roda na
+mesma janela de D). E e F começam em 1997-01 com o que houver de métrica no
+mês (o mês com menos de N tickers com métrica deixa o resto em caixa, CDI).
+
+**Custo, em anos**: para os estudos só de preço (A, B, C), **2 anos de janela
+perdidos** (24 meses, 2 blocos de 1 ano: 31 → 29) em relação a 1995-01, 1 ano
+em relação a 1996-01. Para os de fundamento, nenhum (1997 já era o primeiro
+ano limpo). A sensibilidade acima fica registrada como o que se perde: com
+1995, o aleatório perde do Ibovespa.
+
+**Invalida**: a leitura provisória da nº162 ("1995 para preço, 1997 para
+fundamento" como alternativa) e a seção 6.7 da análise de migração (1995-01
+preço / 1996-01 fundamento).
+
+### Decisão nº170 — Camada 4: hipóteses registradas antes de rodar os estudos A–F na base nova (decisão de design nº8)
+
+Escritas antes de rodar os notebooks novos. **Transparência**: A e E (P/L,
+P/VPA, DY) nos cenários `*_carteira` já foram vistos na sensibilidade da
+nº169 e no portão 3 (nº168) — para eles a hipótese não é cega; B, C, D, F e as
+outras 5 métricas de E nunca rodaram na base Economatica. Janela 1997-01 a
+2025-12 (D: 1999-01), N = 10, R$ 4.000/ano.
+
+- **A** — o aleatório perde do CDI nos 6 cenários; perde do Ibovespa sem
+  reinvestir (`nenhum`) e bate reinvestindo (`acao`, `carteira`); a frequência
+  muda o CAGR em menos de 1 pp; `acao` ≥ `carteira` (o provento volta à ação que
+  o pagou, que segue pagando).
+- **B** — dispersão grande entre setores; Utilidade Pública e Financeiro acima
+  do A; Consumo Cíclico, Bens Industriais e TI abaixo; com 10 testes e
+  Bonferroni, no máximo 2 setores significativos contra o A; setores pequenos
+  (Petróleo, TI, Saúde) com rodadas de menos de N empresas.
+- **C** — Dividendos bate Crescimento e o A em `carteira` e `acao`; em `nenhum`
+  a vantagem cai muito ou inverte (parte do retorno do bucket é o próprio
+  dividendo retirado) — é o estudo em que o tratamento do dividendo mais
+  deve mudar a conclusão.
+- **D** — o timing não bate o A de forma significativa; como o A perde do CDI,
+  a espera em caixa (CDI) pode deixar D ligeiramente acima do A, sem
+  significância.
+- **E** — DY e P/VPA acima do A e significativos; P/L acima, não
+  significativo; EV/EBITDA e EV/Receita acima do A; FCF Yield e PEG fracos
+  (cobertura baixa no começo da janela, caixa parado); Lucro Residual sem
+  expectativa firme.
+- **F** — a rotação com 15% de imposto rende menos que o E na mesma métrica na
+  maioria das métricas (imposto + giro); a exceção possível é DY (sinal que
+  muda rápido).
+
+Teste comum: excesso de CAGR sobre o aleatório A na mesma janela e cenário,
+bootstrap de blocos de 12 meses, Bonferroni por cenário × família (nº49).
