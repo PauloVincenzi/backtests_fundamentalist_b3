@@ -38,6 +38,7 @@ escolha de metodologia que cada estudo faz ao chamar uma função ou a outra.
 """
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -134,6 +135,10 @@ class Mercado:
     ultimo_mes: np.ndarray
     evento_economico: np.ndarray | None = None  # bool [T, K]: evento estrutural econômico (TIPOS_EVENTO_ECONOMICO) com data-ex no mês
     evento_dinheiro: np.ndarray | None = None  # bool [T, K]: provento em dinheiro com data-ex no mês
+    # produto dos FATOR_AJUSTE do mês (1,0 sem evento; NaN se algum evento do mês não tem fator), para a guarda
+    # de ajuste inconsistente (nº172): o do AJUSTE_GENERICO e o dos proventos em dinheiro
+    fator_generico: np.ndarray | None = None
+    fator_dinheiro: np.ndarray | None = None
     auditoria_proventos: dict = field(default_factory=dict)
 
     def serie(self, coluna: str) -> np.ndarray:
@@ -181,6 +186,8 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
     eventos["_UM"] = 1.0
     evento_economico = _pivot(eventos[eventos["TIPO_EVENTO"].isin(TIPOS_EVENTO_ECONOMICO)], "_UM", meses, tickers, aggfunc="sum") > 0
     evento_dinheiro = _pivot(eventos[eventos["TIPO_EVENTO"].isin(TIPOS_PROVENTO_EM_DINHEIRO)], "_UM", meses, tickers, aggfunc="sum") > 0
+    fator_generico = _produto_de_fatores(eventos[eventos["TIPO_EVENTO"] == "AJUSTE_GENERICO"], meses, tickers)
+    fator_dinheiro = _produto_de_fatores(eventos[eventos["TIPO_EVENTO"].isin(TIPOS_PROVENTO_EM_DINHEIRO)], meses, tickers)
 
     return Mercado(
         meses=meses,
@@ -194,8 +201,21 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
         ultimo_mes=ultimo,
         evento_economico=evento_economico,
         evento_dinheiro=evento_dinheiro,
+        fator_generico=fator_generico,
+        fator_dinheiro=fator_dinheiro,
         auditoria_proventos=auditoria_proventos,
     )
+
+
+def _produto_de_fatores(eventos: pd.DataFrame, meses: list[str], tickers: list[str]) -> np.ndarray:
+    """[T, K]: produto dos `FATOR_AJUSTE` dos eventos com data-ex no mês; 1,0 sem evento; NaN se algum não tem fator."""
+    e = eventos.copy()
+    log = np.log(e["FATOR_AJUSTE"].where(e["FATOR_AJUSTE"] > 0))
+    e["_SEM"] = log.isna().astype(float)
+    e["_LOG"] = log.fillna(0.0)
+    soma = np.nan_to_num(_pivot(e, "_LOG", meses, tickers, aggfunc="sum"), nan=0.0)
+    sem = np.nan_to_num(_pivot(e, "_SEM", meses, tickers, aggfunc="sum"), nan=0.0) > 0
+    return np.where(sem, np.nan, np.exp(soma))
 
 
 LIMIAR_RAZAO_PROVENTO_FATOR = 2.0
@@ -243,12 +263,13 @@ def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame) -> tuple[p
 LIMIAR_AJUSTE_INCONSISTENTE = 1.5
 # Uma série ajustada só pode mudar de razão contra o preço bruto por causa de
 # um evento econômico: estrutural (TIPOS_EVENTO_ECONOMICO) nas duas séries, e
-# também provento em dinheiro na AJUSTADO (que o reinveste). Um "Ajuste de
-# cotações anteriores" (AJUSTE_GENERICO) é correção retroativa da própria
-# Economatica, não evento: não explica salto. Caso real: GSHP3 2019-03 -- bruto
-# 6,05 -> 1,09 com dividendo de R$ 3,07 (−31% para quem tinha a ação), e a
-# EX_DIVIDENDO/AJUSTADO saltam ×74/×129 junto de um AJUSTE_GENERICO de fator
-# 0,0024 (decisão nº168). Contraexemplo que NÃO é defeito: VSPT3 2016-11 (bruto
+# também provento em dinheiro na AJUSTADO (que o reinveste), do tamanho do
+# salto. Um "Ajuste de cotações anteriores" (AJUSTE_GENERICO) só explica quando
+# o fator acompanha o preço bruto: LAND3 2021-08 (bruto 48 -> 15,99, fator
+# 0,277, série +20%) é evento societário real; GSHP3 2019-03 (bruto 6,05 ->
+# 1,09 com dividendo de R$ 3,07, −31% para quem tinha a ação; fator 0,0024;
+# EX_DIVIDENDO/AJUSTADO ×74/×129) é correção sem lastro (nº168, nº172).
+# Contraexemplo que NÃO é defeito: VSPT3 2016-11 (bruto
 # 0,70 -> 1,50, EX_DIVIDENDO 2,3 milhões -> 5) tem cotação em lote de 1 milhão
 # de ações depois de subscrição a R$ 18 por milhão -- diluição real com evento.
 TIPOS_EVENTO_ECONOMICO = ("DESDOBRAMENTO", "GRUPAMENTO", "BONIFICACAO", "AJUSTE_CAPITAL", "CISAO", "SUBSCRICAO",
@@ -259,10 +280,13 @@ def fator_ajuste_inconsistente(mercado: Mercado, serie: np.ndarray, inclui_prove
     """
     `[T, K]` (1.0 por padrão): na transição t-1 -> t em que a razão série/bruto
     salta mais que `LIMIAR_AJUSTE_INCONSISTENTE`, houve negócio nos dois meses e
-    não há evento que explique o salto em t-1, t ou t+1 (estrutural econômico;
-    na série que inclui proventos, também provento em dinheiro), o fator faz a
+    não há evento que explique o salto em t-1, t ou t+1, o fator faz a
     posição seguir o retorno do preço **bruto** naquele mês -- mais o provento
     em dinheiro do mês, quando a série é a que o reinveste (`inclui_proventos`).
+    Explicam (nº172): evento estrutural econômico (`TIPOS_EVENTO_ECONOMICO`);
+    `AJUSTE_GENERICO` cujo fator acompanha a variação do preço bruto (a 1,5×);
+    e, na série que inclui proventos, provento em dinheiro cujo fator tem o
+    tamanho do salto (a 1,5×). Evento sem fator conhecido explica sempre.
     É o mecanismo de continuidade da decisão nº50, aplicado a um defeito da
     série ajustada. Como o fator é aplicado às unidades antes do crédito do
     provento, o provento convertido (nº159) também fica na base certa.
@@ -274,13 +298,26 @@ def fator_ajuste_inconsistente(mercado: Mercado, serie: np.ndarray, inclui_prove
     with np.errstate(invalid="ignore", divide="ignore"):
         razao = np.where((mercado.bruto > 0) & (serie > 0), serie / mercado.bruto, np.nan)
         muda = razao[1:] / razao[:-1]
-    ev = mercado.evento_economico.copy()
-    if inclui_proventos and mercado.evento_dinheiro is not None:
-        ev |= mercado.evento_dinheiro
-    perto = ev.copy()
-    perto[1:] |= ev[:-1]
-    perto[:-1] |= ev[1:]
-    salto = np.isfinite(muda) & ((muda > LIMIAR_AJUSTE_INCONSISTENTE) | (muda < 1.0 / LIMIAR_AJUSTE_INCONSISTENTE)) & ~perto[1:]
+    salto = np.isfinite(muda) & ((muda > LIMIAR_AJUSTE_INCONSISTENTE) | (muda < 1.0 / LIMIAR_AJUSTE_INCONSISTENTE))
+    explicado = _perto(mercado.evento_economico)[1:]
+    tol = np.log(LIMIAR_AJUSTE_INCONSISTENTE)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        if mercado.fator_generico is not None:
+            # AJUSTE_GENERICO explica quando o fator acompanha a variação do preço BRUTO (evento societário que
+            # derrubou o preço sem tirar valor do acionista: LAND3 2021-08, SRNA3 2021-12...); quando não
+            # acompanha, é correção retroativa sem lastro (GSHP3 2019-03) -- nº172
+            log_bruto = np.log(mercado.bruto[1:] / mercado.bruto[:-1])
+            for f in _vizinhos(mercado.fator_generico):
+                explicado |= np.isnan(f) | ((f != 1.0) & (np.abs(np.log(f) - log_bruto) < tol))
+        if inclui_proventos and mercado.evento_dinheiro is not None:
+            if mercado.fator_dinheiro is not None:
+                # provento em dinheiro só explica um salto do próprio tamanho: a razão muda por 1/fator (nº172)
+                log_muda = np.log(np.where(salto, muda, 1.0))
+                for f in _vizinhos(mercado.fator_dinheiro):
+                    explicado |= np.isnan(f) | ((f != 1.0) & (np.abs(log_muda + np.log(f)) < tol))
+            else:
+                explicado |= _perto(mercado.evento_dinheiro)[1:]
+    salto &= ~explicado
     with np.errstate(invalid="ignore", divide="ignore"):
         caixa = mercado.provento_ex[1:] if inclui_proventos else 0.0
         alvo = (mercado.bruto[1:] + caixa) / mercado.bruto[:-1]
@@ -288,6 +325,20 @@ def fator_ajuste_inconsistente(mercado: Mercado, serie: np.ndarray, inclui_prove
         f = alvo / da_serie
     fator[1:][salto] = f[salto]
     return fator
+
+
+def _perto(ev: np.ndarray) -> np.ndarray:
+    """bool [T, K]: há evento no mês, no anterior ou no seguinte."""
+    perto = ev.copy()
+    perto[1:] |= ev[:-1]
+    perto[:-1] |= ev[1:]
+    return perto
+
+
+def _vizinhos(fator: np.ndarray) -> list[np.ndarray]:
+    """Para a transição t-1 -> t ([T-1, K]): o fator do mês t, do t-1 e do t+1 (data-ex pode cair um mês fora)."""
+    depois = np.vstack([fator[2:], np.ones((1, fator.shape[1]))])
+    return [fator[1:], fator[:-1], depois]
 
 
 def _carregar_ultimo(matriz: np.ndarray) -> np.ndarray:
@@ -390,6 +441,29 @@ def construir_mascara_universo(
     if mascara_excluir is not None:
         mascara &= ~mascara_excluir
     return mascara
+
+
+LIMIAR_SALTO_SENSIBILIDADE = 3.0
+
+
+def neutralizar_saltos(dados: DadosPainelVetorizado, limiar: float = LIMIAR_SALTO_SENSIBILIDADE) -> tuple[DadosPainelVetorizado, np.ndarray]:
+    """
+    Sensibilidade, não padrão (nº172): todo salto de preço de `limiar`× ou mais
+    entre dois meses com preço (sem deslistagem e sem fator de continuidade já
+    aplicado) passa a ser tratado como mudança de unidade -- fator de
+    continuidade P(t-1)/P(t), o valor da posição atravessa o salto sem ganho nem
+    perda. Apaga junto movimentos extremos reais e erros de dado: serve para
+    medir quanto de um resultado depende desses meses. Devolve os dados novos e
+    a máscara `[T-1, K]` das transições neutralizadas.
+    """
+    preco = dados.preco
+    with np.errstate(invalid="ignore", divide="ignore"):
+        r = preco[1:] / preco[:-1]
+    salto = (np.isfinite(r) & (preco[1:] > 0) & (preco[:-1] > 0) & dados.presente[1:] & dados.presente[:-1]
+             & ((r >= limiar) | (r <= 1.0 / limiar)) & (dados.fator_continuidade[1:] == 1.0))
+    fc = dados.fator_continuidade.copy()
+    fc[1:][salto] = 1.0 / r[salto]
+    return dataclasses.replace(dados, fator_continuidade=fc), salto
 
 
 def mascara_de_eventos(dados: DadosPainelVetorizado, eventos: pd.DataFrame) -> np.ndarray:

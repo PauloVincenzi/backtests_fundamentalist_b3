@@ -138,6 +138,42 @@ def test_ajuste_inconsistente_segue_o_preco_bruto():
     assert (portfolio.construir_dados_vetorizados(com_dinheiro, "2016-09", "carteira").fator_continuidade != 1.0).any()
 
 
+def _mercado_um_ticker(bruto, serie, **extras):
+    n = len(bruto)
+    base = dict(meses=[f"2019-{i + 1:02d}" for i in range(n)], tickers=["X"], bruto=np.array(bruto, float)[:, None],
+                ex_dividendo=np.array(serie, float)[:, None], ajustado=np.array(serie, float)[:, None],
+                provento_ex=np.zeros((n, 1)), provento_com=np.zeros((n, 1)), primeiro_mes=np.array([0]),
+                ultimo_mes=np.array([n - 1]), evento_economico=np.zeros((n, 1), dtype=bool),
+                evento_dinheiro=np.zeros((n, 1), dtype=bool), fator_generico=np.ones((n, 1)), fator_dinheiro=np.ones((n, 1)))
+    base.update(extras)
+    return portfolio.Mercado(**base)
+
+
+def test_ajuste_generico_so_explica_quando_acompanha_o_bruto():
+    # nº172. LAND3 2021-08: bruto 48 -> 15,99 com AJUSTE_GENERICO 0,277 e série +20% -- evento real, a série vale
+    m = _mercado_um_ticker([48.0, 48.0, 15.99], [13.28, 13.28, 15.99], fator_generico=np.array([[1.0], [1.0], [0.27664]]))
+    assert (portfolio.fator_ajuste_inconsistente(m, m.ex_dividendo) == 1.0).all()
+    # GSHP3 2019-03: bruto 6,05 -> 1,09 e série ×74 com AJUSTE_GENERICO 0,0024 -- sem lastro no bruto, segue o bruto
+    g = _mercado_um_ticker([6.05, 6.05, 1.09], [0.5325, 0.5325, 39.24], fator_generico=np.array([[1.0], [1.0], [0.0024448]]))
+    f = portfolio.fator_ajuste_inconsistente(g, g.ex_dividendo)
+    assert f[2, 0] == pytest.approx((1.09 / 6.05) / (39.24 / 0.5325))
+    # sem fator conhecido, o ajuste explica (não corrige às cegas)
+    s = _mercado_um_ticker([6.05, 6.05, 1.09], [0.5325, 0.5325, 39.24], fator_generico=np.array([[1.0], [1.0], [np.nan]]))
+    assert (portfolio.fator_ajuste_inconsistente(s, s.ex_dividendo) == 1.0).all()
+
+
+def test_provento_so_explica_salto_do_proprio_tamanho():
+    # nº172. Na AJUSTADO, dividendo de fator 0,571 explica a razão ×1,75, não ×129 (GSHP3 2019-03)
+    grande = _mercado_um_ticker([6.05, 6.05, 1.09], [0.3042, 0.3042, 39.24], provento_ex=np.array([[0.0], [0.0], [2.59]]),
+                                evento_dinheiro=np.array([[False], [False], [True]]), fator_dinheiro=np.array([[1.0], [1.0], [0.571]]))
+    f = portfolio.fator_ajuste_inconsistente(grande, grande.ajustado, inclui_proventos=True)
+    assert f[2, 0] == pytest.approx(((1.09 + 2.59) / 6.05) / (39.24 / 0.3042))
+    # dividendo de 40% do preço: a razão AJUSTADO/bruto muda ~1/0,6 e o provento explica
+    ok = _mercado_um_ticker([10.0, 10.0, 6.0], [10.0, 10.0, 10.0], evento_dinheiro=np.array([[False], [False], [True]]),
+                            fator_dinheiro=np.array([[1.0], [1.0], [0.6]]))
+    assert (portfolio.fator_ajuste_inconsistente(ok, ok.ajustado, inclui_proventos=True) == 1.0).all()
+
+
 def test_mes_da_data_ex_e_o_dia_util_seguinte_a_data_com():
     datas = pd.Series(pd.to_datetime(["2020-01-30", "2020-01-31", "2020-02-28"]))
     # 31/01/2020 (sexta) -> data-ex 03/02; 28/02/2020 (sexta) -> 02/03
@@ -293,3 +329,17 @@ def test_config_cenarios_e_aporte_por_rodada():
     assert len(config.CENARIOS) == 6
     with pytest.raises(ValueError):
         c.com_cenario("A", "acao")
+
+
+def test_neutralizar_saltos_atravessa_o_salto_sem_ganho():
+    # sensibilidade da nº172: preço 1 -> 10 (×10) sem evento; com a neutralização o valor fica parado no mês do salto
+    preco = np.array([[1.0], [10.0], [11.0]])
+    d = dados(preco)
+    d2, salto = portfolio.neutralizar_saltos(d)
+    assert salto[:, 0].tolist() == [True, False]
+    r = portfolio.simular_carteira(d2, np.ones((3, 1), bool), selecionar_primeiros, n=1, m=100.0, seed=0,
+                                   rebalancear=np.array([True, False, False]))
+    assert r.historico["valor_antes_aporte"].tolist() == pytest.approx([0.0, 100.0, 110.0])
+    # deslistagem (preço 0) não é salto
+    _, s0 = portfolio.neutralizar_saltos(dados(np.array([[1.0], [0.0]])))
+    assert not s0.any()
