@@ -38,6 +38,21 @@ def test_dividendo_reinvestido_entra_no_caixa_da_rodada():
     assert r.historico["valor_carteira"].tolist() == [100.0, 210.0]
 
 
+def test_provento_reinvestido_conta_como_rendimento_no_indice_de_quota():
+    # decisão nº168: preço parado em 10 e provento de 10% no t1. Reinvestido, o
+    # índice de quota sobe 10% (o provento é rendimento, não aporte); retirado, 0%.
+    from engine import metrics
+
+    d = dados(np.full((2, 1), 10.0), dividendo=[[0.0], [1.0]])
+    com = portfolio.simular_carteira(d, TODOS(2, 1), selecionar_primeiros, n=1, m=100.0, seed=0)
+    sem = portfolio.simular_carteira(d, TODOS(2, 1), selecionar_primeiros, n=1, m=100.0, seed=0, reinvestir_dividendos=False)
+    assert com.historico["valor_antes_aporte"].tolist() == [0.0, 110.0]
+    assert metrics.indice_quota(com.historico).tolist() == pytest.approx([1.0, 1.10])
+    assert metrics.indice_quota(sem.historico).tolist() == pytest.approx([1.0, 1.0])
+    rot = portfolio.simular_carteira_rotativa(d, TODOS(2, 1), selecionar_primeiros, n=1, m=100.0, seed=0)
+    assert metrics.indice_quota(rot.historico).tolist() == pytest.approx([1.0, 1.10])
+
+
 def test_dividendo_nao_reinvestido_e_registrado_e_descartado():
     # mesmo caso, reinvestir_dividendos=False: o provento é registrado, mas não entra no caixa -> 20 un. -> 200.
     d = dados(np.full((2, 1), 10.0), dividendo=[[0.0], [1.0]])

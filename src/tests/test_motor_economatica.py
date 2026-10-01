@@ -123,14 +123,19 @@ def test_ajuste_inconsistente_segue_o_preco_bruto():
     sem_evento = portfolio.Mercado(meses=meses, tickers=["V"], bruto=bruto, ex_dividendo=ex, ajustado=ex.copy(),
                                    provento_ex=np.zeros((3, 1)), provento_com=np.zeros((3, 1)),
                                    primeiro_mes=np.array([0]), ultimo_mes=np.array([2]),
-                                   evento_no_mes=np.zeros((3, 1), dtype=bool))
+                                   evento_economico=np.zeros((3, 1), dtype=bool),
+                                   evento_dinheiro=np.zeros((3, 1), dtype=bool))
     d = portfolio.construir_dados_vetorizados(sem_evento, "2016-09", "carteira")
     r = portfolio.simular_carteira(d, np.ones((3, 1), bool), selecionar_primeiros, n=1, m=100.0, seed=0,
                                    rebalancear=np.array([True, False, False]))
     # valor acompanha o bruto: 100 -> 100 -> 214,29
     assert r.historico["valor_antes_aporte"].iloc[2] == pytest.approx(100.0 * 1.5 / 0.7)
-    com_evento = portfolio.Mercado(**{**sem_evento.__dict__, "evento_no_mes": np.array([[False], [False], [True]])})
+    com_evento = portfolio.Mercado(**{**sem_evento.__dict__, "evento_economico": np.array([[False], [False], [True]])})
     assert (portfolio.construir_dados_vetorizados(com_evento, "2016-09", "carteira").fator_continuidade == 1.0).all()
+    # provento em dinheiro explica salto na série que o reinveste, mas não na que o deixa de fora
+    com_dinheiro = portfolio.Mercado(**{**sem_evento.__dict__, "evento_dinheiro": np.array([[False], [False], [True]])})
+    assert (portfolio.construir_dados_vetorizados(com_dinheiro, "2016-09", "acao").fator_continuidade == 1.0).all()
+    assert (portfolio.construir_dados_vetorizados(com_dinheiro, "2016-09", "carteira").fator_continuidade != 1.0).any()
 
 
 def test_mes_da_data_ex_e_o_dia_util_seguinte_a_data_com():

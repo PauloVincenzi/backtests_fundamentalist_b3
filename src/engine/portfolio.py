@@ -132,7 +132,9 @@ class Mercado:
     provento_com: np.ndarray  # o mesmo, somado no mês da data-com (para sinal: DY de 12 meses)
     primeiro_mes: np.ndarray
     ultimo_mes: np.ndarray
-    evento_no_mes: np.ndarray | None = None  # bool [T, K]: algum evento de Proventos (qualquer tipo) com data-ex no mês
+    evento_economico: np.ndarray | None = None  # bool [T, K]: evento estrutural econômico (TIPOS_EVENTO_ECONOMICO) com data-ex no mês
+    evento_dinheiro: np.ndarray | None = None  # bool [T, K]: provento em dinheiro com data-ex no mês
+    auditoria_proventos: dict = field(default_factory=dict)
 
     def serie(self, coluna: str) -> np.ndarray:
         return {data_io.PRECO_BRUTO: self.bruto, data_io.PRECO_EX_DIVIDENDO: self.ex_dividendo,
@@ -169,13 +171,16 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
     prov = todos_eventos[todos_eventos["TIPO_EVENTO"].isin(TIPOS_PROVENTO_EM_DINHEIRO)
                          & todos_eventos["VALOR_RS_POR_ACAO"].notna()].copy()
     prov["MES"] = mes_da_data_ex(prov["DATA_EX_1"])
-    provento_ex = np.nan_to_num(_pivot(prov, "VALOR_RS_POR_ACAO", meses, tickers, aggfunc="sum"), nan=0.0)
+    bruto_df = pd.DataFrame(bruto_todo, index=meses_todos, columns=tickers)
+    prov["VALOR_CREDITADO"], auditoria_proventos = valor_provento_conferido(prov, bruto_df)
+    provento_ex = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
     prov["MES"] = pd.to_datetime(prov["DATA_EX_1"]).dt.strftime("%Y-%m")
-    provento_com = np.nan_to_num(_pivot(prov, "VALOR_RS_POR_ACAO", meses, tickers, aggfunc="sum"), nan=0.0)
+    provento_com = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
     eventos = todos_eventos.copy()
     eventos["MES"] = mes_da_data_ex(eventos["DATA_EX_1"])
     eventos["_UM"] = 1.0
-    evento_no_mes = _pivot(eventos, "_UM", meses, tickers, aggfunc="sum") > 0
+    evento_economico = _pivot(eventos[eventos["TIPO_EVENTO"].isin(TIPOS_EVENTO_ECONOMICO)], "_UM", meses, tickers, aggfunc="sum") > 0
+    evento_dinheiro = _pivot(eventos[eventos["TIPO_EVENTO"].isin(TIPOS_PROVENTO_EM_DINHEIRO)], "_UM", meses, tickers, aggfunc="sum") > 0
 
     return Mercado(
         meses=meses,
@@ -187,43 +192,101 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
         provento_com=provento_com,
         primeiro_mes=primeiro,
         ultimo_mes=ultimo,
-        evento_no_mes=evento_no_mes,
+        evento_economico=evento_economico,
+        evento_dinheiro=evento_dinheiro,
+        auditoria_proventos=auditoria_proventos,
     )
 
 
+LIMIAR_RAZAO_PROVENTO_FATOR = 2.0
+LIMIAR_DIFERENCA_PROVENTO_FATOR = 0.005
+
+
+def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame) -> tuple[pd.Series, dict]:
+    """
+    Valor por ação a creditar de cada provento em dinheiro (decisão nº168).
+    Fonte = o valor do texto da Economatica (`VALOR_RS_POR_ACAO`, nº109); o
+    fator de ajuste da própria Economatica (`FATOR_AJUSTE`, o que a série
+    AJUSTADO usa) é o portão: rendimento implícito = 1 − fator, sobre o preço
+    bruto do mês anterior à data-ex. Quando o texto discorda do fator por mais
+    de 2× **e** por mais de 0,5 ponto do preço, vale o implícito no fator. Os
+    casos medidos são de unidade (dividendo 23× o preço da ação em AELP3 2008;
+    unit TAEE11 com o provento de 1 ação em vez de 3) e amortização "por
+    título" sem ajuste no preço (fator 1). Sem fator ou sem preço no mês
+    anterior, fica o texto.
+    """
+    mes_anterior = (pd.PeriodIndex(prov["MES"], freq="M") - 1).astype(str)
+    preco_ant = bruto.stack().rename("P").reset_index()
+    preco_ant.columns = ["MES_ANT", "TICKER", "P"]
+    chave = pd.DataFrame({"MES_ANT": mes_anterior, "TICKER": prov["TICKER"].to_numpy()})
+    p = chave.merge(preco_ant, on=["MES_ANT", "TICKER"], how="left")["P"].to_numpy()
+    valor = prov["VALOR_RS_POR_ACAO"].to_numpy(dtype=float)
+    fator = prov["FATOR_AJUSTE"].to_numpy(dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        y_texto = valor / p
+        y_fator = np.clip(1.0 - fator, 0.0, None)
+        razao = y_texto / y_fator
+    conferivel = np.isfinite(p) & (p > 0) & np.isfinite(fator)
+    discorda = conferivel & (np.abs(y_texto - y_fator) > LIMIAR_DIFERENCA_PROVENTO_FATOR) & (
+        ~np.isfinite(razao) | (razao > LIMIAR_RAZAO_PROVENTO_FATOR) | (razao < 1.0 / LIMIAR_RAZAO_PROVENTO_FATOR))
+    usado = np.where(discorda, y_fator * p, valor)
+    auditoria = {
+        "eventos_em_dinheiro": int(len(prov)),
+        "conferiveis_pelo_fator": int(conferivel.sum()),
+        "trocados_pelo_valor_do_fator": int(discorda.sum()),
+        "texto_acima_de_2x_o_fator": int((discorda & (razao > LIMIAR_RAZAO_PROVENTO_FATOR)).sum()),
+        "texto_abaixo_de_metade_do_fator": int((discorda & (razao < 1.0 / LIMIAR_RAZAO_PROVENTO_FATOR)).sum()),
+    }
+    return pd.Series(usado, index=prov.index), auditoria
+
+
 LIMIAR_AJUSTE_INCONSISTENTE = 1.5
-# Uma série ajustada (EX_DIVIDENDO/AJUSTADO) só pode mudar de razão contra o
-# preço bruto por causa de um evento. Quando a razão salta mais que 1,5× sem
-# nenhum evento registrado em Proventos no mês, no anterior ou no seguinte, o
-# ajuste é inconsistente com o próprio registro de eventos. (Contraexemplo
-# que NÃO é defeito: VSPT3 2016-11, bruto 0,70 -> 1,50 e EX_DIVIDENDO 2,3
-# milhões -> 5, tem cotação em lote de 1 milhão de ações depois de uma
-# subscrição a R$ 18 por milhão de ações -- diluição real, e há evento.)
-# Medido na decisão nº167.
+# Uma série ajustada só pode mudar de razão contra o preço bruto por causa de
+# um evento econômico: estrutural (TIPOS_EVENTO_ECONOMICO) nas duas séries, e
+# também provento em dinheiro na AJUSTADO (que o reinveste). Um "Ajuste de
+# cotações anteriores" (AJUSTE_GENERICO) é correção retroativa da própria
+# Economatica, não evento: não explica salto. Caso real: GSHP3 2019-03 -- bruto
+# 6,05 -> 1,09 com dividendo de R$ 3,07 (−31% para quem tinha a ação), e a
+# EX_DIVIDENDO/AJUSTADO saltam ×74/×129 junto de um AJUSTE_GENERICO de fator
+# 0,0024 (decisão nº168). Contraexemplo que NÃO é defeito: VSPT3 2016-11 (bruto
+# 0,70 -> 1,50, EX_DIVIDENDO 2,3 milhões -> 5) tem cotação em lote de 1 milhão
+# de ações depois de subscrição a R$ 18 por milhão -- diluição real com evento.
+TIPOS_EVENTO_ECONOMICO = ("DESDOBRAMENTO", "GRUPAMENTO", "BONIFICACAO", "AJUSTE_CAPITAL", "CISAO", "SUBSCRICAO",
+                          "COTACAO_LOTE", "RESGATE")
 
 
-def fator_ajuste_inconsistente(mercado: Mercado, serie: np.ndarray) -> np.ndarray:
+def fator_ajuste_inconsistente(mercado: Mercado, serie: np.ndarray, inclui_proventos: bool = False) -> np.ndarray:
     """
     `[T, K]` (1.0 por padrão): na transição t-1 -> t em que a razão série/bruto
-    salta mais que `LIMIAR_AJUSTE_INCONSISTENTE` sem nenhum evento de Proventos
-    em t-1, t ou t+1, e houve negócio nos dois meses, o fator faz a posição seguir
-    o retorno do preço **bruto** naquele mês (o negociado de fato) em vez do da
-    série -- o mecanismo de continuidade da decisão nº50, aplicado a um defeito
-    da série ajustada e não mais a `ACOES_CIRCULACAO` da CVM.
+    salta mais que `LIMIAR_AJUSTE_INCONSISTENTE`, houve negócio nos dois meses e
+    não há evento que explique o salto em t-1, t ou t+1 (estrutural econômico;
+    na série que inclui proventos, também provento em dinheiro), o fator faz a
+    posição seguir o retorno do preço **bruto** naquele mês -- mais o provento
+    em dinheiro do mês, quando a série é a que o reinveste (`inclui_proventos`).
+    É o mecanismo de continuidade da decisão nº50, aplicado a um defeito da
+    série ajustada. Como o fator é aplicado às unidades antes do crédito do
+    provento, o provento convertido (nº159) também fica na base certa.
     """
     T, K = serie.shape
     fator = np.ones((T, K))
-    if mercado.evento_no_mes is None:
+    if mercado.evento_economico is None:
         return fator
     with np.errstate(invalid="ignore", divide="ignore"):
         razao = np.where((mercado.bruto > 0) & (serie > 0), serie / mercado.bruto, np.nan)
         muda = razao[1:] / razao[:-1]
-    ev = mercado.evento_no_mes
+    ev = mercado.evento_economico.copy()
+    if inclui_proventos and mercado.evento_dinheiro is not None:
+        ev |= mercado.evento_dinheiro
     perto = ev.copy()
     perto[1:] |= ev[:-1]
     perto[:-1] |= ev[1:]
     salto = np.isfinite(muda) & ((muda > LIMIAR_AJUSTE_INCONSISTENTE) | (muda < 1.0 / LIMIAR_AJUSTE_INCONSISTENTE)) & ~perto[1:]
-    fator[1:][salto] = 1.0 / muda[salto]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        caixa = mercado.provento_ex[1:] if inclui_proventos else 0.0
+        alvo = (mercado.bruto[1:] + caixa) / mercado.bruto[:-1]
+        da_serie = serie[1:] / serie[:-1]
+        f = alvo / da_serie
+    fator[1:][salto] = f[salto]
     return fator
 
 
@@ -284,7 +347,7 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
         presente=presente[t0:],
         preco=preco[t0:],
         dividendo_por_acao=dividendo[t0:],
-        fator_continuidade=fator_ajuste_inconsistente(mercado, bruto_serie)[t0:],
+        fator_continuidade=fator_ajuste_inconsistente(mercado, bruto_serie, inclui_proventos=(tratamento_dividendo == "acao"))[t0:],
         preco_negociado=negociado[t0:],
         preco_inclui_proventos=(tratamento_dividendo == "acao"),
         serie_preco=serie,
@@ -434,9 +497,12 @@ def simular_carteira(
 
         preco_t = dados.preco[t]
         preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
-        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
-
         dividendos_periodo = float(holdings @ dados.dividendo_por_acao[t])
+        # o provento reinvestido é rendimento da carteira, não aporte: entra no
+        # valor antes do aporte (base do índice de quota). Retirado (`nenhum`),
+        # fica fora -- o índice mede só o preço (decisão nº168).
+        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso + (
+            dividendos_periodo if reinvestir_dividendos else 0.0)
         aporte_t = m if eh_rodada else 0.0
         caixa_investivel = aporte_t + (dividendos_periodo if reinvestir_dividendos else 0.0) + caixa_ocioso
         aporte_acumulado += aporte_t
@@ -613,7 +679,9 @@ def simular_carteira_rotativa(
 
         # 2. Provento sobre o que sobreviveu à deslistagem.
         dividendos_periodo = float(holdings @ dados.dividendo_por_acao[t])
-        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
+        # provento reinvestido conta como rendimento no índice de quota (nº168)
+        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso + (
+            dividendos_periodo if reinvestir_dividendos else 0.0)
 
         ganho_bruto_periodo = 0.0
         valor_vendido_bruto = 0.0

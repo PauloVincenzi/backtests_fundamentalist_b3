@@ -68,6 +68,9 @@ def serie_retorno_periodo(historico: pd.DataFrame) -> pd.Series:
     valor_antes = historico["valor_antes_aporte"]
     valor_fim_anterior = historico["valor_carteira"].shift(1)
     retorno = valor_antes / valor_fim_anterior - 1
+    # sem capital no período anterior (ex.: os meses antes da 1ª rodada
+    # trimestral) não há desempenho a medir: retorno 0, não 0/0 (decisão nº168)
+    retorno[valor_fim_anterior == 0] = 0.0
     retorno.iloc[0] = 0.0
     return retorno
 
