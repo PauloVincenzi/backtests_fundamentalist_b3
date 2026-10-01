@@ -121,6 +121,8 @@ backtests_fundamentalist_b3/
 │       │                                                  # 12m/3m/sem período), depois de um teste de validação do período
 │       ├── _extrair_indicadores_mercado_economatica.ipynb # extrai os 15 indicadores de mercado (série mensal) e audita
 │       │                                                  # o point-in-time (data de divulgação × data do balanço)
+│       ├── _consolidar_dados.ipynb                        # último a rodar: junta as 7 extrações no universo mensal, point-in-time
+│       │                                                  # (cada balanço só a partir de quando ficou público) → data/base_final/
 │       ├── _opcionais_economatica.py                      # texto do 12º argumento consolidado/individual, lido pelos
 │       │                                                  # 3 notebooks que geram essa variante (definido só aqui)
 │       ├── _zeros_estruturais_economatica.py              # regra que troca por ausência o zero de item inexistente no plano
@@ -160,6 +162,9 @@ backtests_fundamentalist_b3/
 │   ├── indicadores_mercado_economatica/  # saída de _extrair_indicadores_mercado_economatica.ipynb: bases longa/larga
 │   │   │                                # (ticker × fim de mês), relatórios, auditoria point-in-time, manifest, historico
 │   │   └── atributos/                  # 1 pasta por atributo com 1 .xlsx por variante × partição de tickers
+│   ├── base_final/                     # saída de _consolidar_dados.ipynb: base_final (.parquet/.csv, 1 linha por ticker × mês
+│   │                                    # elegível, 1 coluna por atributo), dicionario_colunas.csv, relatório de auditoria,
+│   │                                    # manifest.json (versão/hash de cada fonte), historico.jsonl
 │   ├── external/                       # séries externas: CDI, Selic, IPCA, Ibovespa
 │   └── setor_mapping.csv               # consolidação das categorias de atividade em 10 setores macro da B3
 │
@@ -218,6 +223,8 @@ regerável a partir de `cases/` + `src/engine/`, por isso os geradores em
 8. `_extrair_indicadores_mercado_economatica.ipynb` — os 15 indicadores da
    seção 8, série mensal; a auditoria point-in-time usa a data de divulgação
    extraída em 6.
+9. `_consolidar_dados.ipynb` — base final: recusa rodar se alguma das 7
+   extrações não foi gerada no universo atual.
 
 O cálculo dos `.xlsx` no Excel pode ser feito por
 `_calcular_excels_economatica.py --pasta <pasta de .xlsx>`. O texto que pede o
