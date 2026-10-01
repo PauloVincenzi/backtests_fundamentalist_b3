@@ -19,6 +19,7 @@ o aleatório é a comparação de primeira classe (D12, decisão nº157).
 """
 from __future__ import annotations
 
+import dataclasses
 import functools
 import json
 from dataclasses import dataclass, field
@@ -59,8 +60,11 @@ class Contexto:
 
     def dados(self, tratamento: str) -> portfolio.DadosPainelVetorizado:
         if tratamento not in self._dados:
-            self._dados[tratamento] = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento)
-            assert self._dados[tratamento].periodos[-1] == self.periodos[-1]
+            d = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento)
+            assert d.periodos[-1] == self.periodos[-1]
+            if self.cfg.extra.get("neutralizar_saltos"):  # sensibilidade, nunca o padrão (nº172)
+                d, _ = portfolio.neutralizar_saltos(d, float(self.cfg.extra.get("limiar_salto", portfolio.LIMIAR_SALTO_SENSIBILIDADE)))
+            self._dados[tratamento] = d
         return self._dados[tratamento]
 
     def mascara(self, apenas_escolhidos: bool = True, filtro=None) -> np.ndarray:
@@ -95,8 +99,23 @@ class Contexto:
             self._metricas = valuation.calcular_todas_as_metricas(self.insumos(), cdi_a, mascara_ke=self.escolhidos())
         return self._metricas
 
+    def metricas_sinal(self) -> pd.DataFrame:
+        """
+        As métricas como o ranking as usa: as do mês, ou as de `defasagem_sinal`
+        meses antes (sensibilidade da nº172: sinal num fechamento, compra no
+        fechamento seguinte, sem reaproveitar o mesmo preço na decisão e na compra).
+        """
+        k = int(self.cfg.extra.get("defasagem_sinal", 0))
+        m = self.metricas()
+        if k == 0:
+            return m
+        meses = (pd.PeriodIndex(m.index.get_level_values("MES"), freq="M") + k).astype(str)
+        m = m.copy()
+        m.index = pd.MultiIndex.from_arrays([meses, m.index.get_level_values("TICKER")], names=["MES", "TICKER"])
+        return m
+
     def mascara_metrica(self, metrica: str) -> np.ndarray:
-        col = self.metricas()[f"valor_{metrica}"]
+        col = self.metricas_sinal()[f"valor_{metrica}"]
         piv = col.unstack("TICKER").reindex(index=self.periodos, columns=self.tickers)
         return piv.notna().to_numpy()
 
@@ -117,6 +136,12 @@ class Contexto:
             dy = dy[escolhido]
             self._buckets = dy.groupby(level="MES", group_keys=False).apply(universe.classificar_crescimento_dividendos)
         return self._buckets
+
+    def com_extra(self, **extra) -> "Contexto":
+        """Mesmo universo, mercado e métricas, com chaves de `cfg.extra` trocadas (as sensibilidades da nº172)."""
+        cfg = dataclasses.replace(self.cfg, extra={**self.cfg.extra, **extra})
+        return Contexto(cfg=cfg, universo=self.universo, mercado=self.mercado, periodos=self.periodos,
+                        inicio_metricas=self.inicio_metricas, _metricas=self._metricas, _insumos=self._insumos)
 
     def serie_spread(self) -> pd.DataFrame:
         """Estudo D: earnings yield mediano (P/L do motor, 1 classe por empresa), CDI anualizado e spread, por mês."""
@@ -174,7 +199,7 @@ def variante_ranking(metrica: str, mecanismo: str = "nunca_vende") -> Variante:
         return ctx.mascara(apenas_escolhidos=antes) & ctx.mascara_metrica(metrica)
 
     def selecionar(ctx: Contexto):
-        ranking = valuation.construir_ranking_por_periodo(ctx.tickers, ctx.periodos, ctx.metricas(), metrica)
+        ranking = valuation.construir_ranking_por_periodo(ctx.tickers, ctx.periodos, ctx.metricas_sinal(), metrica)
         if ctx.cfg.dedupe_empresa == "depois":
             return functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=ranking,
                                      empresa_por_indice=ctx.empresa_por_indice(),
@@ -317,11 +342,14 @@ def rodar_estudo(
     referencia_aleatoria: bool | None = None,
     guardar_holdings: bool = True,
     progresso: bool = False,
+    n_sims_grade: int | None = None,
 ) -> ResultadoEstudo:
     """
     Roda a matriz de um estudo: cada variante × cada cenário (frequência ×
     tratamento) × cada N de `ns` (padrão: só `cfg.n`). Devolve os 6 cenários
-    lado a lado.
+    lado a lado. `n_sims_grade`: simulações das variantes aleatórias nos N
+    diferentes de `cfg.n` (a grade da interface, nº171); o N padrão roda sempre
+    `cfg.n_sims`.
     """
     ctx = contexto or preparar_contexto(cfg)
     variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
@@ -352,7 +380,9 @@ def rodar_estudo(
             for n in ns:
                 if progresso:
                     print(f"  {nome} · {v.chave} · N={n}", flush=True)
-                resultados[(v.chave, nome, n)] = rodar_variante(ctx, v, freq, trat, n, guardar_holdings=guardar_holdings and n == cfg.n)
+                sims = None if (n == cfg.n or n_sims_grade is None) else n_sims_grade
+                resultados[(v.chave, nome, n)] = rodar_variante(ctx, v, freq, trat, n, n_sims=sims,
+                                                                guardar_holdings=guardar_holdings and n == cfg.n)
     return ResultadoEstudo(cfg=cfg, periodos=ctx.periodos, variantes=variantes, cenarios=cenarios, resultados=resultados,
                            benchmarks=bench, contexto=ctx, inicio_efetivo=inicio)
 
@@ -383,8 +413,10 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
     """
     Por (cenário, variante) e para CDI e Ibovespa: CAGR, volatilidade,
     drawdown, Sharpe, Sortino e Calmar sobre o índice de quota (mediana das
-    simulações), mais o excesso de CAGR sobre o CDI e sobre o aleatório A, e o
-    valor final mediano em R$ nominais e em R$ de dez/2025 (nº155).
+    simulações), mais o excesso de CAGR sobre o CDI e sobre o aleatório A, o
+    valor final mediano (R$ do último mês) e o aporte total em R$ nominais e
+    corrigido pelo IPCA até o último mês (nº155) — o valor final já está em R$
+    do último mês, a correção que importa é a do dinheiro aportado.
     """
     cdi_r = res.contexto.cdi() if res.contexto else benchmarks.retorno_cdi("M").reindex(res.periodos)
     deflator = benchmarks.fator_deflator_ipca(res.periodos, res.periodos[-1])
@@ -394,6 +426,8 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
         if cenarios is not None and nome not in cenarios:
             continue
         b = res.benchmarks[nome]
+        aporte = {"Aporte total (R$)": float(b["aporte"].sum()),
+                  f"Aporte total (R$ de {res.periodos[-1]})": float((b["aporte"] * deflator).sum())}
         ref = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
         cagr_ref = _linha_metricas(res.recorte(nome, ref.quota["mediana"]), cdi_r)["CAGR"] if ref is not None else np.nan
         cagr_cdi = _linha_metricas(res.recorte(nome, b["quota_cdi"]), cdi_r)["CAGR"]
@@ -405,8 +439,7 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
             linha["Excesso de CAGR sobre o CDI"] = linha["CAGR"] - cagr_cdi
             linha["Excesso de CAGR sobre o aleatório A"] = linha["CAGR"] - cagr_ref
             linha["Valor final mediano (R$)"] = float(r.valor["mediana"].iloc[-1])
-            linha["Valor final mediano (R$ de " + res.periodos[-1] + ")"] = float(r.valor["mediana"].iloc[-1] * deflator.iloc[-1])
-            linha["Aporte total (R$)"] = float(b["aporte"].sum())
+            linha.update(aporte)
             linhas[(nome, v.rotulo)] = linha
         for chave, rot in (("cdi", "CDI"), ("ibovespa", "Ibovespa")):
             linha = _linha_metricas(res.recorte(nome, b[f"quota_{chave}"]), cdi_r)
@@ -415,8 +448,7 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
             linha["Excesso de CAGR sobre o CDI"] = linha["CAGR"] - cagr_cdi
             linha["Excesso de CAGR sobre o aleatório A"] = linha["CAGR"] - cagr_ref
             linha["Valor final mediano (R$)"] = float(b[f"valor_{chave}"].iloc[-1])
-            linha["Valor final mediano (R$ de " + res.periodos[-1] + ")"] = float(b[f"valor_{chave}"].iloc[-1] * deflator.iloc[-1])
-            linha["Aporte total (R$)"] = float(b["aporte"].sum())
+            linha.update(aporte)
             linhas[(nome, rot)] = linha
     t = pd.DataFrame(linhas).T
     t.index.names = ["cenario", "serie"]
@@ -569,6 +601,50 @@ def diagnostico_ilustrativa(res: ResultadoEstudo, cenario: str) -> pd.DataFrame:
             linha["vendas adiadas sem negócio"] = int(h["vendas_bloqueadas_sem_negocio"].sum())
         linhas[v.rotulo] = linha
     return pd.DataFrame(linhas).T
+
+
+def sensibilidade_ranking(res: ResultadoEstudo, cenario: str = "Q_carteira", subperiodo: str = "2010-01") -> pd.DataFrame:
+    """
+    Estudos de ranking (E, F), nº172: o excesso de CAGR sobre o aleatório A no
+    cenário, e o mesmo excesso (1) com o sinal defasado 1 mês (decide num
+    fechamento, compra no seguinte -- tira o efeito de reaproveitar o preço da
+    decisão na compra); (2) com todo salto de 3× ou mais tratado como mudança de
+    unidade (tira movimentos extremos e erros de dado; o aleatório A também roda
+    assim); (3) só de `subperiodo` em diante, quando a data de divulgação dos
+    balanços é observada (antes de 2010 é estimada, nº143); (4) os dois juntos.
+    """
+    ctx = res.contexto
+    freq, trat = cenario.split("_", 1)
+    n = res.cfg.n
+    ref_v = next(v for v in res.variantes if v.chave in ("A", CHAVE_REFERENCIA))
+    ref = res.r(ref_v.chave, cenario).quota["mediana"]
+    ctx_lag = ctx.com_extra(defasagem_sinal=1)
+    ctx_salto = ctx.com_extra(neutralizar_saltos=True)
+    ref_salto = rodar_variante(ctx_salto, ref_v, freq, trat, n, guardar_holdings=False).quota["mediana"]
+    ini = res.inicio_efetivo[cenario]
+    base_sub = str(pd.Period(subperiodo, freq="M") - 1)
+
+    def cagr(q: pd.Series, desde: str) -> float:
+        q = q.loc[desde:]
+        return float(q.iloc[-1] / q.iloc[0]) ** (PERIODOS_POR_ANO / (len(q) - 1)) - 1
+
+    linhas = {}
+    for v in res.simuladas():
+        if v.chave in ("A", CHAVE_REFERENCIA):
+            continue
+        q = res.r(v.chave, cenario).quota["mediana"]
+        q_lag = rodar_variante(ctx_lag, v, freq, trat, n, guardar_holdings=False).quota["mediana"]
+        q_salto = rodar_variante(ctx_salto, v, freq, trat, n, guardar_holdings=False).quota["mediana"]
+        linhas[v.rotulo] = {
+            "excesso sobre A": cagr(q, ini) - cagr(ref, ini),
+            "sinal defasado 1 mês": cagr(q_lag, ini) - cagr(ref, ini),
+            "sem saltos de 3×": cagr(q_salto, ini) - cagr(ref_salto, ini),
+            f"só {subperiodo[:4]}+": cagr(q, base_sub) - cagr(ref, base_sub),
+            f"só {subperiodo[:4]}+, sinal defasado": cagr(q_lag, base_sub) - cagr(ref, base_sub),
+        }
+    t = pd.DataFrame(linhas).T
+    t.index.name = cenario
+    return t
 
 
 def excesso_sobre_referencia(res: ResultadoEstudo, cenario: str, n: int | None = None) -> pd.DataFrame:
