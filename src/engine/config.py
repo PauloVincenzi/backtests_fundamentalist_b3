@@ -88,6 +88,10 @@ class ConfigBacktest:
         with open(caminho_yaml, "r", encoding="utf-8") as f:
             dados = yaml.safe_load(f)
         campos_validos = {k: v for k, v in dados.items() if k in cls.__dataclass_fields__}
+        # chaves do estudo que não são campos (tipo, setores, metricas, ...) vão para `extra`
+        extra = dict(campos_validos.get("extra") or {})
+        extra.update({k: v for k, v in dados.items() if k not in cls.__dataclass_fields__ and k != "descricao"})
+        campos_validos["extra"] = extra
         campos_validos.update(overrides)
         for nome in ("periodo_inicio", "periodo_fim"):
             if nome in campos_validos:

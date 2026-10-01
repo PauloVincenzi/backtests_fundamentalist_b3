@@ -63,3 +63,29 @@ def test_provento_convertido_bate_com_a_serie_ajustada(uni):
     assert ok.sum() > 10_000
     assert np.mean(np.abs(erro) < 0.01) >= 0.85
     assert abs(np.median(erro)) < 1e-3
+
+
+def test_runner_matriz_de_cenarios_e_exportacao(tmp_path):
+    import json
+
+    from engine import config, estudo
+
+    cfg = config.ConfigBacktest(estudo="E", n=5, aporte_anual=4000.0, seed_base=1, n_sims=5,
+                                periodo_inicio="2019-01", periodo_fim="2020-12",
+                                extra={"tipo": "ranking", "metricas": ["P_L", "DIVIDEND_YIELD"]})
+    res = estudo.rodar_estudo(cfg)
+    assert len(res.cenarios) == 6
+    chaves = {v.chave for v in res.simuladas()}
+    assert chaves == {"P_L", "DIVIDEND_YIELD", estudo.CHAVE_REFERENCIA}
+    assert {v.chave for v in res.variantes if v.pendente} == {"DCF", "NAV"}
+    r = res.r("P_L", "M_carteira")
+    assert r.n_sims == 1 and res.r(estudo.CHAVE_REFERENCIA, "M_carteira").n_sims == 5
+    assert res.inicio_efetivo["Q_acao"] == "2019-03" and res.inicio_efetivo["M_acao"] == "2019-01"
+    resumo = estudo.tabela_resumo(res)
+    assert set(resumo.index.get_level_values(0)) == {f"{f}_{t}" for f, t in config.CENARIOS}
+    assert np.isfinite(resumo.loc[("Q_carteira", "P/L"), "CAGR"])
+    estudo.exportar_resultados(res, tmp_path)
+    cu = json.loads((tmp_path / "M_acao" / "config_usado.json").read_text(encoding="utf-8"))
+    assert cu["frequencia"] == "M" and cu["tratamento_dividendo"] == "acao" and cu["cenario"] == "M_acao"
+    assert cu["versao_base_final"]["sha256_12_base_final"]
+    assert (tmp_path / "resumo_cenarios.csv").exists() and (tmp_path / "Q_nenhum" / "equity_curve.parquet").exists()

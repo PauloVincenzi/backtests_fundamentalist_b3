@@ -1,0 +1,666 @@
+"""
+Runner de estudo (decisões nº149, nº160 e nº168).
+
+Um estudo é uma letra (A, B, ...) com variantes internas (os setores de B, os
+buckets de C, as métricas de E...) rodadas nos 6 cenários: frequência das
+rodadas (M, Q) × tratamento do dividendo (nenhum, acao, carteira). Os 6
+cenários são duas dimensões do config, nunca 6 estudos.
+
+Tudo o que é comum aos estudos vive aqui, uma vez: o contexto (universo,
+mercado, métricas, benchmarks), a execução de cada variante em cada cenário
+(Monte Carlo + simulação ilustrativa), as tabelas (resumo, vitórias em blocos,
+robustez) e a exportação. O que é de cada estudo é a lista de variantes,
+montada a partir do `config.yaml` (`variantes_do_estudo`) — o notebook e o
+exportador chamam a mesma função, então rodam a mesma coisa.
+
+Todo estudo que não é o A leva junto a variante de referência `A_ref`
+(aleatório no universo inteiro, mesma janela, mesmos cenários): o excesso sobre
+o aleatório é a comparação de primeira classe (D12, decisão nº157).
+"""
+from __future__ import annotations
+
+import functools
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+
+from . import benchmarks, config as config_mod, data_io, metrics, monte_carlo, portfolio, robustez, selection, timing, universe, valuation
+
+PERIODOS_POR_ANO = 12  # a marcação é sempre mensal (nº149)
+NS_INTERFACE = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40]  # grade de N da interface (D13, decisão nº167)
+CHAVE_REFERENCIA = "A_ref"
+
+
+# ---------------------------------------------------------------------------
+# Contexto: o que é calculado uma vez por estudo e compartilhado pelos cenários
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Contexto:
+    cfg: config_mod.ConfigBacktest
+    universo: universe.Universo
+    mercado: portfolio.Mercado
+    periodos: list[str]
+    inicio_metricas: str
+    _dados: dict = field(default_factory=dict)
+    _metricas: pd.DataFrame | None = None
+    _insumos: pd.DataFrame | None = None
+    _buckets: pd.Series | None = None
+    _spread: pd.DataFrame | None = None
+
+    @property
+    def tickers(self) -> list[str]:
+        return self.mercado.tickers
+
+    def dados(self, tratamento: str) -> portfolio.DadosPainelVetorizado:
+        if tratamento not in self._dados:
+            self._dados[tratamento] = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento)
+            assert self._dados[tratamento].periodos[-1] == self.periodos[-1]
+        return self._dados[tratamento]
+
+    def mascara(self, apenas_escolhidos: bool = True, filtro=None) -> np.ndarray:
+        f = None if filtro is None else (lambda painel: filtro(self, painel))
+        return universe.mascara_universo(self.universo, self.tickers, self.periodos, apenas_escolhidos=apenas_escolhidos, filtro=f)
+
+    def cdi(self) -> pd.Series:
+        return benchmarks.retorno_cdi("M").reindex(self.periodos)
+
+    def ibovespa(self) -> pd.Series:
+        return benchmarks.retorno_ibovespa("M").reindex(self.periodos)
+
+    def insumos(self) -> pd.DataFrame:
+        if self._insumos is None:
+            p = self.universo.painel
+            linhas = p[p["MES"] >= self.inicio_metricas][["MES", "TICKER"]]
+            base = data_io.load_base_final(valuation.COLUNAS_BASE, inicio=self.inicio_metricas, fim=self.cfg.periodo_fim)
+            base = base.merge(linhas.rename(columns={"TICKER": "TICKER_ECONOMATICA"}), on=["MES", "TICKER_ECONOMATICA"])
+            dy = valuation.dividend_yield_12m(self.mercado)
+            la = valuation.lucro_um_ano_antes(data_io.load_demonstrativos(["Net Income__12m"]))
+            self._insumos = valuation.preparar_insumos(base, dy, la)
+        return self._insumos
+
+    def escolhidos(self) -> pd.Series:
+        """Bool por (MES, TICKER): a classe escolhida da empresa no mês (nº150)."""
+        p = self.universo.painel
+        return p.set_index(["MES", "TICKER"])["ESCOLHIDO"]
+
+    def metricas(self) -> pd.DataFrame:
+        if self._metricas is None:
+            cdi_a = benchmarks.cdi_anualizado("M")
+            self._metricas = valuation.calcular_todas_as_metricas(self.insumos(), cdi_a, mascara_ke=self.escolhidos())
+        return self._metricas
+
+    def mascara_metrica(self, metrica: str) -> np.ndarray:
+        col = self.metricas()[f"valor_{metrica}"]
+        piv = col.unstack("TICKER").reindex(index=self.periodos, columns=self.tickers)
+        return piv.notna().to_numpy()
+
+    def empresa_por_indice(self) -> np.ndarray:
+        emp = self.universo.painel.drop_duplicates("TICKER").set_index("TICKER")["ID_EMPRESA"]
+        return np.array([emp.get(t, f"_sem_empresa_{t}") for t in self.tickers], dtype=object)
+
+    def volume_por_periodo(self) -> dict[str, np.ndarray]:
+        piv = self.universo.painel.pivot_table(index="MES", columns="TICKER", values="VOLUME_12M", aggfunc="last")
+        piv = piv.reindex(index=self.periodos, columns=self.tickers)
+        return {p: piv.loc[p].to_numpy(dtype=float) for p in self.periodos}
+
+    def bucket_dividendos(self) -> pd.Series:
+        """Estudo C: 'Crescimento'/'Dividendos'/NA por (MES, TICKER), entre as classes escolhidas (nº37/nº167)."""
+        if self._buckets is None:
+            dy = self.insumos()["DY_12M"]
+            escolhido = self.escolhidos().reindex(dy.index).fillna(False).to_numpy()
+            dy = dy[escolhido]
+            self._buckets = dy.groupby(level="MES", group_keys=False).apply(universe.classificar_crescimento_dividendos)
+        return self._buckets
+
+    def serie_spread(self) -> pd.DataFrame:
+        """Estudo D: earnings yield mediano (P/L do motor, 1 classe por empresa), CDI anualizado e spread, por mês."""
+        if self._spread is None:
+            p_l = self.metricas()["valor_P_L"]
+            p_l = p_l[self.escolhidos().reindex(p_l.index).fillna(False).to_numpy()]
+            self._spread = timing.construir_serie_spread(p_l, benchmarks.cdi_anualizado("M"))
+        return self._spread
+
+    def classificacao_timing(self, minimo_historico: int) -> pd.Series:
+        """Estudo D: barato (True)/caro (False)/NA por mês (nº40)."""
+        return timing.classificar_mercado_barato(self.serie_spread()["spread"], minimo_historico=minimo_historico)
+
+
+def preparar_contexto(cfg: config_mod.ConfigBacktest, inicio_metricas: str | None = None) -> Contexto:
+    inicio_metricas = inicio_metricas or cfg.extra.get("inicio_metricas") or cfg.periodo_inicio
+    inicio_universo = min(cfg.periodo_inicio, inicio_metricas)
+    uni = universe.construir_universo(inicio_universo, cfg.periodo_fim, histerese=cfg.histerese_liquidez)
+    mercado = portfolio.carregar_mercado(uni.tickers(apenas_escolhidos=False), cfg.periodo_fim)
+    periodos = list(pd.period_range(cfg.periodo_inicio, cfg.periodo_fim, freq="M").astype(str))
+    return Contexto(cfg=cfg, universo=uni, mercado=mercado, periodos=periodos, inicio_metricas=inicio_metricas)
+
+
+# ---------------------------------------------------------------------------
+# Variantes
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Variante:
+    chave: str
+    rotulo: str
+    mascara: Callable[[Contexto], np.ndarray] | None = None
+    selecionar: Callable[[Contexto], Callable] | None = None
+    mecanismo: str = "nunca_vende"  # ou "rotativa" (decisão nº48)
+    deterministico: bool = False  # 1 simulação basta (nº167)
+    pendente: str | None = None  # motivo, sem simulação (DCF/NAV, nº42)
+    familia: str = ""  # família de testes para Bonferroni
+
+
+def variante_aleatoria(chave: str, rotulo: str, filtro=None, familia: str = "aleatorio") -> Variante:
+    """Sorteio no universo com 1 ticker por empresa (nº150), opcionalmente filtrado (setor, bucket)."""
+    return Variante(
+        chave=chave, rotulo=rotulo, familia=familia,
+        mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True, filtro=filtro),
+        selecionar=lambda ctx: selection.selecionar_aleatorio,
+    )
+
+
+def variante_ranking(metrica: str, mecanismo: str = "nunca_vende") -> Variante:
+    """Top-N por uma métrica de valuation (E, F); dedupe antes (padrão) ou depois do ranking (nº161)."""
+
+    def mascara(ctx: Contexto) -> np.ndarray:
+        antes = ctx.cfg.dedupe_empresa == "antes"
+        return ctx.mascara(apenas_escolhidos=antes) & ctx.mascara_metrica(metrica)
+
+    def selecionar(ctx: Contexto):
+        ranking = valuation.construir_ranking_por_periodo(ctx.tickers, ctx.periodos, ctx.metricas(), metrica)
+        if ctx.cfg.dedupe_empresa == "depois":
+            return functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=ranking,
+                                     empresa_por_indice=ctx.empresa_por_indice(),
+                                     desempate_por_periodo=ctx.volume_por_periodo())
+        return functools.partial(selection.selecionar_top_n_ranking, ranking_por_periodo=ranking)
+
+    return Variante(chave=metrica, rotulo=valuation.METADADOS_METRICA[metrica]["rotulo"], mascara=mascara,
+                    selecionar=selecionar, mecanismo=mecanismo, deterministico=True, familia="valuation")
+
+
+def variante_timing(chave: str, rotulo: str, minimo_historico: int) -> Variante:
+    """Estudo D: sorteio no universo de A, só nos meses classificados "barato"; nos "caros" o caixa espera (CDI)."""
+
+    def mascara(ctx: Contexto) -> np.ndarray:
+        base = ctx.mascara(apenas_escolhidos=True)
+        barato = ctx.classificacao_timing(minimo_historico).reindex(ctx.periodos)
+        meses_baratos = np.array([bool(v) if pd.notna(v) else False for v in barato], dtype=bool)
+        return base & meses_baratos[:, None]
+
+    return Variante(chave=chave, rotulo=rotulo, mascara=mascara, selecionar=lambda ctx: selection.selecionar_aleatorio,
+                    familia="timing")
+
+
+def variante_pendente(chave: str, rotulo: str, motivo: str) -> Variante:
+    return Variante(chave=chave, rotulo=rotulo, pendente=motivo, familia="valuation")
+
+
+def variante_referencia() -> Variante:
+    return variante_aleatoria(CHAVE_REFERENCIA, "Aleatório (A, mesma janela)", familia="referencia")
+
+
+def variantes_do_estudo(cfg: config_mod.ConfigBacktest) -> list[Variante]:
+    """As variantes de cada tipo de estudo, a partir de `cfg.extra['tipo']` (do `config.yaml`)."""
+    tipo = cfg.extra.get("tipo", "aleatorio")
+    if tipo == "aleatorio":
+        return [variante_aleatoria("A", "Aleatório — universo inteiro")]
+    if tipo == "setorial":
+        setores = cfg.extra.get("setores", universe.SETORES_B)
+        return [variante_aleatoria(s, s, filtro=lambda ctx, p, s=s: p["SETOR_MACRO"].eq(s), familia="setor") for s in setores]
+    if tipo == "bucket_dividendos":
+        def filtro_bucket(b):
+            def f(ctx, p):
+                buckets = ctx.bucket_dividendos()
+                chave = pd.MultiIndex.from_arrays([p["MES"], p["TICKER"]])
+                return pd.Series(buckets.reindex(chave).to_numpy() == b, index=p.index)
+            return f
+        return [variante_aleatoria(b, b, filtro=filtro_bucket(b), familia="bucket") for b in universe.BUCKETS_C]
+    if tipo == "timing":
+        return [variante_timing("D", "D — timing de valuation", int(cfg.extra.get("minimo_historico_spread", 24)))]
+    if tipo in ("ranking", "ranking_rotativo"):
+        mecanismo = "rotativa" if tipo == "ranking_rotativo" else "nunca_vende"
+        vs = [variante_ranking(m, mecanismo) for m in cfg.extra.get("metricas", valuation.METRICAS_COMPUTAVEIS)]
+        vs += [variante_pendente(k, k, motivo) for k, motivo in valuation.METRICAS_PENDENTES.items()]
+        return vs
+    raise ValueError(f"tipo de estudo desconhecido: {tipo!r}")
+
+
+# ---------------------------------------------------------------------------
+# Execução
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ResultadoVariante:
+    quota: pd.DataFrame  # mediana/p10/p90 por período
+    valor: pd.DataFrame  # mediana/p10/p90 por período, R$ com o aporte da config
+    ilustrativa: portfolio.ResultadoSimulacao
+    n_sims: int
+    n: int
+
+
+@dataclass
+class ResultadoEstudo:
+    cfg: config_mod.ConfigBacktest
+    periodos: list[str]
+    variantes: list[Variante]
+    cenarios: list[tuple[str, str]]
+    resultados: dict  # (chave_variante, cenario, n) -> ResultadoVariante
+    benchmarks: dict  # cenario -> DataFrame (quota_cdi, valor_cdi, quota_ibovespa, valor_ibovespa, aporte)
+    contexto: Contexto | None = None
+    inicio_efetivo: dict = field(default_factory=dict)  # cenario -> 1º mês de rodada (a medição começa nele)
+
+    def r(self, chave: str, cenario: str, n: int | None = None) -> ResultadoVariante:
+        return self.resultados[(chave, cenario, self.cfg.n if n is None else n)]
+
+    def simuladas(self) -> list[Variante]:
+        return [v for v in self.variantes if v.pendente is None]
+
+    def recorte(self, cenario: str, serie: pd.Series) -> pd.Series:
+        """Índice a partir do 1º mês de rodada do cenário, rebaseado em 1,0 (Q começando em janeiro só compra em março)."""
+        ini = self.inicio_efetivo.get(cenario, self.periodos[0])
+        s = serie.loc[ini:]
+        return s / s.iloc[0]
+
+
+def _nome_cenario(freq: str, trat: str) -> str:
+    return f"{freq}_{trat}"
+
+
+def _quota_benchmark(retornos: pd.Series) -> pd.Series:
+    """Índice do benchmark começando em 1,0 no fim do 1º mês, como a quota da carteira (cujo 1º retorno é 0)."""
+    r = retornos.copy()
+    r.iloc[0] = 0.0
+    return (1 + r.fillna(0.0)).cumprod()
+
+
+def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratamento: str, n: int, n_sims: int | None = None,
+                   guardar_holdings: bool = True) -> ResultadoVariante:
+    cfg = ctx.cfg
+    dados = ctx.dados(tratamento)
+    rod = portfolio.calendario_rodadas(ctx.periodos, frequencia)
+    mascara = variante.mascara(ctx)
+    sel = variante.selecionar(ctx)
+    m = cfg.aporte_anual / (12 if frequencia == "M" else 4)
+    cdi = ctx.cdi().to_numpy() if cfg.remunerar_caixa_cdi else None
+    reinvestir = tratamento == "carteira"
+    if variante.mecanismo == "rotativa":
+        motor = portfolio.simular_carteira_rotativa
+        kw = {"rebalancear": rod, "aliquota_ganho_capital": cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO}
+    else:
+        motor = portfolio.simular_carteira
+        kw = {"rebalancear": rod}
+    sims = 1 if variante.deterministico else (n_sims or cfg.n_sims)
+    mc = monte_carlo.rodar_monte_carlo(dados, mascara, sel, n=n, m=m, n_sims=sims, seed_base=cfg.seed_base,
+                                       reinvestir_dividendos=reinvestir, remunerar_caixa_cdi=cdi, motor=motor, motor_kwargs=kw)
+    quota = metrics.agregar_distribuicao_larga(metrics.indice_quota_monte_carlo(mc))
+    valor = monte_carlo.agregar_distribuicao(mc, coluna="valor_carteira")
+    ilustrativa = motor(dados, mascara, sel, n=n, m=m, seed=cfg.seed_base, reinvestir_dividendos=reinvestir,
+                        guardar_holdings=guardar_holdings, remunerar_caixa_cdi=cdi, **kw)
+    return ResultadoVariante(quota=quota.reindex(ctx.periodos), valor=valor.reindex(ctx.periodos), ilustrativa=ilustrativa,
+                             n_sims=sims, n=n)
+
+
+def rodar_estudo(
+    cfg: config_mod.ConfigBacktest,
+    variantes: list[Variante] | None = None,
+    cenarios: list[tuple[str, str]] | None = None,
+    ns: list[int] | None = None,
+    contexto: Contexto | None = None,
+    referencia_aleatoria: bool | None = None,
+    guardar_holdings: bool = True,
+    progresso: bool = False,
+) -> ResultadoEstudo:
+    """
+    Roda a matriz de um estudo: cada variante × cada cenário (frequência ×
+    tratamento) × cada N de `ns` (padrão: só `cfg.n`). Devolve os 6 cenários
+    lado a lado.
+    """
+    ctx = contexto or preparar_contexto(cfg)
+    variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
+    if referencia_aleatoria is None:
+        referencia_aleatoria = cfg.extra.get("tipo", "aleatorio") != "aleatorio"
+    if referencia_aleatoria and all(v.chave != CHAVE_REFERENCIA for v in variantes):
+        variantes = variantes + [variante_referencia()]
+    cenarios = list(cenarios) if cenarios is not None else list(config_mod.CENARIOS)
+    ns = list(ns) if ns is not None else [cfg.n]
+
+    resultados, bench, inicio = {}, {}, {}
+    cdi_r, ibov_r = ctx.cdi(), ctx.ibovespa()
+    for freq, trat in cenarios:
+        nome = _nome_cenario(freq, trat)
+        rod = portfolio.calendario_rodadas(ctx.periodos, freq)
+        inicio[nome] = ctx.periodos[int(np.argmax(rod))]
+        aporte = pd.Series(np.where(rod, cfg.aporte_anual / (12 if freq == "M" else 4), 0.0), index=ctx.periodos)
+        bench[nome] = pd.DataFrame({
+            "aporte": aporte,
+            "quota_cdi": _quota_benchmark(cdi_r),
+            "valor_cdi": metrics.valor_com_aportes(cdi_r, 0.0, ctx.periodos, aportes=aporte),
+            "quota_ibovespa": _quota_benchmark(ibov_r),
+            "valor_ibovespa": metrics.valor_com_aportes(ibov_r, 0.0, ctx.periodos, aportes=aporte),
+        })
+        for v in variantes:
+            if v.pendente is not None:
+                continue
+            for n in ns:
+                if progresso:
+                    print(f"  {nome} · {v.chave} · N={n}", flush=True)
+                resultados[(v.chave, nome, n)] = rodar_variante(ctx, v, freq, trat, n, guardar_holdings=guardar_holdings and n == cfg.n)
+    return ResultadoEstudo(cfg=cfg, periodos=ctx.periodos, variantes=variantes, cenarios=cenarios, resultados=resultados,
+                           benchmarks=bench, contexto=ctx, inicio_efetivo=inicio)
+
+
+# ---------------------------------------------------------------------------
+# Tabelas
+# ---------------------------------------------------------------------------
+
+
+def _linha_metricas(quota: pd.Series, cdi_r: pd.Series) -> dict:
+    ret = quota.pct_change()
+    ret.iloc[0] = 0.0
+    # a quota vale 1,0 no fim do 1º mês (carteira e benchmarks): são len - 1 meses de retorno
+    n_per = len(quota) - 1
+    cagr = metrics.cagr(float(quota.iloc[0]), float(quota.iloc[-1]), n_per, periodos_por_ano=PERIODOS_POR_ANO) if quota.iloc[0] > 0 else np.nan
+    dd = metrics.max_drawdown(quota)
+    return {
+        "CAGR": cagr,
+        "Volatilidade": metrics.volatilidade_anualizada(ret.iloc[1:], periodos_por_ano=PERIODOS_POR_ANO),
+        "Drawdown máximo": dd,
+        "Sharpe": metrics.sharpe_ratio(ret, cdi_r.reindex(ret.index), periodos_por_ano=PERIODOS_POR_ANO),
+        "Sortino": metrics.sortino_ratio(ret, cdi_r.reindex(ret.index), periodos_por_ano=PERIODOS_POR_ANO),
+        "Calmar": metrics.calmar_ratio(cagr, dd),
+    }
+
+
+def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: int | None = None) -> pd.DataFrame:
+    """
+    Por (cenário, variante) e para CDI e Ibovespa: CAGR, volatilidade,
+    drawdown, Sharpe, Sortino e Calmar sobre o índice de quota (mediana das
+    simulações), mais o excesso de CAGR sobre o CDI e sobre o aleatório A, e o
+    valor final mediano em R$ nominais e em R$ de dez/2025 (nº155).
+    """
+    cdi_r = res.contexto.cdi() if res.contexto else benchmarks.retorno_cdi("M").reindex(res.periodos)
+    deflator = benchmarks.fator_deflator_ipca(res.periodos, res.periodos[-1])
+    linhas = {}
+    for freq, trat in res.cenarios:
+        nome = _nome_cenario(freq, trat)
+        if cenarios is not None and nome not in cenarios:
+            continue
+        b = res.benchmarks[nome]
+        ref = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
+        cagr_ref = _linha_metricas(res.recorte(nome, ref.quota["mediana"]), cdi_r)["CAGR"] if ref is not None else np.nan
+        cagr_cdi = _linha_metricas(res.recorte(nome, b["quota_cdi"]), cdi_r)["CAGR"]
+        for v in res.simuladas():
+            r = res.resultados.get((v.chave, nome, n or res.cfg.n))
+            if r is None:
+                continue
+            linha = _linha_metricas(res.recorte(nome, r.quota["mediana"]), cdi_r)
+            linha["Excesso de CAGR sobre o CDI"] = linha["CAGR"] - cagr_cdi
+            linha["Excesso de CAGR sobre o aleatório A"] = linha["CAGR"] - cagr_ref
+            linha["Valor final mediano (R$)"] = float(r.valor["mediana"].iloc[-1])
+            linha["Valor final mediano (R$ de " + res.periodos[-1] + ")"] = float(r.valor["mediana"].iloc[-1] * deflator.iloc[-1])
+            linha["Aporte total (R$)"] = float(b["aporte"].sum())
+            linhas[(nome, v.rotulo)] = linha
+        for chave, rot in (("cdi", "CDI"), ("ibovespa", "Ibovespa")):
+            linha = _linha_metricas(res.recorte(nome, b[f"quota_{chave}"]), cdi_r)
+            if chave == "cdi":
+                linha.update({"Sharpe": np.nan, "Sortino": np.nan})
+            linha["Excesso de CAGR sobre o CDI"] = linha["CAGR"] - cagr_cdi
+            linha["Excesso de CAGR sobre o aleatório A"] = linha["CAGR"] - cagr_ref
+            linha["Valor final mediano (R$)"] = float(b[f"valor_{chave}"].iloc[-1])
+            linha["Valor final mediano (R$ de " + res.periodos[-1] + ")"] = float(b[f"valor_{chave}"].iloc[-1] * deflator.iloc[-1])
+            linha["Aporte total (R$)"] = float(b["aporte"].sum())
+            linhas[(nome, rot)] = linha
+    t = pd.DataFrame(linhas).T
+    t.index.names = ["cenario", "serie"]
+    return t
+
+
+def tabela_vitorias_blocos(res: ResultadoEstudo, janela_meses: int = 12, n: int | None = None) -> pd.DataFrame:
+    """Blocos não sobrepostos de `janela_meses` em que a mediana da variante bateu CDI, Ibovespa e o aleatório A."""
+    linhas = {}
+    for freq, trat in res.cenarios:
+        nome = _nome_cenario(freq, trat)
+        b = res.benchmarks[nome]
+        refs = {"CDI": res.recorte(nome, b["quota_cdi"]), "Ibovespa": res.recorte(nome, b["quota_ibovespa"])}
+        ref_a = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
+        if ref_a is not None:
+            refs["Aleatório A"] = res.recorte(nome, ref_a.quota["mediana"])
+        blocos_ref = {k: metrics.retornos_por_bloco(s, janela_meses, periodos_por_ano=PERIODOS_POR_ANO).set_index("fim")["retorno_periodo"]
+                      for k, s in refs.items()}
+        for v in res.simuladas():
+            r = res.resultados.get((v.chave, nome, n or res.cfg.n))
+            if r is None or v.chave in ("A", CHAVE_REFERENCIA):
+                continue
+            bv = metrics.retornos_por_bloco(res.recorte(nome, r.quota["mediana"]), janela_meses, periodos_por_ano=PERIODOS_POR_ANO).set_index("fim")["retorno_periodo"]
+            linha = {"n_blocos": int(len(bv))}
+            for k, br in blocos_ref.items():
+                comp = pd.concat([bv, br], axis=1, keys=["v", "r"]).dropna()
+                linha[f"venceu {k}"] = int((comp["v"] > comp["r"]).sum())
+            linhas[(nome, v.rotulo)] = linha
+        for k in ("CDI", "Ibovespa"):
+            if ref_a is None:
+                continue
+            comp = pd.concat([blocos_ref["Aleatório A"], blocos_ref[k]], axis=1, keys=["v", "r"]).dropna()
+            linhas[(nome, "Aleatório A x " + k)] = {"n_blocos": int(len(comp)), f"venceu {k}": int((comp["v"] > comp["r"]).sum())}
+    t = pd.DataFrame(linhas).T
+    t.index.names = ["cenario", "serie"]
+    return t
+
+
+def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None = None) -> pd.DataFrame:
+    """
+    Por (cenário, variante): IC 90% do CAGR por bootstrap de blocos de 12 meses
+    e o teste pareado contra `referencia` ("CDI", "Ibovespa" ou "Aleatório A"),
+    com correção de Bonferroni dentro de cada (cenário, família) — decisão nº49.
+    """
+    linhas = {}
+    for freq, trat in res.cenarios:
+        nome = _nome_cenario(freq, trat)
+        b = res.benchmarks[nome]
+        if referencia == "CDI":
+            ret_ref = res.recorte(nome, b["quota_cdi"]).pct_change()
+        elif referencia == "Ibovespa":
+            ret_ref = res.recorte(nome, b["quota_ibovespa"]).pct_change()
+        else:
+            ref_a = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
+            if ref_a is None:
+                continue
+            ret_ref = res.recorte(nome, ref_a.quota["mediana"]).pct_change()
+        por_familia: dict[str, dict] = {}
+        for v in res.simuladas():
+            r = res.resultados.get((v.chave, nome, n or res.cfg.n))
+            if r is None or (referencia == "Aleatório A" and v.chave in ("A", CHAVE_REFERENCIA)):
+                continue
+            ret = res.recorte(nome, r.quota["mediana"]).pct_change().iloc[1:]
+            ic = robustez.intervalo_confianca_cagr(ret, tamanho_bloco=12, trimestres_por_ano=PERIODOS_POR_ANO)
+            teste = robustez.teste_bootstrap_vs_benchmark(ret, ret_ref.iloc[1:], tamanho_bloco=12, trimestres_por_ano=PERIODOS_POR_ANO)
+            linha = {"CAGR": ic["cagr_pontual"], "IC90 inferior": ic["ic_inferior"], "IC90 superior": ic["ic_superior"],
+                     f"diferença de CAGR vs {referencia}": teste["diferenca_cagr_pontual"],
+                     "p-valor unilateral (bruto)": teste["p_valor_unilateral"], "familia": v.familia}
+            linhas[(nome, v.rotulo)] = linha
+            por_familia.setdefault(v.familia, {})[v.rotulo] = teste["p_valor_unilateral"]
+        for familia, ps in por_familia.items():
+            ajust = robustez.correcao_bonferroni(ps)
+            for rot, a in ajust.items():
+                linhas[(nome, rot)]["p-valor ajustado (Bonferroni)"] = a["p_valor_ajustado"]
+                linhas[(nome, rot)]["n testes"] = a["n_testes"]
+    t = pd.DataFrame(linhas).T
+    if len(t):
+        t.index.names = ["cenario", "serie"]
+    return t
+
+
+def tabela_cenarios(res: ResultadoEstudo, coluna: str = "CAGR", resumo: pd.DataFrame | None = None) -> pd.DataFrame:
+    """
+    A comparação entre cenários (nº160): uma linha por série (variantes, CDI,
+    Ibovespa), uma coluna por cenário com `coluna` da `tabela_resumo`, e os três
+    efeitos isolados — frequência (M − Q, reinvestindo na carteira), dividendo
+    reinvestido (carteira − nenhum, Q) e destino do dividendo (ação − carteira, Q).
+    Só compara cenários que mudam uma dimensão por vez.
+    """
+    resumo = tabela_resumo(res) if resumo is None else resumo
+    t = resumo[coluna].unstack("cenario")
+    t = t[[c for c in (_nome_cenario(f, d) for f, d in config_mod.CENARIOS) if c in t.columns]]
+    efeitos = {
+        "M − Q (carteira)": ("M_carteira", "Q_carteira"),
+        "carteira − nenhum (Q)": ("Q_carteira", "Q_nenhum"),
+        "ação − carteira (Q)": ("Q_acao", "Q_carteira"),
+    }
+    for nome, (a, b) in efeitos.items():
+        if a in t.columns and b in t.columns:
+            t[nome] = t[a] - t[b]
+    ordem = [v.rotulo for v in res.simuladas()] + ["CDI", "Ibovespa"]
+    return t.reindex([o for o in ordem if o in t.index]).astype(float)
+
+
+def contagem_universo(ctx: Contexto, por: str | None = None) -> pd.DataFrame:
+    """Por mês da janela: tickers elegíveis e empresas (1 classe por empresa); com `por`, empresas por categoria."""
+    p = ctx.universo.painel
+    p = p[p["MES"].isin(ctx.periodos)]
+    if por is not None:
+        return p[p["ESCOLHIDO"]].groupby(["MES", por]).size().unstack(por, fill_value=0)
+    return pd.DataFrame({"tickers elegíveis": p.groupby("MES").size(),
+                         "empresas": p[p["ESCOLHIDO"]].groupby("MES").size()})
+
+
+def cobertura_metricas(ctx: Contexto, metricas: list[str]) -> pd.DataFrame:
+    """Estudos E/F: por mês, empresas do universo (1 classe por empresa) com cada métrica calculável."""
+    base = ctx.mascara(apenas_escolhidos=True)
+    return pd.DataFrame({m: (base & ctx.mascara_metrica(m)).sum(axis=1) for m in metricas}, index=ctx.periodos)
+
+
+def diagnostico_ilustrativa(res: ResultadoEstudo, cenario: str) -> pd.DataFrame:
+    """
+    A simulação ilustrativa (seed base) de cada variante no cenário: ativos no
+    fim, tickers distintos comprados, rodadas com compra incompleta (menos de N
+    elegíveis), caixa parado médio, posições que deslistaram dentro da janela e,
+    no motor rotativo, imposto pago e vendas adiadas por falta de negócio.
+    """
+    ctx = res.contexto
+    fim = ctx.mercado.meses.index(res.periodos[-1])
+    ultimo = dict(zip(ctx.mercado.tickers, ctx.mercado.ultimo_mes))
+    rod = portfolio.calendario_rodadas(res.periodos, cenario.split("_")[0])
+    linhas = {}
+    for v in res.simuladas():
+        r = res.resultados.get((v.chave, cenario, res.cfg.n))
+        if r is None:
+            continue
+        h = r.ilustrativa.historico
+        comprados = {t for ts in r.ilustrativa.selecionados_por_periodo.values() for t in ts}
+        mantidos = {t for hold in r.ilustrativa.holdings_por_periodo.values() for t in hold}
+        linha = {
+            "ativos na carteira no fim": int(h["n_ativos_carteira"].iloc[-1]),
+            "tickers distintos comprados": len(comprados),
+            "rodadas": int(rod.sum()),
+            "rodadas com menos de N comprados": int((h["n_selecionados"].to_numpy()[rod] < res.cfg.n).sum()),
+            "caixa parado médio (% do valor)": float((h["caixa_ocioso_fim_periodo"] / h["valor_carteira"].where(h["valor_carteira"] > 0)).mean()),
+            "posições deslistadas na janela": sum(1 for t in mantidos if ultimo.get(t, fim) < fim),
+        }
+        if "imposto_pago_periodo" in h:
+            linha["imposto pago (R$)"] = float(h["imposto_pago_periodo"].sum())
+            linha["vendas adiadas sem negócio"] = int(h["vendas_bloqueadas_sem_negocio"].sum())
+        linhas[v.rotulo] = linha
+    return pd.DataFrame(linhas).T
+
+
+def excesso_sobre_referencia(res: ResultadoEstudo, cenario: str, n: int | None = None) -> pd.DataFrame:
+    """Índice de excesso (quota da variante ÷ quota do aleatório A, medianas) por variante, no cenário."""
+    ref = res.resultados.get(("A", cenario, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, cenario, n or res.cfg.n))
+    if ref is None:
+        raise KeyError(f"sem aleatório A no cenário {cenario}")
+    cols = {}
+    for v in res.simuladas():
+        r = res.resultados.get((v.chave, cenario, n or res.cfg.n))
+        if r is not None and v.chave not in ("A", CHAVE_REFERENCIA):
+            cols[v.rotulo] = res.recorte(cenario, r.quota["mediana"]) / res.recorte(cenario, ref.quota["mediana"])
+    return pd.DataFrame(cols)
+
+
+def eventos_em_posicoes(res: ResultadoEstudo, tipos=("CISAO", "SUBSCRICAO")) -> pd.DataFrame:
+    """Eventos de Proventos (data-ex) que caem em posições da simulação ilustrativa, por cenário e variante (nº152)."""
+    pe = data_io.load_proventos()
+    pe = pe[pe["TIPO_EVENTO"].isin(tipos)].copy()
+    pe["MES"] = portfolio.mes_da_data_ex(pe["DATA_EX_1"])
+    chave_eventos = pe.groupby(["MES", "TICKER"])["TIPO_EVENTO"].agg(list).to_dict()
+    linhas = []
+    for (chave, cenario, n), r in res.resultados.items():
+        if n != res.cfg.n or not r.ilustrativa.holdings_por_periodo:
+            continue
+        contagem = {t: 0 for t in tipos}
+        for mes, hold in r.ilustrativa.holdings_por_periodo.items():
+            for tk in hold:
+                for tipo in chave_eventos.get((mes, tk), []):
+                    contagem[tipo] += 1
+        linhas.append({"cenario": cenario, "variante": chave, **contagem})
+    return pd.DataFrame(linhas)
+
+
+# ---------------------------------------------------------------------------
+# Exportação
+# ---------------------------------------------------------------------------
+
+
+def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
+    """
+    `results/<estudo>/<cenario>/`: `config_usado.json` (com o sha da base final
+    e as duas dimensões do cenário), `metrics_resumo`, `equity_curve`,
+    `auditoria_ilustrativa`; e em `results/<estudo>/`: `resumo_cenarios`,
+    `vitorias_blocos`, `robustez_vs_cdi`, `robustez_vs_aleatorio`.
+    """
+    dir_estudo = Path(dir_estudo)
+    gravados = []
+    versao = data_io.versao_base_final()
+    resumo = tabela_resumo(res)
+    for freq, trat in res.cenarios:
+        nome = _nome_cenario(freq, trat)
+        d = dir_estudo / nome
+        d.mkdir(parents=True, exist_ok=True)
+        cfg_c = res.cfg.com_cenario(freq, trat)
+        cfg_c.versao_base_final = versao
+        cfg_c.extra = {**cfg_c.extra, "variantes": [v.chave for v in res.variantes],
+                       "n_sims_por_variante": {v.chave: (1 if v.deterministico else res.cfg.n_sims) for v in res.simuladas()}}
+        cfg_c.salvar(d / "config_usado.json")
+        gravados.append(d / "config_usado.json")
+        r_c = resumo.loc[nome]
+        r_c.to_csv(d / "metrics_resumo.csv")
+        r_c.astype(float).to_parquet(d / "metrics_resumo.parquet")
+        curva = res.benchmarks[nome].copy()
+        for v in res.simuladas():
+            r = res.resultados.get((v.chave, nome, res.cfg.n))
+            if r is None:
+                continue
+            for parte, df in (("quota", r.quota), ("valor", r.valor)):
+                for col in ("mediana", "p10", "p90"):
+                    curva[f"{parte}_{v.chave}_{col}"] = df[col].to_numpy()
+        curva.index.name = "periodo"
+        curva.to_csv(d / "equity_curve.csv")
+        curva.to_parquet(d / "equity_curve.parquet")
+        aud = []
+        for v in res.simuladas():
+            r = res.resultados.get((v.chave, nome, res.cfg.n))
+            if r is not None:
+                h = r.ilustrativa.historico.copy()
+                h.insert(0, "variante", v.chave)
+                aud.append(h)
+        if aud:
+            pd.concat(aud).to_csv(d / "auditoria_ilustrativa.csv")
+        gravados += [d / "metrics_resumo.csv", d / "equity_curve.csv"]
+    resumo.to_csv(dir_estudo / "resumo_cenarios.csv")
+    tabela_vitorias_blocos(res).to_csv(dir_estudo / "vitorias_blocos.csv")
+    tabela_robustez(res, "CDI").to_csv(dir_estudo / "robustez_vs_cdi.csv")
+    rob_a = tabela_robustez(res, "Aleatório A")
+    if len(rob_a):
+        rob_a.to_csv(dir_estudo / "robustez_vs_aleatorio.csv")
+    gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
+    with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
+        json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,
+                    "pendente": v.pendente, "familia": v.familia} for v in res.variantes], f, ensure_ascii=False, indent=2)
+    return gravados

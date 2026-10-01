@@ -192,3 +192,210 @@ def rotular_extremidades(
 # nesse ponto, escolher e validar um novo tom (ver skill de dataviz,
 # `scripts/validate_palette.js`) e documentar a escolha em DECISOES.md
 # antes de usá-lo, em vez de reciclar uma cor já usada.
+
+
+# ---------------------------------------------------------------------------
+# Gráficos padrão dos estudos (decisão nº168) -- usados pelos notebooks de
+# cases/ e pelo exportador; recebem um `estudo.ResultadoEstudo`.
+# ---------------------------------------------------------------------------
+
+COR_REFERENCIA_A = "#5b6270"  # o aleatório A como referência dentro de outro estudo (cinza, nunca a cor de um estudo)
+
+CENARIO_ROTULO = {
+    "Q_nenhum": "trimestral · sem reinvestir",
+    "Q_acao": "trimestral · na própria ação",
+    "Q_carteira": "trimestral · na carteira",
+    "M_nenhum": "mensal · sem reinvestir",
+    "M_acao": "mensal · na própria ação",
+    "M_carteira": "mensal · na carteira",
+}
+
+
+def _cores_variantes(res) -> dict:
+    cores, i = {}, 0
+    for v in res.simuladas():
+        if v.chave in ("A", "A_ref"):
+            cores[v.chave] = cor_estudo("A") if v.chave == "A" else COR_REFERENCIA_A
+        else:
+            cores[v.chave] = PALETA_CATEGORICA_LARGA[i % len(PALETA_CATEGORICA_LARGA)]
+            i += 1
+    return cores
+
+
+def _eixo_tempo(ax, periodos, passo_anos: int = 2):
+    idx = [i for i, p in enumerate(periodos) if p.endswith("-01") and int(p[:4]) % passo_anos == 0]
+    ax.set_xticks(idx)
+    ax.set_xticklabels([periodos[i][:4] for i in idx], rotation=45, ha="right")
+
+
+def grafico_series_mensais(df, titulo: str, ylabel: str = "", ax=None, cores: dict | None = None, sombrear=None,
+                           passo_anos: int = 2):
+    """Uma linha por coluna de um DataFrame mensal (índice 'AAAA-MM'); `sombrear` (bool por mês) pinta esses meses."""
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(11, 3.8))
+    periodos = [str(p) for p in df.index]
+    x = range(len(periodos))
+    cores = cores or {}
+    for i, col in enumerate(df.columns):
+        cor = cores.get(col, PALETA_CATEGORICA_LARGA[i % len(PALETA_CATEGORICA_LARGA)])
+        ax.plot(x, df[col].to_numpy(dtype=float), linewidth=1.5, color=cor, label=str(col))
+    if sombrear is not None:
+        marcados = sombrear.reindex(df.index).fillna(False).to_numpy(dtype=bool)
+        ax.fill_between(x, 0, 1, where=marcados, transform=ax.get_xaxis_transform(), color="grey", alpha=0.15, linewidth=0)
+    _eixo_tempo(ax, periodos, passo_anos)
+    ax.set_title(titulo)
+    ax.set_ylabel(ylabel)
+    ax.legend(fontsize=8, ncol=min(len(df.columns), 5), loc="upper left")
+    return ax
+
+
+def grafico_rentabilidade(res, cenario: str, chaves: list[str] | None = None, ax=None, faixa: bool = True, log: bool = True):
+    """Índice de quota (mediana e faixa p10–p90) das variantes + CDI e Ibovespa, no cenário."""
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(11, 5.5))
+    cores = _cores_variantes(res)
+    b = res.benchmarks[cenario]
+    periodos = list(res.recorte(cenario, b["quota_cdi"]).index)
+    x = range(len(periodos))
+    rotulos = []
+    for v in res.simuladas():
+        if chaves is not None and v.chave not in chaves:
+            continue
+        r = res.resultados.get((v.chave, cenario, res.cfg.n))
+        if r is None:
+            continue
+        q = res.recorte(cenario, r.quota["mediana"])
+        if faixa and r.n_sims > 1:
+            base = r.quota["mediana"].loc[periodos[0]]
+            ax.fill_between(x, r.quota["p10"].loc[periodos] / base, r.quota["p90"].loc[periodos] / base, alpha=0.12, color=cores[v.chave])
+        ax.plot(x, q.to_numpy(), color=cores[v.chave], linewidth=LARGURA_LINHA_ESTUDO, label=v.rotulo)
+        rotulos.append({"x": len(x) - 1, "y": float(q.iloc[-1]), "cor": cores[v.chave], "texto": f"{q.iloc[-1] - 1:+.0%}"})
+    for chave, cor, estilo, nome in (("quota_cdi", COR_CDI, ESTILO_LINHA_CDI, "CDI"), ("quota_ibovespa", COR_IBOVESPA, ESTILO_LINHA_IBOVESPA, "Ibovespa")):
+        s = res.recorte(cenario, b[chave])
+        ax.plot(x, s.to_numpy(), color=cor, linestyle=estilo, linewidth=LARGURA_LINHA_BENCHMARK, label=nome)
+        rotulos.append({"x": len(x) - 1, "y": float(s.iloc[-1]), "cor": cor, "texto": f"{s.iloc[-1] - 1:+.0%}"})
+    if log:
+        ax.set_yscale("log")
+    _eixo_tempo(ax, periodos)
+    ax.set_ylabel(f"rentabilidade acumulada (base 1,0 em {periodos[0]}{', escala log' if log else ''})")
+    ax.set_title(f"Estudo {res.cfg.estudo} — {CENARIO_ROTULO.get(cenario, cenario)} (N={res.cfg.n})")
+    rotular_extremidades(ax, rotulos)
+    ax.legend(loc="upper left", fontsize=8)
+    return ax
+
+
+def grafico_cenarios(res, chave: str, ax=None, log: bool = True):
+    """Os 6 cenários de uma variante lado a lado (cada um medido a partir da sua 1ª rodada) + CDI."""
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(11, 5.5))
+    estilos = {"nenhum": ":", "acao": "--", "carteira": "-"}
+    cores = {"Q": cor_estudo("A"), "M": _LARANJA}
+    for freq, trat in res.cenarios:
+        nome = f"{freq}_{trat}"
+        r = res.resultados.get((chave, nome, res.cfg.n))
+        if r is None:
+            continue
+        q = res.recorte(nome, r.quota["mediana"])
+        ax.plot([res.periodos.index(p) for p in q.index], q.to_numpy(), color=cores[freq], linestyle=estilos[trat],
+                linewidth=1.8, label=CENARIO_ROTULO[nome])
+    cdi = res.recorte(f"{res.cenarios[0][0]}_{res.cenarios[0][1]}", res.benchmarks[f"{res.cenarios[0][0]}_{res.cenarios[0][1]}"]["quota_cdi"])
+    ax.plot([res.periodos.index(p) for p in cdi.index], cdi.to_numpy(), color=COR_CDI, linestyle=ESTILO_LINHA_CDI, linewidth=LARGURA_LINHA_BENCHMARK, label="CDI")
+    if log:
+        ax.set_yscale("log")
+    _eixo_tempo(ax, res.periodos)
+    rot = next((v.rotulo for v in res.variantes if v.chave == chave), chave)
+    ax.set_title(f"Estudo {res.cfg.estudo} — {rot}: os 6 cenários")
+    ax.legend(loc="upper left", fontsize=8, ncol=2)
+    return ax
+
+
+def grafico_excesso(res, cenario: str, ax=None):
+    """Excesso acumulado sobre o aleatório A (razão entre os índices de quota), por variante."""
+    import matplotlib.pyplot as plt
+    from . import estudo
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(11, 4.5))
+    exc = estudo.excesso_sobre_referencia(res, cenario)
+    cores = _cores_variantes(res)
+    rot_para_chave = {v.rotulo: v.chave for v in res.variantes}
+    x = range(len(exc))
+    for col in exc.columns:
+        ax.plot(x, exc[col].to_numpy(), color=cores.get(rot_para_chave.get(col), "grey"), linewidth=1.6, label=col)
+    ax.axhline(1.0, color="grey", linewidth=0.8)
+    ax.set_yscale("log")
+    _eixo_tempo(ax, list(exc.index))
+    ax.set_ylabel("quota da variante ÷ quota do aleatório A")
+    ax.set_title(f"Estudo {res.cfg.estudo} — excesso sobre o aleatório A ({CENARIO_ROTULO.get(cenario, cenario)})")
+    ax.legend(fontsize=7, ncol=2, loc="upper left")
+    return ax
+
+
+def grafico_vitorias(tabela_vitorias, cenario: str, ax=None):
+    """Blocos de 1 ano vencidos contra CDI, Ibovespa e o aleatório A, por variante, no cenário."""
+    import matplotlib.pyplot as plt
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(11, 4.5))
+    t = tabela_vitorias.loc[cenario]
+    t = t[[not str(i).startswith("Aleatório A x") for i in t.index]]
+    colunas = [c for c in ("venceu CDI", "venceu Ibovespa", "venceu Aleatório A") if c in t.columns]
+    cores = [COR_CDI, COR_IBOVESPA, COR_REFERENCIA_A][: len(colunas)]
+    t[colunas].plot(kind="bar", ax=ax, color=cores)
+    if len(t):
+        ax.axhline(float(t["n_blocos"].iloc[0]) / 2, color="grey", linewidth=0.8, linestyle=":")
+    ax.set_ylabel("blocos de 1 ano vencidos")
+    ax.set_title(f"Estudo — blocos de 1 ano vencidos ({CENARIO_ROTULO.get(cenario, cenario)})")
+    ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha="right", fontsize=8)
+    for container in ax.containers:
+        ax.bar_label(container, fontsize=7, padding=2)
+    return ax
+
+
+def salvar_graficos_estudo(res, destino) -> list:
+    """Grava em `destino` os gráficos padrão de um `estudo.ResultadoEstudo` (rentabilidade e vitórias por cenário, 6 cenários por variante)."""
+    import matplotlib.pyplot as plt
+    from pathlib import Path
+
+    from . import estudo
+
+    destino = Path(destino)
+    destino.mkdir(parents=True, exist_ok=True)
+    gravados = []
+    vit = estudo.tabela_vitorias_blocos(res)
+    for freq, trat in res.cenarios:
+        nome = f"{freq}_{trat}"
+        fig, ax = plt.subplots(figsize=(11, 5.5))
+        grafico_rentabilidade(res, nome, ax=ax)
+        fig.tight_layout()
+        caminho = destino / f"rentabilidade_{nome}.png"
+        fig.savefig(caminho, dpi=110)
+        plt.close(fig)
+        gravados.append(caminho)
+        if any(v.chave == estudo.CHAVE_REFERENCIA for v in res.variantes) or res.cfg.extra.get("tipo") != "aleatorio":
+            if len(vit) and nome in vit.index.get_level_values(0):
+                fig, ax = plt.subplots(figsize=(11, 4.5))
+                grafico_vitorias(vit, nome, ax=ax)
+                fig.tight_layout()
+                caminho = destino / f"vitorias_{nome}.png"
+                fig.savefig(caminho, dpi=110)
+                plt.close(fig)
+                gravados.append(caminho)
+    if len(res.cenarios) > 1:
+        for v in res.simuladas():
+            if v.chave == estudo.CHAVE_REFERENCIA:
+                continue
+            fig, ax = plt.subplots(figsize=(11, 5.5))
+            grafico_cenarios(res, v.chave, ax=ax)
+            fig.tight_layout()
+            caminho = destino / f"cenarios_{v.chave}.png"
+            fig.savefig(caminho, dpi=110)
+            plt.close(fig)
+            gravados.append(caminho)
+    return gravados
