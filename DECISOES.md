@@ -12828,3 +12828,300 @@ de `DATA_DISPONIVEL` (nº142/nº143); múltiplos = total do demonstrativo ÷
 (nº142); Indicadores de Mercado só como conferência (nº142); `Consol`
 estático nunca como filtro por período (nº141); proventos sem deduplicar
 (nº138).
+
+### Decisão nº146 — Extração de dados da Economatica concluída (2ª rodada de revisão aprovada); daqui em diante, só análise dos scripts e notebooks
+
+**Prompt do usuário (30/09/2026)**: 2ª rodada de revisão, dirigida e barata —
+conferir, item por item, que cada pendência da nº132 foi implementada como
+decidido (antes × depois num recorte pequeno), antes de autorizar a
+unificação. Depois da conferência: "A etapa 1 passou. Documente como
+concluída a extração de dados da Economatica com no máximo, futuramente,
+análise dos scripts e notebooks."
+
+**Conferência** (universo `58d161d190aa`, bases comparadas com a cópia feita
+antes da reexecução da nº145):
+
+| Pendência (nº132) | Decisão | Medido na 2ª rodada |
+|---|---|---|
+| JSLG3/TEND3 e ticker-mês sem preço | nº139 | mapa por período `JSLG3→SIMH3` até 2020-09 no manifest (124/124 pares, `VERIFICADO_PRECO`); sem preço caiu de 5.793 para 5.668 (−125 = os 125 meses de JSLG3); JSLG3/SIMH3 com 0 meses sem preço |
+| Zero no lugar de ausência | nº140 | `IntNet` < 2008: 629 zeros → 0; `IntOEq` 3m/12m, `ChSTIn`, `MarkSec` ≥ 2013: 1.848/1.694/133/133 → 0; 4.861.661 valores não-zero, 0 alterados; 63.291 zeros → `NaN`. `Defer Charges` ≥ 2013 segue com 11.948 zeros (zero interno à janela, mantido pela nº140) |
+| Consolidado × individual | nº141 | manifests com a variante `consolidado` só; `OPCIONAL_INDIVIDUAL` inalterado |
+| 28 proventos repetidos | nº138 | 28 linhas nos mesmos 6 tickers, base idêntica à anterior — não é bug, não há o que corrigir no notebook |
+| `QTD_ACOES` negativo | nº137 | saída do notebook: CPFP4 2021-12-31 e SAGR4 1986-06-30 → `NaN`; 0 negativos na base |
+| Indicadores de Mercado | nº142 | `point_in_time` do manifest: "REPROVADO … só conferência, NUNCA sinal de seleção"; sem reindexação (não foi a decisão) |
+| Fallback de `FiAODa` | nº143 | `DATA_DISPONIVEL` nas 68.305 linhas; = `FiAODa` onde existe; = balanço + 90/140 dias no resto (100%); cobre 31.196 das 31.197 linhas pré-2010 e as 2.309 de 2010+ com dado; nunca antes do balanço |
+| Janela | nº144 | universo termina em 2025-12/2025Q4; o corte das bases é da unificação (nº147) |
+| `CNPJ.xlsx` | nº134 | 0 `#VALUE!`; EQTL3, KLBN3, PCAR3, DIRR3, MRSL3, ERIC3 com CNPJ; BRTP3 `"-"`; nulo = 75 |
+| Autoteste de Quantidade | nº134 | nenhuma entrada de pasta Temp no `historico.jsonl` depois da correção (2 execuções) |
+| Git | — | 16 commits (`289ebb4` … `52847f0`), um por arquivo |
+
+**Correção de texto**: a nº132 e a nº139 dizem "26 meses" de TEND3 em
+2007–2009; o universo (nas 2 versões) tem **29** meses elegíveis, 2007-10 a
+2010-02. O total de 5.668 ticker-mês sem preço foi contado no dado e está
+certo.
+
+**Decisão**: a **extração de dados da Economatica está concluída** — as 7
+bases (Cadastrais, Cotações, Proventos, Quantidade de Ações,
+Demonstrativos, Indicadores Financeiros, Indicadores de Mercado) e o
+universo investível, com os vereditos da nº145. Nenhuma reextração nem
+reconsolidação está prevista. Daqui em diante, no máximo, **análise dos
+scripts e notebooks de extração** (legibilidade, código duplicado, testes) —
+sem mudar dado nem metodologia. Reabrir a extração exige decisão nova que
+diga o porquê; as condições de revisão que já existem ficam valendo
+(variante individual, nº141; fallback antes de 2010, nº143).
+
+### Decisão nº147 — Base final unificada (`_consolidar_dados.ipynb`): o que do código da era CVM se reaproveita; forward-fill por demonstrativo inteiro, ancorado na `DATA_DISPONIVEL`
+
+**Prompt do usuário (30/09/2026, etapa 2)**: gerar
+`data/base_final/base_final.parquet` + `.csv`, 1 linha por (ticker, mês) do
+universo elegível, uma coluna por atributo das 7 extrações. Antes de
+qualquer código, conferir premissa por premissa o que do motor antigo (origem
+CVM) vale para a Economatica — "não existe reaproveitamento por padrão" — e
+avaliar se forward-fill é o método certo para as colunas trimestrais.
+
+**1. Levantamento do código da era CVM** (lido do arquivo, não de memória).
+(a) = vale como está; (b) = vale com outro parâmetro; (c) = não se aplica,
+lógica nova.
+
+`data_io.alinhar_fundamentos_point_in_time`:
+- Chave `codigo_cvm_norm` (empresa) — **(c)**: a Economatica é por ticker; o
+  fundamento de ON e PN da mesma empresa vem repetido em cada ticker. Chave
+  nova: `TICKER_ECONOMATICA`.
+- Granularidade trimestral dos dois lados (`periodo` "AAAAQn" e
+  `PERIODO_DISPONIBILIDADE` arredondado para trimestre) — **(c)**: a base
+  final é mensal e a disponibilidade é uma data. Arredondar a disponibilidade
+  para trimestre atrasaria até 3 meses o que já era público.
+- Data de disponibilidade `DT_RECEB_estimada`/`PERIODO_DISPONIBILIDADE`
+  (CVM, mediana 56 dias, presente em 100% das linhas) — **(b)**:
+  `DATA_DISPONIVEL` da nº143 (`FiAODa`, ou balanço + 90/140 dias em 50% das
+  linhas).
+- `merge_asof(direction="backward")` pela disponibilidade: no mês `t`, pega a
+  linha **divulgada mais recentemente** — **(c)**. Na Economatica, a
+  `FiAODa` é a data da versão servida, inclusive reapresentação (nº124; 644
+  linhas com defasagem > 1 ano). Um balanço antigo reapresentado passa a ser o
+  "último divulgado" e o valor **regrediria** para um trimestre velho, com
+  balanços mais novos já públicos. Regra nova: entre os balanços já
+  disponíveis, o de **maior `DATA_BALANCO`**.
+- Preço (`PRECO_FECHAMENTO`) nunca deslocado — **(a)**: Cotações entra no
+  próprio mês.
+- Colunas híbridas preço × fundamento invalidadas, não deslocadas — **(a)**,
+  princípio já aplicado na nº142: os Indicadores de Mercado entram no mês de
+  mercado, marcados como conferência.
+- `VALOR_MERCADO` = preço do período × ações realinhadas — **(b)**. A
+  quantidade só fica pública com o balanço (nº142), mas um desdobramento com
+  data-ex **entre** o trimestre da quantidade e o mês de decisão é público na
+  data-ex. Sem ajuste, preço pós-evento × quantidade pré-evento erra pelo
+  fator do evento durante 1–5 meses. Medido: o salto de `QTD_ACOES` entre
+  trimestres bate com `1/FATOR_AJUSTE` de desdobramento, grupamento,
+  bonificação e ajuste de capital em 84% dos trimestres com evento de 1996+
+  (4,5% planos). Não servem para esse ajuste: cotação em lote (0%), cisão
+  (6%) e subscrição (37%, depende de adesão). Coluna nova:
+  `QTD__QTD_ACOES_VIGENTE`. **Não** se calcula valor de mercado nem múltiplo
+  aqui: isso é do motor.
+- Sem limite de idade no preenchimento; `NaN` antes do 1º dado — **(a)**.
+  Novo: colunas de idade por fonte (item 3).
+- Cache por identidade de objeto — não se aplica (o notebook roda uma vez).
+
+`universe.universo_elegivel` — **(c)** inteiro:
+- Universo por trimestre de `investable_tickers_per_period_validated.json` via
+  `codigo_cvm`: substituído por `universo_final.parquet` (mensal, por ticker,
+  nº118).
+- Flags `VALOR_MERCADO_SUSPEITO`/`MULTIPLO_BAIXA_CONFIANCA`: não existem na
+  Economatica; o tratamento equivalente foi feito na extração (nº137, nº140).
+- "Só com `PRECO_FECHAMENTO`": vira a coluna `COT__SITUACAO_PRECO` (regras da
+  nº139). A base não filtra; o motor decide.
+- `classificar_crescimento_dividendos` usa colunas do painel CVM
+  (`DIVIDEND_YIELD`, `DIVIDENDOS_PAGOS_TTM`) — é do estudo C; fora deste passo.
+
+`valuation.preparar_derivadas` e a cascata v1/v2/v3 — **(c)** para este
+passo:
+- A cascata foi desenhada em torno das lacunas do painel CVM.
+- `RECEITA_LIQUIDA_TTM_CALC` = `rolling(4)` sobre pivô por `periodo`
+  trimestral.
+- A Economatica já entrega os `__12m` prontos (`IndBal3And12M`).
+- **Aviso para o motor**: aplicar `preparar_derivadas`/`_pivot` à base final
+  é errado, porque as linhas são meses e `rolling(4)` somaria 4 meses do mesmo
+  balanço. `identificar_acoes_circulacao_implausivel` está substituída pela
+  nº137.
+
+**Nada de `src/engine/` é reaproveitado nem alterado**. A lógica é só deste
+passo de consolidação e vive no notebook. `data_io.py`, `universe.py`,
+`valuation.py` e `data/snapshot_painel/` continuam intocados, servindo A–F.
+Reaproveitado das extrações (código já 100% Economatica):
+- descoberta de `REPO_ROOT`;
+- leitura da versão em `universo_manifest.json` (`carregar_universo`);
+- `registrar_evento` → `historico.jsonl`;
+- manifest com versão de cada fonte;
+- "nunca gera saída parcial";
+- autoteste sintético.
+
+**2. Forward-fill: confirmado, com 2 precisões.**
+- Repetir o último valor divulgado nunca antecipa. Interpolar ou tirar média
+  entre o trimestre velho e o novo usa, nos meses intermediários, um número
+  que só existe depois — o mesmo viés dos Indicadores de Mercado (nº142).
+  **Forward-fill é o único método point-in-time dos três.**
+- **Precisão 1 — o que se repete é o demonstrativo inteiro, não coluna a
+  coluna.** Em cada mês entra a linha inteira do último balanço disponível
+  (e os Indicadores Financeiros da mesma chave `TICKER` × `DATA_BALANCO`;
+  todas as 67.651 linhas têm par). Preencher por coluna misturaria balanços:
+  o `EBIT__12m` de 2021 ao lado do PL de 2019. E ressuscitaria item que a
+  empresa deixou de reportar: depois da nº140, `NaN` num balanço pode ser
+  "não se aplica". O mesmo vale para Quantidade de Ações (a linha do
+  trimestre, com `QTD_ACOES` não nula).
+- **Precisão 2 — âncora e data de decisão.**
+  - A decisão do mês `M` é tomada no fechamento do **último dia útil
+    (seg–sex) de `M`** (`DATA_DECISAO`), o preço que Cotações entrega.
+  - Um balanço entra em `M` se `DATA_DISPONIVEL < DATA_DECISAO`, estrito.
+    Divulgação no próprio dia do fechamento só conta no mês seguinte, porque
+    a CVM publica em geral depois do pregão. Isso atinge 1.367 das 34.513
+    `FiAODa`, 4%; divulgação em fim de semana no fim do mês também passa para
+    o mês seguinte.
+  - O exemplo do usuário vale: balanço de 2023-06-30 com `FiAODa`
+    2023-08-15 aparece a partir de agosto, nunca em julho.
+  - Meses antes do 1º dado disponível ficam `NaN`; nunca zero nem
+    preenchimento para trás.
+- **Disponibilidade da quantidade**: é a `DATA_DISPONIVEL` do balanço do
+  mesmo trimestre. Onde a Economatica tem quantidade sem balanço no trimestre
+  (58.752 de 126.697 linhas, sobretudo antes de 2000, quando havia só balanço
+  anual), vale a mesma regra de fallback da nº143 (+90/+140 dias).
+  - Os valores 90/140 são repetidos no notebook como constantes.
+  - A consolidação **trava** se alguma linha de fallback dos Demonstrativos
+    não bater com elas, para as duas regras nunca divergirem.
+- **Eventos de proventos** entram no mês da `DATA_EX_1`, que é pública na
+  data-ex (nº142).
+  - Soma em dinheiro por ação (dividendo, JCP, total), contagem e produto dos
+    fatores, sem deduplicar (nº138).
+  - Mês sem evento é **0**, nunca vazio, só dentro da vida de preço do ticker
+    na Economatica: a lista de eventos cobre essa vida. Fora dela fica `NaN`.
+- **Cotações e Indicadores de Mercado**: são mensais nativos, entram no
+  próprio mês e não são preenchidos.
+- **Dados Cadastrais**: estático por ticker, repetido em todo mês.
+
+**3. Colunas de idade — por fonte, não por atributo.** Como o preenchimento
+é por demonstrativo inteiro, todos os atributos de uma fonte têm a mesma idade
+em cada linha. Uma coluna `<ATRIBUTO>_MESES_DESDE_ULTIMO_DADO` para cada uma
+das ~290 colunas repetiria o mesmo número 290 vezes. Nada disso existia no
+código CVM; é novo. Por fonte trimestral (`DEM`, que cobre também `IFIN`, e
+`QTD`):
+- `DATA_BALANCO`/`DATA_REFERENCIA`, `DATA_DISPONIVEL`,
+  `ORIGEM_DATA_DISPONIVEL`;
+- `MESES_DESDE_BALANCO` (idade da informação);
+- `MESES_REPLICADO` (0 = 1º mês em que aquele balanço pode ser usado, o
+  "dado novo"; k = k-ésima repetição).
+
+A base não impõe limite de idade: um limite, se houver, é regra de estudo.
+
+**4. Nomes, colisão e o que não é sinal.**
+- **Colisão de nomes**: a checagem é feita nos nomes originais antes do
+  merge. Colidem `Format` (Demonstrativos, Indicadores Financeiros e de
+  Mercado; conferido igual ao `demonstrativos_controle_estatico`, fica só
+  o dos Demonstrativos) e `N_VALORES_INDIVIDUAL` (coluna de auditoria da
+  extração, sempre 0; sai).
+- **Prefixo de fonte** em toda coluna: `UNIV__`, `CAD__`, `COT__`,
+  `PROV__`, `QTD__`, `DEM__`, `IFIN__`, `IMERC__`. Mais o prefixo
+  **`CONF__`** no que é só conferência, nunca sinal:
+  - todos os Indicadores de Mercado (nº142);
+  - dados por ação dos Indicadores Financeiros (`EPS`, `BVperShare`,
+    `Sales/Share`, `EBITDA/Share`), na base de ações de hoje (nº142);
+  - `Consol` (estático, nº141);
+  - `SITUACAO` do cadastro (situação de hoje: revela deslistagem futura);
+  - `DATA_ULTIMO_EVENTO`/`DATA_ULTIMA_QTD_ACOES` (valor de hoje).
+- `dicionario_colunas.csv` lista cada coluna com fonte, atributo original,
+  granularidade, preenchimento, uso e decisão.
+- **Janela 1986-01 a 2025-12 (nº144)**: garantida pelas linhas, que vêm do
+  universo; nenhum dado com data de mercado depois de 2025-12 entra.
+- **Trava de versão**: cada fonte tem de ter sido gerada no universo atual:
+  o último evento de consolidação/exportação no `historico.jsonl` ou no
+  `manifest.json` tem de ter a versão atual e o número de linhas igual ao do
+  arquivo. Senão, recusa e diz qual fonte está atrasada.
+
+**5. Implementação**: `src/scripts/_consolidar_dados.ipynb`. Estrutura:
+- configuração no topo (fontes, fallback, conferência, resolução de
+  colisão);
+- trava de versão (`conferir_fontes`);
+- `escolher_ultimo_disponivel`: maior referência entre os disponíveis,
+  `merge_asof` estrito sobre o máximo acumulado;
+- blocos por fonte, que não leem disco;
+- checagem de colisão e prefixos;
+- autoteste sintético;
+- geração;
+- auditoria antes de gravar.
+
+O autoteste usa 3 tickers de 2020-01 a 2021-01, com dado desencontrado de
+propósito. Cobre:
+- dado só a partir do mês certo, `NaN` antes do 1º dado;
+- divulgação no último dia útil conta no mês seguinte;
+- fallback DFP/ITR;
+- reapresentação que não faz o valor regredir (a regra CVM faria);
+- idade em meses;
+- Indicadores Financeiros vindos do mesmo balanço;
+- desdobramento aplicado só depois da data-ex, sem contar 2 vezes;
+- proventos 0/`NaN`;
+- cotação sem preenchimento;
+- mês não elegível fora da base;
+- colisão nova trava;
+- trava de versão recusa a fonte de outro universo e diz qual é.
+
+Saída em `data/base_final/`: `base_final.parquet` (97 MB) e `.csv`
+(390 MB), `dicionario_colunas.csv`, `relatorio_auditoria_colunas.csv`,
+`manifest.json` (versão, sha256 de cada fonte, parâmetros, auditoria),
+`historico.jsonl`.
+
+**Resultado com o dado real** (universo `58d161d190aa`, 30/09/2026):
+- **Tamanho**: 161.964 linhas (= universo mensal), 1.083 tickers, 1986-01 a
+  2025-12, 370 colunas. Por uso:
+  - 293 sinal;
+  - 26 conferência (`CONF__`);
+  - 12 só retorno (nível reescrito);
+  - 13 estáticas;
+  - 5 de controle do balanço;
+  - 18 de auditoria/elegibilidade;
+  - 3 de chave.
+- **Nenhuma linha com dado antes da disponibilidade**: 0 de 132.402 linhas
+  com demonstrativo e 0 de 151.748 com quantidade. A reconferência por
+  força bruta (20 linhas sorteadas + 20 no 1º mês de um balanço novo) bate
+  em 40/40, com a data escolhida e o valor de `Total Assets`.
+- **A regra do código CVM** (última divulgação) teria usado um balanço mais
+  velho que o mais novo já público em **1.485 ticker-mês (407 tickers)** —
+  as reapresentações. Confirma que a premissa era (c), não (a).
+- **Origem da disponibilidade nas linhas com demonstrativo**: `FiAODa`
+  63.592; fallback ITR 43.321; fallback DFP 25.489.
+- **Idade do balanço usado**: mediana 4 meses, p95 14. 8.469 ticker-mês com
+  balanço de mais de 12 meses: anos de balanço só anual, ou empresa que
+  parou de divulgar. A base não corta; `DEM__MESES_DESDE_BALANCO` deixa o
+  motor decidir.
+- **Quantidade vigente** — nos 2.294 fins de trimestre em que a quantidade
+  usada é de trimestre anterior e há evento no meio, contra a quantidade
+  real do trimestre (a 2%):
+  - quantidade sem ajuste: 3,1%;
+  - `QTD_ACOES_VIGENTE`: **76,7%**;
+  - onde não há evento: 91,3%.
+- **Conferência de unidade** contra o `MarketCapitaliz` da Economatica
+  (empresas de 1 ticker, 1996+, a 2%):
+  - preço bruto × quantidade sem ajuste: 87,1%;
+  - preço bruto × quantidade vigente: 89,0%;
+  - nos 1.299 meses com evento pendente: de **3,2%** para **61,2%**.
+- **`COT__SITUACAO_PRECO`**:
+  - 156.296 com preço;
+  - 5.601 antes da série;
+  - 65 buraco na vida;
+  - 2 ticker sem série;
+  - = os 5.668 da nº139.
+- **Colisões encontradas**: só `Format` e `N_VALORES_INDIVIDUAL`, as
+  previstas.
+- **Volume**: medido na base, `COT__VOLUME_FINANCEIRO_AJUSTADO` bate com o
+  volume nominal do COTAHIST (razão mediana 0,997–1,000 por década desde
+  1990). Não é reescrito e fica como sinal, igual a
+  `QTD_NEGOCIOS_AJUSTADO`. Os preços e a `QTD_TITULOS` ajustados/ex-dividendo
+  ficam como "só retorno".
+
+**Limites que ficam para o motor**:
+1. A base é de **seleção**. A mecânica de retorno de uma posição mantida
+   num mês em que o ticker não é elegível (sem linha na base) lê
+   Cotações/Proventos direto das extrações — o mesmo papel que o painel bruto
+   tinha para `portfolio.py` na era CVM.
+2. Múltiplos: total do demonstrativo ÷ `QTD__QTD_ACOES_VIGENTE`, com preço
+   bruto (nº142). Os `CONF__IFIN__` por ação e os `CONF__IMERC__` servem só
+   para conferir o resultado.
+3. `valuation.preparar_derivadas` não pode ser aplicada à base final
+   (item 1).
