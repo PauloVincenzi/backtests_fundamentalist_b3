@@ -1,0 +1,43 @@
+{
+  "estudo": "C",
+  "n": 10,
+  "aporte_anual": 4000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "1997-01",
+  "periodo_fim": "2025-12",
+  "frequencia": "M",
+  "tratamento_dividendo": "acao",
+  "unidade": "nominal",
+  "deslistagem": "perda_total",
+  "custo_transacao": false,
+  "mecanismo_carteira": "nunca_vende",
+  "aliquota_ganho_capital": null,
+  "dedupe_empresa": "antes",
+  "histerese_liquidez": 1.5,
+  "remunerar_caixa_cdi": true,
+  "universo_filtro": null,
+  "versao_base_final": {
+    "sha256_12_base_final": "eb7093a70e5c",
+    "versao_universo": "58d161d190aa",
+    "gerado_em": "2026-10-01T09:35:17",
+    "n_linhas": 161964
+  },
+  "extra": {
+    "nome": "Crescimento × Dividendos",
+    "tipo": "bucket_dividendos",
+    "variantes": [
+      "Crescimento",
+      "Dividendos",
+      "A_ref"
+    ],
+    "n_sims_por_variante": {
+      "Crescimento": 500,
+      "Dividendos": 500,
+      "A_ref": 500
+    }
+  },
+  "cenario": "M_acao",
+  "aporte_por_rodada": 333.3333333333333,
+  "gerado_em_utc": "2026-10-01T22:26:17.140117+00:00"
+}

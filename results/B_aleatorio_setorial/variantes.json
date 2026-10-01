@@ -1,0 +1,90 @@
+[
+  {
+    "chave": "Bens Industriais",
+    "rotulo": "Bens Industriais",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Comunicações",
+    "rotulo": "Comunicações",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Consumo Cíclico",
+    "rotulo": "Consumo Cíclico",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Consumo não Cíclico",
+    "rotulo": "Consumo não Cíclico",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Financeiro",
+    "rotulo": "Financeiro",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Materiais Básicos",
+    "rotulo": "Materiais Básicos",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Petróleo, Gás e Biocombustíveis",
+    "rotulo": "Petróleo, Gás e Biocombustíveis",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Saúde",
+    "rotulo": "Saúde",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Tecnologia da Informação",
+    "rotulo": "Tecnologia da Informação",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "Utilidade Pública",
+    "rotulo": "Utilidade Pública",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "setor"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]

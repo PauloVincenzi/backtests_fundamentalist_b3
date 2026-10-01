@@ -1,0 +1,25 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_nenhum,Crescimento,28.0,11.0,12.0,14.0
+Q_nenhum,Dividendos,28.0,11.0,12.0,17.0
+Q_nenhum,Aleatório A x CDI,28.0,11.0,,
+Q_nenhum,Aleatório A x Ibovespa,28.0,,12.0,
+Q_acao,Crescimento,28.0,12.0,15.0,9.0
+Q_acao,Dividendos,28.0,13.0,16.0,14.0
+Q_acao,Aleatório A x CDI,28.0,12.0,,
+Q_acao,Aleatório A x Ibovespa,28.0,,16.0,
+Q_carteira,Crescimento,28.0,13.0,14.0,11.0
+Q_carteira,Dividendos,28.0,12.0,18.0,18.0
+Q_carteira,Aleatório A x CDI,28.0,12.0,,
+Q_carteira,Aleatório A x Ibovespa,28.0,,14.0,
+M_nenhum,Crescimento,29.0,12.0,13.0,15.0
+M_nenhum,Dividendos,29.0,11.0,11.0,15.0
+M_nenhum,Aleatório A x CDI,29.0,12.0,,
+M_nenhum,Aleatório A x Ibovespa,29.0,,12.0,
+M_acao,Crescimento,29.0,14.0,15.0,10.0
+M_acao,Dividendos,29.0,16.0,14.0,19.0
+M_acao,Aleatório A x CDI,29.0,16.0,,
+M_acao,Aleatório A x Ibovespa,29.0,,15.0,
+M_carteira,Crescimento,29.0,13.0,13.0,10.0
+M_carteira,Dividendos,29.0,16.0,17.0,22.0
+M_carteira,Aleatório A x CDI,29.0,14.0,,
+M_carteira,Aleatório A x Ibovespa,29.0,,13.0,

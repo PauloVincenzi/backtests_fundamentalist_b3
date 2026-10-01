@@ -1,0 +1,61 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_nenhum,P/L,28.0,12.0,14.0,13.0
+Q_nenhum,EV/EBITDA,28.0,12.0,14.0,15.0
+Q_nenhum,P/VPA,28.0,14.0,16.0,18.0
+Q_nenhum,Dividend Yield,28.0,12.0,13.0,14.0
+Q_nenhum,EV/Receita,28.0,10.0,13.0,16.0
+Q_nenhum,FCF Yield,28.0,12.0,13.0,16.0
+Q_nenhum,PEG,28.0,11.0,10.0,14.0
+Q_nenhum,Lucro Residual,28.0,14.0,9.0,14.0
+Q_nenhum,Aleatório A x CDI,28.0,11.0,,
+Q_nenhum,Aleatório A x Ibovespa,28.0,,12.0,
+Q_acao,P/L,28.0,13.0,16.0,14.0
+Q_acao,EV/EBITDA,28.0,14.0,18.0,15.0
+Q_acao,P/VPA,28.0,13.0,19.0,18.0
+Q_acao,Dividend Yield,28.0,14.0,17.0,15.0
+Q_acao,EV/Receita,28.0,14.0,15.0,18.0
+Q_acao,FCF Yield,28.0,15.0,14.0,13.0
+Q_acao,PEG,28.0,13.0,18.0,15.0
+Q_acao,Lucro Residual,28.0,17.0,18.0,16.0
+Q_acao,Aleatório A x CDI,28.0,12.0,,
+Q_acao,Aleatório A x Ibovespa,28.0,,16.0,
+Q_carteira,P/L,28.0,13.0,18.0,16.0
+Q_carteira,EV/EBITDA,28.0,15.0,19.0,16.0
+Q_carteira,P/VPA,28.0,15.0,18.0,16.0
+Q_carteira,Dividend Yield,28.0,15.0,19.0,18.0
+Q_carteira,EV/Receita,28.0,14.0,16.0,19.0
+Q_carteira,FCF Yield,28.0,14.0,17.0,15.0
+Q_carteira,PEG,28.0,14.0,17.0,16.0
+Q_carteira,Lucro Residual,28.0,15.0,19.0,15.0
+Q_carteira,Aleatório A x CDI,28.0,12.0,,
+Q_carteira,Aleatório A x Ibovespa,28.0,,14.0,
+M_nenhum,P/L,29.0,11.0,10.0,14.0
+M_nenhum,EV/EBITDA,29.0,15.0,13.0,14.0
+M_nenhum,P/VPA,29.0,12.0,15.0,16.0
+M_nenhum,Dividend Yield,29.0,9.0,12.0,16.0
+M_nenhum,EV/Receita,29.0,13.0,16.0,21.0
+M_nenhum,FCF Yield,29.0,11.0,9.0,13.0
+M_nenhum,PEG,29.0,12.0,11.0,14.0
+M_nenhum,Lucro Residual,29.0,12.0,11.0,16.0
+M_nenhum,Aleatório A x CDI,29.0,12.0,,
+M_nenhum,Aleatório A x Ibovespa,29.0,,12.0,
+M_acao,P/L,29.0,13.0,16.0,11.0
+M_acao,EV/EBITDA,29.0,17.0,16.0,14.0
+M_acao,P/VPA,29.0,13.0,17.0,16.0
+M_acao,Dividend Yield,29.0,17.0,15.0,16.0
+M_acao,EV/Receita,29.0,15.0,18.0,18.0
+M_acao,FCF Yield,29.0,11.0,11.0,11.0
+M_acao,PEG,29.0,15.0,13.0,17.0
+M_acao,Lucro Residual,29.0,16.0,16.0,18.0
+M_acao,Aleatório A x CDI,29.0,16.0,,
+M_acao,Aleatório A x Ibovespa,29.0,,15.0,
+M_carteira,P/L,29.0,14.0,15.0,15.0
+M_carteira,EV/EBITDA,29.0,17.0,13.0,17.0
+M_carteira,P/VPA,29.0,15.0,18.0,18.0
+M_carteira,Dividend Yield,29.0,18.0,17.0,19.0
+M_carteira,EV/Receita,29.0,16.0,17.0,18.0
+M_carteira,FCF Yield,29.0,11.0,12.0,12.0
+M_carteira,PEG,29.0,16.0,13.0,19.0
+M_carteira,Lucro Residual,29.0,17.0,16.0,17.0
+M_carteira,Aleatório A x CDI,29.0,14.0,,
+M_carteira,Aleatório A x Ibovespa,29.0,,13.0,

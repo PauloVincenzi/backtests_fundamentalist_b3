@@ -1,0 +1,73 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_nenhum,Bens Industriais,28.0,10.0,13.0,17.0
+Q_nenhum,Comunicações,28.0,7.0,8.0,8.0
+Q_nenhum,Consumo Cíclico,28.0,13.0,12.0,14.0
+Q_nenhum,Consumo não Cíclico,28.0,9.0,10.0,11.0
+Q_nenhum,Financeiro,28.0,10.0,10.0,14.0
+Q_nenhum,Materiais Básicos,28.0,10.0,11.0,15.0
+Q_nenhum,"Petróleo, Gás e Biocombustíveis",28.0,13.0,13.0,17.0
+Q_nenhum,Saúde,28.0,11.0,16.0,17.0
+Q_nenhum,Tecnologia da Informação,28.0,9.0,10.0,13.0
+Q_nenhum,Utilidade Pública,28.0,12.0,13.0,18.0
+Q_nenhum,Aleatório A x CDI,28.0,11.0,,
+Q_nenhum,Aleatório A x Ibovespa,28.0,,12.0,
+Q_acao,Bens Industriais,28.0,12.0,15.0,17.0
+Q_acao,Comunicações,28.0,8.0,8.0,8.0
+Q_acao,Consumo Cíclico,28.0,16.0,13.0,12.0
+Q_acao,Consumo não Cíclico,28.0,12.0,14.0,11.0
+Q_acao,Financeiro,28.0,12.0,22.0,16.0
+Q_acao,Materiais Básicos,28.0,11.0,14.0,14.0
+Q_acao,"Petróleo, Gás e Biocombustíveis",28.0,13.0,17.0,17.0
+Q_acao,Saúde,28.0,14.0,18.0,17.0
+Q_acao,Tecnologia da Informação,28.0,9.0,10.0,13.0
+Q_acao,Utilidade Pública,28.0,14.0,17.0,16.0
+Q_acao,Aleatório A x CDI,28.0,12.0,,
+Q_acao,Aleatório A x Ibovespa,28.0,,16.0,
+Q_carteira,Bens Industriais,28.0,12.0,15.0,15.0
+Q_carteira,Comunicações,28.0,7.0,8.0,7.0
+Q_carteira,Consumo Cíclico,28.0,16.0,13.0,12.0
+Q_carteira,Consumo não Cíclico,28.0,11.0,11.0,12.0
+Q_carteira,Financeiro,28.0,11.0,19.0,15.0
+Q_carteira,Materiais Básicos,28.0,11.0,16.0,15.0
+Q_carteira,"Petróleo, Gás e Biocombustíveis",28.0,15.0,17.0,17.0
+Q_carteira,Saúde,28.0,13.0,17.0,16.0
+Q_carteira,Tecnologia da Informação,28.0,9.0,10.0,13.0
+Q_carteira,Utilidade Pública,28.0,13.0,17.0,18.0
+Q_carteira,Aleatório A x CDI,28.0,12.0,,
+Q_carteira,Aleatório A x Ibovespa,28.0,,14.0,
+M_nenhum,Bens Industriais,29.0,14.0,14.0,15.0
+M_nenhum,Comunicações,29.0,11.0,8.0,10.0
+M_nenhum,Consumo Cíclico,29.0,14.0,15.0,14.0
+M_nenhum,Consumo não Cíclico,29.0,7.0,10.0,10.0
+M_nenhum,Financeiro,29.0,13.0,13.0,16.0
+M_nenhum,Materiais Básicos,29.0,11.0,12.0,15.0
+M_nenhum,"Petróleo, Gás e Biocombustíveis",29.0,12.0,11.0,17.0
+M_nenhum,Saúde,29.0,14.0,18.0,17.0
+M_nenhum,Tecnologia da Informação,29.0,10.0,11.0,15.0
+M_nenhum,Utilidade Pública,29.0,11.0,13.0,16.0
+M_nenhum,Aleatório A x CDI,29.0,12.0,,
+M_nenhum,Aleatório A x Ibovespa,29.0,,12.0,
+M_acao,Bens Industriais,29.0,16.0,16.0,14.0
+M_acao,Comunicações,29.0,11.0,8.0,9.0
+M_acao,Consumo Cíclico,29.0,15.0,17.0,14.0
+M_acao,Consumo não Cíclico,29.0,11.0,12.0,9.0
+M_acao,Financeiro,29.0,14.0,18.0,16.0
+M_acao,Materiais Básicos,29.0,14.0,13.0,14.0
+M_acao,"Petróleo, Gás e Biocombustíveis",29.0,16.0,17.0,17.0
+M_acao,Saúde,29.0,14.0,19.0,15.0
+M_acao,Tecnologia da Informação,29.0,10.0,11.0,13.0
+M_acao,Utilidade Pública,29.0,16.0,16.0,14.0
+M_acao,Aleatório A x CDI,29.0,16.0,,
+M_acao,Aleatório A x Ibovespa,29.0,,15.0,
+M_carteira,Bens Industriais,29.0,16.0,17.0,16.0
+M_carteira,Comunicações,29.0,11.0,8.0,10.0
+M_carteira,Consumo Cíclico,29.0,16.0,16.0,14.0
+M_carteira,Consumo não Cíclico,29.0,8.0,12.0,10.0
+M_carteira,Financeiro,29.0,16.0,18.0,17.0
+M_carteira,Materiais Básicos,29.0,12.0,14.0,14.0
+M_carteira,"Petróleo, Gás e Biocombustíveis",29.0,15.0,16.0,17.0
+M_carteira,Saúde,29.0,14.0,18.0,17.0
+M_carteira,Tecnologia da Informação,29.0,10.0,11.0,14.0
+M_carteira,Utilidade Pública,29.0,15.0,17.0,17.0
+M_carteira,Aleatório A x CDI,29.0,14.0,,
+M_carteira,Aleatório A x Ibovespa,29.0,,13.0,

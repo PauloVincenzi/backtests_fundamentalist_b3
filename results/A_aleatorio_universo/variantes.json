@@ -1,0 +1,10 @@
+[
+  {
+    "chave": "A",
+    "rotulo": "Aleatório — universo inteiro",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "aleatorio"
+  }
+]
