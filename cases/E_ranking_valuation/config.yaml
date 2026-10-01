@@ -1,28 +1,28 @@
 estudo: E
+nome: "Ranking por métrica de valuation"
+tipo: ranking
 descricao: >
-  Oito backtests individuais, um por metrica de valuation (das dez
-  pedidas pelo usuario -- ver DECISOES.md, decisoes no42/no43): cada um
-  rankeia, a cada trimestre, todos os ativos do universo elegivel de
-  mercado (o mesmo universo de A) pela metrica daquela aba, e compra os
-  top N do ranking -- sem sorteio, sem restricao de setor/bucket. As
-  outras duas metricas pedidas (DCF, NAV) ficam como abas "pendentes" na
-  interface, sem simulacao, ate que o dado externo que falta (ver
-  decisao no42) seja coletado. periodo_inicio comeca em 2012Q1 (nao em
-  2010Q1, como A/B) porque a cobertura das 8 metricas computaveis no
-  universo elegivel e proxima de 0% em 2010 e ainda muito baixa em 2011
-  (ver decisao no43) -- comparar 8 backtests que passariam
-  a maior parte de 2 anos com caixa ocioso por falta de dado, e nao por
-  causa da propria estrategia, distorceria a comparacao entre elas.
-  Mesmo N/M/seed_base/n_sims para as 8, para a comparacao ser justa (só
-  o criterio de ranking muda) -- mesmo desenho de comparabilidade do
-  Estudo B entre setores.
-periodo_inicio: "2012Q1"
-periodo_fim: "2025Q4"
-n: 10
-m: 1000.0
+  Uma variante por métrica de valuation: a cada rodada compra as N empresas
+  mais baratas pela métrica (ranking determinístico, 1 simulação), nunca
+  vende. DCF e NAV ficam pendentes (dado externo -- nº42). Referência: o
+  aleatório A na mesma janela.
+periodo_inicio: "1997-01"
+periodo_fim: "2025-12"
+n: 10                     # 1 <= n <= 40 -- empresas compradas por rodada
+aporte_anual: 4000.0      # R$/ano, dividido pelas rodadas (Q: 1.000; M: 333,33)
 seed_base: 42
-n_sims: 500
-reinvestir_dividendos: true
+n_sims: 500               # simulações por variante aleatória (as determinísticas rodam 1)
+dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
 deslistagem: perda_total
-custo_transacao: false
-remunerar_caixa_ocioso_cdi: true
+custo_transacao: false    # decisão de design nº7 (nº165)
+metricas:
+  - P_L
+  - EV_EBITDA
+  - P_VPA
+  - DIVIDEND_YIELD
+  - EV_RECEITA
+  - FCF_YIELD
+  - PEG
+  - LUCRO_RESIDUAL

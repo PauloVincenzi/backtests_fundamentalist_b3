@@ -1,27 +1,24 @@
 estudo: D
+nome: "Aleatório com timing de valuation"
+tipo: timing
 descricao: >
-  Repete o procedimento de A (selecao aleatoria) com uma condicao de
-  timing de mercado sobreposta: so compra N ativos no trimestre se o
-  mercado estiver classificado "barato"; nos trimestres "caro", o valor
-  que seria investido fica em caixa, rendendo CDI ate o proximo
-  trimestre "barato". "Barato" nao usa Ibovespa (indice de preco, sem
-  informacao de lucro) nem Selic isolada (so custo de oportunidade, nao
-  diz nada sobre desconto das acoes) -- usa o earnings yield mediano
-  (1/P_L) do universo elegivel do proprio painel menos o CDI anualizado
-  do trimestre (spread de premio de risco de acoes, estilo Fed Model),
-  comparado a mediana expansivel e estritamente anterior desse spread
-  (nunca um valor de referencia fixo -- ver src/engine/timing.py e
-  DECISOES.md, decisao no40). periodo_inicio comeca em 2014Q1 para dar
-  8 trimestres previos (2012Q1-2013Q4) de historico ao corte expansivel
-  antes da primeira decisao real de compra.
-periodo_inicio: "2014Q1"
-periodo_fim: "2025Q4"
-periodo_inicio_serie_spread: "2010Q1"
-n: 10
-m: 1000.0
+  O sorteio do A, mas só nas rodadas em que o mercado está "barato": spread
+  entre o earnings yield mediano do universo (1/P_L, 1 classe por empresa) e
+  o CDI anualizado acima da mediana expansível e estritamente anterior do
+  próprio spread (nº40). Nas rodadas "caras" o aporte espera em caixa, no
+  CDI. A série do spread começa em 1997-01 e exige 24 meses de histórico, por
+  isso a simulação começa em 1999-01 (nº169); o aleatório A de referência
+  roda na mesma janela.
+periodo_inicio: "1999-01"
+inicio_metricas: "1997-01"
+periodo_fim: "2025-12"
+n: 10                     # 1 <= n <= 40 -- empresas compradas por rodada
+aporte_anual: 4000.0      # R$/ano, dividido pelas rodadas (Q: 1.000; M: 333,33)
 seed_base: 42
-n_sims: 500
-reinvestir_dividendos: true
+n_sims: 500               # simulações por variante aleatória (as determinísticas rodam 1)
+dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
 deslistagem: perda_total
-custo_transacao: false
-remunerar_caixa_ocioso_cdi: true
+custo_transacao: false    # decisão de design nº7 (nº165)
+minimo_historico_spread: 24  # meses de spread antes da 1ª classificação

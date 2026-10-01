@@ -1,17 +1,21 @@
 estudo: B
+nome: "Aleatório por setor"
+tipo: setorial
 descricao: >
-  Repete o procedimento de A restringindo o universo a cada um dos 10
-  setores macro (ver data/setor_mapping.csv). Gera 10 sub-backtests,
-  salvos em results/B/<setor>/. Ver README.md e DECISOES.md.
-periodo_inicio: "2010Q1"
-periodo_fim: "2025Q4"
-n: 10
-m: 1000.0
+  O sorteio do A restrito a um setor macro por vez (setor da Economatica;
+  NAICS só dentro de "Outros" -- nº153/nº167). Uma variante por setor, mais
+  o aleatório A na mesma janela como referência.
+periodo_inicio: "1997-01"
+periodo_fim: "2025-12"
+n: 10                     # 1 <= n <= 40 -- empresas compradas por rodada
+aporte_anual: 4000.0      # R$/ano, dividido pelas rodadas (Q: 1.000; M: 333,33)
 seed_base: 42
-n_sims: 500
-reinvestir_dividendos: true
+n_sims: 500               # simulações por variante aleatória (as determinísticas rodam 1)
+dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
 deslistagem: perda_total
-custo_transacao: false
+custo_transacao: false    # decisão de design nº7 (nº165)
 setores:
   - "Bens Industriais"
   - "Comunicações"
