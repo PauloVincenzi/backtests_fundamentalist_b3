@@ -1,214 +1,188 @@
 """
-Definição do universo elegível em cada período, e as classificações usadas
-pelos estudos B (setor) e C (crescimento vs. dividendos).
+Universo elegível mês a mês, a regra de 1 ticker por empresa e as
+classificações usadas pelos estudos B (setor) e C (crescimento × dividendos).
 
-Regra central (decisão nº 6 do DECISOES.md): o universo elegível em cada
-período é calculado usando *apenas* os dados daquele período -- nunca uma
-lista de setores/tickers "atual" aplicada retroativamente. Por isso toda
-função aqui recebe `periodo` explicitamente e filtra o painel completo por
-ele, em vez de operar sobre uma lista de tickers fixa.
+Elegível no mês M (decisões nº139, nº160 e nº167): o ticker tem linha na base
+final em M (universo B3 mensal, nº118) e preço negociado em M nas três séries
+de fechamento (bruto, ex-dividendo e ajustado) — o mesmo universo nos três
+tratamentos de dividendo.
+
+1 ticker por empresa (decisão nº150): entre as classes elegíveis de uma
+empresa (`CAD__ID_EMPRESA`), a de maior volume financeiro nos 12 meses que
+terminam em M; desempate pelo ticker em ordem alfabética; a escolha do mês
+anterior só muda quando outra classe supera a atual por mais que a histerese
+(1,5×). A escolha é calculada uma vez sobre toda a base — não depende do
+início de um estudo nem da frequência.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
+import numpy as np
 import pandas as pd
 
-from . import data_io
+from . import data_io, setores
 
-# Os 10 setores macro usados no estudo B. "Não Classificado" (holdings sem
-# setor principal definido) fica fora de propósito -- ver DECISOES.md.
-SETORES_B = [
-    "Bens Industriais",
-    "Comunicações",
-    "Consumo Cíclico",
-    "Consumo não Cíclico",
-    "Financeiro",
-    "Materiais Básicos",
-    "Petróleo, Gás e Biocombustíveis",
-    "Saúde",
-    "Tecnologia da Informação",
-    "Utilidade Pública",
-]
-
+SETORES_B = setores.SETORES_MACRO
 BUCKETS_C = ["Crescimento", "Dividendos"]
 
+HISTERESE_LIQUIDEZ_PADRAO = 1.5
+JANELA_LIQUIDEZ_MESES = 12
 
-def universo_elegivel(painel: pd.DataFrame, periodo: str) -> pd.DataFrame:
+_COLUNAS_BASE = [
+    "CAD__ID_EMPRESA",
+    "COT__SITUACAO_PRECO",
+    "COT__" + data_io.PRECO_BRUTO,
+    "COT__" + data_io.PRECO_EX_DIVIDENDO,
+    "COT__" + data_io.PRECO_AJUSTADO,
+]
+
+
+@dataclass
+class Universo:
     """
-    Filtra o painel para o período dado e para as empresas elegíveis, com
-    DUAS condições que precisam ser satisfeitas ao mesmo tempo:
-
-      1. **Negociabilidade** -- o `codigo_cvm` precisa corresponder a um
-         ticker que estava de fato sendo negociado (com liquidez mínima já
-         filtrada) naquele trimestre, segundo
-         `data_io.load_universo_investivel_por_codigo_cvm` (o "universo
-         investível" construído no repositório de dados, pipeline
-         `08_investable_universe_of_stocks`). Isso é diferente de "ter
-         preço" no painel -- uma ação pode ter um preço registrado mas não
-         satisfazer o filtro de liquidez mínima daquele pipeline.
-      2. **Dado utilizável** -- além de negociável, a linha do painel
-         precisa ter `PRECO_FECHAMENTO` não nulo (para o motor conseguir
-         precificar a compra) e não estar marcada como suspeita
-         (`VALOR_MERCADO_SUSPEITO`, `MULTIPLO_BAIXA_CONFIANCA`).
-
-    Retorna um DataFrame indexado por codigo_cvm_norm, com as colunas
-    originais do painel preservadas (para uso por selection/portfolio).
-
-    **Alinhamento point-in-time (decisão nº51)**: antes de filtrar, aplica
-    `data_io.alinhar_fundamentos_point_in_time` ao painel recebido -- todo
-    consumidor de fundamento a partir daqui (classificação C, spread de
-    timing D, métricas de valuation E/F via `valuation.
-    universo_elegivel_com_metrica`) já recebe dado ponto-no-tempo correto,
-    sem precisar lembrar de fazer isso em cada notebook/script. `portfolio.
-    construir_dados_vetorizados`, que precisa do painel bruto (preço/
-    dividendo/ações em circulação em tempo real de mercado, não a versão
-    defasada por disclosure), continua recebendo o `painel` original --
-    esta função nunca é chamada por ele, então não há conflito. Custo:
-    recalcula o realinhamento a cada chamada (~0.1-0.15s no painel
-    inteiro) -- aceitável porque só roda na construção do universo de cada
-    período (uma vez por estudo), nunca dentro do laço de Monte Carlo.
+    `painel`: 1 linha por (MES, TICKER) elegível, com `ID_EMPRESA`,
+    `VOLUME_12M`, `ESCOLHIDO` (a classe da empresa no mês — regra de 1 ticker
+    por empresa), `SETOR_MACRO`, `ORIGEM_SETOR`, `SETOR_ECONOMATICA` e
+    `SETOR_NAICS` (este só informativo).
     """
-    painel = data_io.alinhar_fundamentos_point_in_time(painel)
-    df = painel[painel["periodo"] == periodo].copy()
-    df = df[df["PRECO_FECHAMENTO"].notna()]
-    for flag in ("VALOR_MERCADO_SUSPEITO", "MULTIPLO_BAIXA_CONFIANCA"):
-        if flag in df.columns:
-            # `.astype(bool)` explícito (decisão nº51): depois do
-            # realinhamento point-in-time (`merge_asof`), uma coluna
-            # booleana com linhas sem match vira dtype `object` (bool
-            # misturado com NaN) -- `~` num Series `object` de True/False
-            # aplica o `~` bit a bit do Python em cada escalar (`~True`
-            # == -2, `~False` == -1) em vez de negação lógica, e
-            # `df[array_de_-1_e_-2]` é lido como seleção de COLUNAS, não
-            # de linhas -- `KeyError` opaco sem este cast.
-            df = df[~df[flag].fillna(False).astype(bool)]
 
-    investivel = data_io.load_universo_investivel_por_codigo_cvm().get(periodo, frozenset())
-    df = df[df["codigo_cvm_norm"].isin(investivel)]
+    meses: list[str]
+    painel: pd.DataFrame
+    histerese: float = HISTERESE_LIQUIDEZ_PADRAO
+    auditoria: dict = field(default_factory=dict)
 
-    return df.set_index("codigo_cvm_norm")
+    def tickers(self, apenas_escolhidos: bool = True) -> list[str]:
+        p = self.painel[self.painel["ESCOLHIDO"]] if apenas_escolhidos else self.painel
+        return sorted(p["TICKER"].unique())
+
+    def por_mes(self, apenas_escolhidos: bool = True) -> dict[str, pd.DataFrame]:
+        p = self.painel[self.painel["ESCOLHIDO"]] if apenas_escolhidos else self.painel
+        return {mes: g.set_index("TICKER") for mes, g in p.groupby("MES", sort=True)}
 
 
-def anexar_setor_macro(universo: pd.DataFrame) -> pd.DataFrame:
-    """Adiciona a coluna 'setor_macro' via merge com o mapeamento (10 setores)."""
-    mapa = data_io.build_codigo_cvm_to_setor_macro()
-    universo = universo.copy()
-    universo["setor_macro"] = universo.index.map(mapa)
-    universo["setor_macro"] = universo["setor_macro"].fillna("Não Classificado")
-    return universo
-
-
-def universo_elegivel_por_setor(painel: pd.DataFrame, periodo: str, setor_macro: str) -> pd.DataFrame:
-    """Estudo B: universo elegível do período, restrito a um único setor macro."""
-    universo = anexar_setor_macro(universo_elegivel(painel, periodo))
-    return universo[universo["setor_macro"] == setor_macro]
-
-
-def universo_investivel_por_setor(periodo: str, setor_macro: str) -> frozenset:
+def volume_12m(cotacoes: pd.DataFrame, janela: int = JANELA_LIQUIDEZ_MESES) -> pd.DataFrame:
     """
-    Universo investível "bruto" de um setor: negociado com liquidez mínima
-    naquele trimestre (`data_io.load_universo_investivel_por_codigo_cvm`),
-    restrito ao setor -- **sem** exigir dado fundamentalista utilizável (ao
-    contrário de `universo_elegivel_por_setor`, que exige as duas coisas).
-
-    Existe só para a interface interativa (`interface_export.
-    exportar_dados_interface`, parâmetro `mascara_disponivel`): o painel de
-    tickers de uma aba setorial precisa saber "o que é negociado neste
-    setor mas sem dado utilizável" (estado 1) sem também trazer os
-    tickers negociados em TODOS os outros setores -- que é o que
-    aconteceria usando o universo investível de mercado inteiro (o
-    comportamento correto só para um estudo de 1 aba, como A). Ver
-    DECISOES.md, decisão nº36.
+    Soma do volume financeiro dos `janela` meses que terminam em cada mês
+    (inclusive), por ticker, sobre a grade mensal completa (mês sem negócio
+    conta 0). Só usa meses até o próprio mês — nunca volume futuro.
     """
-    investivel = data_io.load_universo_investivel_por_codigo_cvm().get(periodo, frozenset())
-    mapa_setor = data_io.build_codigo_cvm_to_setor_macro()
-    return frozenset(c for c in investivel if mapa_setor.get(c) == setor_macro)
+    c = cotacoes[["TICKER", "MES", data_io.VOLUME_FINANCEIRO]].copy()
+    meses = pd.period_range(c["MES"].min(), c["MES"].max(), freq="M").astype(str)
+    piv = c.pivot_table(index="MES", columns="TICKER", values=data_io.VOLUME_FINANCEIRO, aggfunc="sum")
+    piv = piv.reindex(meses).fillna(0.0)
+    soma = piv.rolling(janela, min_periods=1).sum()
+    longo = soma.stack().rename("VOLUME_12M").reset_index()
+    longo.columns = ["MES", "TICKER", "VOLUME_12M"]
+    return longo
 
 
-def classificar_crescimento_dividendos(universo: pd.DataFrame) -> pd.Series:
+def escolher_classe_por_empresa(elegiveis: pd.DataFrame, histerese: float = HISTERESE_LIQUIDEZ_PADRAO) -> pd.Series:
     """
-    Estudo C: classifica cada empresa do universo elegível em 'Dividendos',
-    'Crescimento', ou não-classificável (`NaN`), usando o DIVIDEND_YIELD
-    (TTM) do próprio período.
-
-    **Reconstrução do DY (decisão nº51)**: desde o alinhamento point-in-time
-    (`data_io.alinhar_fundamentos_point_in_time`), a coluna `DIVIDEND_YIELD`
-    do painel vem sempre `NaN` (é uma coluna híbrida preço+fundamento,
-    invalidada de propósito -- ver a decisão para o racional completo).
-    Por isso esta função reconstrói o DY a partir dos componentes já
-    ponto-no-tempo corretos, na mesma cascata (mais preciso -> mais geral)
-    já usada por `valuation.calcular_dividend_yield`: primeiro
-    `DIVIDENDOS_PAGOS_TTM / VALOR_MERCADO`, com fallback para
-    `_DIVIDENDOS_PAGOS_TRIMESTRE * 4 / VALOR_MERCADO` só onde o TTM não
-    está disponível. Não reimporta `valuation.py` aqui (evitar
-    dependência circular -- `universe` é consumido por `valuation`) --
-    a fórmula é simples o bastante para duplicar as duas linhas, mas
-    qualquer piso/teto de plausibilidade (decisão nº44) fica de fora de
-    propósito, porque aqui o uso é só a mediana do próprio período, não a
-    seleção individual de um ranking.
-
-    Regra (ver DECISOES.md, decisão nº37 -- substitui a regra original da
-    sessão 2, que tratava `DIVIDEND_YIELD` nulo como 'Crescimento' por
-    `fillna(0)`):
-      - mediana do DIVIDEND_YIELD entre as empresas do universo elegível
-        do período que pagaram dividendo (DIVIDEND_YIELD > 0);
-      - 'Dividendos': DIVIDEND_YIELD conhecido, > 0 e >= mediana;
-      - 'Crescimento': DIVIDEND_YIELD conhecido e (== 0 ou < mediana);
-      - **não classificável** (`NaN`): DIVIDEND_YIELD ausente -- excluída
-        de AMBOS os buckets naquele trimestre, pela mesma disciplina já
-        usada em `universo_elegivel` para dado fundamentalista ausente
-        (decisão nº10/nº19: excluir só no(s) trimestre(s) sem dado, nunca
-        imputar nem fabricar uma classificação). `DIVIDEND_YIELD` fica
-        ausente para uma fração grande do universo elegível na maior
-        parte da série (~33-45% classificável entre 2011Q4-2019, ~60-70%
-        a partir de 2020, 0% antes de 2011Q4) -- ver decisão nº37 para os
-        números completos; tratar essa fração como 'Crescimento' por
-        `fillna(0)`, como a versão original desta função fazia, inflaria
-        artificialmente esse bucket com empresas de estilo desconhecido,
-        não realmente "crescimento".
-
-    É uma proxy simples e ponto-no-tempo-segura (usa só dado do próprio
-    período), não uma classificação fundamentalista rigorosa de estilo.
-    Retorna uma Series com valores 'Dividendos', 'Crescimento', ou `NaN`.
+    `elegiveis`: `MES`, `TICKER`, `ID_EMPRESA`, `VOLUME_12M`. Devolve uma
+    Series booleana alinhada (`True` = a classe escolhida da empresa no mês).
+    Empresa com 1 só ticker elegível no mês: escolhido direto.
     """
-    dy = universo["DIVIDEND_YIELD"]
-    if "DIVIDENDOS_PAGOS_TTM" in universo.columns and "VALOR_MERCADO" in universo.columns:
-        dy_ttm = universo["DIVIDENDOS_PAGOS_TTM"] / universo["VALOR_MERCADO"]
-        dy = dy.combine_first(dy_ttm)
-    if "_DIVIDENDOS_PAGOS_TRIMESTRE" in universo.columns and "VALOR_MERCADO" in universo.columns:
-        dy_trimestral = (universo["_DIVIDENDOS_PAGOS_TRIMESTRE"] * 4) / universo["VALOR_MERCADO"]
-        dy = dy.combine_first(dy_trimestral)
+    df = elegiveis[["MES", "TICKER", "ID_EMPRESA", "VOLUME_12M"]].copy()
+    df["_POS"] = np.arange(len(df))
+    tamanho = df.groupby(["ID_EMPRESA", "MES"])["TICKER"].transform("size")
+    escolhido = np.zeros(len(df), dtype=bool)
+    escolhido[df.loc[tamanho == 1, "_POS"].to_numpy()] = True
+
+    multi = df[tamanho > 1].sort_values(["ID_EMPRESA", "MES", "TICKER"])
+    for _, grupo_empresa in multi.groupby("ID_EMPRESA", sort=False):
+        atual = None
+        for _, g in grupo_empresa.groupby("MES", sort=True):
+            vols = dict(zip(g["TICKER"], g["VOLUME_12M"].fillna(0.0)))
+            # maior volume; empate -> ticker em ordem alfabética
+            melhor = min(vols, key=lambda t: (-vols[t], t))
+            if atual in vols and vols[melhor] <= histerese * vols[atual]:
+                escolha = atual
+            else:
+                escolha = melhor
+            pos = g.loc[g["TICKER"] == escolha, "_POS"].to_numpy()
+            escolhido[pos] = True
+            atual = escolha
+    return pd.Series(escolhido, index=elegiveis.index, name="ESCOLHIDO")
+
+
+def construir_universo(
+    inicio: str,
+    fim: str = data_io.MES_FIM_JANELA,
+    histerese: float = HISTERESE_LIQUIDEZ_PADRAO,
+) -> Universo:
+    """Universo elegível de `inicio` a `fim` ("AAAA-MM"), com a escolha de classe e o setor macro."""
+    base = data_io.load_base_final(_COLUNAS_BASE, fim=fim)
+    com_preco = base["COT__SITUACAO_PRECO"].eq("com_preco")
+    tres_series = (
+        base["COT__" + data_io.PRECO_BRUTO].gt(0)
+        & base["COT__" + data_io.PRECO_EX_DIVIDENDO].gt(0)
+        & base["COT__" + data_io.PRECO_AJUSTADO].gt(0)
+    )
+    eleg = base[com_preco & tres_series].rename(columns={"TICKER_ECONOMATICA": "TICKER", "CAD__ID_EMPRESA": "ID_EMPRESA"})
+    eleg = eleg[["MES", "TICKER", "ID_EMPRESA"]].copy()
+    if eleg["ID_EMPRESA"].isna().any():
+        raise RuntimeError("linha elegível sem CAD__ID_EMPRESA -- a regra de 1 ticker por empresa não tem como ser aplicada")
+
+    vol = volume_12m(data_io.load_cotacoes([data_io.VOLUME_FINANCEIRO]))
+    eleg = eleg.merge(vol, on=["MES", "TICKER"], how="left")
+    eleg["VOLUME_12M"] = eleg["VOLUME_12M"].fillna(0.0)
+    eleg["ESCOLHIDO"] = escolher_classe_por_empresa(eleg, histerese).to_numpy()
+
+    tab_setor = setores.tabela_setores(data_io.load_cadastrais())
+    eleg = eleg.merge(tab_setor, on="TICKER", how="left")
+    eleg["SETOR_MACRO"] = eleg["SETOR_MACRO"].fillna(setores.NAO_CLASSIFICADO)
+    eleg["ORIGEM_SETOR"] = eleg["ORIGEM_SETOR"].fillna("nao_classificado")
+
+    eleg = eleg[(eleg["MES"] >= inicio) & (eleg["MES"] <= fim)].sort_values(["MES", "TICKER"]).reset_index(drop=True)
+    meses = list(pd.period_range(inicio, fim, freq="M").astype(str))
+    auditoria = {
+        "linhas_base_no_periodo": int(((base["MES"] >= inicio) & (base["MES"] <= fim)).sum()),
+        "linhas_elegiveis": int(len(eleg)),
+        "linhas_escolhidas": int(eleg["ESCOLHIDO"].sum()),
+        "empresas_mes": int(eleg.groupby(["MES", "ID_EMPRESA"]).ngroups),
+    }
+    return Universo(meses=meses, painel=eleg, histerese=histerese, auditoria=auditoria)
+
+
+def mascara_universo(universo: Universo, tickers: list[str], meses: list[str], apenas_escolhidos: bool = True, filtro=None) -> np.ndarray:
+    """
+    Máscara [T, K] alinhada a (`meses`, `tickers`). `filtro`: função opcional
+    painel -> Series booleana (ex.: setor de B, bucket de C), aplicada às
+    linhas do universo antes de montar a máscara.
+    """
+    p = universo.painel
+    if apenas_escolhidos:
+        p = p[p["ESCOLHIDO"]]
+    if filtro is not None:
+        p = p[filtro(p).to_numpy()]
+    pos_mes = {m: i for i, m in enumerate(meses)}
+    pos_tk = {t: i for i, t in enumerate(tickers)}
+    mascara = np.zeros((len(meses), len(tickers)), dtype=bool)
+    i = p["MES"].map(pos_mes)
+    j = p["TICKER"].map(pos_tk)
+    ok = i.notna() & j.notna()
+    mascara[i[ok].astype(int).to_numpy(), j[ok].astype(int).to_numpy()] = True
+    return mascara
+
+
+def filtro_setor(setor_macro: str):
+    """Estudo B: só as linhas do setor macro."""
+    return lambda painel: painel["SETOR_MACRO"].eq(setor_macro)
+
+
+def classificar_crescimento_dividendos(dividend_yield: pd.Series) -> pd.Series:
+    """
+    Estudo C (regra da decisão nº37, insumo novo): `dividend_yield` de 12
+    meses das empresas elegíveis de **um mês**. Mediana entre as pagadoras
+    (DY > 0); 'Dividendos' = DY conhecido, > 0 e >= mediana; 'Crescimento' =
+    DY conhecido e (= 0 ou < mediana); DY ausente = não classificável (`NaN`).
+    """
+    dy = dividend_yield
     conhecido = dy.notna()
     pagadores = dy[conhecido & (dy > 0)]
     mediana = pagadores.median() if len(pagadores) > 0 else 0.0
-    bucket = pd.Series(pd.NA, index=universo.index, dtype="object")
+    bucket = pd.Series(pd.NA, index=dy.index, dtype="object")
     bucket[conhecido] = "Crescimento"
     bucket[conhecido & (dy > 0) & (dy >= mediana)] = "Dividendos"
     return bucket
-
-
-def universo_elegivel_por_bucket(painel: pd.DataFrame, periodo: str, bucket: str) -> pd.DataFrame:
-    """Estudo C: universo elegível do período, restrito a 'Crescimento' ou 'Dividendos'.
-
-    Empresas com `DIVIDEND_YIELD` ausente naquele trimestre (não
-    classificáveis -- ver `classificar_crescimento_dividendos`) ficam de
-    fora de ambos os buckets, não só de um -- a comparação `== bucket`
-    já exclui `NaN` naturalmente, sem precisar de filtro explícito.
-    """
-    if bucket not in BUCKETS_C:
-        raise ValueError(f"bucket deve ser um de {BUCKETS_C}, recebido: {bucket!r}")
-    universo = universo_elegivel(painel, periodo)
-    classificacao = classificar_crescimento_dividendos(universo)
-    return universo[classificacao == bucket]
-
-
-def construir_universos(painel: pd.DataFrame, periodos: list[str], obter_universo) -> dict[str, pd.DataFrame]:
-    """
-    Pré-calcula o universo elegível de cada período uma única vez.
-
-    `obter_universo` é uma função (painel, periodo) -> DataFrame, tipicamente
-    `universo_elegivel`, ou uma `functools.partial` de
-    `universo_elegivel_por_setor` / `universo_elegivel_por_bucket` fixando o
-    setor/bucket (ver notebooks de B e C). Calcular isso 1x fora do Monte
-    Carlo é o que torna centenas de simulações rápidas -- ver portfolio.py.
-    """
-    return {periodo: obter_universo(painel, periodo) for periodo in periodos}

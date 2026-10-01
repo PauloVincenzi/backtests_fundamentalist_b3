@@ -111,19 +111,23 @@ def agregar_distribuicao_larga(df_largo: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 
 
-def valor_com_aportes(retornos_trimestrais: pd.Series, m: float, periodos: list[str]) -> pd.Series:
+def valor_com_aportes(
+    retornos_trimestrais: pd.Series, m: float, periodos: list[str], aportes: pd.Series | None = None
+) -> pd.Series:
     """
-    Simula um "benchmark investido": aporta m no início de cada trimestre e
-    deixa capitalizar ao retorno do benchmark naquele trimestre -- mesma
+    Simula um "benchmark investido": aporta no início de cada período e
+    deixa capitalizar ao retorno do benchmark naquele período -- mesma
     disciplina de fluxo de caixa da carteira simulada, para responder
     "quanto dinheiro eu teria de verdade se tivesse posto no CDI/Ibovespa
     em vez de na carteira" (uma pergunta diferente de "qual rendeu mais em
-    %" -- ver o texto no topo do módulo).
+    %" -- ver o texto no topo do módulo). `aportes` (opcional, por período):
+    o aporte de cada período, para seguir o calendário de rodadas do estudo
+    (decisão nº149); `None` = `m` em todo período.
     """
     valor = 0.0
     valores = {}
     for periodo in periodos:
-        valor += m
+        valor += m if aportes is None else float(aportes.get(periodo, 0.0))
         r = retornos_trimestrais.get(periodo, np.nan)
         if pd.isna(r):
             r = 0.0
@@ -142,17 +146,18 @@ def rentabilidade_acumulada(historico: pd.DataFrame) -> pd.Series:
     return historico["valor_carteira"] / historico["aporte_acumulado"] - 1
 
 
-def cagr(valor_inicial: float, valor_final: float, n_trimestres: int) -> float:
+def cagr(valor_inicial: float, valor_final: float, n_trimestres: int, periodos_por_ano: int = TRIMESTRES_POR_ANO) -> float:
     """
     CAGR clássico entre dois valores -- válido para qualquer série SEM
     fluxo de caixa intermediário, como um índice de quota
     (`quota[0]`, `quota[-1]`) ou um benchmark puro. NÃO usar com valores
     de `valor_com_aportes`/`valor_carteira` como "valor_inicial" -- nesses
-    casos use `taxa_retorno_anualizada_aportes`.
+    casos use `taxa_retorno_anualizada_aportes`. `n_trimestres` é o nº de
+    períodos da grade (`periodos_por_ano`: 4 trimestral, 12 mensal).
     """
     if valor_inicial <= 0 or n_trimestres == 0:
         return np.nan
-    anos = n_trimestres / TRIMESTRES_POR_ANO
+    anos = n_trimestres / periodos_por_ano
     return (valor_final / valor_inicial) ** (1 / anos) - 1
 
 
@@ -202,8 +207,8 @@ def taxa_retorno_anualizada_aportes(
 # ---------------------------------------------------------------------------
 
 
-def volatilidade_anualizada(retornos_trimestrais: pd.Series) -> float:
-    return retornos_trimestrais.std(ddof=1) * np.sqrt(TRIMESTRES_POR_ANO)
+def volatilidade_anualizada(retornos_trimestrais: pd.Series, periodos_por_ano: int = TRIMESTRES_POR_ANO) -> float:
+    return retornos_trimestrais.std(ddof=1) * np.sqrt(periodos_por_ano)
 
 
 def drawdown(indice: pd.Series) -> pd.Series:
@@ -301,7 +306,7 @@ def calmar_ratio(retorno_anualizado: float, max_dd: float) -> float:
 # ---------------------------------------------------------------------------
 
 
-def janelas_moveis(indice: pd.Series, janela_trimestres: int, base: float = 1.0) -> pd.DataFrame:
+def janelas_moveis(indice: pd.Series, janela_trimestres: int, base: float = 1.0, periodos_por_ano: int = TRIMESTRES_POR_ANO) -> pd.DataFrame:
     """
     Retorno (total e anualizado), volatilidade e drawdown de cada janela
     móvel de `janela_trimestres` trimestres, com passo de 1 trimestre --
@@ -321,10 +326,10 @@ def janelas_moveis(indice: pd.Series, janela_trimestres: int, base: float = 1.0)
         baseline = valores[inicio_idx - 1] if inicio_idx > 0 else base
         trecho = np.concatenate([[baseline], valores[inicio_idx : fim_idx + 1]])
         retorno_total = trecho[-1] / trecho[0] - 1
-        retorno_anualizado = (1 + retorno_total) ** (TRIMESTRES_POR_ANO / janela_trimestres) - 1
+        retorno_anualizado = (1 + retorno_total) ** (periodos_por_ano / janela_trimestres) - 1
         retornos_trim = pd.Series(trecho).pct_change().dropna()
         vol = (
-            retornos_trim.std(ddof=1) * np.sqrt(TRIMESTRES_POR_ANO)
+            retornos_trim.std(ddof=1) * np.sqrt(periodos_por_ano)
             if len(retornos_trim) > 1
             else np.nan
         )
@@ -342,7 +347,7 @@ def janelas_moveis(indice: pd.Series, janela_trimestres: int, base: float = 1.0)
     return pd.DataFrame(registros)
 
 
-def retornos_por_bloco(indice: pd.Series, janela_trimestres: int, base: float = 1.0) -> pd.DataFrame:
+def retornos_por_bloco(indice: pd.Series, janela_trimestres: int, base: float = 1.0, periodos_por_ano: int = TRIMESTRES_POR_ANO) -> pd.DataFrame:
     """
     Retorno (total e anualizado) em blocos NÃO sobrepostos de
     `janela_trimestres` trimestres, alinhados ao início da série -- como
@@ -364,7 +369,7 @@ def retornos_por_bloco(indice: pd.Series, janela_trimestres: int, base: float = 
             break
         baseline = valores[inicio_idx - 1] if inicio_idx > 0 else base
         retorno_total = valores[fim_idx] / baseline - 1
-        retorno_anualizado = (1 + retorno_total) ** (TRIMESTRES_POR_ANO / janela_trimestres) - 1
+        retorno_anualizado = (1 + retorno_total) ** (periodos_por_ano / janela_trimestres) - 1
         registros.append(
             {
                 "inicio": periodos[inicio_idx],
@@ -376,12 +381,12 @@ def retornos_por_bloco(indice: pd.Series, janela_trimestres: int, base: float = 
     return pd.DataFrame(registros)
 
 
-def tabela_janelas_todas(indice: pd.Series) -> dict[int, pd.DataFrame]:
-    """Roda janelas_moveis para cada janela em JANELAS_ANOS (convertidas em trimestres)."""
+def tabela_janelas_todas(indice: pd.Series, periodos_por_ano: int = TRIMESTRES_POR_ANO) -> dict[int, pd.DataFrame]:
+    """Roda janelas_moveis para cada janela em JANELAS_ANOS (convertidas em períodos da grade)."""
     return {
-        anos: janelas_moveis(indice, anos * TRIMESTRES_POR_ANO)
+        anos: janelas_moveis(indice, anos * periodos_por_ano, periodos_por_ano=periodos_por_ano)
         for anos in JANELAS_ANOS
-        if anos * TRIMESTRES_POR_ANO <= len(indice)
+        if anos * periodos_por_ano <= len(indice)
     }
 
 

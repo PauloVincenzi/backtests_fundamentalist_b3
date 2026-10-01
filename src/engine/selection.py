@@ -45,6 +45,8 @@ def selecionar_top_n_ranking(
     periodo: str,
     *,
     ranking_por_periodo: dict[str, np.ndarray],
+    empresa_por_indice: np.ndarray | None = None,
+    desempate_por_periodo: dict[str, np.ndarray] | None = None,
 ) -> np.ndarray:
     """
     Estudo E: seleciona os n índices mais bem colocados no ranking de uma
@@ -64,10 +66,15 @@ def selecionar_top_n_ranking(
     ativo aleatório (mesma disciplina de "nunca imputar" das decisões
     nº10/19/37).
 
+    Dedupe por empresa **depois** do ranking (opção da decisão nº161):
+    `empresa_por_indice` (`[K]`) faz pular um índice cuja empresa já entrou;
+    `desempate_por_periodo` (`periodo -> [K]`, ex. volume de 12 meses) desempata
+    valores iguais da métrica (maior primeiro) antes da ordem do índice.
+    `None` nos dois = o comportamento original.
+
     Uso real: uma `functools.partial(selecionar_top_n_ranking,
     ranking_por_periodo=...)` fixando o dict antes de passar para
-    `monte_carlo.rodar_monte_carlo`/`portfolio.simular_carteira` -- ver
-    `E_build_notebook.py`.
+    `monte_carlo.rodar_monte_carlo`/`portfolio.simular_carteira`.
     """
     if len(idx_disponiveis) == 0:
         return np.array([], dtype=int)
@@ -76,6 +83,21 @@ def selecionar_top_n_ranking(
     if len(validos) == 0:
         return np.array([], dtype=int)
     valores_validos = ranking_por_periodo[periodo][validos]
-    ordem = np.argsort(-valores_validos, kind="stable")  # maior valor orientado primeiro; estável = desempate determinístico
-    k = min(n, len(validos))
-    return validos[ordem[:k]]
+    if desempate_por_periodo is not None:
+        desempate = np.nan_to_num(desempate_por_periodo[periodo][validos], nan=-np.inf)
+        ordem = np.lexsort((validos, -desempate, -valores_validos))
+    else:
+        ordem = np.argsort(-valores_validos, kind="stable")  # maior valor orientado primeiro; estável = desempate determinístico
+    ordenados = validos[ordem]
+    if empresa_por_indice is None:
+        return ordenados[: min(n, len(ordenados))]
+    escolhidos, vistas = [], set()
+    for i in ordenados:
+        empresa = empresa_por_indice[i]
+        if empresa in vistas:
+            continue
+        vistas.add(empresa)
+        escolhidos.append(int(i))
+        if len(escolhidos) == n:
+            break
+    return np.asarray(escolhidos, dtype=int)

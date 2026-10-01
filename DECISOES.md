@@ -13524,3 +13524,178 @@ Ajuste único: a TIR com aportes em retorno zero sai −1,26×10⁻⁸ (precisã
 bissecção), registrada como comportamento e testada com tolerância 10⁻⁷.
 Testes das funções puras de `interface_export` serão migrados quando a
 interface v2 substituir o módulo (camada 5).
+
+### Decisão nº167 — Camada 2: a camada de dados do motor passa a ler a base Economatica (o que mudou, o que foi medido e o que foi decidido no caminho)
+
+**Portão 2 passou**: a suíte de caracterização da nº166 continua verde sem
+nenhuma alteração (o núcleo não mudou); a contagem do universo por mês bate
+com um recálculo independente (`universo_final.parquet` mensal × as três
+séries com preço em Cotações), mês a mês, de 1995-01 a 2025-12; o oráculo do
+P/L bate (abaixo). Suíte: 62 testes (41 de caracterização, 17+1 do motor novo
+com dado sintético, 4 contra a base real, marcados `dados`, que pulam sem
+`data/`).
+
+**`data_io.py`** — apagada a leitura da CVM (`load_painel`,
+`alinhar_fundamentos_point_in_time` e o cache, `COLUNAS_*`, os mapeamentos
+`codigo_cvm`, o universo investível CVM). Novo: `load_base_final` (com recorte
+de meses), `versao_base_final` (sha do parquet e versão do universo, do
+`manifest.json`, para o `config_usado.json`), `load_cotacoes`,
+`load_proventos`, `load_cadastrais`, `load_demonstrativos`,
+`load_indicadores_mercado` (só conferência), `load_quantidade`. Ficaram as
+séries BCB/Ibovespa sem mudança. O Ibovespa local começa em 1993-04-27; com a
+janela a partir de 1995 isso deixa de importar.
+
+**`universe.py`** (nº150):
+- elegível no mês = linha na base + `COT__SITUACAO_PRECO = com_preco` + as
+  três séries de fechamento > 0 (mesmo universo nos três tratamentos);
+- volume de 12 meses terminando no mês (`volume_12m`, sobre a grade mensal
+  completa de Cotações, mês sem negócio = 0);
+- classe por empresa com histerese 1,5× (`escolher_classe_por_empresa`),
+  calculada sobre toda a base desde 1986 e só depois recortada;
+- medido: 127.663 ticker-mês elegíveis de 1995-01 a 2025-12 (de 128.088
+  linhas da base no período) e **98.437 escolhidos = 98.437 empresa-mês**;
+  1 classe por empresa por mês (teste).
+
+**Setor (nº153, detalhe)** — `src/engine/setores.py`. O `SETOR_ECONOMATICA` decide
+sempre que diz algo (20 valores mapeados para os 10 setores macro). A
+Economatica põe 188 tickers / 134 empresas / 17% dos ticker-mês elegíveis em
+"Outros", e não tem setor de saúde: hospitais, laboratórios e planos
+(`DASA3`, `FLRY3`, `HAPV3`, `RDOR3`...), saneamento (`SAPR11`, `CSMG3`...),
+educação, shoppings e holdings estão todos lá. **Só nesse bucket** o
+`SETOR_NAICS` desempata (`NAICS_EM_OUTROS_PARA_MACRO`); holdings
+("Administração de empresas e empreendimentos") e o NAICS genérico ficam "Não
+Classificado", como na era CVM. A origem fica na coluna `ORIGEM_SETOR`.
+Medido (1995+): 106.214 ticker-mês com setor da Economatica, 13.441 pelo NAICS
+dentro de "Outros", 8.008 não classificados. Empresas por setor (classe
+escolhida): Bens Industriais 79, Comunicações 40, Consumo Cíclico 182, Consumo
+não Cíclico 55, Financeiro 80, Materiais Básicos 120, Petróleo 16, **Saúde 19
+(todas pelo NAICS)**, TI 14, Utilidade Pública 68, Não Classificado 44.
+**Fica aberto para o usuário**: a instrução era "NAICS sem uso em estudo";
+sem ele Saúde fica vazio no Estudo B. Implementado assim por esse motivo e
+registrado em `ESTADO_REFATORACAO.md`, seção 5, com a alternativa (mapear
+"Outros" inteiro para "Não Classificado").
+
+**`portfolio.py`** — os dois loops de simulação ficaram iguais; entraram só
+parâmetros opcionais (padrão = comportamento anterior):
+- `rebalancear` (`[T]`, calendário das rodadas — nº149): fora da rodada não há
+  aporte nem seleção; o provento reinvestido e o caixa esperam;
+- no motor rotativo, **sem negócio no mês não se vende** (a posição fica até a
+  próxima rodada); nova coluna `vendas_bloqueadas_sem_negocio`. Motivo:
+  buracos de negócio dentro da vida são frequentes — 9.432 começando em
+  1995+, mediana 2 meses, máximo 251;
+- `DadosPainelVetorizado` ganhou `preco_negociado`, `preco_inclui_proventos` e
+  `serie_preco`; o construtor **levanta erro** se a série já embute o provento e
+  a matriz de provento não é zero (a combinação proibida 1 da nº159);
+- construtor novo: `Mercado` (`carregar_mercado`: as 3 séries, os proventos no
+  mês da data-ex e da data-com, o 1º e o último preço da série inteira da
+  Economatica, e os eventos por mês) → `construir_dados_vetorizados(mercado,
+  inicio, tratamento)` → as mesmas matrizes T×K de sempre;
+- **proventos em dinheiro creditados** = dividendo, JCP, amortização,
+  restituição e rendimento. Medido em eventos isolados: a `EX_DIVIDENDO` **não**
+  ajusta dividendo (99,9% dos 10.884), JCP (99,97% dos 5.807), amortização
+  (27/27) e restituição (7/7), e **ajusta** bonificação (91,6%),
+  desdobramento (94,9%), cisão (86,4%), subscrição (93,2%); a `AJUSTADO`
+  ajusta todos. Creditar só dividendo + JCP deixaria `carteira` e `acao`
+  diferentes por construção;
+- conversão do provento para a base da `EX_DIVIDENDO` (nº159) **verificada**:
+  com a conversão, o retorno da `AJUSTADO` = retorno da `EX_DIVIDENDO` + provento
+  a <1% em **89,0%** de 18.017 meses com provento (mediana +0,003%); sem a
+  conversão, 67,9%. O resto é o reinvestimento na data-ex × no fim do mês;
+- **deslistagem** (nº139): perda total no mês seguinte ao último preço da série
+  inteira da Economatica (que vai até a extração, 2026-09, para não confundir
+  buraco no fim da janela com deslistagem); buraco dentro da vida, de
+  qualquer duração, carrega o último preço. **O limiar de obsolescência em
+  meses** (o antigo `LIMIAR_TRIMESTRES_PRECO_OBSOLETO = 4`) **deixa de existir**:
+  na Economatica a vida da série diz quando o papel acabou, e cortar um buraco
+  longo como deslistagem marcaria perda total num papel que volta a negociar;
+- apagados os remédios da era CVM: `sanear_dividendo_por_acao`,
+  `detectar_fator_continuidade_desdobramento` e os `LIMIAR_*` deles;
+- **guarda de ajuste inconsistente** (`fator_ajuste_inconsistente`): o mecanismo
+  de continuidade da nº50 passa a servir a outro defeito — se a razão
+  série/bruto saltar mais que 1,5× entre dois meses negociados sem nenhum
+  evento de Proventos no mês, no anterior ou no seguinte, a posição segue o
+  retorno do bruto naquele mês. Medido: **0 transições** na janela 1997–2025
+  nas duas séries (todo salto de razão tem evento registrado). Fica como
+  proteção sem custo. Exemplo que parecia defeito e não é: `VSPT3` 2016-11
+  (bruto 0,70 → 1,50; `EX_DIVIDENDO` 2,3 milhões → 5) tem cotação em lote de 1
+  milhão de ações depois de subscrição a R$ 18 por milhão — diluição real;
+- **neutralização da nº56/nº57 desligada por padrão** (os mecanismos continuam
+  no núcleo). O diagnóstico de saltos de 3× na série `EX_DIVIDENDO`, 1997–2025:
+  1.116 transições = 635 deslistagens (preço → 0) + 245 retomadas depois de
+  mês sem negócio + 236 restantes, das quais 200 com o ticker elegível e sem
+  buraco antes (147 tickers, ~0,2% dos ticker-mês elegíveis) — quedas e altas
+  reais (Ambipar, Gol, PDG em recuperação judicial; diluições) e não
+  desdobramentos não registrados, que eram a razão da nº56 na CVM.
+
+**`valuation.py`** — apagados `preparar_derivadas`, `_pivot`/`_empilhar`,
+`identificar_acoes_circulacao_implausivel` e as variantes "coluna do painel".
+Insumos escolhidos contra os Indicadores de Mercado (alinhados pela data do
+balanço, 1997+): P/BV usa `Stock Eq Par` (89,2% a <1%); PSR usa preço da
+classe × quantidade total (80,1%; com `MarketCapitaliz` 47,5%); EV =
+`MarketCapitaliz` + `IFIN__TtNetDebt` (69,8%); EV/EBITDA "co" com EBITDA da
+Economatica 68,8% (com EBIT + D&A, 71,5%); `FCF/Mkt Cap` = `IFIN__FCF__12m` ÷
+`MarketCapitaliz` (**100%**; `FCFCo` 0,6%). As 8 métricas: P/L (lucro dos
+controladores; consolidado só onde falta), EV/EBITDA (EBITDA da Economatica →
+EBIT + D&A → EBIT), P/VPA (PL dos controladores → total), DY (12 meses de
+proventos em dinheiro na base `EX_DIVIDENDO` ÷ preço `EX_DIVIDENDO` do mês),
+EV/Receita, FCF Yield, PEG (crescimento contra o **balanço de um ano antes**,
+buscado pela data, nunca `shift(12)`), Lucro Residual (Ke = earnings yield
+mediano do universo com 1 ticker por empresa; CDI anualizado onde não há).
+Índice `["MES", "TICKER"]`. Cobertura 1997+ (linhas com preço): lucro 88,0%,
+PL dos controladores 93,1%, receita 80,1%, EBITDA da Economatica 60,3%, EBIT
+80,4%, dívida líquida 84,5%, FCF 52,2%.
+**Pisos e tetos remedidos**: o "vale vazio" da nº44 não existe na base nova (a
+densidade de P/L sobe sem lacuna: 39 obs. em (0; 0,01], 506 em (0,5; 1], 3.905
+em (4; 5]). P/L ≤ 1 = 1,53% dos P/L positivos; P/VPA ≤ 0,1 = 0,79%; FCF yield >
+500% = 0,52%. Os casos extremos são empresas em recuperação judicial com ganho
+contábil não recorrente (OGX, PDG, Oi, MMX, Inepar, Americanas, Saraiva) — e o
+P/E da própria Economatica concorda. **Decidido**: os pisos/tetos ficam, como
+escolha de design (contabilidade real, mas não "barato"), com essa nova
+justificativa; a estatística da nº44 não vale mais.
+
+**Oráculo do P/L** (`valuation.conferir_pl_contra_economatica`, teste
+`test_oraculo_do_p_l`): 1996–2025, n = 109.577 — bruto **79,9%** a <1% (84,1%
+a <2%, mediana da razão 1,0000000000), `EX_DIVIDENDO` 40,0%, `AJUSTADO` 10,7%.
+
+**`timing.py`** reaproveita o P/L do motor (`valuation.earnings_yield_mediano`
+sobre a tabela de métricas); spread mensal; `classificar_mercado_barato`
+ganhou `minimo_historico`. **`benchmarks.py`**: frequência como parâmetro
+(`retorno_cdi("M")` etc.), `cdi_anualizado`, `fator_deflator_ipca` (nº155); os
+`retorno_trimestral_*` ficam como atalhos. **`metrics.py`**: `periodos_por_ano`
+em `cagr`, `volatilidade_anualizada`, `janelas_moveis`, `retornos_por_bloco` e
+`tabela_janelas_todas` (padrão 4, para não mudar o contrato); `valor_com_aportes`
+aceita o aporte por período. **`config.py`**: `frequencia`,
+`tratamento_dividendo`, `aporte_anual` (e `aporte_por_rodada`), `unidade`,
+`dedupe_empresa`, `histerese_liquidez`, `remunerar_caixa_cdi`,
+`versao_base_final`, `cenario`. **`selection.py`**: o ranking aceita
+`empresa_por_indice` e `desempate_por_periodo` (dedupe depois do ranking, nº161).
+
+**B.4 medido** (1997–2025, todas as classes elegíveis, top-10 por mês):
+
+| Métrica | Empresa-mês multi-classe com métrica | Melhor classe ≠ a mais líquida | Ticker-mês no top-10 só no "depois" (de 3.480) | Empresa-mês no top-10 só no "depois" |
+|---|---|---|---|---|
+| P/L | 17.024 | 10.333 | 702 | 230 |
+| EV/EBITDA | 16.110 | 9.638 | 619 | 139 |
+| P/VPA | 20.789 | 12.596 | 472 | 169 |
+| Dividend Yield | 24.908 | 14.254 | 607 | 186 |
+| EV/Receita | 18.188 | 10.483 | 458 | 134 |
+| FCF Yield | 10.530 | 5.959 | 266 (de 2.360) | 56 |
+| PEG | 8.542 | 5.276 | 700 | 128 |
+| Lucro Residual | 21.506 | 16.964 | 1.922 | 0 |
+
+Leitura: a classe mais barata quase nunca é a mais líquida (~60%), mas o
+conjunto de **empresas** no top-10 muda em 1,6%–6,6% dos empresa-mês (Lucro
+Residual não depende de preço: muda só a classe, 0 empresas). O padrão
+"antes" fica (nº161); o "depois" desempata classes de métrica igual pelo
+volume de 12 meses.
+
+**Custo do Monte Carlo (D13)** — 1997-01 a 2025-12 (348 meses × 1.051
+tickers, 268 elegíveis/mês em média), N = 10: `simular_carteira` aleatória
+**10,9 ms/simulação** no trimestral e **15,4 ms** no mensal; 100 simulações com
+índice de quota e agregação: 1,2 s (Q) e 1,6 s (M); o motor rotativo
+determinístico, 0,02–0,03 s. **Decidido**: grade de N da interface
+`[1, 2, 3, 5, 7, 10, 15, 20, 30, 40]` (10 valores, em vez de 40); estudos de
+seleção determinística (E, F) rodam **1 simulação** por cenário (as 500 seriam
+idênticas — dispersão zero, nº42/nº49); os aleatórios mantêm 500 (nº4).
+Estimativa a partir do custo medido (não medida de ponta a ponta): A ≈ 6
+cenários × 10 N × 500 × ~13 ms ≈ 6,5 min; B ≈ 10× isso; C e D ≈ 2× cada.
