@@ -13125,3 +13125,379 @@ Saída em `data/base_final/`: `base_final.parquet` (97 MB) e `.csv`
    para conferir o resultado.
 3. `valuation.preparar_derivadas` não pode ser aplicada à base final
    (item 1).
+
+## Sessão 14 (01/10/2026) — refatoração geral: motor, estudos, interface e dados sobre a base Economatica
+
+**Prompt do usuário (resumo fiel)**: executar a refatoração geral a partir de
+`ANALISE_MIGRACAO_ARQUITETURA.md`, em 8 camadas com portão de verificação
+(0 registro e handoff; 1 testes de caracterização; 2 camada de dados nova;
+3 runner de estudo e matriz de 6 cenários; 4 estudos A–F; 5 interface v2;
+6 limpeza; 7 documentação). As pendências D1–D14 do documento vieram
+decididas (Parte A); 4 questões ficaram para análise própria (Parte B: séries
+de cotação, início da janela, os 6 cenários, dedupe por empresa). Regras da
+sessão: não parar para perguntar, commits pré-autorizados, número só de
+comando rodado, parar na fronteira de camada se o orçamento acabar, e manter
+`ESTADO_REFATORACAO.md` (raiz) como handoff vivo, atualizado a cada camada.
+
+Antes de qualquer alteração, o trabalho pendente da sessão anterior foi
+commitado (`3be9952`, `a2b8c90`, `61e976f`, `c493909`). As decisões nº148 a
+nº165 abaixo foram gravadas **antes de qualquer alteração de código** (portão
+0). Números citados nelas foram medidos nesta sessão com scripts de leitura
+sobre `data/` (fora do repositório).
+
+### Decisão nº148 — Exceção temporária à regra "um commit por arquivo" nesta sessão
+
+**Decidido**: nesta refatoração os commits são agrupados por módulo/camada
+coerente (ex.: um módulo novo do motor e os testes dele; os scripts
+aposentados num commit só), mensagem em inglês, Conventional Commits, uma
+linha. Pré-autorizado pelo usuário: não há pausa para confirmação.
+**Alternativa descartada**: um commit por arquivo (regra do `CLAUDE.md`) —
+geraria dezenas de commits de arquivos que só fazem sentido juntos (a própria
+exceção prevista no `CLAUDE.md`). **Vale só para esta sessão**; a regra
+permanente não muda.
+
+### Decisão nº149 — D1: duas frequências de primeira classe sobre uma grade mensal
+
+**Decidido**: a marcação a mercado é **sempre mensal** (a `base_final` é
+mensal, nº147). O calendário das rodadas de investimento (aporte + seleção +
+aplicação do caixa) é um parâmetro do estudo, `frequencia ∈ {M, Q}`: `M` =
+toda virada de mês; `Q` = só nos meses 3, 6, 9 e 12. Todo estudo roda nas
+duas. Consequências fixadas aqui:
+- métricas, janelas e bootstrap passam a usar a grade mensal (12 períodos por
+  ano) nas duas frequências — o que muda entre M e Q é o calendário das
+  rodadas, não o eixo de medição;
+- o aporte é definido **por ano** (`aporte_anual`, padrão R$ 4.000 = os
+  R$ 1.000 por trimestre de antes) e dividido pelas rodadas (Q: 1.000;
+  M: 333,33). Assim o "valor em R$" é comparável entre frequências; o índice
+  de quota não depende do aporte (linearidade, nº26);
+- `N` continua sendo "ações por rodada" (decisão de design nº1); no mensal,
+  com a carteira que nunca vende, isso dá 3× mais compras por ano — efeito
+  legítimo da frequência, a ser lido como tal na comparação M × Q.
+
+**Alternativa descartada**: escolher uma frequência só (o documento
+recomendava trimestral como padrão). **Invalida**: na decisão de design nº1,
+"período" passa a significar "rodada" e o aporte passa a ser anual dividido
+pelas rodadas.
+
+### Decisão nº150 — D2: a unidade econômica é a empresa — no máximo 1 ticker por empresa por rodada, o mais líquido
+
+**Decidido** (regra obrigatória, vale para sorteio e ranking):
+- **Empresa** = `CAD__ID_EMPRESA` (presente em 100% das linhas elegíveis
+  com preço desde 1995; estático, o de hoje).
+- **Liquidez** = soma do volume financeiro (`VOLUME_FINANCEIRO_AJUSTADO` de
+  Cotações, que não é reescrito por evento — nº147) dos **12 meses que
+  terminam no mês de decisão**. O mês de decisão entra porque a decisão é no
+  fechamento do último dia útil dele (nº147): é o mesmo conjunto de
+  informação que já define a elegibilidade mensal do universo B3 (nº118).
+  Nunca volume futuro.
+- **Desempate**: ordem alfabética do ticker (determinístico).
+- **Estabilidade (histerese 1,5×)**: a classe escolhida no mês anterior
+  continua escolhida enquanto for elegível, a não ser que outra classe da
+  mesma empresa tenha volume de 12 meses maior que 1,5× o dela. A escolha é
+  calculada mês a mês, uma vez, como propriedade do dado (não do estudo) —
+  o universo é idêntico entre estudos e entre as duas frequências (Q usa a
+  escolha do mês 3/6/9/12).
+- **Medido** (1995-01 a 2025-12, linhas elegíveis com preço): 43,4% dos
+  ticker-mês (55.410) são de empresas com mais de 1 ticker elegível no mês
+  (26.184 de 98.442 empresa-mês). A classe de maior volume troca entre
+  meses consecutivos em **2,02%** dos empresa-mês multi-classe (530 trocas)
+  sem histerese; com histerese 1,25× 1,18%; **1,5× 0,98%** (257); 2,0×
+  0,72%. Escolhido 1,5×: corta à metade sem prender a escolha a uma classe
+  que perdeu liquidez de verdade.
+- Na carteira que nunca vende, troca de classe não gera venda (a posição
+  antiga fica). No Estudo F, uma troca obriga a vender a classe antiga — a
+  histerese existe principalmente para isso.
+
+**Alternativa descartada**: ticker como unidade (o documento recomendava,
+com regra opcional) — o usuário fixou a empresa. **Invalida**: nada
+registrado antes tratava classe; o painel CVM já operava por empresa
+(`codigo_cvm`), então a regra recupera essa propriedade na base nova.
+
+### Decisão nº151 — D3/D4: o início da base (1986–1994) é descartado, sem apêndice; o ano exato sai da análise B.2
+
+**Decidido**: nenhum estudo usa 1986–1994; não há estudo-apêndice do regime
+de alta inflação. O ano de início (1995, 1996 ou 1997) é decidido por análise
+(decisão nº162 com a medição; decisão final depois da sensibilidade, na
+camada 3). **Alternativa descartada**: apêndice 1986–1994 em termos reais
+(seção 6.5 da análise). **Motivo**: seção 6 da análise — o sinal de valuation
+e o benchmark ficam contaminados pela inflação, e o motor não tolera a
+mistura de regimes. **Invalida**: a janela 2010–2025 dos estudos A–F (que
+vinha da cobertura do painel CVM).
+
+### Decisão nº152 — D5: o reinvestimento de dividendos vira parâmetro com 3 tratamentos; a nº3 original vira um deles
+
+**Decidido**: `tratamento_dividendo ∈ {nenhum, acao, carteira}` (a semântica
+exata, o mapeamento para série de preço e a pergunta que cada um responde
+estão na decisão nº160). O tratamento `carteira` é exatamente a decisão de
+design nº3 original ("dividendo reinvestido pelo critério de seleção do
+estudo"): ela **não é descartada**, passa a ser 1 dos 3 tratamentos. Cisão e
+subscrição **não são modeladas agora**: as séries `EX_DIVIDENDO` e
+`AJUSTADO` já absorvem o fator delas no preço (nº159), e o número de
+eventos que caem em posições simuladas na janela nova será medido e
+registrado. **Medido agora**: dentro do universo elegível, de 1995-01 a
+2025-12, há 74 cisões e 807 subscrições (desde 1996-01: 74 e 765; desde
+1997-01: 74 e 739). **Alternativa descartada**: remover o reinvestimento
+(versão anterior do plano). **Invalida**: a decisão de design nº3 como
+premissa única do motor.
+
+### Decisão nº153 — D6: setor macro a partir do setor da Economatica, NAICS como coluna informativa
+
+**Decidido**: novo mapa `SETOR_ECONOMATICA` (`CAD__`) → os 10 setores macro do
+Estudo B, com prioridade sobre qualquer outra fonte; o `SETOR_NAICS` mais
+específico entra como coluna informativa, sem uso em estudo. **Ressalva**:
+o setor é estático (o cadastro de hoje aplicado a todo o histórico) — a mesma
+limitação do cadastro da CVM; registrada como ressalva do Estudo B.
+**Alternativa descartada**: manter o mapa das 53 categorias de atividade da
+CVM. **Invalida**: `data/setor_mapping.csv` como fonte do setor.
+
+### Decisão nº154 — D7: o notebook passa a ser a fonte; os `*_build_notebook.py` são aposentados
+
+**Decidido**: os notebooks de `cases/` são editados diretamente e são a fonte
+do estudo; os 6 geradores `*_build_notebook.py` são apagados (ficam no
+histórico do git). Os 12 scripts de export/interface são substituídos por um
+exportador genérico (camada 3). **Alternativa descartada**: gerador como
+única fonte. **Motivo**: o usuário revisa notebook por notebook, e a cópia em
+string Python já divergiu (decisão nº163). **Invalida**: a regra do
+`CLAUDE.md` "geradores … são mantidos, não descartados" — atualizada na
+camada 7.
+
+### Decisão nº155 — D8: métricas nominais contra o CDI; "valor em R$" também em R$ constantes de dez/2025
+
+**Decidido**: CAGR, Sharpe, Sortino, drawdown e comparação com benchmark ficam
+nominais contra o CDI (depois de 1995 os dois lados estão na mesma moeda e o
+excesso é o que importa). O "valor em R$" (carteira com aportes) ganha também
+a versão deflacionada pelo IPCA para R$ de dez/2025, se o custo de cálculo
+for desprezível; se encarecer, fica adiado com registro.
+
+### Decisão nº156 — D9: testes do motor em `src/tests/` com pytest
+
+**Decidido**: `src/tests/`, pytest. **Alternativa descartada**: funções
+`rodar_autoteste_*` no estilo das extrações. **Motivo**: o motor é
+importável e não depende de notebook; pytest dá descoberta e relatório
+padrão. Testes que dependem de `data/` (não versionado) pulam quando o dado
+não existe.
+
+### Decisão nº157 — D10–D13: ECharts 6 embutido, comparação contra o aleatório A, grade de N depois de medir
+
+**Decidido**: ECharts 6 vendorizado e embutido, sem CDN (D10/D11); a
+comparação de primeira classe é o excesso sobre o aleatório A na mesma
+janela, mais CDI e Ibovespa (D12); a grade de N exportada só é fixada depois
+de medir o custo do Monte Carlo na janela nova, agora com 6 execuções por
+estudo (D13).
+
+### Decisão nº158 — D14: o que sai de `data/` e o que fica
+
+**Decidido**: remover `data/cad_cia_aberta.csv`, os 16
+`data/raw_cvm_fca/fca_cia_aberta_geral_*.csv`, a pasta
+`data/snapshot_painel/` e as cópias `.csv` redundantes de parquet, **exceto**
+`data/base_final/base_final.csv`. Manter `data/B3_COTAHIST/`, os `.xlsx` de
+`atributos/` e os parquets de auditoria. Executado só na camada 6, depois de
+o inventário (tamanho e sha) do que sai ser gravado aqui e de conferir
+leitor por leitor no repositório. `snapshot_painel/` é a proveniência dos
+`results/` antigos; como `results/` é regerado inteiro na base nova, a
+remoção é consistente.
+
+### Decisão nº159 — B.1: quais séries de cotação usar, em qual uso (e as combinações proibidas)
+
+**O que existe** (catálogo, seções 1.6 e 3; nº100/nº104/nº109): o `Close`
+vem em 3 variantes de `AdjustByCorporateActions`, todas em
+`cotacoes_mensais.parquet` e na `base_final`:
+
+| Coluna | Ajuste | Absorve | Não absorve |
+|---|---|---|---|
+| `PRECO_FECHAMENTO_BRUTO` | `No` | nada (preço negociado, nunca reescrito) | — |
+| `PRECO_FECHAMENTO_EX_DIVIDENDO` | `YesExceptForCashDividends` | desdobramento, grupamento, bonificação, ajuste de capital e os demais fatores estruturais (cisão, subscrição) | provento em dinheiro (dividendo, JCP) |
+| `PRECO_FECHAMENTO_AJUSTADO` | `Yes` (padrão) | tudo acima **e** o provento em dinheiro (reinvestido na própria ação, na data-ex) | — |
+
+Os níveis de `EX_DIVIDENDO` e `AJUSTADO` são reescritos a cada evento novo
+(nº142): só a razão entre meses consecutivos tem significado. A presença de
+preço é idêntica entre `BRUTO` e `EX_DIVIDENDO` (0 linhas divergentes);
+`AJUSTADO` falta em 87 linhas de 15 tickers (ex. `CORR3`, sem a variante
+ajustada, nº132).
+
+**Decidido, por uso:**
+- **Simulação de retorno — com dividendo**: `PRECO_FECHAMENTO_AJUSTADO`. Já
+  embute o provento em dinheiro reinvestido na própria ação; é a série do
+  tratamento `acao`.
+- **Simulação de retorno — sem dividendo**: `PRECO_FECHAMENTO_EX_DIVIDENDO`.
+  Reflete os eventos estruturais e deixa o provento de fora do preço; é a
+  série dos tratamentos `nenhum` e `carteira`, com o provento em dinheiro
+  entrando (ou não) explicitamente.
+- **Valor de mercado e múltiplos**: `PRECO_FECHAMENTO_BRUTO` ×
+  `QTD__QTD_ACOES_VIGENTE`. Medido: `QTD_ACOES` é a quantidade **total da
+  empresa** (todas as classes: `PETR3` e `PETR4` têm o mesmo
+  1,30445×10¹⁰ em 2015-06) e **da época** (não retroajustada, nº142); por
+  isso combina com o preço da época, o bruto. **Prova pelo oráculo**
+  (`CONF__IMERC__`, 1996–2025, ticker-mês elegíveis, balanço alinhado pela
+  data do balanço como a Economatica faz; n = 109.627):
+
+  | Série de preço × quantidade | P/E da Economatica reproduzido a <1% | a <2% |
+  |---|---|---|
+  | `BRUTO` × `QTD_ACOES` do trimestre | 76,4% | 80,9% |
+  | `BRUTO` × `QTD__QTD_ACOES_VIGENTE` | **79,9%** | 84,1% |
+  | `EX_DIVIDENDO` × `QTD_ACOES` | 38,7% | 41,2% |
+  | `AJUSTADO` × `QTD_ACOES` | 10,6% | 12,0% |
+
+  `MarketCapitaliz` × (`BRUTO` × quantidade do trimestre ajustada pelos
+  eventos até o fim do mês), empresas de 1 ticker: **96,3%** a <1%
+  (n = 37.985). O P/E da Economatica usa o lucro dos controladores
+  (`Net Income__12m`: 79,9%; `Consol Net Inc__12m`: 52,0%) e o P/BV usa o PL
+  dos controladores (`Stock Eq Par`: 89,2%; `Stock Eq Total`: 58,6%). A
+  convenção da Economatica para empresa multi-classe é **preço da classe ×
+  quantidade total** (P/E de `PETR3` e `PETR4` em 2015-06 diferem na razão
+  exata dos preços: −7,018 ÷ −6,358 = 14,03 ÷ 12,71). O motor adota a mesma
+  convenção (nº161).
+- **Provento em dinheiro**: `proventos_estruturados.VALOR_RS_POR_ACAO` está na
+  base de ações **da época** (bruta). Medido em 27.606 eventos em dinheiro
+  com preço no mês anterior: `valor ÷ BRUTO` bate com `1 − FATOR_AJUSTE`
+  (mediana 1,002; 88% a ±20%); `valor ÷ EX_DIVIDENDO` não bate onde há evento
+  estrutural depois (12% a ±20% em 15.558 eventos). Logo, para creditar o
+  provento numa posição medida em unidades da série `EX_DIVIDENDO`, o valor
+  por ação é convertido: `valor × EX_DIVIDENDO ÷ BRUTO` no mês do evento.
+  Sem essa conversão, o provento de uma ação que depois se desdobrou 1:10
+  seria creditado 10× (bug evitado, registrado aqui).
+
+**Série proibida em todo lugar**: nenhuma — as 3 têm uso legítimo. As
+proibições são **por combinação**:
+1. `AJUSTADO` + crédito de provento em caixa = dividendo contado duas vezes.
+   O motor torna isso impossível de passar em silêncio: a estrutura de dados
+   da simulação carrega "a série de preço já embute provento" e levanta erro
+   se receber matriz de provento não nula junto com ela.
+2. `BRUTO` para retorno: desdobramento/grupamento viram ganho/perda falsos.
+3. Nível de `AJUSTADO`/`EX_DIVIDENDO` em sinal (valor de mercado, múltiplo,
+   comparação de nível): o nível depende de eventos futuros (nº142).
+4. `QTD_TITULOS_*` (ações negociadas no mês) nunca como quantidade em
+   circulação.
+
+**Invalida**: a recomendação única da nº109 (`EX_DIVIDENDO` como "o" preço do
+motor) — continua valendo para `nenhum`/`carteira`; `acao` usa `AJUSTADO`.
+
+### Decisão nº160 — B.3: os 6 cenários por estudo (2 frequências × 3 tratamentos de dividendo)
+
+**Decidido** — duas dimensões do config, nunca 6 estudos:
+
+| Tratamento | Série de preço | Provento em dinheiro | Pergunta que responde |
+|---|---|---|---|
+| `nenhum` | `EX_DIVIDENDO` | calculado e registrado (`dividendos_periodo`), mas **retirado** da carteira: não entra no caixa nem no valor | Quanto a seleção rende só pela valorização de preço? |
+| `acao` | `AJUSTADO` | matriz de provento **zero** (o preço já o reinveste na própria ação, na data-ex); erro se houver crédito | Qual o retorno total de quem segura exatamente o que comprou? |
+| `carteira` | `EX_DIVIDENDO` | creditado na data-ex (convertido para a base ajustada, nº159), vai para o caixa e é aplicado na **próxima rodada** pela regra de seleção do estudo | O que muda quando o provento é redirecionado pelo critério do estudo (nº3 original)? |
+
+- **Semântica de "não reinvestido"**: descartado (retirado), não acumulado.
+  Acumular parado misturaria uma perda de caixa arbitrária (dependente do
+  histórico de proventos) ao retorno de preço; acumular com CDI seria um
+  quarto tratamento ("reinvestido em renda fixa"), não "não reinvestido". Com
+  o provento retirado, a diferença `acao − nenhum` mede a contribuição do
+  provento e `carteira − acao` mede o efeito do redirecionamento. O total
+  retirado fica registrado por período.
+- **Caixa entre rodadas** (`carteira`): o provento creditado num mês sem
+  rodada espera no caixa até a próxima (Q: até ~3 meses; M: até o fim do mês
+  da data-ex). **Todo caixa parado rende CDI**, em todos os estudos — a mesma
+  regra que D, E e F já usavam (nº39/nº49); sem isso, a comparação M × Q
+  mediria arrasto de caixa, não a frequência. O caixa é um só: no Estudo D, o
+  caixa das rodadas "caras" e o provento esperando somam no mesmo saldo,
+  rendem o mesmo CDI e são aplicados na próxima rodada "barata".
+- **Calendário dentro do mês**: o provento entra no mês da **data-ex**
+  (`DATA_EX_1` + 1 dia útil), que é quando as séries `EX_DIVIDENDO` e
+  `AJUSTADO` aplicam o fator — assim `acao` e `carteira` reconhecem o mesmo
+  evento no mesmo mês. (A `base_final` agrega `PROV__` pelo mês da data-com,
+  correto para sinal; para o crédito em caixa, o motor usa a data-ex.)
+- **Elegibilidade idêntica nos 3 tratamentos**: para comprar, o mês de
+  decisão precisa ter `BRUTO`, `EX_DIVIDENDO` e `AJUSTADO` (as 87 linhas sem
+  `AJUSTADO`, nº159, ficam fora nos três).
+- **Simplificação mantida**: JCP entra bruto (sem os 15% retidos na fonte),
+  como na era CVM e na série `AJUSTADO` da Economatica.
+
+**Invalida**: a decisão de design nº3 como premissa única; o parâmetro
+`reinvestir_dividendos` do motor passa a ser derivado do tratamento.
+
+### Decisão nº161 — B.4: dedupe por empresa antes da seleção (padrão) ou depois do ranking (opção)
+
+**As duas alternativas**:
+- **Antes** (padrão): o universo de cada mês já tem 1 ticker por empresa (o
+  mais líquido, nº150); a métrica de valuation é a desse ticker (preço da
+  classe × quantidade total, a convenção da Economatica, nº159). O universo é
+  idêntico entre estudos — A, B, C, D, E e F sorteiam/rankeiam o mesmo
+  conjunto de empresas, e o excesso sobre A (D12) compara o mesmo universo.
+- **Depois** (opção `dedupe_empresa: depois`, só para seleção por ranking):
+  todas as classes elegíveis entram no ranking; ao preencher o top-N, uma
+  empresa já escolhida é pulada. Preserva a classe mais barata (ex.: PN com
+  desconto sobre ON), mas o universo efetivo depende do estudo.
+- Para sorteio aleatório, só "antes": sortear tickers e deduplicar depois
+  daria mais chance às empresas com mais classes.
+
+**Decidido**: "antes" como padrão — comparabilidade é o desenho do projeto
+(um motor, muitos estudos; excesso sobre o mesmo aleatório A), e a diferença
+entre classes da mesma empresa é diferença de preço de classe, não de
+valuation da empresa. A divergência (ticker-mês em que as duas escolhem
+classes ou empresas diferentes) será medida na camada 2 e registrada.
+
+### Decisão nº162 — B.2: critério de robustez para o início da janela e medição da qualidade do dado (decisão final depois da sensibilidade)
+
+**Critério** (pedido do usuário): robustez = janela × qualidade do dado ×
+reprodutibilidade. Medido na `base_final` (linhas elegíveis), por ano:
+
+| Ano | Cobertura de preço | Empresas/mês | Cobertura de fundamento¹ | Distorção da defasagem² (mediana / p90) | Balanço da era da correção monetária | TTM com trimestre dessa era | Consolidado × individual ambíguo³ | IPCA/mês |
+|---|---|---|---|---|---|---|---|---|
+| 1995 | 98,3% | 217 | 45,2% | 1,122 / 1,205 | 100% | 100% | 13,0% | 1,7% |
+| 1996 | 97,8% | 220 | 47,0% | 1,066 / 1,091 | 72,0% | 100% | 11,4% | 0,8% |
+| 1997 | 98,0% | 226 | 57,2% | 1,041 / 1,048 | 0% | 15,9% | 8,2% | 0,4% |
+| 1998 | 98,6% | 203 | 54,4% | 1,016 / 1,023 | 0% | 0% | 7,2% | 0,1% |
+| 1999 | 99,3% | 214 | 50,4% | 1,038 / 1,073 | 0% | 0% | 8,3% | 0,7% |
+| 2000 | 99,5% | 220 | 67,6% | 1,035 / 1,049 | 0% | 0% | 4,6% | 0,5% |
+| 2004–2025 (média) | 99,9% | 288 | 88,4% | 1,016 / 1,032 | 0% | 0% | 4,3% | 0,5% |
+
+¹ linha com preço e com lucro 12m, PL dos controladores e quantidade, de
+balanço com até 12 meses. ² IPCA da data de decisão ÷ IPCA do mês do balanço
+usado (quanto a inflação acumulada na defasagem real infla preço ÷
+fundamento). ³ critério da nº141 no formato industrial.
+`FiAODa` = 0% em todos os anos antes de 2010: a disponibilidade de 1995–2009
+é inteira o fallback +90/+140 dias (nº143) — a hipótese não verificável é a
+mesma para 1995, 1996 e 1997; o que muda é o custo de ela estar errada (1 mês
+de erro custa ~1,7% em 1995, ~0,8% em 1996, ~0,4% em 1997).
+
+**Janela**: 1995-01 → 372 meses / 31 blocos de 1 ano; 1996-01 → 360 / 30;
+1997-01 → 348 / 29.
+
+**Leitura provisória**: para estudos só de preço, 1995 já passa (preço
+coberto, inflação e CDI real no nível do pós-2000, seção 6.7 da análise);
+para estudos com fundamento, 1996 ainda usa balanço da era da correção
+monetária em 72% das linhas e TTM dela em 100% — 1997 é o primeiro ano limpo
+(TTM com trimestre de 1995/1996 em 15,9%, distorção ≤ 4%). Os dois critérios
+apontam datas diferentes (1995 × 1997). A decisão final — início único para
+todos (preferido pelo usuário, pela comparabilidade) ou início por tipo de
+estudo — sai depois da sensibilidade 1995-01 / 1996-01 / 1997-01 num estudo
+de preço e num de fundamento (camada 3), registrada em entrada própria.
+**Invalida**: a seção 6.7 da análise (1995-01 preço / 1996-01 fundamento)
+fica revista por esta medição: 1996 não é limpo para fundamento.
+
+### Decisão nº163 — Achado: os 6 `*_build_notebook.py` não têm a correção nº56–nº58, apesar dos commits `fix:`
+
+`grep diagnosticar_descontinuidades_preco` nos 6 geradores dá 0 ocorrências.
+Os commits "`fix: apply price-discontinuity correction to Estudo X notebook
+generator`" (ex. `9eaed7c` para A) não contêm a correção: no de A o diff é uma
+linha de prosa (o caminho `v1/`). Regerar os notebooks pelos geradores teria
+desfeito a correção nº56–nº58 em silêncio — a mesma classe de erro da nº58,
+do lado do gerador. Resolvido pela nº154 (geradores aposentados). Fonte:
+`ANALISE_MIGRACAO_ARQUITETURA.md`, seção 2.3.
+
+### Decisão nº164 — Achado: a justificativa de moeda da seção 6.5.5 do catálogo não cobre preço ÷ fundamento com defasagem
+
+A seção 6.5.5 do catálogo diz para não pedir `"Inflation adjusted"` porque
+"múltiplo é razão entre valores do mesmo período". Vale para razões dentro do
+mesmo balanço (nº130), mas o múltiplo do motor é preço da data de decisão ÷
+fundamento da data do balanço: com a defasagem real (mediana de 6 meses antes
+de 1999), a inflação acumulada infla a razão (tabela da nº162: ×1,12 em 1995;
+×7,0 em 1994). Na janela escolhida isso fica entre ×1,02 e ×1,07 e não é
+corrigido; cortar o início (nº151) é a resposta. Fonte:
+`ANALISE_MIGRACAO_ARQUITETURA.md`, seção 6.2, item 7.
+
+### Decisão nº165 — Decisão de design nº7 (sem custo de transação) mantida, com o peso novo do mensal registrado
+
+**Decidido**: continua sem corretagem/spread (nº7); F continua pagando 15% de
+imposto sobre ganho de capital (nº48). **O que muda**: com rodadas mensais, a
+ausência de custo pesa mais — F mensal gira até 3× mais que F trimestral, e o
+tratamento `acao` reinveste cada provento na data-ex sem custo. A comparação
+M × Q de F é, por isso, um **teto** para o benefício da frequência mensal. No
+mensal, a apuração do imposto de F passa a ser mensal (o regime real); a
+isenção de R$ 20 mil/mês continua não modelada (conservador, nº48).
+**Invalida**: nada da nº7; acrescenta a ressalva.
