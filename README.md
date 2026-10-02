@@ -2,7 +2,7 @@
 
 Motor de backtest para estratégias de seleção de carteira no mercado acionário
 brasileiro (B3), construído sobre dado fundamentalista point-in-time (sem
-viés de antecipação).
+viés de antecipação), da Economatica.
 
 ## Objetivo
 
@@ -12,61 +12,74 @@ point-in-time?**
 
 Em vez de ir direto para um modelo multifator, o projeto sobe uma escada de
 complexidade, isolando **uma variável por vez**, sempre comparado contra o
-mesmo chão: seleção aleatória via simulação Monte Carlo.
+mesmo chão: o excesso sobre a seleção aleatória (Estudo A) **na mesma janela
+e no mesmo cenário**, ao lado do CDI e do Ibovespa.
 
 | Etapa | O que testa | Isola |
 |---|---|---|
 | A | Aleatório puro, universo elegível inteiro | nada — é o baseline |
-| B | Aleatório dentro de 1 setor macro por vez (10 sub-backtests) | efeito setorial |
+| B | Aleatório dentro de 1 setor macro por vez (10 variantes) | efeito setorial |
 | C | Aleatório dentro de 1 bucket de estilo por vez (Crescimento/Dividendos, por DY) | efeito de estilo de dividendo |
-| D | Aleatório, mas só compra em trimestre "barato" (earnings yield vs. CDI); caixa rende CDI nos "caro" | efeito de timing de mercado por valuation |
-| E | Ranking por 1 métrica de valuation por vez, sem sorteio (top-N do ranking), 8 sub-backtests comparáveis | primeira regra de seleção não-aleatória, isolada por métrica |
-| F | Igual a E (mesmas 8 métricas, mesmo universo), mas vende ao sair do top-N (rotação) e paga imposto de ganho de capital, em vez de nunca vender | efeito de rotação de carteira vs. buy-and-hold |
+| D | Aleatório, mas só compra quando o mercado está "barato" (earnings yield − CDI); caixa rende CDI nos meses "caros" | efeito de timing de mercado por valuation |
+| E | Ranking por 1 métrica de valuation por vez, sem sorteio (top-N do ranking), 8 variantes comparáveis | primeira regra de seleção não-aleatória, isolada por métrica |
+| F | Igual a E (mesmas 8 métricas, mesmo universo), mas vende ao sair do top-N (rotação) e paga imposto de ganho de capital | efeito de rotação de carteira vs. buy-and-hold |
 | G | Combinação simples de mais de uma métrica de valuation como critério único de seleção | efeito de combinar sinais de valuation |
 | H+ | Árvore de decisão / ML sobre múltiplos sinais | combinação de sinais mais geral |
 
-Cada etapa vive em `cases/<letra>_<nome>/` (1 notebook + `config.yaml`), com
-resultado exportado em `results/<estudo>/`. O histórico completo de como a
-tabela acima evoluiu (realocação de letras, mudança de escopo de cada
-etapa) está em `DECISOES.md`.
+Cada estudo roda em **6 cenários** — duas dimensões do mesmo config, nunca
+estudos separados:
+
+| | `nenhum` | `acao` | `carteira` |
+|---|---|---|---|
+| série de preço | `EX_DIVIDENDO` | `AJUSTADO` | `EX_DIVIDENDO` |
+| provento em dinheiro | retirado | reinvestido na própria ação, na data-ex | creditado no mês da data-ex e reinvestido pelo critério do estudo na rodada seguinte |
+
+× frequência das rodadas (compra e aporte): **Q** (trimestral, R$ 1.000 por
+rodada) ou **M** (mensal, R$ 333,33); a marcação é sempre mensal. Os resultados
+de um cenário ficam em `results/<estudo>/<frequência>_<tratamento>/` (ex.:
+`Q_carteira`). Janela comum: **1997-01 a 2025-12** (o D simula de 1999-01,
+por precisar de 24 meses de histórico do sinal).
+
+Cada etapa vive em `cases/<letra>_<nome>/` (1 notebook + `config.yaml`). O
+histórico completo de como a tabela acima evoluiu está em `DECISOES.md`.
 
 ## Meios
 
-- **Dado fundamentalista point-in-time**: o motor nunca usa, num período,
-  informação que só ficou pública depois dele (disciplina aplicada tanto ao
-  universo elegível quanto ao valor de cada indicador — ver as 8 decisões
-  de design abaixo, itens 1–8, e `DECISOES.md` para o mecanismo exato).
-- **Monte Carlo como baseline**: toda etapa que envolve sorteio (A–E) roda
-  como distribuição (500 simulações), nunca como um único resultado.
-- **Um motor, muitos estudos**: cada regra de seleção (aleatória, setorial,
-  por valuation, por rotação...) é só uma função de "quais tickers, que
-  peso, em que período" — o resto (avançar no tempo, aplicar retorno,
-  comparar com benchmark) é compartilhado, vive em `src/engine/`, e não é
-  duplicado por estudo (ver `CLAUDE.md`).
-- **Fonte de dado em migração**: o dado fundamentalista está migrando de
-  CVM (via `brazilian_financial_database`) para Economatica — ver
-  "Status" abaixo e `DECISOES.md` a partir da Sessão 10.
+- **Dado point-in-time da Economatica** (`data/base_final/`): 1 linha por
+  ticker × mês elegível, cada balanço só a partir de quando ficou público.
+- **A unidade é a empresa**: no máximo 1 ticker por empresa por rodada, a
+  classe mais líquida em 12 meses (com histerese), no sorteio e no ranking.
+- **Monte Carlo como baseline**: toda variante com sorteio roda como
+  distribuição (500 simulações), nunca como um único resultado; o ranking,
+  determinístico, roda 1.
+- **Um motor, muitos estudos**: cada regra de seleção é só uma função de
+  "quais tickers, que peso, em que período" — o resto (avançar no tempo,
+  aplicar retorno, comparar com benchmark, os 6 cenários) é compartilhado,
+  vive em `src/engine/` e não é duplicado por estudo (ver `CLAUDE.md`).
 
 ### As 8 decisões de design que evitam viés implícito no motor
 
-Fechadas em 09/09/2026; qualquer mudança futura é registrada em
-`DECISOES.md`, não só no código.
+Fechadas em 09/09/2026, revistas na refatoração de 01/10/2026; qualquer
+mudança futura é registrada em `DECISOES.md`, não só no código.
 
-1. **N ações por período = aporte novo, não alvo total.** A carteira nunca
-   vende — cresce a cada rebalanceamento (regra de A a E; F introduz a
-   primeira exceção deliberada, ver tabela acima).
-2. **Deslistagem = perda total** no evento (zera a posição) — premissa
-   conservadora, evita viés de sobrevivência.
-3. **Dividendos são reinvestidos**, pelo mesmo critério de seleção do
-   estudo em curso (nunca ficam em caixa parado).
-4. **Baseline aleatório = 500 simulações Monte Carlo** por período;
-   reportar distribuição (mediana + percentil 10/90), nunca um sorteio só.
-5. **Janelas móveis sobrepostas não são observações independentes** —
-   relatórios não tratam "N janelas testadas" como N amostras.
+1. **N empresas por rodada = aporte novo, não alvo total.** A carteira nunca
+   vende — cresce a cada rodada (regra de A a E; F é a exceção deliberada).
+   As N são empresas distintas (1 ticker por empresa).
+2. **Deslistagem = perda total** no mês seguinte ao último preço da série —
+   premissa conservadora, evita viés de sobrevivência.
+3. **O dividendo é uma dimensão do cenário**, não uma escolha fixa:
+   retirado (`nenhum`), reinvestido na própria ação (`acao`) ou reinvestido
+   pelo critério do estudo (`carteira`, o desenho original). Todo caixa
+   parado rende CDI.
+4. **Baseline aleatório = 500 simulações Monte Carlo**; reportar
+   distribuição (mediana + percentil 10/90), nunca um sorteio só.
+5. **Janelas móveis sobrepostas não são observações independentes** — a
+   robustez usa blocos não sobrepostos de 1 ano e bootstrap de blocos.
 6. **Disciplina point-in-time é do código de seleção**, não só do dado —
-   em cada período, usa só o que era conhecido até aquela data.
-7. **Sem custo de transação na v1** — simplificação explícita; F é a
-   primeira exceção (paga imposto de ganho de capital, sem corretagem).
+   em cada mês, usa só o que era conhecido até aquela data.
+7. **Sem custo de transação** — simplificação explícita, que pesa mais no
+   cenário mensal e na rotação; F paga imposto de ganho de capital, sem
+   corretagem.
 8. **Garimpo de hipótese**: antes de rodar cada etapa, registrar por
    escrito a expectativa — evita reescrever a narrativa depois do
    resultado.
@@ -75,7 +88,9 @@ Fechadas em 09/09/2026; qualquer mudança futura é registrada em
 
 ```
 backtests_fundamentalist_b3/
-├── cases/                              # fonte de cada estudo: 1 notebook + config.yaml
+├── interface.html                      # interface interativa única (abre com duplo clique, offline): os 6 estudos,
+│                                        # os 6 cenários como controles e o comparador; lê results/dados/*.js
+├── cases/                              # fonte de cada estudo: 1 notebook + config.yaml (o notebook é a fonte)
 │   ├── A_aleatorio_universo/           # Estudo A — seleção aleatória, universo inteiro
 │   ├── B_aleatorio_setorial/           # Estudo B — aleatório restrito a 1 setor por vez
 │   ├── C_crescimento_vs_dividendos/    # Estudo C — aleatório, bucket Crescimento vs. Dividendos
@@ -83,97 +98,77 @@ backtests_fundamentalist_b3/
 │   ├── E_ranking_valuation/            # Estudo E — ranking por métrica de valuation, top-N sem sorteio
 │   └── F_rotacao_valuation/            # Estudo F — igual a E, mas com rotação (vende ao sair do top-N)
 │
-├── results/                            # saída gerada de cada estudo (read-only, regerável a partir de cases/ + src/)
-│   └── <estudo>/                       # config_usado.json, métricas, equity curve, gráficos, interface.html
-│                                        # (ver "O que cada results/<estudo>/ contém", abaixo)
+├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
+│   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
+│   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 2)
 │
 ├── src/
 │   ├── engine/                         # motor compartilhado, importável — nunca duplicado por estudo
-│   │   ├── data_io.py                  # leitura do painel fundamentalista e séries externas (CDI/Selic/IPCA/Ibovespa)
-│   │   ├── universe.py                 # universo elegível por período; classificação setorial e crescimento/dividendos
+│   │   ├── data_io.py                  # leitura da base final, Cotações, Proventos, cadastro, demonstrativos e séries externas
+│   │   ├── universe.py                 # universo elegível por mês; 1 classe por empresa (liquidez, histerese); buckets de C
+│   │   ├── setores.py                  # setor da Economatica → 10 setores macro (NAICS só dentro de "Outros")
 │   │   ├── selection.py                # regras de seleção (aleatória; ranking top-N por métrica)
-│   │   ├── portfolio.py                # simulação vetorizada: avança no tempo, compra, reinveste, trata deslistagem
-│   │   ├── valuation.py                # métricas de valuation (P/L, EV/EBITDA, P/VPA, DY, ...) e cascata de fallback
-│   │   ├── timing.py                   # sinal de timing de mercado (earnings yield vs. CDI) usado pelo Estudo D
-│   │   ├── monte_carlo.py              # repete o motor N vezes com seeds independentes, agrega distribuição
-│   │   ├── benchmarks.py               # CDI, Selic, IPCA, Ibovespa agregados por período
-│   │   ├── metrics.py                  # índice de quota, CAGR, volatilidade, drawdown, Sharpe/Sortino/Calmar
-│   │   ├── robustez.py                 # bootstrap de blocos e correção de Bonferroni (estudos determinísticos E/F)
-│   │   ├── config.py                   # schema e gravação de config_usado.json
-│   │   ├── viz.py                      # paleta de cores padronizada e rótulo de valor final nos gráficos
-│   │   ├── interface_export.py         # serializa o resultado de um estudo no JSON que a interface consome
-│   │   ├── interface_template.html     # HTML/estrutura da interface interativa (compartilhado por todo estudo)
-│   │   ├── interface_style.css         # CSS da interface interativa
-│   │   └── interface_script.js         # JS da interface interativa (troca de aba, navegação, gráficos, composição)
+│   │   ├── portfolio.py                # simulação: as 3 séries de preço, proventos, rodadas Q/M, deslistagem, rotação
+│   │   ├── valuation.py                # as 8 métricas de valuation sobre a base final, pisos/tetos, oráculo do P/L
+│   │   ├── timing.py                   # sinal de timing de mercado (earnings yield vs. CDI) do Estudo D
+│   │   ├── monte_carlo.py              # repete o motor N vezes com seeds independentes, agrega a distribuição
+│   │   ├── benchmarks.py               # CDI, Selic, IPCA, Ibovespa por frequência; deflator IPCA
+│   │   ├── metrics.py                  # índice de quota, CAGR, volatilidade, drawdown, Sharpe/Sortino/Calmar, blocos
+│   │   ├── robustez.py                 # bootstrap de blocos e correção de Bonferroni
+│   │   ├── estudo.py                   # runner: variantes × 6 cenários × N, tabelas, sensibilidades, exportação
+│   │   ├── config.py                   # schema do config e gravação do config_usado.json
+│   │   ├── viz.py                      # paleta de cores e gráficos padrão (matplotlib) dos estudos
+│   │   └── interface/                  # interface v2: payload.py (dado, schema 2), render.py (monta o interface.html),
+│   │                                    # tokens.py (css/tokens.css gerado do viz.py), templates/, css/, js/ (módulos
+│   │                                    # sob window.B3) e vendor/ (ECharts 6, Apache-2.0, embutido no HTML)
 │   │
-│   └── scripts/                        # utilitários que rodam localmente, fora do motor importável
-│       ├── _baixar_ibovespa.py                            # baixa a série diária do Ibovespa para data/external/
-│       ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
-│       ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
-│       ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
-│       ├── _extrair_quantidade_acoes_economatica.ipynb    # extrai Quantidade de Ações (série trimestral) via Excel Add-in
-│       ├── _extrair_dados_cadastrais_economatica.ipynb    # extrai Dados Cadastrais (CNPJ, setor, ISIN, situação...) via Add-in
-│       ├── _extrair_demonstrativos_financeiros_economatica.ipynb  # extrai os 115 atributos de demonstrativos
-│       │                                                  # (DRE, balanço, DFC, DOAR, banco, seguradora, controle) via Add-in,
-│       │                                                  # consolidado (a Economatica serve o individual onde não há
-│       │                                                  # consolidado), com a data em que cada balanço ficou público
-│       ├── _extrair_indicadores_financeiros_economatica.ipynb  # extrai os 67 indicadores financeiros (série trimestral,
-│       │                                                  # 12m/3m/sem período), depois de um teste de validação do período
-│       ├── _extrair_indicadores_mercado_economatica.ipynb # extrai os 15 indicadores de mercado (série mensal) e audita
-│       │                                                  # o point-in-time (data de divulgação × data do balanço)
-│       ├── _consolidar_dados.ipynb                        # último a rodar: junta as 7 extrações no universo mensal, point-in-time
-│       │                                                  # (cada balanço só a partir de quando ficou público) → data/base_final/
-│       ├── _opcionais_economatica.py                      # texto do 12º argumento consolidado/individual, lido pelos
-│       │                                                  # 3 notebooks que geram essa variante (definido só aqui)
-│       ├── _zeros_estruturais_economatica.py              # regra que troca por ausência o zero de item inexistente no plano
-│       │                                                  # de contas do período, lida pelos 2 notebooks de séries contábeis
-│       ├── _calcular_excels_economatica.py                # automatiza o passo manual: abre cada .xlsx no Excel (pywin32),
-│       │                                                  # faz login na Economatica (pyautogui), espera, salva e fecha
-│       └── {A..F}_build_notebook.py / _export_resultados.py / _build_interface.py
-│                                        # geradores determinísticos: regeram cases/<estudo>.ipynb, results/<estudo>/
-│                                        # e results/<estudo>/interface.html a partir do motor + config.yaml
+│   ├── scripts/                        # utilitários que rodam localmente, fora do motor importável
+│   │   ├── exportar_estudo.py                             # exportador genérico: --estudo X [--freq] [--dividendo];
+│   │   │                                                  # grava results/<estudo>/, results/dados/ e o interface.html
+│   │   ├── _baixar_ibovespa.py                            # baixa a série diária do Ibovespa para data/external/
+│   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
+│   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
+│   │   ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
+│   │   ├── _extrair_quantidade_acoes_economatica.ipynb    # extrai Quantidade de Ações (série trimestral) via Excel Add-in
+│   │   ├── _extrair_dados_cadastrais_economatica.ipynb    # extrai Dados Cadastrais (CNPJ, setor, ISIN, situação...) via Add-in
+│   │   ├── _extrair_demonstrativos_financeiros_economatica.ipynb  # extrai os 115 atributos de demonstrativos
+│   │   │                                                  # (DRE, balanço, DFC, DOAR, banco, seguradora, controle) via Add-in,
+│   │   │                                                  # com a data em que cada balanço ficou público
+│   │   ├── _extrair_indicadores_financeiros_economatica.ipynb  # extrai os 67 indicadores financeiros (série trimestral)
+│   │   ├── _extrair_indicadores_mercado_economatica.ipynb # extrai os 15 indicadores de mercado (série mensal) e audita
+│   │   │                                                  # o point-in-time (data de divulgação × data do balanço)
+│   │   ├── _consolidar_dados.ipynb                        # último a rodar: junta as 7 extrações no universo mensal, point-in-time
+│   │   │                                                  # → data/base_final/
+│   │   ├── _opcionais_economatica.py                      # texto do 12º argumento consolidado/individual das fórmulas
+│   │   ├── _zeros_estruturais_economatica.py              # troca por ausência o zero de item inexistente no plano de contas
+│   │   └── _calcular_excels_economatica.py                # automatiza o cálculo dos .xlsx no Excel (pywin32/pyautogui)
+│   │
+│   └── tests/                          # pytest: caracterização do núcleo, motor com dado sintético, interface e,
+│                                        # marcados `dados`, conferências contra a base real (pulam sem data/)
 │
 ├── data/                                # não versionado (.gitignore) — grande, binário e/ou reproduzível da origem
-│   ├── snapshot_painel/                # ⚠️ origem CVM, em migração — cópia versionada do painel fundamentalista
-│   │                                    # (painel_fundamentalista_wide.parquet + manifest.json com hash/proveniência)
-│   ├── universo_investivel/            # saída de _construir_universo_investivel_cotahist.ipynb (decisões nº118/nº119):
-│   │   │                                # universo_etapa_A_cotahist / universo_etapa_B_identidade / universo_final
-│   │   │                                # (.parquet — o final é o que as extrações leem), funil_auditoria.parquet,
-│   │   │                                # funil_resumo_por_ano.csv, universo_manifest.json (versão), historico.jsonl
-│   │   └── identidade/                 # .xlsx das 2 rodadas de Excel (ISIN; série bruta), revisao_manual.csv,
-│   │                                    # mapa_manual.csv (renomeações pós-2025 pesquisadas, com fonte — nº119)
-│   ├── cotacoes_economatica/           # Cotações extraídas da Economatica (saída de _extrair_cotacoes_economatica.ipynb)
-│   │   └── atributos/                  # .xlsx intermediários por atributo/variante/partição (etapa de cálculo manual)
+│   ├── README.md                       # o único arquivo versionado de data/: o que fica aqui e como reobter
+│   ├── B3_COTAHIST/                    # arquivos anuais da B3 (entrada do universo investível)
+│   ├── universo_investivel/            # saída de _construir_universo_investivel_cotahist.ipynb: etapas A/B/final,
+│   │   └── identidade/                 # funil de auditoria, manifest e histórico; .xlsx das 2 rodadas de identidade
+│   ├── cotacoes_economatica/           # Cotações (as 3 séries de fechamento e o volume); atributos/ com os .xlsx
 │   ├── proventos_economatica/          # Proventos extraídos + proventos_estruturados.parquet
-│   ├── quantidade_acoes_economatica/   # Quantidade de Ações (saída de _extrair_quantidade_acoes_economatica.ipynb)
-│   ├── dados_cadastrais_economatica/   # Dados Cadastrais, 1 linha por ticker (saída de _extrair_dados_cadastrais_economatica.ipynb)
-│   ├── demonstrativos_financeiros_economatica/  # saída de _extrair_demonstrativos_financeiros_economatica.ipynb:
-│   │   │                                # bases longa/larga e controles estáticos (.parquet), relatórios de cobertura/nulos,
-│   │   │                                # manifest.json (universo, atributos, hash, mapa termo↔arquivo), historico.jsonl,
-│   │   │                                # automacao_excel.jsonl (log de _calcular_excels_economatica.py)
-│   │   └── atributos/                  # .xlsx de fórmulas em 8 subpastas (00_controle, 01_dre, 02_balanco_ativo,
-│   │                                    # 03_balanco_passivo_pl, 04_fluxo_caixa_dfc, 05_doar, 06_bancos, 07_seguradoras);
-│   │                                    # em cada uma, 1 pasta por atributo com 1 .xlsx por período × partição de tickers
-│   ├── indicadores_financeiros_economatica/  # saída de _extrair_indicadores_financeiros_economatica.ipynb:
-│   │   │                                # bases longa/larga (.parquet, com o formato da empresa), relatórios, manifest.json
-│   │   │                                # (termo exato <-> arquivo), historico.jsonl, teste_validacao_resultado.csv
-│   │   ├── teste_validacao/            # 6 .xlsx do teste de validação do período (1 por ticker de teste)
-│   │   └── atributos/                  # .xlsx em 7 subpastas (00_dados_por_acao ... 06_so_banco), 1 pasta por atributo
-│   ├── indicadores_mercado_economatica/  # saída de _extrair_indicadores_mercado_economatica.ipynb: bases longa/larga
-│   │   │                                # (ticker × fim de mês), relatórios, auditoria point-in-time, manifest, historico
-│   │   └── atributos/                  # 1 pasta por atributo com 1 .xlsx por variante × partição de tickers
-│   ├── base_final/                     # saída de _consolidar_dados.ipynb: base_final (.parquet/.csv, 1 linha por ticker × mês
-│   │                                    # elegível, 1 coluna por atributo), dicionario_colunas.csv, relatório de auditoria,
-│   │                                    # manifest.json (versão/hash de cada fonte), historico.jsonl
+│   ├── quantidade_acoes_economatica/   # Quantidade de Ações
+│   ├── dados_cadastrais_economatica/   # Dados Cadastrais, 1 linha por ticker
+│   ├── demonstrativos_financeiros_economatica/  # bases longa/larga, controles, relatórios, manifest; atributos/ (.xlsx)
+│   ├── indicadores_financeiros_economatica/     # bases longa/larga, relatórios, manifest; teste_validacao/, atributos/
+│   ├── indicadores_mercado_economatica/         # bases longa/larga, auditoria point-in-time, manifest; atributos/
+│   ├── base_final/                     # saída de _consolidar_dados.ipynb: base_final (.parquet/.csv), dicionário de
+│   │                                    # colunas, relatório de auditoria, manifest.json (versão/hash de cada fonte)
 │   ├── external/                       # séries externas: CDI, Selic, IPCA, Ibovespa
-│   └── setor_mapping.csv               # consolidação das categorias de atividade em 10 setores macro da B3
+│   ├── raw_cvm_fca/                    # valor_mobiliario da CVM, lido pelo notebook do universo
+│   └── setor_mapping.csv               # mapa setorial da era CVM (o motor atual usa src/engine/setores.py)
 │
 ├── references/                         # material de apoio consultado, não gerado pelo projeto
 │   ├── BacktestingEfeitoValor.pdf
-│   └── catalogo_dados_disponiveis_via_add_in_economatica.md  # catálogo de todas as extrações via Add-in: sintaxe
-│                                                # da fórmula e, por categoria, o que a Economatica fornece, o que é
-│                                                # extraído e por quê, a fórmula exata, notebook e pasta de saída
+│   └── catalogo_dados_disponiveis_via_add_in_economatica.md  # catálogo de todas as extrações via Add-in
 │
+├── pytest.ini                          # `python -m pytest -q` (tudo) ou `-m "not dados"` (sem a base real)
 ├── DECISOES.md                         # log cronológico de tudo: prompts, decisões, bugs, resultados (append-only)
 ├── CLAUDE.md                           # regras de conduta para qualquer sessão de IA que trabalhe neste repositório
 └── README.md                           # este arquivo
@@ -181,21 +176,21 @@ backtests_fundamentalist_b3/
 
 ### O que cada `results/<estudo>/` contém
 
-- `config_usado.json` — o `ConfigBacktest` exato que gerou o resultado
-  (seed, N, M, período), mais o hash do snapshot do painel usado.
-- `metrics_resumo.parquet`/`.csv` — CAGR, volatilidade, drawdown, Sharpe,
-  Sortino e Calmar (carteira vs. CDI vs. Ibovespa).
-- `equity_curve.parquet`/`.csv` — índice de quota e valor em R$ por
-  período (mediana + p10/p90 do Monte Carlo), lado a lado com os
-  benchmarks.
-- `auditoria_trimestral.csv` — a simulação ilustrativa, período a período.
-- `graficos/*.png` — as figuras do notebook, exportadas em arquivo.
-- `interface.html` — página interativa autocontida (gerada a partir de
-  `src/engine/interface_*`).
+- `<frequência>_<tratamento>/` (6 pastas): `config_usado.json` (o config
+  exato, com as duas dimensões do cenário e o sha da base final),
+  `metrics_resumo` (CAGR, volatilidade, drawdown, Sharpe, Sortino, Calmar,
+  excesso sobre CDI e sobre o aleatório A, valor final e aporte nominal e
+  corrigido pelo IPCA), `equity_curve` (quota e valor em R$ por mês, mediana
+  e p10/p90, com CDI e Ibovespa) e `auditoria_ilustrativa.csv` (a simulação
+  ilustrativa mês a mês).
+- Tabelas do estudo: `resumo_cenarios.csv`, `vitorias_blocos.csv`,
+  `robustez_vs_cdi.csv`, `robustez_vs_aleatorio.csv`, `variantes.json`.
+- `graficos/*.png` — rentabilidade e vitórias por cenário, e cada variante
+  nos 6 cenários.
 
-O notebook (`.ipynb`) em si só existe em `cases/` — `results/` é sempre
-regerável a partir de `cases/` + `src/engine/`, por isso os geradores em
-`src/scripts/`.
+O notebook do estudo (`cases/`) grava essa pasta; o
+`src/scripts/exportar_estudo.py` chama as mesmas funções do motor e grava
+também o dado da interface (`results/dados/`) e o `interface.html`.
 
 ## Dados da Economatica — ordem de execução (fixa)
 
@@ -213,13 +208,11 @@ regerável a partir de `cases/` + `src/engine/`, por isso os geradores em
 6. `_extrair_demonstrativos_financeiros_economatica.ipynb` — os 115
    atributos da seção 6.3 de
    `references/catalogo_dados_disponiveis_via_add_in_economatica.md` (178
-   séries por ticker), 1 pasta por atributo, arquivos particionados por
-   ticker como nas outras extrações, em 2 variantes (consolidado preferido,
-   individual onde o consolidado é nulo).
+   séries por ticker), em 2 variantes (consolidado preferido, individual
+   onde o consolidado é nulo).
 7. `_extrair_indicadores_financeiros_economatica.ipynb` — os 67 indicadores
-   da seção 7 do catálogo: primeiro o teste de validação do período (6
-   arquivos), depois só as combinações que ele aprovar. Usa o formato da
-   empresa extraído em 6.
+   da seção 7 do catálogo: primeiro o teste de validação do período, depois
+   só as combinações que ele aprovar.
 8. `_extrair_indicadores_mercado_economatica.ipynb` — os 15 indicadores da
    seção 8, série mensal; a auditoria point-in-time usa a data de divulgação
    extraída em 6.
@@ -233,27 +226,19 @@ balanço individual (variante dos passos 6–8) é definido em
 
 Todas as extrações leem `data/universo_investivel/universo_final.parquet`.
 Quando o universo muda, cada uma percebe sozinha que seus `.xlsx` foram
-gerados para outra lista de tickers e os regera por inteiro (nunca partição
-incremental); a consolidação recusa arquivo de outro universo. Detalhes nas
-decisões nº118 e nº119 de `DECISOES.md`.
+gerados para outra lista de tickers e os regera por inteiro; a consolidação
+recusa arquivo de outro universo. Detalhes nas decisões nº118 e nº119 de
+`DECISOES.md`.
 
 ## Status
 
-`src/engine/` implementado e testado com dado real; Estudos A–F rodam
-ponta a ponta, cada um publicado como interface interativa própria. A
-fonte do dado **fundamentalista** está em migração de CVM para
-Economatica (ainda não conectada ao motor). O universo investível foi
-refeito nas decisões nº118/nº119 (identidade confirmada pelo ISIN ou pela
-série de preços; empresas em recuperação judicial, tickers pré-1998 e ações
-ao portador de 1986–1991 incluídos; na simulação com dado real, ~99% do
-volume de ações de 1991 em diante e 83–95% em 1986–1990). As 7 extrações da
-Economatica (Cadastrais, Cotações, Proventos, Quantidade de Ações,
-Demonstrativos, Indicadores Financeiros e Indicadores de Mercado) estão
-implementadas; o que cada uma extrai está em
-`references/catalogo_dados_disponiveis_via_add_in_economatica.md`. Para o estado
-exato de cada módulo, cada estudo e cada decisão que levou até aqui — ver
-`DECISOES.md`, que é o único lugar deste projeto onde esse histórico é
-mantido.
+O motor lê a base Economatica (`data/base_final/`), roda os 6 cenários por
+estudo e tem suíte de testes em `src/tests/`. Os Estudos A–F rodam ponta a
+ponta na janela 1997-01 a 2025-12, com resultado em `results/` e na
+interface única da raiz. DCF e NAV (Estudo E/F) continuam pendentes de dado
+externo. Para o estado exato de cada módulo, cada estudo e cada decisão — e
+para os resultados — ver `DECISOES.md`, que é o único lugar deste projeto
+onde esse histórico é mantido.
 
 ## Literatura de referência
 

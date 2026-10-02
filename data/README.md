@@ -5,36 +5,30 @@ no git** (ver `.gitignore` na raiz: `data/*` com exceção deste arquivo).
 Este `README.md` é o único arquivo de `data/` que fica no GitHub — serve
 só para o diretório não sumir/parecer vazio para quem clona o repositório.
 
-## Por que não versionar
+## O que fica aqui e por que não versionar
 
-- `data/snapshot_painel/` contém o snapshot do painel fundamentalista
-  (`painel_fundamentalista_wide.parquet` e arquivos relacionados) copiado
-  do repositório `brazilian_financial_database`. É binário, pesado e tem
-  origem em outro repositório — não faz sentido duplicar no histórico do
-  git aqui. **⚠️ OBSOLETO-PENDENTE** (DECISOES.md, Sessão 10, decisão nº59):
-  a proveniência desta pasta é CVM via `brazilian_financial_database` e vai
-  mudar para Economatica numa etapa futura — continua em uso normal até lá.
-- `data/universo_investivel/` — 🆕 **novo** (DECISOES.md, decisão nº60):
-  saída de `src/scripts/construir_universo_investivel_cotahist.ipynb`
-  (universo de ações investíveis a partir do COTAHIST da B3 — união,
-  trimestral e mensal). Também não versionado, pela mesma razão dos outros
-  diretórios de `data/` (reprodutível a partir do COTAHIST + cadastro CVM).
-  Não substitui `snapshot_painel/investable_tickers_per_period_validated.json`/
-  `excluded_tickers.csv` ainda — decisão em aberto.
-- `data/external/` contém séries baixadas (CDI, Selic, IPCA, Ibovespa) via
-  `src/scripts/baixar_ibovespa.py` e afins — são reprodutíveis a partir da
-  fonte, não precisam de histórico de versão no git.
-- `data/setor_mapping.csv` é pequeno, mas foi mantido fora do git por
-  consistência com o resto do diretório.
+- `B3_COTAHIST/` — arquivos anuais da B3, entrada do universo investível.
+- `universo_investivel/` — saída de
+  `src/scripts/_construir_universo_investivel_cotahist.ipynb`.
+- `*_economatica/` — as 7 extrações da Economatica (Cotações, Proventos,
+  Quantidade de Ações, Dados Cadastrais, Demonstrativos, Indicadores
+  Financeiros, Indicadores de Mercado), com os `.xlsx` de `atributos/`.
+- `base_final/` — a base que o motor lê (saída de
+  `src/scripts/_consolidar_dados.ipynb`), com o `manifest.json` que registra a
+  versão e o hash de cada fonte.
+- `external/` — CDI, Selic, IPCA e Ibovespa (`src/scripts/_baixar_ibovespa.py`).
+- `raw_cvm_fca/` — os `fca_cia_aberta_valor_mobiliario_*` da CVM, lidos pelo
+  notebook do universo.
+- `setor_mapping.csv` — mapa setorial da era CVM (o motor atual usa
+  `src/engine/setores.py`).
 
-## Como reobter os dados
+São arquivos grandes, binários, de fonte licenciada (Economatica) ou
+reprodutíveis da origem — não cabem no histórico do git.
 
-- `data/snapshot_painel/manifest.json` (quando presente localmente) traz o
-  hash e a data de origem do snapshot copiado do repositório de dados —
-  é a referência para saber exatamente qual versão do painel foi usada.
-- Ver `CLAUDE.md` (seção sobre o repositório `brazilian_financial_database`)
-  e `DECISOES.md` para o histórico de ressincronizações do snapshot.
+## Como reobter
 
-Se você clonou este repositório e a pasta `data/` está vazia (só com este
-README), é esperado: peça o snapshot com quem gerou o painel, ou rode os
-scripts de `src/scripts/` para baixar as séries externas.
+Rodar o pipeline na ordem fixa descrita no `README.md` da raiz ("Dados da
+Economatica — ordem de execução"). Cada resultado em `results/` traz no
+`config_usado.json` o sha da `base_final` que o gerou; o `manifest.json` de
+`base_final/` diz de qual versão de cada extração ela veio. O que foi apagado
+daqui e por quê (com tamanho e sha256) está em `DECISOES.md`, decisão nº174.

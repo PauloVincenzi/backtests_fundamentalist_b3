@@ -84,43 +84,68 @@ propensa a erro silencioso (ex.: parsing de formato numérico, detecção de
 Não criar notebook/repositório isolado por variação de estratégia. Cada
 regra de seleção (aleatório, por setor, por cesta, por valuation, por
 rotação, por árvore de decisão) é uma função de "quais tickers, que peso,
-em que período" — o resto (avançar no tempo, aplicar retorno, comparar com
-benchmark, métricas de janela móvel) é compartilhado e vive em
-`src/engine/`. Cada `cases/<estudo>/` referencia esse motor via
-`config.yaml`, nunca duplica lógica. Todo código Python do projeto vive
-dentro de `src/` — o motor importável em `src/engine/`, utilitários e
-geradores (que rodam localmente, fora do motor) em `src/scripts/` — nunca
-em pastas soltas na raiz.
+em que período" — o resto (avançar no tempo, aplicar retorno, os 6 cenários,
+comparar com benchmark e com o aleatório A, métricas, exportação) é
+compartilhado e vive em `src/engine/` (`estudo.py` é o runner comum). Cada
+`cases/<estudo>/` tem o `config.yaml` e o notebook, que **é a fonte** do estudo
+(escrito e editado direto, nunca gerado por script) e só monta o config, roda
+o runner e lê o resultado — nunca duplica lógica. Todo código Python do
+projeto vive dentro de `src/` — o motor importável em `src/engine/`,
+utilitários em `src/scripts/`, testes em `src/tests/` — nunca em pastas soltas
+na raiz. Não criar gerador por estudo: `src/scripts/exportar_estudo.py
+--estudo X [--freq M|Q] [--dividendo nenhum|acao|carteira]` regera
+`results/<estudo>/`, `results/dados/` e o `interface.html` para qualquer estudo.
 
-Convenção de nome dos geradores de estudo:
-`src/scripts/{Letra}_{ação}_{alvo}.py`, com `ação` ∈ {`build`, `export`} e
-`alvo` ∈ {`notebook`, `interface`, `resultados`} (ex.: `A_build_notebook.py`).
-Eles não são código de uso diário — são a fonte determinística que regenera
-`cases/*.ipynb` e `results/*` a partir de `src/engine/` sempre que o motor
-ou o dado mudam; por isso são mantidos, não descartados.
+Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
+
+- **Unidade é a empresa**: a seleção, aleatória ou por ranking, escolhe entre
+  as classes escolhidas do universo (1 ticker por empresa, a mais líquida —
+  `Contexto.mascara(apenas_escolhidos=True)`), nunca entre todos os tickers.
+- **Janela comum** `1997-01` a `2025-12`; exceção só por motivo técnico
+  registrado (o D simula de 1999-01 pelo histórico do sinal).
+- **6 cenários** (`config.CENARIOS`: frequência `Q`/`M` × dividendo
+  `nenhum`/`acao`/`carteira`), sempre no mesmo estudo; cada execução grava em
+  `results/<estudo>/<frequência>_<tratamento>/` (ex.: `Q_carteira`) com o
+  `config_usado.json` (as duas dimensões e o sha da base final).
+- **Comparação de primeira classe**: excesso sobre o aleatório A na mesma
+  janela e no mesmo cenário (o runner acrescenta `A_ref` a todo estudo que não
+  é o A), ao lado de CDI e Ibovespa.
 
 As metas metodológicas do motor (as 8 decisões de design que evitam viés
 implícito) estão no `README.md` — não duplicar aqui; qualquer mudança
 nelas é uma decisão nova, registrada em `DECISOES.md`.
 
-## Migração de fonte de dado fundamentalista (CVM → Economatica)
+## Dado e séries de preço
 
-Migração em andamento desde a Sessão 10 — **não tocar** em `data_io.py`,
-`universe.py`, ou qualquer coisa em `data/snapshot_painel/` sem antes ler
-`DECISOES.md` a partir da Sessão 10 (e sua continuação). Resumo do que
-importa para não quebrar nada por engano: `data/snapshot_painel/` (origem
-CVM) segue em uso normal por A–F até a extração fundamentalista real da
-Economatica estar pronta e conectada — nada foi invalidado silenciosamente.
-O histórico completo de cada etapa dessa migração (o que foi tentado, o
-que funcionou, cada bug real encontrado) está só em `DECISOES.md`.
+O motor lê a base Economatica (`data/base_final/` e as extrações de
+`data/*_economatica/`). Antes de mexer em `data_io.py`, `universe.py`, nas
+séries de preço ou nos proventos de `portfolio.py`, ler `DECISOES.md`
+nº159–nº172: qual série serve a qual uso (bruta para nível e múltiplo;
+`EX_DIVIDENDO`/`AJUSTADO` para retorno — nunca uma série que já embute o
+provento junto do provento creditado), a conversão do provento para a base da
+série e a guarda de ajuste inconsistente. Os notebooks `_extrair_*`,
+`_construir_universo_*` e `_consolidar_dados` são o pipeline de dado: não
+apagar nem reescrever sem alinhar com o usuário.
+
+## Testes
+
+Testes em `src/tests/` (pytest, `pytest.ini` na raiz). Antes de commitar
+mudança no motor: `python -m pytest -q -m "not dados"` (segundos). Mudança na
+camada de dados, no runner ou na interface: a suíte inteira
+(`python -m pytest -q`, minutos, precisa de `data/`). Todo bug corrigido
+entra com um teste que falharia sem a correção.
 
 ## Convenções de código
 
 - Funções utilitárias reaproveitáveis vivem em `src/`, nunca duplicadas
   dentro de um notebook de `cases/`.
-- Todo resultado salvo em `results/<estudo>/` vem acompanhado do
-  `config_usado.json` exato que o gerou (seed, N, frequência de
-  rebalanceamento, período, versão do snapshot do painel).
+- Todo resultado salvo em `results/<estudo>/<frequência>_<tratamento>/` vem
+  acompanhado do `config_usado.json` exato que o gerou (seed, N, as duas
+  dimensões do cenário, período, sha da base final).
+- A interface é uma só (`interface.html` na raiz); mudar a interface é mudar
+  `src/engine/interface/` e remontar com
+  `python src/scripts/exportar_estudo.py --so-interface`. Nada de CDN nem
+  recurso remoto: abre offline.
 - `data/` não é versionado (`.gitignore` ignora tudo exceto
   `data/README.md`) — dados são grandes, binários e/ou reproduzíveis da
   origem. Nunca remover essa regra do `.gitignore` nem forçar
