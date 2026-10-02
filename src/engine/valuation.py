@@ -27,6 +27,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from . import units
+
 METRICAS_COMPUTAVEIS = [
     "P_L",
     "EV_EBITDA",
@@ -133,13 +135,18 @@ def lucro_um_ano_antes(demonstrativos: pd.DataFrame) -> pd.DataFrame:
     por deslocamento de 12 linhas na grade mensal (a idade do balanço varia
     de mês para mês).
     """
-    d = demonstrativos[["TICKER", "DATA_BALANCO", "Net Income__12m"]].dropna(subset=["DATA_BALANCO"]).copy()
+    colunas = ["TICKER", "DATA_BALANCO", "Net Income__12m"] + (["DATA_DISPONIVEL"] if "DATA_DISPONIVEL" in demonstrativos else [])
+    d = demonstrativos[colunas].dropna(subset=["DATA_BALANCO"]).copy()
     d["DATA_BALANCO"] = pd.to_datetime(d["DATA_BALANCO"])
-    anterior = d.rename(columns={"DATA_BALANCO": "DATA_ANTERIOR", "Net Income__12m": "LUCRO_12M_ANO_ANTERIOR"})
+    anterior = d.rename(columns={"DATA_BALANCO": "DATA_ANTERIOR", "Net Income__12m": "LUCRO_12M_ANO_ANTERIOR",
+                                 "DATA_DISPONIVEL": "DISPONIVEL_ANO_ANTERIOR"})
+    d = d.drop(columns=["DATA_DISPONIVEL"], errors="ignore")
     d["DATA_ANTERIOR"] = d["DATA_BALANCO"] - pd.DateOffset(years=1) + pd.offsets.MonthEnd(0)
     anterior["DATA_ANTERIOR"] = anterior["DATA_ANTERIOR"] + pd.offsets.MonthEnd(0)
     saida = d.merge(anterior, on=["TICKER", "DATA_ANTERIOR"], how="left")
-    return saida[["TICKER", "DATA_BALANCO", "LUCRO_12M_ANO_ANTERIOR"]]
+    # a data em que o balanço anterior ficou público vai junto: o PEG só o usa se ele já era público (nº176)
+    extra = ["DISPONIVEL_ANO_ANTERIOR"] if "DISPONIVEL_ANO_ANTERIOR" in saida else []
+    return saida[["TICKER", "DATA_BALANCO", "LUCRO_12M_ANO_ANTERIOR"] + extra]
 
 
 def dividend_yield_12m(mercado) -> pd.DataFrame:
@@ -170,13 +177,19 @@ def preparar_insumos(base: pd.DataFrame, dy: pd.DataFrame, lucro_anterior: pd.Da
     insumos já nomeados: `VALOR_MERCADO`, `EV`, `LUCRO_12M`, ...
     """
     df = base.rename(columns={"TICKER_ECONOMATICA": "TICKER"}).copy()
-    df["VALOR_MERCADO"] = df[COL_PRECO_BRUTO] * df[COL_QTD]
+    # unit = pacote de k ações: o preço é por pacote, a quantidade é por ação (nº176)
+    df["VALOR_MERCADO"] = df[COL_PRECO_BRUTO] * df[COL_QTD] / units.acoes_por_ticker(df["TICKER"])
     df.loc[~(df["VALOR_MERCADO"] > 0), "VALOR_MERCADO"] = np.nan
     df["EV"] = df["VALOR_MERCADO"] + df[COL_DIVIDA_LIQUIDA]
     df = df.merge(dy, on=["MES", "TICKER"], how="left")
     la = lucro_anterior.rename(columns={"DATA_BALANCO": COL_DATA_BALANCO})
     df[COL_DATA_BALANCO] = pd.to_datetime(df[COL_DATA_BALANCO])
     df = df.merge(la, on=["TICKER", COL_DATA_BALANCO], how="left")
+    if "DISPONIVEL_ANO_ANTERIOR" in df.columns and "DATA_DECISAO" in df.columns:
+        # o balanço de um ano antes também tem de ser público na decisão (nº176): reapresentações saem depois
+        ainda_nao = pd.to_datetime(df["DISPONIVEL_ANO_ANTERIOR"]) >= pd.to_datetime(df["DATA_DECISAO"])
+        df.loc[ainda_nao, "LUCRO_12M_ANO_ANTERIOR"] = np.nan
+        df = df.drop(columns="DISPONIVEL_ANO_ANTERIOR")
     return df.set_index(["MES", "TICKER"]).sort_index()
 
 
@@ -188,7 +201,8 @@ def preparar_insumos(base: pd.DataFrame, dy: pd.DataFrame, lucro_anterior: pd.Da
 def calcular_p_l(df: pd.DataFrame) -> pd.DataFrame:
     """P/L -- menor é melhor. Lucro <= 0 fica fora; P/L <= `_PISO_P_L` também (ver o comentário dos pisos)."""
     v1 = (df["VALOR_MERCADO"] / df[COL_LUCRO]).where(df[COL_LUCRO] > 0)
-    v2 = (df["VALOR_MERCADO"] / df[COL_LUCRO_TOTAL]).where(df[COL_LUCRO_TOTAL] > 0)
+    # consolidado só onde o lucro dos controladores FALTA (nº167, nº176) -- não onde ele é <= 0 ou fica sob o piso
+    v2 = (df["VALOR_MERCADO"] / df[COL_LUCRO_TOTAL]).where((df[COL_LUCRO_TOTAL] > 0) & df[COL_LUCRO].isna())
     return _cascata(df, {"v1_lucro_controladores": v1.where(v1 > _PISO_P_L),
                          "v2_lucro_consolidado": v2.where(v2 > _PISO_P_L)})
 
@@ -205,7 +219,8 @@ def calcular_ev_ebitda(df: pd.DataFrame) -> pd.DataFrame:
 def calcular_p_vpa(df: pd.DataFrame) -> pd.DataFrame:
     """P/VPA -- menor é melhor. PL <= 0 fica fora; P/VPA <= `_PISO_P_VPA` também."""
     v1 = (df["VALOR_MERCADO"] / df[COL_PL]).where(df[COL_PL] > 0)
-    v2 = (df["VALOR_MERCADO"] / df[COL_PL_TOTAL]).where(df[COL_PL_TOTAL] > 0)
+    # PL total só onde o PL dos controladores FALTA (nº42, nº176) -- PL dos controladores <= 0 fica fora
+    v2 = (df["VALOR_MERCADO"] / df[COL_PL_TOTAL]).where((df[COL_PL_TOTAL] > 0) & df[COL_PL].isna())
     return _cascata(df, {"v1_pl_controladores": v1.where(v1 > _PISO_P_VPA),
                          "v2_pl_total": v2.where(v2 > _PISO_P_VPA)})
 
@@ -370,8 +385,9 @@ def conferir_pl_contra_economatica(inicio: str = "1996-01") -> dict:
     ok = x["CONF__IMERC__P/E"].notna() & x["Net Income__12m"].notna() & (x["Net Income__12m"] != 0) & x[COL_QTD].notna()
     x = x[ok]
     saida = {"n": int(len(x)), "inicio": inicio}
+    k = units.acoes_por_ticker(x["TICKER"])
     for nome, coluna in (("bruto", data_io.PRECO_BRUTO), ("ex_dividendo", data_io.PRECO_EX_DIVIDENDO), ("ajustado", data_io.PRECO_AJUSTADO)):
-        r = (x[coluna] * x[COL_QTD] / x["Net Income__12m"] / x["CONF__IMERC__P/E"]).to_numpy()
+        r = (x[coluna] * x[COL_QTD] / k / x["Net Income__12m"] / x["CONF__IMERC__P/E"]).to_numpy()
         r = r[np.isfinite(r)]
         saida[nome] = {"frac_1pct": float(np.mean(np.abs(r - 1) < 0.01)), "frac_2pct": float(np.mean(np.abs(r - 1) < 0.02)),
                        "mediana": float(np.median(r))}

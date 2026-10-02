@@ -89,3 +89,25 @@ def test_runner_matriz_de_cenarios_e_exportacao(tmp_path):
     assert cu["frequencia"] == "M" and cu["tratamento_dividendo"] == "acao" and cu["cenario"] == "M_acao"
     assert cu["versao_base_final"]["sha256_12_base_final"]
     assert (tmp_path / "resumo_cenarios.csv").exists() and (tmp_path / "Q_nenhum" / "equity_curve.parquet").exists()
+
+
+
+def test_acoes_por_unit_confere_com_o_pe_da_economatica():
+    # nº176: o k de cada unit é a razão (P/L do motor sem dividir por k) ÷ P/E da Economatica, balanço alinhado pela data
+    from engine import units
+
+    base = data_io.load_base_final([valuation.COL_QTD, "CONF__IMERC__P/E"], inicio="1997-01")
+    base["DATA"] = pd.PeriodIndex(base["MES"], freq="M").to_timestamp("M").astype("datetime64[ns]")
+    cot = data_io.load_cotacoes([data_io.PRECO_BRUTO])
+    cot["DATA"] = pd.PeriodIndex(cot["MES"], freq="M").to_timestamp("M").astype("datetime64[ns]")
+    x = base.rename(columns={"TICKER_ECONOMATICA": "TICKER"}).merge(cot.drop(columns="MES"), on=["TICKER", "DATA"])
+    x = x[x["TICKER"].isin(list(units.ACOES_POR_UNIT))]
+    dem = data_io.load_demonstrativos(["Net Income__12m"]).dropna(subset=["DATA_BALANCO"])
+    dem["DATA_BALANCO"] = pd.to_datetime(dem["DATA_BALANCO"]).astype("datetime64[ns]")
+    x = pd.merge_asof(x.sort_values("DATA"), dem.sort_values("DATA_BALANCO")[["TICKER", "DATA_BALANCO", "Net Income__12m"]],
+                      left_on="DATA", right_on="DATA_BALANCO", by="TICKER", direction="backward")
+    r = x[data_io.PRECO_BRUTO] * x[valuation.COL_QTD] / x["Net Income__12m"] / x["CONF__IMERC__P/E"]
+    med = r[np.isfinite(r) & (r > 0)].groupby(x["TICKER"]).median()
+    assert len(med) >= 25
+    for t, v in med.items():
+        assert round(v) == units.ACOES_POR_UNIT[t], (t, v)
