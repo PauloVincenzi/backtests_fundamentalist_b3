@@ -13924,3 +13924,350 @@ outras 5 métricas de E nunca rodaram na base Economatica. Janela 1997-01 a
 
 Teste comum: excesso de CAGR sobre o aleatório A na mesma janela e cenário,
 bootstrap de blocos de 12 meses, Bonferroni por cenário × família (nº49).
+
+### Decisão nº171 — Camada 5: interface v2 — um `interface.html` na raiz, ECharts 6 embutido, dado por estudo × cenário em `results/dados/`
+
+**O que existe agora** (`src/engine/interface/`, seção 5.5 da análise, com as
+mudanças pedidas na refatoração):
+- `payload.py` — schema 2. Três tipos de arquivo em `results/dados/`, todos
+  `.js` que chamam `window.B3.registrar(chave, dado)` (em `file://` o
+  navegador bloqueia `fetch`; `<script src>` funciona): `<L>_<cenário>.js`
+  (séries mediana/p10/p90 da quota e do valor por N da grade, resumo e blocos
+  de 1 ano por N — calculados pelo motor (`estudo.tabela_resumo`,
+  `metrics.retornos_por_bloco`) —, robustez contra o A e o CDI no N padrão,
+  composição da carteira ilustrativa nos checkpoints — cada dezembro e o
+  último mês, top-25 + "outras" — e as compras de cada rodada),
+  `<L>_estudo.js` (tickers do universo com nome, setor e empresa, e o estado de
+  cada um por mês em intervalos, RLE: 1 = elegível, 2 = classe escolhida) e
+  `indice.js` (estudos, cenários, variantes; a interface lê primeiro). Números
+  com 5 algarismos significativos.
+- `render.py` — monta o `interface.html` da raiz: template + `tokens.css` +
+  `base.css` + ECharts + 6 módulos JS, tudo inlinado; o dado não entra no
+  HTML.
+- `tokens.py` — gera `css/tokens.css` a partir de `viz.py` (cor de cada
+  estudo, CDI, Ibovespa, aleatório A como referência, paleta das variantes):
+  a mesma cor no matplotlib dos notebooks e na interface.
+- `js/` — `nucleo.js` (registro e carga do dado, formatadores pt-BR,
+  utilidades de série, preferências), `graficos.js` (linha no tempo com faixa
+  p10–p90 empilhada e com o mesmo nome da linha — a legenda liga/desliga as
+  três juntas —, escala log com faixa do eixo pelo dado, tooltip de eixo com a
+  faixa, zoom por arrasto e por slider, barras), `componentes.js` (segmentado,
+  seletor, tabela ordenável), `estudo.js`, `comparador.js`, `app.js`; tudo
+  sob `window.B3`, sem `import`, sem build.
+- `vendor/echarts.min.js` — **ECharts 6.1.0** (npm `echarts@6.1.0`,
+  `dist/echarts.min.js`, 1.121.883 bytes; integridade sha512 do registro npm
+  conferida no download; `ECHARTS_LICENSE`/`ECHARTS_NOTICE`, Apache-2.0, ao
+  lado). Sem CDN e sem fonte remota (fontes do sistema): abre offline.
+- `src/scripts/exportar_estudo.py` grava `results/dados/` e o `interface.html`
+  por padrão (`--sem-interface` para não; `--sem-resultados` para não
+  regravar `results/<estudo>/`; `--so-interface` só remonta o HTML).
+
+**Vista de estudo**: estudo (A–F; trocar mantém frequência, dividendo, N,
+aporte e escala — a variante volta à 1ª do estudo novo se a escolhida não
+existir), frequência (Trimestral/Mensal), dividendo (Sem reinvestir / Na
+própria ação / Na carteira), variante (ou "todas", só medianas), N (grade),
+aporte anual (escala o valor em R$ — o valor é linear no aporte, nº166),
+escala log/linear; gráficos de quota (com o aleatório A e CDI/Ibovespa),
+excesso sobre o A, valor em R$, blocos de 1 ano, a variante nos 6 cenários;
+tabela resumo ordenável com p ajustado contra o A; carteira ilustrativa nos
+checkpoints e a grade do universo do mês com as compras da rodada. Variantes
+pendentes (DCF, NAV) aparecem com o motivo.
+
+**Comparador**: N séries (estudo × variante × frequência × dividendo),
+rebaseadas no início da janela comum; referência = aleatório A **do próprio
+arquivo de cada série** (mesma janela, mesmo cenário), CDI, Ibovespa ou
+nenhuma; mistura de cenários e N indisponível aparecem num aviso explícito
+("Mistura de cenários: trimestral · na carteira (1), mensal · sem reinvestir
+(1)..."). A tabela do comparador é a única conta feita no navegador (CAGR,
+vol., drawdown na janela comum) e diz isso no texto — as tabelas dos estudos
+vêm do motor.
+
+**Estado e endereço**: preferências do leitor em `localStorage` (com
+`try/catch`; sem armazenamento, só não lembra); `#estudo=E&freq=M&div=acao&n=10&tema=light&vista=comparador&cmp=A.A.Q.carteira,E.P_L.M.nenhum&ref=cdi`
+abre um estado direto (link e teste).
+
+**Grade de N** (D13, nº167): `[1, 2, 3, 5, 7, 10, 15, 20, 30, 40]`. O N padrão
+roda as 500 simulações do config; os outros 9 rodam **100** (`--n-sims-grade`,
+decidido aqui pelo custo: o B tem 11 variantes × 6 cenários × 10 N). O cartão
+do estudo mostra quantas simulações tem o N escolhido.
+
+**Portão 5** (Edge headless, `--headless=new`, arquivo aberto por `file://`
+sem servidor): o `interface.html` carrega o índice e os arquivos de
+`results/dados/`; estudo A nos 6 cenários pelos controles (via endereço, que
+chama o mesmo caminho dos botões); escala log com a faixa p10–p90; zoom
+(slider e arrasto); legenda clicável (as faixas acompanham a linha); tema
+claro e escuro; comparador com o A de referência. O tooltip está configurado
+(eixo, com a faixa p10–p90), mas não foi verificado por imagem — depende de
+passar o mouse. Testes: `src/tests/test_interface.py` (números do payload,
+envelope `.js`, RLE, tokens vindos do `viz.py`, HTML autocontido sem
+`</script` dentro do JS embutido) substitui `test_interface_helpers.py`.
+
+**Tamanhos medidos**: `interface.html` 1.200.391 bytes (1,20 MB, dos quais o
+ECharts é 1.121.883). `results/dados/`: 43 arquivos, 41,07 MB — A 1,40 MB, B
+12,67, C 3,70, D 2,36, E 10,56, F 10,37 (B, E e F são os maiores: 11, 9 e 9
+variantes); o maior arquivo é `B_M_acao.js`, 2,15 MB, então abrir um estudo
+num cenário carrega no máximo ~2,3 MB (cenário + universo do estudo). Tempo
+de relógio da exportação com a grade (`--sem-resultados`, rodando em paralelo
+com os notebooks na maior parte do tempo): A 345 s, B 4.302 s, C 10.072 s, D
+425 s, E 611 s, F 558 s — o do C está inflado por disputa de máquina (não
+medido isolado; o notebook do C, sozinho, levou 313 s para o N padrão).
+
+**Apagado**: `src/engine/interface_export.py`, `interface_template.html`,
+`interface_style.css`, `interface_script.js` e os 6
+`results/<estudo>/interface.html` (camada 6).
+
+### Decisão nº172 — Camada 4: a guarda de ajuste inconsistente da nº168 errava nos dois sentidos; corrigida, e o resultado do F sobrevive às sensibilidades
+
+**Como apareceu**: a 1ª rodada dos 6 notebooks novos (camada 4) deu ao F
+(rotação) CAGR de 25% a 39% e, na mesma métrica e nas mesmas compras, uma
+diferença entre `acao` e `carteira` de até 12 pp/ano (EV/EBITDA `Q_acao` 39,45%
+× `Q_carteira` 27,38%; FCF Yield 23,00% × 11,96%). Como a seleção é a mesma nos
+dois tratamentos (o ranking usa o preço bruto), só a série de retorno podia
+explicar — sinal de defeito, não de estratégia.
+
+**Causa 1 — a guarda deixava passar `GSHP3` 2019-03 na `AJUSTADO`**: no F
+EV/EBITDA `Q_acao`, o mês 2019-03 rendeu **+1.532%** (contra +0,94% em
+`Q_carteira`), com `GSHP3` na carteira. A `EX_DIVIDENDO`/`AJUSTADO` saltam ×74/×129
+com um `AJUSTE_GENERICO` de fator 0,0024 enquanto o bruto cai de 6,05 para 1,09
+com dividendo de R$ 3,07 (−31% para o acionista). Na `EX_DIVIDENDO` a guarda da
+nº168 corrigia; na `AJUSTADO`, o dividendo do mês contava como "explicação" do
+salto — mas um dividendo de fator 0,571 explica uma mudança de razão de ~1,75×,
+não de ×129.
+
+**Causa 2 — a guarda da nº168 punia eventos reais**: ela tratava todo
+`AJUSTE_GENERICO` como sem lastro. Olhando caso a caso as transições que ela
+corrigia, em 5 delas o fator acompanha a queda do preço bruto — evento
+societário que derrubou o preço sem tirar valor do acionista, e a série
+ajustada está certa:
+
+| Transição | Bruto | Série ajustada | Fator do ajuste × variação do bruto |
+|---|---|---|---|
+| `LAND3` 2021-07→08 | 48,00 → 15,99 (−67%) | +20% | 0,277 × 0,333 |
+| `SRNA3` 2021-11→12 | 27,14 → 12,65 (−53%) | +5,5% | 0,442 × 0,466 |
+| `USIM6` 2000-03→04 | 34,20 → 7,01 (−80%) | +12,6% | 0,182 × 0,205 |
+| `IVIL4` 1998-02→03 | 0,77 → 0,022 (−97%) | −15% | 0,033 × 0,029 |
+| `CRGT5` 2000-12→01 | 0,785 → 0,0183 (−98%) | +13% | 0,021 × 0,023 |
+| `GSHP3` 2019-02→03 | 6,05 → 1,09 (+ R$ 3,07 de dividendo) | ×74 | 0,0024 × 0,180 |
+| `RPAD3` 1998-10→11 | 2,10 → 1,70 (−19%) | +63% | 0,496 × 0,810 |
+
+A correção nesses 5 fazia a posição seguir o bruto: **perdas fictícias de 53% a
+98%** em toda carteira que os tinha, em todos os estudos rodados até aqui.
+
+**Tentativa descartada**: exigir que o produto dos `FATOR_AJUSTE` dos eventos
+explique o tamanho do salto da razão série/bruto. É circular — a série é
+construída com esse fator, então o `AJUSTE_GENERICO` de `GSHP3` "explica"
+exatamente o ×74 — e ainda lia errado `VSPT3` 2016-10/11 (subscrição de fator
+0,57 e cotação em lote de fator 10⁶ no mesmo mês, com o efeito no mês seguinte),
+que é diluição real (nº167).
+
+**Regra nova** (`portfolio.fator_ajuste_inconsistente`; `Mercado` ganhou
+`fator_generico` e `fator_dinheiro`, produto dos `FATOR_AJUSTE` do mês): um salto
+de mais de 1,5× na razão série/bruto é explicado por (a) evento estrutural
+econômico em t−1, t ou t+1 (como antes); (b) `AJUSTE_GENERICO` cujo fator
+acompanha a variação do **preço bruto** da transição, a 1,5×; (c) na série que
+inclui proventos, provento em dinheiro cujo fator tem o tamanho do salto
+(razão muda por 1/fator, a 1,5×); evento sem fator conhecido explica sempre.
+Medido 1997–2025 (tickers do universo): **2 transições corrigidas em cada
+série**, `RPAD3` 1998-11 e `GSHP3` 2019-03. Testes:
+`test_ajuste_generico_so_explica_quando_acompanha_o_bruto`,
+`test_provento_so_explica_salto_do_proprio_tamanho`.
+
+**Duas sensibilidades novas no runner** (nunca o padrão; ligadas por chave de
+`cfg.extra`, gravadas no `config_usado.json`):
+- `neutralizar_saltos` (`portfolio.neutralizar_saltos`): todo salto de preço de
+  3× ou mais entre dois meses com preço vira mudança de unidade (o valor da
+  posição atravessa sem ganho nem perda). Apaga movimentos extremos reais e
+  erros de dado juntos — por exemplo `LIPR3` 1999-02→03, ×13,9 nas três séries,
+  bruto incluído, sem evento. Na janela do F: 490 transições (`carteira`), 497
+  (`acao`);
+- `defasagem_sinal` (`Contexto.metricas_sinal`): o ranking do mês t usa as
+  métricas de t−1 — decide num fechamento, compra no seguinte.
+`estudo.sensibilidade_ranking(res, cenario)` roda as duas e o subperíodo 2010+
+para cada variante de ranking; entra nos notebooks de E e F.
+
+**O F depois da correção** (`Q`, N = 10; aleatório A com 200 simulações nesta
+medição; CAGR em %):
+
+| Métrica | Mecanismo | `carteira` | `carteira` sem saltos | `acao` | `acao` sem saltos |
+|---|---|---|---|---|---|
+| EV/EBITDA | rotativa | 27,38 | 23,64 | 26,53 | 22,72 |
+| EV/EBITDA | nunca vende | 17,93 | 17,17 | 16,29 | 15,89 |
+| P/L | rotativa | 33,13 | 30,23 | 33,05 | 30,20 |
+| P/L | nunca vende | 14,29 | 14,08 | 13,11 | 12,99 |
+| P/VPA | rotativa | 31,08 | 26,89 | 32,16 | 27,97 |
+| P/VPA | nunca vende | 19,64 | 19,63 | 18,67 | 18,56 |
+| Dividend Yield | rotativa | 26,96 | 27,31 | 26,08 | 25,16 |
+| Dividend Yield | nunca vende | 17,75 | 17,81 | 15,63 | 15,19 |
+| Aleatório A | nunca vende | 11,72 | 11,54 | 12,75 | 12,26 |
+
+A diferença `acao` × `carteira` do F fechou (EV/EBITDA 26,53 × 27,38). Excesso
+de CAGR sobre o aleatório A (pp), `Q_carteira`:
+
+| Métrica | Mecanismo | 1997+ | sinal t−1 | 2010+ | 2010+ e sinal t−1 |
+|---|---|---|---|---|---|
+| P/L | rotativa | +21,40 | +21,53 | +14,00 | +16,05 |
+| P/L | nunca vende | +2,57 | +2,07 | +2,20 | +1,07 |
+| P/VPA | rotativa | +19,36 | +12,02 | +2,62 | −0,19 |
+| P/VPA | nunca vende | +7,91 | +5,12 | +3,33 | +3,32 |
+| EV/EBITDA | rotativa | +15,66 | +16,54 | +14,66 | +13,93 |
+| EV/EBITDA | nunca vende | +6,20 | +5,34 | +4,58 | +4,95 |
+| Dividend Yield | rotativa | +15,24 | +11,67 | +11,19 | +7,99 |
+| Dividend Yield | nunca vende | +6,03 | +5,08 | +2,90 | +2,55 |
+| EV/Receita | rotativa | +14,73 | +12,61 | +16,33 | +14,76 |
+| EV/Receita | nunca vende | +5,96 | +5,01 | +6,81 | +6,14 |
+
+(aleatório A: 11,72% em 1997+, 5,88% em 2010+.)
+
+**Leitura**: o prêmio da rotação **não** vem de saltos extremos, nem de
+reaproveitar o preço da decisão na compra, nem da data de divulgação estimada
+antes de 2010 — para P/L, EV/EBITDA, EV/Receita e DY ele sobrevive às três
+mudanças. A exceção é P/VPA: o excesso da rotação some de 2010 em diante e com
+o sinal defasado. O mecanismo é estrutural: a carteira que nunca vende acumula
+centenas de posições (o A termina com 251 no `Q` e 323 no `M`, nº173) e dilui
+o sinal; a rotação fica só com o top-10 do mês. Ressalvas que continuam
+valendo e pesam mais na rotação: sem custo de transação nem spread (decisão de
+design nº7, nº165), top-10 mais barato é muitas vezes pouco líquido, e
+capacidade não é modelada.
+
+**Invalida**: os resultados da 1ª rodada dos notebooks da camada 4 (todos os
+estudos: a guarda errada atingia qualquer carteira com `LAND3`, `SRNA3`,
+`USIM6`, `IVIL4` ou `CRGT5` nesses meses, e `GSHP3` no `acao`); a lista de
+transições corrigidas da nº168.
+
+### Decisão nº173 — Camada 4: os estudos A–F reescritos na base Economatica, rodados nos 6 cenários, contra as hipóteses da nº170
+
+**O que mudou**: `cases/*/config.yaml` novos (janela 1997-01 a 2025-12, D de
+1999-01 com o sinal desde 1997-01; N = 10; R$ 4.000/ano; 500 simulações;
+`dedupe_empresa: antes`; histerese 1,5; caixa no CDI; `tipo` e as listas de
+variantes de cada estudo; `nome`). Os 6 notebooks foram escritos de novo —
+gerados uma vez por um script descartável fora do repositório e, daqui em
+diante, editados direto (nº154) — com: pergunta e desenho, hipótese (nº170),
+os 6 cenários, contexto, diagnóstico próprio (A: universo e classes por
+empresa; B: empresas por setor; C: tamanho dos buckets; D: spread e
+classificação; E/F: cobertura das métricas), execução da matriz, rentabilidade,
+comparação entre cenários (`estudo.tabela_cenarios`: os 6 cenários e os efeitos
+frequência, dividendo reinvestido e destino do dividendo), excesso sobre o A,
+robustez (blocos de 1 ano, IC 90%, teste pareado com Bonferroni), robustez do
+ranking em E e F (`estudo.sensibilidade_ranking`), carteira ilustrativa
+(`estudo.diagnostico_ilustrativa`), exportação e a leitura contra a hipótese.
+Os arquivos antigos de `results/<estudo>/` (era CVM, inválidos pela nº168)
+foram removidos (ficam no git); os `interface.html` antigos saem na camada 6.
+
+**Portão 4 — passou**: os 6 notebooks rodam de ponta a ponta (2ª rodada, com
+a guarda corrigida da nº172: A 92 s, B 973 s, C 313 s, D 504 s, E 798 s, F
+746 s) e gravam `results/<estudo>/<frequência>_<tratamento>/`; os 36
+`config_usado.json` citam o sha da base final (`eb7093a70e5c`, universo
+`58d161d190aa`) e as duas dimensões do cenário.
+
+**Resultados contra as hipóteses** (CAGR da quota mediana; excesso em pp
+sobre o aleatório A na mesma janela e cenário; p ajustado por Bonferroni):
+
+- **A** — confirmada nos 4 pontos. Perde do CDI nos 6 cenários (−0,02 pp em
+  `M_acao` a −7,1 pp em `Q_nenhum`; p bruto ≥ 0,49); perde do Ibovespa sem
+  reinvestir (6,3%/6,7% × 10,5%/11,0%) e bate reinvestindo (11,7% a 13,4%); M − Q
+  de +0,4 a +0,6 pp; `acao` − `carteira` +1,1 (Q) e +1,3 pp (M). Termina com 251
+  (Q) / 323 (M) empresas; 248 de 499 e 363 de 686 tickers comprados deslistam
+  na janela. Cisões/subscrições em posições (ticker × mês): 25/331 (Q), 43/500
+  (M) — medida da nº152.
+- **B** — parcialmente. Dispersão de −15,5 pp (Comunicações) a +5,6 pp (Saúde)
+  em `Q_carteira`; nenhum setor significativo em nenhum cenário (menor p 0,38).
+  Utilidade Pública (+2,0) e Financeiro (+1,3) acima, Consumo Cíclico (−1,3) e
+  TI (−15,0) abaixo, como previsto; Bens Industriais acima (+1,9), contra o
+  previsto. Petróleo, Saúde, TI e Comunicações têm 281, 261, 317 e 183 dos 348
+  meses com menos de N empresas. Saúde só tem empresa a partir de 2003 (1ª
+  compra em 2003-06 no Q): nas 28 rodadas anteriores o aporte fica no CDI, que
+  bateu o A no período — parte do excesso de Saúde é esse caixa; TI idem até
+  2000-06.
+- **C** — confirmada. Dividendos > A nos 6 cenários, significativo em
+  `Q_carteira` (+3,3) e `M_carteira` (+3,2, p < 0,001); Crescimento < A em todos
+  (−0,3 a −1,7). Sem reinvestir, o excesso de Dividendos cai para +0,9/+0,7 pp
+  (p 0,25) — não inverte.
+- **D** — refutada no sinal, confirmada na falta de significância: D < A nos 6
+  cenários (−0,6 a −1,0 pp, p ≥ 0,90). Na janela 1999–2025 o A bate o CDI
+  (12,95% × 12,36%, `Q_carteira`), e D deixa de comprar em só 25 de 108 rodadas
+  (Q) e 63 de 324 (M).
+- **E** — confirmada para P/VPA e DY (significativos em `*_carteira`: +8,0/+6,5
+  e +6,1/+5,6 pp; p 0,044/0,036 e 0,024/< 0,001), para P/L (+2,6/+2,3, não
+  significativo) e FCF Yield (fraco: 0,0/−2,1; sem dado de 1997 a 2004);
+  EV/EBITDA e EV/Receita acima (+6,0 a +6,3), sem significância com 8 testes (p
+  0,08 a 0,40). Sem reinvestir, o DY perde quase todo o excesso (+1,0/+0,4) e
+  P/VPA, EV/EBITDA, EV/Receita mantêm +4,0 a +6,5.
+- **F** — refutada. F > E na mesma métrica nas 8 métricas e 6 cenários (+0,3 a
+  +20,0 pp); contra o A, P/L, PEG, EV/EBITDA, EV/Receita e DY +14 a +21 pp em
+  `Q_carteira` (p ≤ 0,004), robusto a sinal defasado, saltos neutralizados e
+  2010+ (nº172), exceto P/VPA; imposto pago de R$ 0,03 mi a R$ 2,7 mi
+  (`Q_carteira`, nominal). O DY mensal rende 5,7 a 6,5 pp a mais que o
+  trimestral — compatível com compra perto da data-com, que custo de transação
+  encolheria (não medido).
+
+**Fica para depois** (não feito nesta sessão): custo de transação/spread como
+sensibilidade da rotação (pesa mais no F e no mensal); a decisão do usuário
+sobre o NAICS em "Outros" (Saúde do Estudo B depende dela).
+
+### Decisão nº174 — Camada 6: limpeza — geradores por estudo, interface antiga e os arquivos de `data/` da D14
+
+**Código apagado** (no git, recuperável): os 18 `src/scripts/{A..F}_{build_notebook,export_resultados,build_interface}.py`,
+`EF_sensibilidade_n.py`, `E_analisar_robustez.py` (substituídos pelos notebooks
+como fonte, nº154, e por `exportar_estudo.py`, nº168/nº171);
+`src/engine/interface_export.py`, `interface_template.html`,
+`interface_style.css`, `interface_script.js` e os 6
+`results/<estudo>/interface.html` (substituídos pela interface v2, nº171);
+`src/tests/test_interface_helpers.py` (substituído por `test_interface.py`).
+Conferido antes: nenhum `.py`/`.ipynb` de `src/` ou `cases/` importa algum
+deles (só o docstring de `exportar_estudo.py` os cita); depois, todos os
+módulos de `src/engine/` importam e a suíte passa. O pipeline de dado fica
+intacto: `_construir_universo_investivel_cotahist.ipynb`, os 7
+`_extrair_*_economatica.ipynb`, `_consolidar_dados.ipynb`,
+`_baixar_ibovespa.py`, `_zeros_estruturais_economatica.py`,
+`_opcionais_economatica.py`, `_calcular_excels_economatica.py` e o exportador
+genérico.
+
+**Dado apagado (D14, nº158)** — `data/` não é versionado, a remoção é
+irreversível. Leitores conferidos no repositório inteiro (grep em `.py`,
+`.ipynb`, `.json`, `.yaml`, `.js` de `src/`, `cases/` e nos `manifest*.json` de
+`data/`): `cad_cia_aberta.csv` e `fca_cia_aberta_geral_*` — nenhum leitor;
+`snapshot_painel/` — só os `{A..F}_export_resultados.py`, apagados acima; as 9
+cópias `.csv` de parquet — só escritas (`to_csv`) pelos notebooks de extração,
+nunca lidas (o único `read_csv` desses notebooks lê
+`auditoria_point_in_time_resumo.csv`, que não é cópia e fica). Ficam, como a
+D14 manda: `base_final.csv`, `B3_COTAHIST/`, os `.xlsx` de `atributos/` e os
+parquets de auditoria. **Atenção**: rodar de novo um notebook de extração
+regrava a sua cópia `.csv` (não mudei o pipeline). Inventário do que foi
+apagado, gravado antes da remoção (sha256 conferido de novo na hora de apagar):
+
+| Arquivo | Bytes | sha256 |
+|---|---|---|
+| `data/cad_cia_aberta.csv` | 1.493.042 | `197a8440fc3ef57d1917d18b92f4dfe87ffc1fded2432ef635e031d8ff40a538` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2010.csv` | 225.897 | `45edad868915262683911ec37d5b323ec67f37831d9e0a374935601cad504fb1` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2011.csv` | 243.848 | `3211f1b4dfe1124daead7d531831496bfddd1e8387e098fde200947325f3e22b` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2012.csv` | 247.425 | `0c5319b82bfcbe5d4add5bad00ca99bacb56d54a65800d70d17a74087b54e405` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2013.csv` | 245.956 | `25c70461024696efeee5c96815fe7e249a69eb61c18cda1175d6886b28bf4e30` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2014.csv` | 249.002 | `83c9dee8c5e7cbbabfcb6738369398d31fb41ee4ba4cb829a4e4e0bfb8d26f02` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2015.csv` | 247.038 | `323c25f86a8baeb438e89738c34130392a4efaf12daf95ce9103891fd9598170` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2016.csv` | 245.211 | `158b7602b615b50d0cd5797271d55e1b1337d53aabb47f33e86ee38a2336421b` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2017.csv` | 242.223 | `81e28384f054ec78b4e436d9e56bb41fc0d8e043da0fe6c0cf69140cff7342f5` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2018.csv` | 248.880 | `5fa2ef7bad7e9530a883ea0119c75704be2bfb9346c2720500f93793e3a91501` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2019.csv` | 242.107 | `d7db37163ef95392d06b4f332cb60ca524b0e74b85b8912e9b63fd8c8ced5852` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2020.csv` | 263.393 | `2e996631c12b67ec4bc71aed5c18345cfe5114a5f15dc021a4ce9d10beb180d6` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2021.csv` | 296.692 | `1295f03504187bf49137fcdd0fd2633d0ce7a8683d353efea823556f706bc87e` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2022.csv` | 302.246 | `1808e3fd30025f7f7ba87412b3cf3890c019b65b166f27ce7d1a668b7637e377` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2023.csv` | 291.331 | `95a7281d629d584662ee41d88adb864e10a52de7476ea71291532ea83ff80e7d` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2024.csv` | 294.964 | `cc456dfa00675b8c27b0f2454d86071f550b8753defc997d2725a53b49ef6019` |
+| `data/raw_cvm_fca/fca_cia_aberta_geral_2025.csv` | 287.233 | `1a1b66560b2c4ac7332ac7c1e8d1c2681b567a4ff7af6d04cf1486de0447b429` |
+| `data/snapshot_painel/excluded_tickers.csv` | 3.841 | `152b806efb8743923a591565ed69473e78baaf6c48f56c008f50955de3065000` |
+| `data/snapshot_painel/final_ticker_mapping.csv` | 34.485 | `48cad5a07fc46f8c6fac3ada322e9bdd2565b2235de346e455b29a63f660ae3b` |
+| `data/snapshot_painel/investable_tickers_per_period_validated.json` | 413.926 | `5100531841c97d6dd65e99605038373aab535cd7716183c18ec20690d4e95f3d` |
+| `data/snapshot_painel/manifest.json` | 3.444 | `b9b9910555b0dcfea95c5de0a46506101b5a80df43b4d4745b57c73fe302b9f2` |
+| `data/snapshot_painel/painel_fundamentalista_wide.parquet` | 11.205.823 | `94eed92da8ebdef5127dc401ab8ac2ee48076f26fcef62eb69aed13a5df600df` |
+| `data/snapshot_painel/registro_empresas_consolidado.csv` | 54.341 | `b6ad59947218e7e2cd39f47f6c1bb16106860edece4b3d1e0c215db3d702a8e1` |
+| `data/cotacoes_economatica/cotacoes_mensais.csv` | 52.987.763 | `5dc280b59332e6eaa0fbc9472586e7caafb88304185717dd1ed3be0f243444d1` |
+| `data/dados_cadastrais_economatica/dados_cadastrais.csv` | 122.470 | `753fb1eb7b700f582555816caae5a7529d1f4bcdbc211f8f86d7c126184bc9d5` |
+| `data/demonstrativos_financeiros_economatica/demonstrativos_controle_estatico.csv` | 51.428 | `7fa83e73e6ce40a6a9ab8057bd6ba58f2beeed6caf2e11096d0ceffc21f757e1` |
+| `data/demonstrativos_financeiros_economatica/demonstrativos_largo.csv` | 74.292.555 | `5e4524f78e7fbd96d0b43846952ae8d58eb9f7b3f916ec6eede9e32374fc7d7e` |
+| `data/indicadores_financeiros_economatica/indicadores_financeiros_largo.csv` | 74.277.640 | `eef08a315596adc853cbdcb60211b5461fb3da0a1b7345f104d5611b64469503` |
+| `data/indicadores_mercado_economatica/indicadores_mercado_largo.csv` | 36.243.174 | `828910a041b13b3ae80da0cd878bfdaa0096627c7a36695562ae66625928ce2a` |
+| `data/proventos_economatica/proventos.csv` | 2.750.216 | `a434d207219bf6e33e6d180365ccda08eb6c064297d72cf24fc59bb05bcb05db` |
+| `data/proventos_economatica/proventos_estruturados.csv` | 6.978.302 | `bac2f4eec78c4e0d801152c2865104c988b779c83ebbeb9f0af83feefeb04928` |
+| `data/quantidade_acoes_economatica/quantidade_acoes.csv` | 10.168.668 | `591cbda452452ab9a90250080819652fdb71056f80461c3dceeb01d9545c57f7` |
+
+Total: 32 arquivos. 275.254.564 bytes.
