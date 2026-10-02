@@ -14271,3 +14271,30 @@ apagado, gravado antes da remoção (sha256 conferido de novo na hora de apagar)
 | `data/quantidade_acoes_economatica/quantidade_acoes.csv` | 10.168.668 | `591cbda452452ab9a90250080819652fdb71056f80461c3dceeb01d9545c57f7` |
 
 Total: 32 arquivos. 275.254.564 bytes.
+
+### Decisão nº175 — Camada 7: documentação e fim da exceção de commit da nº148
+
+**Portão 6** (depois da remoção de `data/`): suíte inteira verde — 69 testes
+(64 sem a base, 5 contra ela) em 97 s; todos os módulos de `src/engine/`
+importam; o pipeline de dado ficou intacto.
+
+**Documentos**: `README.md` reescrito no panorama (a escada com os 6 cenários,
+a janela 1997-01, as decisões de design nº1, nº3 e nº7 revistas, a árvore com
+`interface.html`, `src/engine/estudo.py`, `src/engine/interface/`,
+`src/tests/`, `base_final` e sem `snapshot_painel`, o Status); `CLAUDE.md` com
+as regras novas (notebook como fonte e sem gerador por estudo, exportador
+genérico, 1 ticker por empresa, janela comum, matriz de cenários e nome das
+execuções, comparação contra o A, testes em `src/tests/`, interface única,
+leitura obrigatória da nº159–nº172 antes de mexer em séries de preço; a seção
+da migração CVM → Economatica saiu, porque terminou); `data/README.md` sem o
+`snapshot_painel`; `ANALISE_MIGRACAO_ARQUITETURA.md` com um cabeçalho dizendo
+onde cada D1–D14 foi fechada e o que a B.2 reviu na seção 6.7;
+`ESTADO_REFATORACAO.md` fechado, com as decisões abertas (NAICS em "Outros";
+custo de transação na rotação).
+
+**A exceção de commit da nº148** (commits agrupados por camada, sem
+confirmação) valeu só para esta sessão e termina aqui: volta a regra do
+`CLAUDE.md` — um commit por arquivo, mostrado ao usuário antes. Nesta sessão,
+um commit da camada 4 levou junto alterações já preparadas de outra camada; foi
+desfeito (`git reset --soft`, nada publicado) e refeito com os caminhos
+explícitos antes de seguir.

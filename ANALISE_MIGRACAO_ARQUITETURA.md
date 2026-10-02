@@ -1,5 +1,24 @@
 # Análise de arquitetura antes da reconexão do motor à base Economatica
 
+> **Situação (01/10/2026, depois da refatoração geral):** as decisões D1–D14
+> da seção 7 foram fechadas e executadas — registro em `DECISOES.md`,
+> Sessão 14. D1 frequência M/Q → nº149 (`portfolio.calendario_rodadas`,
+> `config.frequencia`); D2 1 ticker por empresa → nº150
+> (`universe.escolher_classe_por_empresa`); D3/D4 início da base e sem apêndice
+> 1986–1994 → nº151 e nº169 (janela 1997-01); D5 dividendo como parâmetro →
+> nº152 e nº160 (`config.tratamento_dividendo`); D6 setor → nº153
+> (`src/engine/setores.py`; NAICS só em "Outros", ponto aberto ao usuário);
+> D7 notebook como fonte → nº154 (`cases/*/`, geradores apagados); D8 métricas
+> nominais e R$ de dez/2025 → nº155 (aporte corrigido pelo IPCA); D9 testes →
+> nº156 (`src/tests/`); D10–D13 interface ECharts 6 embutido, comparação com o
+> aleatório A, grade de N → nº157 e nº171 (`interface.html`,
+> `src/engine/interface/`); D14 limpeza de `data/` → nº158 e a entrada da
+> camada 6. **Revisto pela B.2 (nº162, nº169):** a seção 6.7 propunha 1995-01
+> para estudos de preço e 1996-01 para os de fundamento; a medição mostrou que
+> 1996 ainda usa balanço da era da correção monetária em 72% das linhas (TTM
+> dela em 100%), e a decisão final foi um início único, 1997-01, para todos.
+> O texto abaixo é o levantamento original, mantido como estava.
+
 Documento de trabalho (01/10/2026). Não substitui `README.md`, `CLAUDE.md`
 nem `DECISOES.md`. É a base para decidir, item por item e notebook por
 notebook, o que mudar. Cada decisão confirmada a partir daqui vira entrada

@@ -1,160 +1,86 @@
 # Estado da refatoração geral (motor, estudos, interface, dados)
 
-Handoff vivo da sessão de 01/10/2026. Atualizado ao fim de cada camada.
-Base factual: `ANALISE_MIGRACAO_ARQUITETURA.md`. Decisões: `DECISOES.md`,
-Sessão 14 (nº148 em diante).
+Handoff da sessão de 01/10/2026, **fechado** ao fim da camada 7. Base
+factual: `ANALISE_MIGRACAO_ARQUITETURA.md`. Decisões: `DECISOES.md`, Sessão 14
+(nº148 a nº174).
 
 ## 1. Estado por camada
 
-| Camada | Status | Portão | Arquivos tocados |
+| Camada | Status | Portão | Commits |
 |---|---|---|---|
-| 0 — plano, registro, handoff | CONCLUÍDA | passou | `ESTADO_REFATORACAO.md`, `DECISOES.md` (nº148–nº165) |
-| 1 — testes de caracterização | CONCLUÍDA | passou (41/41) | `src/tests/` (conftest, sintetico, 5 arquivos), `pytest.ini`, `DECISOES.md` nº166 |
-| 2 — camada de dados nova | CONCLUÍDA | passou (suíte 63/63, universo confere, oráculo 79,9%) | `src/engine/{data_io,universe,setores,portfolio,valuation,timing,benchmarks,metrics,config,selection}.py`, `src/tests/test_motor_economatica.py`, `src/tests/test_dados_economatica.py`, `DECISOES.md` nº167 |
-| 3 — runner e matriz de 6 cenários | CONCLUÍDA | passou (desvio do A antigo decomposto: fonte × universo × dedupe × janela) | `src/engine/estudo.py` (novo), `src/scripts/exportar_estudo.py` (novo), `src/engine/{portfolio,metrics,config,viz}.py`, `src/tests/{test_portfolio,test_motor_economatica,test_dados_economatica}.py`, `DECISOES.md` nº168–nº169 |
-| 4 — estudos A–F | NÃO INICIADA | — | — |
-| 5 — interface v2 | NÃO INICIADA | — | — |
-| 6 — limpeza | NÃO INICIADA | — | — |
-| 7 — documentação | NÃO INICIADA | — | — |
+| 0 — plano, registro, handoff | CONCLUÍDA | passou | `3be9952`…`c493909`, `7b4fb1c` |
+| 1 — testes de caracterização | CONCLUÍDA | passou (41/41) | `0af7ab0` |
+| 2 — camada de dados nova | CONCLUÍDA | passou (universo confere, oráculo do P/L 79,9%) | `38d17cf` |
+| 3 — runner e matriz de 6 cenários | CONCLUÍDA | passou (15,88% → 6,30% decomposto: fonte × universo × dedupe × janela) | `40875a2`, `0b08801`, `248b95e` |
+| 4 — estudos A–F | CONCLUÍDA | passou (6 notebooks de ponta a ponta; 36 `config_usado.json` com sha e cenário) | `e53fbc0`, `875b60e`, `6480f95`, `934ad2c`, `a8f14c8` |
+| 5 — interface v2 | CONCLUÍDA | passou (offline por `file://`, 6 cenários, log, zoom, legenda, claro/escuro, comparador; tooltip configurado, não verificado por imagem) | `d113923`, `f2ec455` |
+| 6 — limpeza | CONCLUÍDA | passou (imports ok, suíte verde, pipeline intacto; 32 arquivos de `data/` apagados com sha conferido) | `0fadcfe`, `44b17ec` (inventário) |
+| 7 — documentação | CONCLUÍDA | — | commits de `docs:` do fim da sessão |
 
 ## 2. O que foi feito
 
-- Commits de proteção do trabalho pendente da sessão anterior, antes de
-  qualquer alteração: `3be9952`, `a2b8c90`, `61e976f`, `c493909`.
-- `DECISOES.md`, Sessão 14: nº148 (exceção de commit), nº149–nº158 (D1–D14),
-  nº159 (B.1 séries), nº160 (B.3 cenários), nº161 (B.4 dedupe), nº162 (B.2
-  medição; decisão final pendente da sensibilidade), nº163–nº164 (achados
-  independentes), nº165 (nº7 com o peso do mensal), nº166 (camada 1), nº167
-  (camada 2).
-- Camada 1: `src/tests/` com 41 testes de caracterização do núcleo, verdes no
-  motor ainda na fonte CVM (nº166); pytest instalado (`pip install --user pytest`).
-- Camada 2 (nº167):
-  - `data_io.py`: leitura da base final, Cotações, Proventos, cadastro,
-    demonstrativos, indicadores de mercado (conferência); CVM apagado.
-  - `universe.py`: elegível = linha na base + 3 séries com preço; 1 ticker por
-    empresa (volume de 12 meses, histerese 1,5×); setor macro.
-  - `setores.py` (novo): mapa Economatica → 10 setores; NAICS só em "Outros".
-  - `portfolio.py`: `Mercado`/`carregar_mercado`, `construir_dados_vetorizados`
-    por tratamento de dividendo, `calendario_rodadas`, `rebalancear` nos dois
-    motores, rotativo sem venda em mês sem negócio, guarda de dupla contagem,
-    guarda de ajuste inconsistente; remédios CVM apagados.
-  - `valuation.py`: 8 métricas sobre a base, pisos/tetos remedidos (mantidos
-    como design), PEG pelo balanço de um ano antes, DY por Proventos, oráculo.
-  - `timing.py` (P/L do motor), `benchmarks.py` (frequência), `metrics.py`
-    (`periodos_por_ano`, aporte por período), `config.py` (6 cenários),
-    `selection.py` (dedupe depois do ranking, opção).
-- Camada 3 (nº168–nº169):
-  - `estudo.py`: `Contexto`, `Variante`, `variantes_do_estudo` (por `tipo` do
-    `config.yaml`), `rodar_estudo` (variantes × 6 cenários × N, `A_ref`
-    automático fora do A), tabelas (resumo, vitórias em blocos, robustez com
-    Bonferroni, excesso sobre A, eventos em posições), `exportar_resultados`.
-  - `exportar_estudo.py --estudo X [--freq] [--dividendo] [--n-sims]
-    [--sem-graficos]`.
-  - `viz.py`: gráficos de rentabilidade, cenários, excesso sobre A, vitórias.
-  - Bugs corrigidos com teste: quota sem o dividendo reinvestido (herdado),
-    quota NaN no Q antes da 1ª rodada, provento com unidade errada no texto
-    (495 trocados pelo valor do fator), guarda de ajuste inconsistente
-    refinada (8 transições na EX, 6 na AJUSTADO, 1997–2025).
-  - Portão 3: 15,88% (A antigo) → 6,30% (`Q_carteira` novo, 2010–2025)
-    decomposto passo a passo (nº168).
-  - B.2 decidido: início único 1997-01 (D simula de 1999-01, por causa dos 24
-    meses de histórico do spread); custo de 2 anos para os estudos de preço.
+- **Dado**: o motor lê a base Economatica; 1 ticker por empresa (classe mais
+  líquida, histerese 1,5×); setor da Economatica (NAICS só em "Outros");
+  as 3 séries de preço com o uso de cada uma (nº159); provento convertido para
+  a base da série e conferido contra o fator (nº168); guarda de ajuste
+  inconsistente que compara o tamanho do ajuste com o preço bruto (nº172).
+- **Runner** (`src/engine/estudo.py`): variantes × 6 cenários × N, `A_ref`
+  automático, tabelas (resumo, cenários, vitórias, robustez com Bonferroni),
+  sensibilidades (`neutralizar_saltos`, `defasagem_sinal`,
+  `sensibilidade_ranking`), diagnósticos e exportação.
+- **Estudos**: janela 1997-01 a 2025-12 (D de 1999-01); notebooks reescritos,
+  editados direto (sem gerador); hipóteses registradas antes (nº170) e lidas
+  contra o resultado em cada notebook e na nº173.
+- **Interface**: `interface.html` na raiz (ECharts 6.1.0 embutido), dado em
+  `results/dados/*.js` (schema 2), vista de estudo + comparador.
+- **Testes**: `src/tests/` — 64 rápidos + 5 contra a base real.
+- **Limpeza**: 20 scripts por estudo, a interface antiga e 32 arquivos de
+  `data/` (275,3 MB) apagados.
 
 ## 3. O que NÃO foi feito
 
-- Contagem de cisões/subscrições em posições simuladas: a função existe
-  (`estudo.eventos_em_posicoes`); a contagem sai dos resultados finais de A
-  na camada 4.
-- `exportar_interface` (citado no plano da camada 3) fica para a camada 5,
-  junto com a interface v2 (o formato do payload é decidido lá).
-- `interface_export.py` ainda chama funções CVM apagadas de `data_io` (quebra se
-  chamada): é substituído na camada 5.
-- Os notebooks de `cases/` e os 18 scripts de `src/scripts/{A..F}_*` ainda usam
-  a API antiga e **não rodam** desde a camada 2 (esperado: reescritos/apagados
-  nas camadas 4 e 6).
+- Custo de transação/spread como sensibilidade (pesa no F e no mensal).
+- As cópias `.csv` dos parquets voltam se um notebook de extração for rodado
+  de novo (o pipeline não foi mudado).
+- O tooltip da interface não foi verificado por imagem (depende de hover).
 
-## 4. Problemas encontrados
+## 4. Problemas encontrados (detalhe em DECISOES)
 
-- Provento na base de ações da época: sem conversão, creditado 10× após
-  desdobramento 1:10 (nº159); conversão verificada (89,0% × 67,9%, nº167).
-- A `EX_DIVIDENDO` deixa fora do ajuste também amortização e restituição, não
-  só dividendo/JCP: entram como dinheiro (nº167).
-- Buracos de negócio dentro da vida: 9.432 desde 1995 (mediana 2 meses) —
-  rotativo não vende sem negócio (nº167).
-- `VSPT3` 2016-11 parecia erro (EX 2,3 milhões → 5) e é diluição real com
-  evento registrado; a guarda de ajuste inconsistente achou 0 casos na janela.
-- O "vale vazio" que justificava os pisos/tetos da nº44 não existe na base
-  nova; mantidos como escolha de design (RJ com ganho não recorrente).
-- `construir_universo` leva ~20 s (laço da histerese + pivot do volume).
-- O índice de quota do motor (herdado do motor CVM) não contava o dividendo
-  reinvestido: o 15,88% do A antigo é quota só de preço (nº168).
-- Resultados antigos de A inconsistentes entre si (parquet 13,47% × csv e
-  notebook 15,88%); o motor antigo rodado de novo dá 15,88%.
-- O texto de Proventos tem valores em unidade errada (`AELP3` 2008: 23× o
-  preço); o valor do fator substitui o do texto quando discordam >2× (nº168).
-- `AJUSTE_GENERICO` encobria saltos falsos da série (`GSHP3` 2019-03 ×74);
-  deixou de contar como explicação na guarda (nº168).
+- Motor antigo: detector de desdobramento disparando em aumentos de capital,
+  preço CVM escondendo perdas, quota sem o dividendo reinvestido (nº168).
+- Texto de Proventos com unidade errada; `AJUSTE_GENERICO` às vezes real,
+  às vezes sem lastro (nº168, nº172).
+- A 1ª versão da guarda impôs perdas falsas a `LAND3`, `SRNA3`, `USIM6`,
+  `IVIL4`, `CRGT5` e deixou passar `GSHP3` na `AJUSTADO` — achado pelo F
+  (nº172).
+- Saúde (B) só tem empresa a partir de 2003: antes disso o aporte fica no CDI
+  (nº173).
 
-## 5. Decisões que ficaram abertas para mim
+## 5. Decisões que ficaram abertas para o usuário
 
-1. **NAICS em "Outros" (Estudo B)**: a instrução D6 dizia "NAICS sem uso em
-   estudo". A Economatica põe saúde, saneamento, educação, shoppings e holdings
-   em "Outros" (17% dos ticker-mês); sem o NAICS, o setor Saúde fica vazio.
-   Implementado: NAICS **só** onde a Economatica diz "Outros", marcado em
-   `ORIGEM_SETOR`. **Recomendação**: manter. Alternativa: "Outros" inteiro →
-   "Não Classificado" (trocar `NAICS_EM_OUTROS_PARA_MACRO` por um mapa vazio
-   em `src/engine/setores.py`).
+1. **NAICS em "Outros" (Estudo B)**: a D6 dizia "NAICS sem uso em estudo"; sem
+   ele o setor Saúde fica vazio. Implementado: NAICS só onde a Economatica diz
+   "Outros" (`ORIGEM_SETOR`). **Recomendação**: manter. Alternativa: mapa vazio
+   em `NAICS_EM_OUTROS_PARA_MACRO` (`src/engine/setores.py`) e rodar o B de novo.
+2. **Custo de transação na rotação (F)**: o prêmio de rotação medido (nº172,
+   nº173) não tem custo nem spread; vale uma sensibilidade antes de usar o F
+   como conclusão.
 
 ## 6. Números medidos nesta sessão
 
-- Oráculo do P/E (1996–2025, n = 109.577): bruto × `QTD_ACOES_VIGENTE` 79,9% a
-  <1%; `EX_DIVIDENDO` 40,0%; `AJUSTADO` 10,7%. `MarketCapitaliz` (1 ticker):
-  96,3%. P/BV com `Stock Eq Par` 89,2%. `FCF/Mkt Cap` = `IFIN__FCF__12m` 100%.
-- Provento × fator: `valor ÷ BRUTO` mediana 1,002 (88% a ±20%); conversão para
-  a base EX: 89,0% a <1% (sem conversão 67,9%).
-- Classe mais líquida: 43,4% dos ticker-mês elegíveis em empresas
-  multi-classe; trocas 2,02% sem histerese, 0,98% com 1,5×.
-- Universo 1995-01–2025-12: 127.663 elegíveis, 98.437 escolhidos = empresa-mês.
-- Setor (1995+): 106.214 Economatica, 13.441 NAICS em "Outros", 8.008 não
-  classificados; Saúde 19 empresas.
-- B.2 por ano: tabela da nº162 (fundamento 45% em 1995 → 88% em 2004+; balanço
-  da era da correção monetária 100%/72%/0% em 1995/96/97).
-- B.4: top-10 com empresas diferentes em 1,6%–6,6% dos empresa-mês (tabela nº167).
-- Monte Carlo (348 × 1.051, N = 10): 10,9 ms/sim (Q), 15,4 ms/sim (M);
-  rotativo 0,02–0,03 s. Grade de N: `[1, 2, 3, 5, 7, 10, 15, 20, 30, 40]`.
-- Saltos de 3× na `EX_DIVIDENDO` 1997–2025: 1.116 = 635 deslistagens + 245
-  retomadas após buraco + 236 outros (200 elegíveis, reais).
-- Janela: 1995-01 = 372 meses; 1996-01 = 360; 1997-01 = 348.
-- Cisões/subscrições no universo elegível desde 1995-01: 74 / 807.
-- Portão 3 (A, N = 10, 2010–2025): motor CVM 15,88% (500 sim.) / 16,03% (300);
-  sem detector 12,44%; preço CVM × Economatica nas mesmas células 12,00% ×
-  4,84%; motor novo no universo CVM 3,23% (`nenhum`); universo novo 2,04% →
-  1,86% com dedupe; `Q_carteira` 6,30%, `Q_acao` 7,07%; CDI 9,72%, Ibov 5,40%.
-  Janela 1997-01: 6,23% / 11,66% / 12,79%; CDI 13,40%, Ibov 10,54%.
-- Proventos (tickers do universo 1997–2025): 32.115 em dinheiro, 27.526
-  conferíveis, 495 trocados (102 acima de 2×, 393 abaixo da metade).
-- B.2 (E e A, `*_carteira`): tabela da nº169; DY significativo nos 6 casos,
-  P/VPA só em 1997, P/L nunca; A perde do CDI sempre; A × Ibovespa troca de
-  sinal com início em 1995.
-- Teste do runner (E, 2019–2020, 5 sim.): 216 s.
+Todos em `DECISOES.md` (nº159–nº174). Os principais: oráculo do P/L 79,9%;
+universo 1997–2025 com 93.190 empresa-mês; A `Q_carteira` 11,68% (CDI 13,40%,
+Ibovespa 10,54%); portão 3 15,88% → 6,30%; interface 1,20 MB + 41,07 MB de dado
+em 43 arquivos; 32 arquivos / 275.254.564 bytes apagados de `data/`.
 
 ## 7. PRÓXIMO PROMPT
 
 ```
-Continue a refatoração geral do backtests_fundamentalist_b3 a partir da
-camada 4. Leia primeiro ESTADO_REFATORACAO.md (raiz), CLAUDE.md e
-DECISOES.md da decisão nº148 à última (Sessão 14). Camadas 0–3 concluídas e
-commitadas: motor na base Economatica, runner src/engine/estudo.py
-(rodar_estudo, tabelas, exportar_resultados), exportador
-src/scripts/exportar_estudo.py, janela única 1997-01 a 2025-12 (nº169; D
-simula de 1999-01). Suíte: `python -m pytest -q` (`-m "not dados"` rápida).
-
-Agora: camada 4 do prompt original — config.yaml novo e notebook reescrito
-para A–F (um notebook por estudo, 6 cenários, hipótese registrada antes,
-diagnósticos próprios, comparação entre cenários), cada um rodando de ponta
-a ponta e gravando results/<estudo>/<freq>_<dividendo>/ com config_usado.json.
-Se o orçamento apertar, A completo como piloto. Contar cisões/subscrições
-em posições (estudo.eventos_em_posicoes) com o resultado de A. Depois
-camadas 5–7. Commits pré-autorizados (nº148), handoff a cada camada, número
-só de comando rodado.
+A refatoração geral (Sessão 14, nº148–nº174) está concluída e commitada.
+Leia CLAUDE.md, README.md e DECISOES.md da nº168 em diante. Pendências: (1)
+decidir o NAICS em "Outros" (ESTADO_REFATORACAO.md, seção 5); (2) se for
+usar o resultado do F, rodar uma sensibilidade de custo de transação/spread
+na rotação; (3) o próximo estudo da escada (G, combinação de métricas) usa
+o mesmo runner: um config.yaml com `tipo` novo em estudo.variantes_do_estudo
+e um notebook em cases/G_*/.
 ```
