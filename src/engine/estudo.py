@@ -352,6 +352,9 @@ def rodar_estudo(
     `cfg.n_sims`.
     """
     ctx = contexto or preparar_contexto(cfg)
+    if dataclasses.replace(cfg, extra={}) != dataclasses.replace(ctx.cfg, extra={}):
+        # as simulações usam ctx.cfg e as tabelas/benchmarks usam cfg: misturar daria comparação errada (nº176)
+        raise ValueError("rodar_estudo: cfg diferente do cfg do contexto -- monte o contexto com o mesmo cfg (ou use Contexto.com_extra)")
     variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
     if referencia_aleatoria is None:
         referencia_aleatoria = cfg.extra.get("tipo", "aleatorio") != "aleatorio"
@@ -390,6 +393,15 @@ def rodar_estudo(
 # ---------------------------------------------------------------------------
 # Tabelas
 # ---------------------------------------------------------------------------
+
+
+def blocos_12m(serie: pd.Series, janela_meses: int = 12) -> pd.DataFrame:
+    """
+    Blocos não sobrepostos de `janela_meses` retornos mensais. O 1º ponto do
+    recorte é a base (quota 1,0 no 1º mês de rodada), então o 1º bloco também
+    tem `janela_meses` retornos (antes tinha um a menos -- nº176).
+    """
+    return metrics.retornos_por_bloco(serie.iloc[1:], janela_meses, base=float(serie.iloc[0]), periodos_por_ano=PERIODOS_POR_ANO)
 
 
 def _linha_metricas(quota: pd.Series, cdi_r: pd.Series) -> dict:
@@ -465,13 +477,13 @@ def tabela_vitorias_blocos(res: ResultadoEstudo, janela_meses: int = 12, n: int 
         ref_a = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
         if ref_a is not None:
             refs["Aleatório A"] = res.recorte(nome, ref_a.quota["mediana"])
-        blocos_ref = {k: metrics.retornos_por_bloco(s, janela_meses, periodos_por_ano=PERIODOS_POR_ANO).set_index("fim")["retorno_periodo"]
+        blocos_ref = {k: blocos_12m(s, janela_meses).set_index("fim")["retorno_periodo"]
                       for k, s in refs.items()}
         for v in res.simuladas():
             r = res.resultados.get((v.chave, nome, n or res.cfg.n))
             if r is None or v.chave in ("A", CHAVE_REFERENCIA):
                 continue
-            bv = metrics.retornos_por_bloco(res.recorte(nome, r.quota["mediana"]), janela_meses, periodos_por_ano=PERIODOS_POR_ANO).set_index("fim")["retorno_periodo"]
+            bv = blocos_12m(res.recorte(nome, r.quota["mediana"]), janela_meses).set_index("fim")["retorno_periodo"]
             linha = {"n_blocos": int(len(bv))}
             for k, br in blocos_ref.items():
                 comp = pd.concat([bv, br], axis=1, keys=["v", "r"]).dropna()

@@ -51,7 +51,8 @@ def test_taxa_retorno_com_aportes_resolve_o_valor_futuro():
 def test_valor_com_aportes_e_rentabilidade_acumulada():
     ret = pd.Series({"P0": 0.10, "P1": np.nan, "P2": -0.5})
     v = metrics.valor_com_aportes(ret, 100.0, ["P0", "P1", "P2"])
-    assert v.tolist() == pytest.approx([110.0, 210.0, 155.0])
+    # nº176: o aporte entra no fim do período e só rende a partir do seguinte, como na carteira
+    assert v.tolist() == pytest.approx([100.0, 200.0, 200.0])
     h = _historico([0, 0, 0], [110.0, 210.0, 155.0], aporte=[100.0, 200.0, 300.0])
     assert metrics.rentabilidade_acumulada(h).tolist() == pytest.approx([0.10, 0.05, 155 / 300 - 1])
 

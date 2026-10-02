@@ -118,9 +118,10 @@ def valor_com_aportes(
     retornos_trimestrais: pd.Series, m: float, periodos: list[str], aportes: pd.Series | None = None
 ) -> pd.Series:
     """
-    Simula um "benchmark investido": aporta no início de cada período e
-    deixa capitalizar ao retorno do benchmark naquele período -- mesma
-    disciplina de fluxo de caixa da carteira simulada, para responder
+    Simula um "benchmark investido": aporta no fim de cada período e o
+    aporte só capitaliza a partir do período seguinte -- mesma disciplina de
+    fluxo de caixa da carteira simulada, que compra no fechamento da rodada
+    (nº176; antes o aporte rendia o próprio período), para responder
     "quanto dinheiro eu teria de verdade se tivesse posto no CDI/Ibovespa
     em vez de na carteira" (uma pergunta diferente de "qual rendeu mais em
     %" -- ver o texto no topo do módulo). `aportes` (opcional, por período):
@@ -130,11 +131,11 @@ def valor_com_aportes(
     valor = 0.0
     valores = {}
     for periodo in periodos:
-        valor += m if aportes is None else float(aportes.get(periodo, 0.0))
         r = retornos_trimestrais.get(periodo, np.nan)
         if pd.isna(r):
             r = 0.0
         valor *= 1 + r
+        valor += m if aportes is None else float(aportes.get(periodo, 0.0))
         valores[periodo] = valor
     return pd.Series(valores)
 

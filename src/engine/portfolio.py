@@ -45,7 +45,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import data_io
+from . import data_io, units
 
 SelecionarIndices = Callable[[np.ndarray, int, np.random.Generator, str], np.ndarray]
 # 4º parâmetro (periodo) desde o Estudo E (decisão nº42) -- selecionar_aleatorio
@@ -176,8 +176,14 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
     prov = todos_eventos[todos_eventos["TIPO_EVENTO"].isin(TIPOS_PROVENTO_EM_DINHEIRO)
                          & todos_eventos["VALOR_RS_POR_ACAO"].notna()].copy()
     prov["MES"] = mes_da_data_ex(prov["DATA_EX_1"])
+    # unit: o texto traz o provento por ação; a unit recebe k vezes (nº176)
+    k = units.acoes_por_ticker(prov["TICKER"])
+    prov["VALOR_RS_POR_ACAO"] = prov["VALOR_RS_POR_ACAO"].to_numpy(dtype=float) * np.where(np.isfinite(k), k, 1.0)
+    estruturais = todos_eventos[todos_eventos["TIPO_EVENTO"].isin(TIPOS_EVENTO_ECONOMICO + ("AJUSTE_GENERICO",))]
+    chaves_estruturais = set(zip(estruturais["TICKER"], mes_da_data_ex(estruturais["DATA_EX_1"])))
+    estrutural_no_mes = np.array([(t, m) in chaves_estruturais for t, m in zip(prov["TICKER"], prov["MES"])], dtype=bool)
     bruto_df = pd.DataFrame(bruto_todo, index=meses_todos, columns=tickers)
-    prov["VALOR_CREDITADO"], auditoria_proventos = valor_provento_conferido(prov, bruto_df)
+    prov["VALOR_CREDITADO"], auditoria_proventos = valor_provento_conferido(prov, bruto_df, estrutural_no_mes)
     provento_ex = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
     prov["MES"] = pd.to_datetime(prov["DATA_EX_1"]).dt.strftime("%Y-%m")
     provento_com = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
@@ -222,7 +228,8 @@ LIMIAR_RAZAO_PROVENTO_FATOR = 2.0
 LIMIAR_DIFERENCA_PROVENTO_FATOR = 0.005
 
 
-def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame) -> tuple[pd.Series, dict]:
+def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame,
+                             estrutural_no_mes: np.ndarray | None = None) -> tuple[pd.Series, dict]:
     """
     Valor por ação a creditar de cada provento em dinheiro (decisão nº168).
     Fonte = o valor do texto da Economatica (`VALOR_RS_POR_ACAO`, nº109); o
@@ -233,7 +240,11 @@ def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame) -> tuple[p
     casos medidos são de unidade (dividendo 23× o preço da ação em AELP3 2008;
     unit TAEE11 com o provento de 1 ação em vez de 3) e amortização "por
     título" sem ajuste no preço (fator 1). Sem fator ou sem preço no mês
-    anterior, fica o texto.
+    anterior, fica o texto. Com evento estrutural (desdobramento, grupamento,
+    ajuste...) do mesmo ticker no mês da data-ex (`estrutural_no_mes`), o preço
+    do mês anterior está noutra base de ações e o implícito sai errado (RSID3
+    2008-03: desdobramento 1:2 e dividendo no mesmo mês, implícito 2×): fica o
+    texto (nº176).
     """
     mes_anterior = (pd.PeriodIndex(prov["MES"], freq="M") - 1).astype(str)
     preco_ant = bruto.stack().rename("P").reset_index()
@@ -247,6 +258,8 @@ def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame) -> tuple[p
         y_fator = np.clip(1.0 - fator, 0.0, None)
         razao = y_texto / y_fator
     conferivel = np.isfinite(p) & (p > 0) & np.isfinite(fator)
+    if estrutural_no_mes is not None:
+        conferivel &= ~np.asarray(estrutural_no_mes, dtype=bool)
     discorda = conferivel & (np.abs(y_texto - y_fator) > LIMIAR_DIFERENCA_PROVENTO_FATOR) & (
         ~np.isfinite(razao) | (razao > LIMIAR_RAZAO_PROVENTO_FATOR) | (razao < 1.0 / LIMIAR_RAZAO_PROVENTO_FATOR))
     usado = np.where(discorda, y_fator * p, valor)
@@ -256,6 +269,7 @@ def valor_provento_conferido(prov: pd.DataFrame, bruto: pd.DataFrame) -> tuple[p
         "trocados_pelo_valor_do_fator": int(discorda.sum()),
         "texto_acima_de_2x_o_fator": int((discorda & (razao > LIMIAR_RAZAO_PROVENTO_FATOR)).sum()),
         "texto_abaixo_de_metade_do_fator": int((discorda & (razao < 1.0 / LIMIAR_RAZAO_PROVENTO_FATOR)).sum()),
+        "nao_conferidos_por_evento_estrutural": int(0 if estrutural_no_mes is None else np.sum(estrutural_no_mes)),
     }
     return pd.Series(usado, index=prov.index), auditoria
 
@@ -582,7 +596,8 @@ def simular_carteira(
         aporte_acumulado += aporte_t
 
         if eh_rodada:
-            idx_disponiveis = np.flatnonzero(mascara_universo[t])
+            # sem preço positivo não há compra: o caixa do sorteado sumiria (nº176)
+            idx_disponiveis = np.flatnonzero(mascara_universo[t] & (preco_t > 0))
             idx_selecionados = selecionar(idx_disponiveis, n, rng, periodo)
         else:
             idx_selecionados = np.array([], dtype=int)
@@ -766,8 +781,8 @@ def simular_carteira_rotativa(
         aporte_acumulado += aporte_t
 
         if eh_rodada:
-            # 3. Conjunto-alvo e vendas de quem saiu dele.
-            idx_disponiveis = np.flatnonzero(mascara_universo[t])
+            # 3. Conjunto-alvo e vendas de quem saiu dele (sem preço positivo não há compra -- nº176).
+            idx_disponiveis = np.flatnonzero(mascara_universo[t] & (dados.preco[t] > 0))
             idx_alvo = selecionar(idx_disponiveis, n, rng, periodo)
             alvo_set = set(int(i) for i in idx_alvo)
 

@@ -95,12 +95,12 @@ def _resumo_linha(linha: pd.Series) -> dict:
 
 
 def _blocos(serie: pd.Series) -> list:
-    b = metrics.retornos_por_bloco(serie, 12, periodos_por_ano=estudo.PERIODOS_POR_ANO)
+    b = estudo.blocos_12m(serie)
     return _serie(b["retorno_periodo"]) if len(b) else []
 
 
 def _fins_blocos(serie: pd.Series) -> list[str]:
-    b = metrics.retornos_por_bloco(serie, 12, periodos_por_ano=estudo.PERIODOS_POR_ANO)
+    b = estudo.blocos_12m(serie)
     return [str(x) for x in b["fim"]] if len(b) else []
 
 
