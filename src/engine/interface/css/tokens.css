@@ -1,0 +1,23 @@
+/* GERADO por src/engine/interface/tokens.py a partir de src/engine/viz.py -- não editar à mão. */
+:root {
+  --cor-estudo-A: #2a78d6;
+  --cor-estudo-B: #eb6834;
+  --cor-estudo-C: #eda100;
+  --cor-estudo-D: #e87ba4;
+  --cor-estudo-E: #008300;
+  --cor-estudo-F: #e34948;
+  --cor-cdi: #1baf7a;
+  --cor-ibov: #4a3aa7;
+  --cor-ref-a: #5b6270;
+  --paleta-1: #2a78d6;
+  --paleta-2: #eb6834;
+  --paleta-3: #eda100;
+  --paleta-4: #e87ba4;
+  --paleta-5: #008300;
+  --paleta-6: #e34948;
+  --paleta-7: #8a9a2b;
+  --paleta-8: #1a7f99;
+  --paleta-9: #9b4f96;
+  --paleta-10: #96551e;
+  --paleta-n: 10;
+}

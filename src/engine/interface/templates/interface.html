@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backtests B3</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div class="shell">
+  <header class="app">
+    <div>
+      <h1 class="titulo">Backtests fundamentalistas na B3</h1>
+      <p class="subtitulo">Estudos A–F · 6 cenários por estudo (frequência × dividendo) · comparação de primeira classe: excesso sobre o aleatório A na mesma janela</p>
+    </div>
+    <div class="cabecalho-acoes">
+      <nav class="abas-vista" role="tablist" aria-label="Vista">
+        <button class="aba-vista ativa" role="tab" data-vista="estudo">Estudo</button>
+        <button class="aba-vista" role="tab" data-vista="comparador">Comparador</button>
+      </nav>
+      <button class="botao" id="botao-tema" type="button" title="Alternar tema claro/escuro">◐ tema</button>
+    </div>
+  </header>
+
+  <div id="aviso-geral" class="aviso" hidden></div>
+
+  <main id="vista-estudo">
+    <section class="controles">
+      <div class="campo"><span class="rotulo-campo">Estudo</span><div class="segmentado" id="seg-estudo"></div></div>
+      <div class="campo"><span class="rotulo-campo">Frequência</span><div class="segmentado" id="seg-freq"></div></div>
+      <div class="campo"><span class="rotulo-campo">Dividendo</span><div class="segmentado" id="seg-div"></div></div>
+      <div class="campo"><label class="rotulo-campo" for="sel-variante">Variante</label><select id="sel-variante"></select></div>
+      <div class="campo"><label class="rotulo-campo" for="ctl-n">N por rodada · <span id="rotulo-n" class="num"></span></label><input type="range" id="ctl-n" min="0" max="0" step="1"></div>
+      <div class="campo"><label class="rotulo-campo" for="ctl-aporte">Aporte anual (R$)</label><input type="number" id="ctl-aporte" min="1" step="500"></div>
+      <div class="campo"><span class="rotulo-campo">Escala</span><div class="segmentado" id="seg-escala"></div></div>
+    </section>
+
+    <section class="painel" id="cartao-estudo">
+      <h2 id="estudo-titulo">—</h2>
+      <p class="descricao" id="estudo-descricao"></p>
+      <div class="chips" id="estudo-fatos"></div>
+    </section>
+
+    <section class="painel painel-pendente" id="painel-pendente" hidden>
+      <h2 id="pendente-titulo"></h2>
+      <p class="descricao" id="pendente-motivo"></p>
+    </section>
+
+    <div id="bloco-graficos">
+      <section class="painel">
+        <h2>Rentabilidade acumulada (índice de quota)</h2>
+        <p class="descricao" id="leg-quota"></p>
+        <div class="grafico alto" id="g-quota"></div>
+      </section>
+
+      <div class="duas-colunas">
+        <section class="painel" id="painel-excesso">
+          <h2>Excesso sobre o aleatório A</h2>
+          <p class="descricao">Quota da variante ÷ quota mediana do aleatório A, mesma janela e mesmo cenário. Acima de 1, a variante vai à frente.</p>
+          <div class="grafico" id="g-excesso"></div>
+        </section>
+        <section class="painel" id="painel-valor">
+          <h2>Valor em R$</h2>
+          <p class="descricao" id="leg-valor"></p>
+          <div class="grafico" id="g-valor"></div>
+        </section>
+      </div>
+
+      <section class="painel">
+        <h2>Retorno por bloco de 1 ano</h2>
+        <p class="descricao">Blocos não sobrepostos de 12 meses a partir da 1ª rodada (observações independentes). Clique na legenda para esconder uma série.</p>
+        <div class="grafico" id="g-blocos"></div>
+      </section>
+
+      <section class="painel">
+        <h2>Resumo do cenário <span class="sutil" id="resumo-cenario"></span></h2>
+        <p class="descricao">Métricas sobre a quota mediana (calculadas pelo motor). Clique no cabeçalho para ordenar. p ajustado: teste pareado contra o aleatório A, bootstrap de blocos de 12 meses, Bonferroni dentro do cenário (só no N padrão).</p>
+        <div class="tabela-wrap" id="tabela-resumo"></div>
+      </section>
+
+      <section class="painel">
+        <h2>A variante nos 6 cenários</h2>
+        <p class="descricao">Quota mediana no N escolhido; cada cenário medido a partir da sua 1ª rodada. Cor = frequência; traço = tratamento do dividendo.</p>
+        <div class="grafico alto" id="g-cenarios"></div>
+      </section>
+
+      <section class="painel">
+        <h2>Carteira ilustrativa e universo</h2>
+        <p class="descricao">Simulação com a seed base, no N padrão. Composição nos checkpoints (dezembro de cada ano e o último mês); a grade mostra o universo do mês e as compras da rodada.</p>
+        <div class="controles-internos">
+          <div class="campo"><label class="rotulo-campo" for="sel-checkpoint">Checkpoint</label><select id="sel-checkpoint"></select></div>
+          <div class="campo"><span class="rotulo-campo">Resumo</span><span class="num" id="checkpoint-resumo">—</span></div>
+        </div>
+        <div class="duas-colunas">
+          <div class="tabela-wrap baixa" id="tabela-composicao"></div>
+          <div>
+            <div class="legenda">
+              <span class="item"><span class="amostra estado-1"></span>elegível (outra classe da empresa é a usada)</span>
+              <span class="item"><span class="amostra estado-2"></span>elegível (classe usada)</span>
+              <span class="item"><span class="amostra comprado"></span>comprado na rodada do mês</span>
+            </div>
+            <div class="grade-setores" id="grade-tickers"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <main id="vista-comparador" hidden>
+    <section class="controles">
+      <div class="campo"><span class="rotulo-campo">Referência</span><div class="segmentado" id="seg-ref"></div></div>
+      <div class="campo"><label class="rotulo-campo" for="cmp-n">N por rodada · <span id="cmp-rotulo-n" class="num"></span></label><input type="range" id="cmp-n" min="0" max="0" step="1"></div>
+      <div class="campo"><span class="rotulo-campo">Escala</span><div class="segmentado" id="cmp-escala"></div></div>
+    </section>
+    <section class="painel">
+      <h2>Séries</h2>
+      <p class="descricao">Qualquer variante de qualquer estudo, em qualquer cenário. Todas são rebaseadas em 1,0 no início da janela comum. Com a referência "aleatório A", cada série é dividida pelo aleatório A <em>do próprio arquivo</em> (mesma janela, mesmo cenário).</p>
+      <div id="lista-series"></div>
+      <button class="botao" id="adicionar-serie" type="button">+ série</button>
+      <div id="aviso-mistura" class="aviso" hidden></div>
+    </section>
+    <section class="painel">
+      <h2 id="cmp-titulo">—</h2>
+      <p class="descricao" id="cmp-janela"></p>
+      <div class="grafico alto" id="g-comparador"></div>
+    </section>
+    <section class="painel">
+      <h2>Na janela comum</h2>
+      <p class="descricao">Calculado aqui sobre a janela comum (as tabelas dos estudos usam a janela própria de cada um).</p>
+      <div class="tabela-wrap" id="tabela-comparador"></div>
+    </section>
+  </main>
+
+  <footer class="app">gerado por <code>src/engine/interface/render.py</code> · dado em <code>results/dados/</code> (schema 2) · ECharts __VERSAO_ECHARTS__ (Apache-2.0) embutido · ver DECISOES.md, nº171</footer>
+</div>
+<div id="carregando" class="carregando" hidden>carregando…</div>
+<script>/*__ECHARTS__*/</script>
+<script>/*__JS__*/</script>
+</body>
+</html>
