@@ -14298,3 +14298,168 @@ confirmação) valeu só para esta sessão e termina aqui: volta a regra do
 um commit da camada 4 levou junto alterações já preparadas de outra camada; foi
 desfeito (`git reset --soft`, nada publicado) e refeito com os caminhos
 explícitos antes de seguir.
+
+## Sessão 15 (02/10/2026) — validação metodológica independente
+
+**Prompt do usuário (resumo)**: sessão de verificação, não de melhoria. "Quase
+todas as métricas vencem CDI e Ibovespa em 1996–2025 é um resultado
+extraordinário para o Brasil — sintoma clássico de viés de antecipação,
+sobrevivência, cobertura ou erro de composição de retorno." Investigar com a
+mesma intensidade o que agrada e o que desagrada; não ajustar nada olhando a
+rentabilidade. F sem corretagem é deliberado (validar o imposto). A crença de
+que o FCF Yield "normalmente vence as outras métricas" é para conferir na
+literatura. Onda 1: oito auditores independentes em paralelo (A1 métricas às
+cegas, A2 antecipação, A3 simulação, A4 universo/cobertura/sobrevivência, A5
+FCF Yield, A6 literatura, A7 métricas de desempenho, A8 reprodutibilidade).
+Onda 2: síntese cruzada, cada achado CONFIRMADO, REFUTADO ou ABERTO com o
+teste. Onda 3: corrigir só bug inequívoco de implementação, com teste;
+metodologia vira recomendação. Limpeza de arquivos mortos. Entregável:
+`VALIDACAO_METODOLOGICA.md` na raiz. Commits pré-autorizados, agrupados por
+tema.
+
+### Decisão nº176 — Validação: oito auditorias, o que se confirmou e os bugs corrigidos
+
+**Como foi feito**: os auditores receberam briefs independentes (nenhum recebeu
+a conclusão de outro, nem a hipótese do FCF como verdade), trabalharam fora do
+repositório e usaram artefatos do motor gravados uma vez (universo, mercado,
+insumos, métricas, matrizes de simulação, gerados do commit 9972516) para não
+reconstruir o contexto oito vezes numa máquina de 7,7 GB. A3, A4 e A5
+reproduziram exatamente as simulações publicadas a partir desses artefatos
+(diferença 0 a 6e-11) antes de testar qualquer variação. Os relatórios
+completos e os scripts ficaram na pasta temporária da sessão (não versionada);
+o que importa está aqui e em `VALIDACAO_METODOLOGICA.md`.
+
+**Confirmado sem defeito** (com o teste que confirma):
+- motor de simulação: carteira de 1 ação reproduz a série do papel (A3: 130 de
+  132 casos, ≤ 3e-15), carteira toda em caixa reproduz o CDI do BCB, quota
+  invariante ao aporte, motor rotativo com imposto/compensação calculados à
+  mão (diferença 0);
+- métricas de desempenho e benchmarks: recálculo independente de 282 linhas
+  (A7, max|Δ| ≤ 5e-15), CDI e Ibovespa mensais, rebase, bootstrap e Bonferroni
+  reproduzidos exatamente;
+- métricas de valuation: reimplementação às cegas bate 100% em P/L,
+  EV/EBITDA, P/VPA, EV/Receita, FCF Yield e PEG nas linhas comparáveis (A1),
+  caso inteiro à mão (WEGE3 2015-06);
+- point-in-time da regra de disponibilidade: 0 violações em 121.109 linhas; 44
+  de 44 decisões sorteadas com todos os insumos públicos (A2);
+- sinal do FCF (CFO − capex): correto; `FCF/Mkt Cap` da Economatica reproduzido
+  em 99,93% (A5);
+- reprodutibilidade bit a bit e interface = results (502.428 valores, A8).
+
+**Bugs de implementação confirmados e corrigidos** (commits `3636e5f` e
+`bfdc305`; testes em `src/tests/test_validacao_metodologica.py`, mais
+`test_acoes_por_unit_confere_com_o_pe_da_economatica` contra a base):
+1. **Valor de mercado das units** (A5; confirmado na síntese): o preço da unit
+   é por pacote de k ações e a quantidade é por ação — valor k vezes maior em
+   todas as métricas. O P/L do motor dava k × o P/E da própria Economatica nas
+   26 units com P/E (balanço alinhado pela data; mediana a menos de 0,13 do
+   inteiro k = 2, 3, 4, 5 ou 7). Corrigido: `src/engine/units.py` com o k de
+   cada unit derivado desse oráculo (PPLA11 pelo `MarketCapitaliz`, 3,00;
+   BBTG11 sem k → sem valor de mercado); valor de mercado = preço × quantidade
+   ÷ k; o provento do texto, que é por ação, vira × k para a unit.
+2. **P/L com lucro dos controladores ≤ 0** (A1): a cascata caía no lucro
+   consolidado (582 linhas = exatamente valor ÷ consolidado; 21 posições no
+   top-10), contra a nº167 ("consolidado só onde falta") e a nº42 (exclui
+   lucro ≤ 0); também era porta lateral do piso P/L ≤ 1 (MOAR3 0,997 →
+   1,057). Corrigido: consolidado só onde o lucro dos controladores é NaN.
+3. **P/VPA com PL dos controladores ≤ 0** (A1): idem com o PL total (89
+   linhas, 33 posições no top-10). Corrigido do mesmo jeito.
+4. **PEG com balanço do ano anterior ainda não público** (A2): 121 linhas (35
+   PEG válidos, todos de reapresentações 2014–2024). Corrigido:
+   `lucro_um_ano_antes` leva a `DATA_DISPONIVEL` do balanço anterior e
+   `preparar_insumos` só o usa se ela é anterior à decisão.
+5. **Provento com evento estrutural no mesmo mês** (A1): o portão da nº168
+   trocava o valor do texto pelo implícito no fator calculado sobre o preço do
+   mês anterior, que está noutra base de ações (RSID3 2008-03: DY 3,27% contra
+   1,77% correto; 324 linhas de DY). Corrigido: com evento estrutural ou
+   `AJUSTE_GENERICO` do mesmo ticker no mês da data-ex, fica o texto.
+6. **Valor em R$ do CDI e do Ibovespa** (A7 e A3, independentes): o aporte do
+   benchmark rendia o retorno do próprio mês; o da carteira compra no
+   fechamento e só rende no seguinte (valor final do CDI inflado 1,28–1,49%).
+   Corrigido em `metrics.valor_com_aportes` (aporta no fim do período).
+7. **1º bloco de 12 meses com 11 retornos** (A7, 174 de 174 linhas).
+   Corrigido: `estudo.blocos_12m` usa o 1º mês do recorte como base.
+8. **Ticker com preço 0 sorteado** (A3, latente: 0 casos no universo real) e
+   **`cfg` diferente do `cfg` do contexto em `rodar_estudo`** (A8, latente).
+   Corrigidos: preço ≤ 0 não é sorteável; `rodar_estudo` levanta erro.
+
+**Confirmado e NÃO corrigido — metodologia, decisão do usuário** (efeito
+medido; detalhes e números em `VALIDACAO_METODOLOGICA.md`, seção 2):
+- **EV ≤ 0 ranqueado como "o mais barato"** em EV/EBITDA e EV/Receita
+  (síntese, depois das correções: 217 e 359 de 1.160 posições do top-10
+  trimestral, 19% e 31%; ordem invertida entre negativos) — grave para as conclusões dessas duas métricas;
+- EV sem a participação dos não-controladores (a Economatica a soma);
+  cascata EV/EBITDA → EV/EBIT (dois múltiplos no mesmo ranking); Lucro
+  Residual em R$ absolutos (ranking de tamanho) e com PL ≤ 0;
+- **deslistagem = perda total**, inclusive para troca de classe da mesma
+  empresa (A4: converter a classe na continuação dá +1,17 pp ao A e −0,7 a
+  −0,9 pp ao excesso do E sobre o A; A3: sair pelo último preço, limite
+  superior, +6 pp ao A);
+- **régua do F**: rotação com ranking sorteado já supera o A (A3);
+- p-valor do bootstrap não centrado (A7); quota do `nenhum` só de preço contra
+  benchmarks de retorno total (A7, A6);
+- disponibilidade estimada (+90/+140 dias) em 1997–2010 e balanços sem versão
+  original (A2); filtro de identidade do universo como sobrevivência ex post
+  (A2); quantidade na data-com e data de decisão sem feriados (A2, pipeline);
+- rodada com menos de N elegíveis concentra o aporte; caixa acumulado entra de
+  uma vez (A4, A5); dedupe não junta grupo econômico; setor do cadastro de
+  hoje; liquidez mínima do universo (R$ 10 mil/mês) muito abaixo da literatura;
+- sem custo de transação, spread ou impacto (premissa; giro do F 33–57% por
+  trimestre, A6).
+
+**Documentação corrigida aqui** (as decisões antigas ficam como estavam; vale
+esta): a nº173 diz que o FCF "não existe de 1997 a 2004" — o 1º mês com FCF
+Yield entre as classes escolhidas é **2006-05** (1ª compra 2006-05 no M e
+2006-06 no Q; 112 meses em caixa); a nº169 diz que mês com menos de N tickers
+"deixa o resto em caixa" — o motor divide o aporte entre os que houver (com 0,
+o caixa espera no CDI); a nº167 diz "EV = `MarketCapitaliz` + `TtNetDebt`" — o
+código usa o valor de mercado do motor (preço × quantidade ÷ k) + `TtNetDebt`;
+o dicionário de `base_final` descreve `PROV__*` como "agregado no mês da
+data-ex" — é o mês da data-com (A1; o dicionário fica em `data/`, não editado).
+
+### Decisão nº177 — Resultados depois das correções da nº176, leituras atualizadas e limpeza
+
+**Reexportação**: os 6 notebooks rodaram de novo de ponta a ponta com o motor
+corrigido (A 103 s, B 596 s, C 180 s, D 121 s, E 159 s, F 159 s), e a interface
+foi reexportada com a grade de N (`exportar_estudo.py --sem-resultados`).
+Suíte: 79 testes (73 sem a base, 6 contra ela), verde.
+
+**Antes → depois** (CAGR da quota mediana):
+- A, B, C e D mudam no máximo 0,01, 0,04, 0,03 e 0,06 pp;
+- E muda no máximo 0,29 pp (EV/Receita `M_carteira` 18,27% → 17,98%); o
+  P/VPA em `Q_carteira` passa de p ajustado 0,044 para 0,052 contra o A;
+- F muda muito, porque guarda só o top-10 do ranking: EV/EBITDA `Q_carteira`
+  27,38% → 30,36% (`M_carteira` 27,20% → 32,49%), P/VPA 31,08% → 28,65%,
+  EV/Receita 26,45% → 24,33%, DY 26,96% → 27,77%, P/L 33,13% → 33,70%;
+- valor final do CDI −1,47% (A `Q_carteira`: R$ 862.309 → 849.622), do
+  Ibovespa −1,08% (R$ 632.319 → 625.483);
+- blocos de 1 ano no mensal: 29 (o 1º com 11 meses) → 28 (todos com 12);
+- posições do top-10 trimestral com EV ≤ 0: EV/EBITDA 173 → 217, EV/Receita
+  311 → 359 de 1.160 (o valor de mercado correto das units, menor, deixa mais
+  EV negativo).
+
+**Medido sobre os resultados novos para a síntese** (nº176): no E, métricas que
+vencem CDI e Ibovespa = 7 de 8 em `*_carteira`, 5 em `*_acao`, 0 em
+`*_nenhum`; de 2006-05 em diante, em `Q_carteira`, 4 de 8 batem o CDI (10,08%) e
+em `Q_acao` nenhuma; no E, contra o CDI, o menor p ajustado é 0,49. No F, 7 de
+8 vencem os dois em `*_carteira` e `*_acao`, 5 e 6 em `Q_nenhum` e `M_nenhum`.
+
+**Leituras dos notebooks**: as células "Leitura contra a hipótese" dos 6
+notebooks foram reescritas com os números novos e com as ressalvas da
+validação que mudam a leitura (deslistagem no A, Saúde em caixa no B,
+concentração em 1997–2006 e EV ≤ 0 no E, régua e liquidez no F).
+
+**Limpeza**: apagados `.pytest_cache/`, os `__pycache__/` de `src/` e
+`commits_pendentes.md` (nota não versionada de 16/09 cujo conteúdo inteiro era
+"nada a comitar"); o comentário do `.gitignore` deixou de citar
+`data/snapshot_painel/`. Conferido: nenhum script ou módulo órfão, nenhuma sobra
+de `results/` no formato antigo, nada versionado de teste. Ficam para o
+usuário: `ANALISE_MIGRACAO_ARQUITETURA.md` (recomendação: mover para
+`references/` — as seções 5 e 6 de pesquisa só existem lá),
+`ESTADO_REFATORACAO.md` (recomendação: apagar — tudo está em nº148–nº175),
+`data/setor_mapping.csv` (sem leitor) e 7 funções do motor sem referência
+(lista em `VALIDACAO_METODOLOGICA.md`, seção 8). Nada em `data/` foi apagado.
+
+**Entregável**: `VALIDACAO_METODOLOGICA.md` na raiz (veredito, aspectos ×
+veredito, FCF Yield, plausibilidade, ressalvas, decisões pendentes, antes →
+depois, limpeza).
