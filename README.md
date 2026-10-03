@@ -125,6 +125,9 @@ backtests_fundamentalist_b3/
 │   ├── scripts/                        # utilitários que rodam localmente, fora do motor importável
 │   │   ├── exportar_estudo.py                             # exportador genérico: --estudo X [--freq] [--dividendo];
 │   │   │                                                  # grava results/<estudo>/, results/dados/ e o interface.html
+│   │   ├── auditoria_point_in_time.py                     # auditoria sob demanda: nenhum insumo usado antes de ficar público
+│   │   ├── auditoria_metricas_cegas.py                    # auditoria sob demanda: as 8 métricas refeitas das extrações brutas × motor
+│   │   ├── auditoria_simulacao.py                         # auditoria sob demanda: carteira de 1 ação e carteira em caixa × cálculo à mão
 │   │   ├── _baixar_ibovespa.py                            # baixa a série diária do Ibovespa para data/external/
 │   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
 │   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
