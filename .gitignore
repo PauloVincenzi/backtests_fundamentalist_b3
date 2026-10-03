@@ -1,7 +1,6 @@
-# Snapshot de dados — não versionado no git (ver data/README.md e
-# data/snapshot_painel/manifest.json para hash/data de origem).
-# O placeholder abaixo é o único arquivo de data/ que fica no repositório,
-# só para o diretório não desaparecer/ficar "vazio" no GitHub.
+# Dados — não versionados no git (ver data/README.md: o que fica em data/ e
+# como reobter; o manifest.json de data/base_final/ registra versão e hash).
+# O README é o único arquivo de data/ que fica no repositório.
 data/*
 !data/README.md
 
