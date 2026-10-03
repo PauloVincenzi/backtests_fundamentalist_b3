@@ -14528,3 +14528,208 @@ calcula DY para BBTG11 (65 linhas), que a nº176 deixa sem k e "fora das
 métricas de valuation" — o provento do texto (por ação) é dividido pelo preço
 da unit sem o × k, então esse DY sai subestimado por um fator desconhecido.
 Decisão pendente: deixar BBTG11 sem DY também.
+
+## Sessão 16 (03/10/2026) — as 4 mudanças decididas depois da validação
+
+**Prompt do usuário (resumo)**: continuação direta da validação (nº176/nº177),
+escopo fechado e custo baixo: (1) métrica negativa — gate de denominador e
+ranking na forma de rendimento; (2) deslistagem — migração de valor em vez de
+perda total, classificando cada evento em (a) mesmo papel renomeado, (b) mesma
+empresa com papel diferente, (c) deslistagem de verdade; altera a decisão de
+design nº2; (3) régua do F — o mesmo motor rotativo com ranking sorteado; (4)
+consolidação dos markdowns da raiz (só `README.md`, `CLAUDE.md`,
+`DECISOES.md`) e remoção das 7 funções sem uso. **Regra anti-viés da sessão**:
+a especificação de cada mudança fica escrita aqui antes de rodar, e o
+antes/depois é reportado sem mexer na regra por causa do resultado. Achado
+fora do escopo é anotado e não investigado. Commits pré-autorizados, agrupados
+por tema.
+
+As nº179–nº182 abaixo foram escritas **antes** de qualquer alteração no motor
+e de qualquer backtest. Os números de contagem que aparecem nelas vêm só de
+dado de identidade e de métrica (cadastro, cotações, base final), nunca de
+retorno. Os resultados ficam na nº183.
+
+### Decisão nº179 — Métrica negativa: gate de denominador e ranking sempre na forma de rendimento (especificação)
+
+**Diagnóstico de `orientar_para_ranking`** (pedido no prompt): não fazia isso.
+Ele devolvia `−múltiplo` para as métricas "menor é melhor" (P/L, EV/EBITDA,
+P/VPA, EV/Receita, PEG). Inverter o sinal só preserva a ordem quando todos os
+valores são positivos. P/L, P/VPA e PEG estavam protegidos pelo filtro de
+numerador/denominador > 0; EV/EBITDA e EV/Receita não: EV ≤ 0 com EBITDA > 0
+dá múltiplo negativo, `−múltiplo` positivo e o 1º lugar do ranking (nº176:
+19% e 31% do top-10 trimestral), e entre negativos a ordem se inverte. DY e
+FCF Yield já eram rendimento.
+
+**Regra nova** (`valuation.py`): toda coluna `valor_<MÉTRICA>` passa a guardar
+a forma de ranking — um rendimento, sempre "maior = melhor" — e o ranking a
+consome sem inverter nada:
+
+| Métrica (chave) | Forma de ranking | Gate de denominador (→ `NaN`, fora do ranking) | Numerador ≤ 0 |
+|---|---|---|---|
+| P/L (`P_L`) | E/P = lucro 12m ÷ VM | VM ≤ 0 (preço ≤ 0 ou quantidade ≤ 0) | **fica**, no fim do ranking |
+| EV/EBITDA (`EV_EBITDA`) | EBITDA/EV | EV ≤ 0 | **fica**, no fim |
+| P/VPA (`P_VPA`) | VPA/P = PL ÷ VM | VM ≤ 0 e **PL ≤ 0** (o prompt lista PL ≤ 0 no gate; é também a nº42) | — (PL ≤ 0 já sai) |
+| EV/Receita (`EV_RECEITA`) | Receita/EV | EV ≤ 0 | **fica**, no fim |
+| FCF Yield (`FCF_YIELD`) | FCF ÷ VM (já era) | VM ≤ 0 (já era) | fica (já era) |
+| PEG (`PEG`) | 100·g ÷ (P/L) = 100·g·E/P | VM ≤ 0; **g ≤ 0 → `NaN`** (já era; sem leitura monotônica) | lucro ≤ 0 → g < 0 → `NaN` |
+| DY, Lucro Residual | sem mudança | — | — |
+
+- **Cascatas** (consolidado no P/L, PL total no P/VPA, EBITDA → EBIT + D&A →
+  EBIT no EV/EBITDA): a variante seguinte só entra onde o numerador da
+  anterior **falta** (`NaN`), não onde ele é ≤ 0 — a mesma regra que a nº176
+  fixou para P/L e P/VPA, agora estendida ao EV/EBITDA (antes, EBITDA ≤ 0 caía
+  no EBIT + D&A ou no EBIT; com o EBITDA negativo valendo como rendimento
+  negativo, essa porta lateral fecha). A cascata EV/EBITDA → EV/EBIT em si
+  (item 3 da seção 6 da validação) fica como está — fora do escopo.
+- **Pisos e tetos mantidos**, na forma nova: P/L ≤ 1 ⇔ E/P ≥ 1 → `NaN`; P/VPA
+  ≤ 0,1 ⇔ VPA/P ≥ 10 → `NaN`; FCF Yield ≥ 5 e DY ≥ 1 → `NaN`; g > 5 no PEG →
+  `NaN`. O piso do P/L vale só para lucro positivo (E/P negativo não tem piso).
+- **FCF**: o prompt escreve "FCF/EV" na lista das formas invertidas. Mantenho
+  FCF ÷ valor de mercado, a definição registrada (nº167, conferida contra o
+  `FCF/Mkt Cap` da Economatica na nº176): ela já é rendimento, e trocar o
+  denominador mudaria a métrica, não a orientação. Fica sinalizado ao usuário.
+- **PEG** fica numericamente igual na ordem: com E/P > 0 e g > 0, ordenar por
+  100·g·E/P é ordenar por −PEG. Não deve mudar nenhum resultado do PEG.
+- **D (timing) e Ke do Lucro Residual não mudam**: usam a mediana de 1/P/L
+  entre P/L válidos; passam a usar a mediana de E/P entre E/P > 0, que é o
+  mesmo conjunto (lucro > 0 e P/L > 1 ⇔ 0 < E/P < 1) com os mesmos valores.
+- **Viés introduzido, registrado como definição da estratégia** (não limpeza de
+  dado): o gate tira do ranking empresas com caixa líquido maior que o valor de
+  mercado (EV ≤ 0, as "net-nets") e com PL negativo — escolhe entre empresas de
+  balanço "normal", o que é um filtro de qualidade implícito. É a regra da
+  estratégia daqui em diante.
+- **Teste de regressão** (obrigatório): nenhuma posição selecionada pode ter
+  numerador negativo ranqueado acima de uma com numerador positivo (se uma
+  posição com numerador negativo entrou, todas as elegíveis com numerador
+  positivo daquela rodada entraram antes), e nenhuma com denominador
+  não-positivo (EV ≤ 0, VM ≤ 0, PL ≤ 0) pode ser selecionada. Em dado
+  sintético (rápido) e nas seleções reais do E e do F (marcado `dados`).
+- **A reportar**: cobertura perdida (gate) e ganha (numerador negativo que
+  agora fica) por métrica e por ano; e a sensibilidade "excluir EV ≤ 0 ×
+  manter EV ≤ 0 no fim do ranking" em EV/EBITDA e EV/Receita (E e F,
+  `Q_carteira`). A auditoria cega (`auditoria_metricas_cegas.py`) passa a
+  reimplementar a especificação nova.
+
+### Decisão nº180 — Deslistagem: migração de valor quando a empresa continua (altera a decisão de design nº2; especificação)
+
+**Por que mudar a nº2**: a perda total era premissa conservadora contra viés
+de sobrevivência, mas a validação (nº176, A3/A4/A5) mostrou que só 6 das 635
+deslistagens têm colapso de preço antes, e que troca de classe da mesma
+empresa (VALE5 → VALE3, PCAR4 → PCAR3...) também virava perda total — o que é
+erro de modelagem, não conservadorismo: o acionista recebeu outra ação da
+mesma empresa. A premissa conservadora continua valendo onde ela é a melhor
+hipótese disponível: quando não há identidade que ligue o papel a um sucessor.
+
+**Identidade usada** (a que o projeto já tem): empresa = `ID_EMPRESA` do
+cadastro da Economatica (a unidade econômica da nº150) ou o mesmo CNPJ; papel =
+o sufixo de classe do ticker (o que vem depois das 4 letras: 3, 4, 5, 6, 11,
+3B...). Medido antes de rodar, sobre os 635 tickers do universo (1997–2025)
+cujo último preço da série inteira da Economatica é anterior a 2025-12:
+
+- **ISIN**: nenhum ISIN do cadastro é compartilhado por dois tickers — a
+  Economatica guarda o histórico de um papel renomeado sob o ticker atual, e o
+  universo já mapeia os tickers antigos da B3 para ele (nº118, nº119, nº139;
+  `mapa_manual.csv`). JSLG3 → SIMH3 é o único ticker da B3 mapeado para dois
+  tickers da Economatica, e não é uma saída no motor (a série da SIMH3 carrega
+  os preços da JSLG3 até 2020-09).
+- 143 dos 635 têm outra classe da mesma empresa com preço depois do último
+  preço deles; dos 184 pares (deslistado, irmã), nenhum é da mesma classe com
+  início colado ao fim do deslistado (os 4 da mesma classe têm 2 a 4 anos de
+  distância ou começam antes: ALLL3/RAIL3, BBTG11/PPLA11, JPSA4/IGTI4,
+  TIET3/AESB3 — incorporação entre empresas, não renomeação).
+- Em 35 dos 143, a classe irmã sobrevive no máximo 3 meses ao deslistado (27
+  com 1 mês, 7 com 2, 1 com 3; depois vêm 10 com 4–6 meses e 98 com mais de 6):
+  é a empresa inteira saindo, com uma classe parando de negociar antes da
+  outra (ARCZ5/ARCZ3, MAGS3/MAGS5...).
+- **Fator documentado de conversão**: nenhum. Proventos não tem evento de
+  conversão nem de incorporação; os 5 `RESGATE` (CEPE3/5/6, ELPL3, MPLU3) têm
+  fator 1,0 e nenhum valor.
+
+**Regra nova** (`deslistagem: sucessao`, o padrão de todos os estudos):
+
+- **(a) Mesmo papel, ticker renomeado**: sucessor da mesma empresa, com o mesmo
+  sufixo de classe, cujo 1º preço cai a até 1 mês do último preço do antigo e
+  cuja razão de preço bruto (1º do novo ÷ último do antigo) fica entre 0,8 e
+  1,25. **Migra a posição**: o valor ao último preço do antigo compra o novo no
+  mês da troca; não é venda — no F não realiza ganho nem perda, não é fato
+  gerador, e o custo-base acompanha a posição. Medido antes: **0 eventos** no
+  universo (pelo motivo do ISIN, acima). O mecanismo fica implementado e
+  testado em dado sintético, para o caso de uma reextração trazer um.
+- **(b) Mesma empresa, papel diferente**: alguma outra classe da mesma empresa
+  tem preço por **mais de 3 meses** depois do último preço do papel (a empresa
+  sobrevive à classe). O limite de 3 meses sai da distribuição acima (dado de
+  identidade, não de retorno). Como não há fator documentado em nenhum caso,
+  vale a alternativa do prompt para todos: **venda ao último preço e recompra
+  pela regra de seleção do estudo** — o valor (unidades × preço da série do
+  cenário no último mês com preço) vira caixa no mês da saída, conta no valor
+  da carteira daquele mês (retorno 0 da posição no mês da saída) e é aplicado
+  na rodada (no mesmo mês, se for mês de rodada; senão espera rendendo CDI),
+  pela regra do estudo (sorteio no A–D, ranking no E/F). No `nenhum`, esse
+  caixa fica na carteira (é capital, não provento). **No F é venda**: realiza
+  ganho ou perda contra o custo-base e o ganho paga 15% (com compensação de
+  prejuízo), liquidado no próprio mês. Migrar para a classe irmã pelo preço de
+  mercado seria um fator implícito, não documentado — fica fora, como pede o
+  prompt. 108 tickers nessa classe (143 − 35).
+- **(c) Deslistagem de verdade** (o resto: sem classe irmã que sobreviva, o que
+  inclui falência, fechamento de capital e incorporação por outra empresa, para
+  a qual a base não tem o tipo de evento nem o fator): **continua perda
+  total** — a premissa conservadora da nº2. 527 tickers (635 − 108), dos quais
+  alguns com `SITUACAO = ativo` no cadastro mas sem preço desde antes de
+  2025-12 (contados na nº183).
+- A classificação é feita uma vez por ticker, sobre a série inteira (inclusive
+  os meses da extração depois de 2025-12, que servem só para dizer se a irmã
+  sobrevive — identidade do evento, não retorno). Mês da saída = mês seguinte
+  ao último preço, como antes. A regra antiga continua disponível como
+  sensibilidade (`deslistagem: perda_total`).
+- **A reportar**: contagem por tipo (os 635, os que foram classe escolhida em
+  algum mês e os que caem em posições da carteira ilustrativa do A); o impacto
+  no A (o auditor estimou +1,2 pp convertendo a classe e até +6 pp saindo tudo
+  pelo último preço) e nos demais estudos — a mudança é do motor e afeta os
+  seis, então os seis são rodados de novo; e o imposto do F.
+
+### Decisão nº181 — Régua do F: rotação com ranking sorteado (especificação)
+
+- Variante de referência nova, `ROT_ref` ("Rotação sorteada"): o motor
+  rotativo do F (`simular_carteira_rotativa`), o mesmo N, o mesmo aporte, a
+  mesma regra de saída (vende o que não está no top-N da rodada; sem negócio,
+  a venda espera), o mesmo imposto (15% com compensação de prejuízo) e o
+  mesmo tratamento de deslistagem; a ordem do ranking é **sorteada a cada
+  rodada** — o top-N de uma ordem aleatória é um sorteio de N empresas
+  (`selecionar_aleatorio`). Universo: o do aleatório A (todas as classes
+  escolhidas com preço). Monte Carlo como os aleatórios: 500 simulações no N
+  padrão, 100 nos outros N da grade da interface, seeds a partir do mesmo
+  `seed_base`.
+- Entra sozinha em todo estudo de mecanismo rotativo (hoje só o F), ao lado do
+  `A_ref`. As tabelas ganham "Excesso de CAGR sobre a rotação sorteada" e o
+  teste pareado contra ela (`robustez_vs_rotacao.csv`).
+- **"Quanto do excesso era mecânico"**: por métrica e cenário, (CAGR da
+  rotação sorteada − CAGR do A) ÷ (CAGR do F − CAGR do A).
+- Interface: "Rotação sorteada" vira opção do comparador ao lado de Aleatório
+  A, CDI e Ibovespa (referência tirada do arquivo de cada série; série de
+  estudo sem essa régua fica sem referência, com aviso); na vista do F, a
+  régua aparece como segunda referência e a tabela ganha a coluna "− rotação
+  sorteada".
+- **Limites conhecidos da régua** (a reportar, não a ajustar): uma régua só
+  para as 8 métricas, no universo do A — não reproduz a cobertura de cada
+  métrica (o FCF Yield fica em caixa até 2006-05; a régua não); e o giro do
+  sorteio é perto de 100% por rodada, contra 33–57% do F, então a régua paga
+  mais imposto que o F.
+
+### Decisão nº182 — Consolidação dos markdowns da raiz e código morto (especificação)
+
+- `ESTADO_REFATORACAO.md`: conferir que todo conteúdo com valor está em
+  nº148–nº175; transcrever o que faltar; apagar.
+- `ANALISE_MIGRACAO_ARQUITETURA.md`: levantamento com fontes (seções 5 e 6 só
+  existem lá) → `references/`, com uma linha no topo dizendo que D1–D14 foram
+  fechadas nas nº149–nº158 e revistas até a nº175.
+- `VALIDACAO_METODOLOGICA.md`: as limitações que ficam de pé viram uma seção
+  curta de ressalvas no `README.md`; veredito e evidências ficam aqui (nº176,
+  nº177 e a nº183); o arquivo vai para `references/` como o relatório datado
+  de 02/10/2026 (tem a tabela por aspecto e a lista de fontes da literatura,
+  que não cabe duplicar aqui), com uma linha no topo apontando o que mudou
+  depois dele.
+- As 7 funções sem uso (`benchmarks.retorno_trimestral_ipca`,
+  `benchmarks.retorno_trimestral_ibovespa`, `data_io.load_indicadores_mercado`,
+  `data_io.load_quantidade`, `portfolio.mascara_de_eventos`,
+  `portfolio.neutralizar_preco_marcacao`, `universe.filtro_setor`): remover,
+  com a suíte passando, salvo se alguma for infraestrutura prevista para G/H.
