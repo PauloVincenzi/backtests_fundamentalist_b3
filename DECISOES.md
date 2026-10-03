@@ -14463,3 +14463,68 @@ usuário: `ANALISE_MIGRACAO_ARQUITETURA.md` (recomendação: mover para
 **Entregável**: `VALIDACAO_METODOLOGICA.md` na raiz (veredito, aspectos ×
 veredito, FCF Yield, plausibilidade, ressalvas, decisões pendentes, antes →
 depois, limpeza).
+
+### Decisão nº178 — Os auditores da validação viram código de verificação permanente
+
+**Prompt do usuário (resumo)**: os scripts dos auditores estavam na pasta
+temporária da sessão e vão ser necessários a cada mudança no motor; trazer
+para dentro do projeto pelo menos o verificador de vazamento point-in-time e
+a reimplementação cega das métricas (os outros, se valerem como ferramenta),
+em `src/tests/` se virarem teste ou em `src/scripts/` se forem auditoria sob
+demanda, com cabeçalho dizendo o que cada um prova e como rodar.
+
+**Onde e por quê**: `src/scripts/`, como auditoria sob demanda — os três
+precisam de `data/` e do contexto inteiro do motor, e o produto é uma tabela
+para ler (casos divergentes, distribuição da origem das datas), não só
+passa/falha. Cada um sai com código 1 se falhar, então pode virar etapa de CI
+depois. Não importam nada da pasta temporária nem do cache da validação
+(gerado do commit 9972516, antes das correções): constroem o contexto com
+`estudo.preparar_contexto`.
+
+- `auditoria_point_in_time.py` (A2): regra `DATA_DISPONIVEL < DATA_DECISAO`
+  para balanço e quantidade em todas as linhas do universo; PEG só com o
+  balanço de 1 ano antes já público; amostra de decisões (padrão 44, semente
+  20261002) com cada insumo refeito das extrações brutas, em valor e em data;
+  seleção dentro da vida do ticker e com preço > 0. Ao portar, a checagem
+  "nenhum evento de quantidade entre a referência e a decisão" do rascunho
+  acusou 2 falsos positivos (BRAP4 2007-02, bonificação 2007-01-08; LAME4
+  2012-06, bonificação 2012-05-02): o evento está certo no motor, que o
+  aplica pelo fator (`QTD_ACOES_VIGENTE`). Foi trocada por uma mais forte:
+  quantidade vigente = quantidade da referência × fatores dos eventos com
+  data-ex entre a referência e a decisão, e só deles.
+- `auditoria_metricas_cegas.py` (A1): as 8 métricas refeitas das extrações
+  brutas, sem importar fórmula do motor (só o conjunto de linhas e a tabela
+  `engine.units`), na especificação atual (units ÷ k e proventos × k; P/L e
+  P/VPA com consolidado/PL total só onde falta o dos controladores; PEG com o
+  balanço anterior público). O ramo "bancos e seguradoras fora" do rascunho
+  saiu: não é regra registrada, e o motor não a tem.
+- `auditoria_simulacao.py` (A3): carteira de 1 ação contra o fundo calculado
+  à mão (12 tickers × 6 cenários × 2 máscaras, incluindo uma unit e as duas
+  transições da guarda da nº172, cujo fator é refeito à mão) e carteira em
+  caixa contra o CDI lido do CSV do BCB, nos dois motores e nos benchmarks
+  publicados de A e F. Os outros scripts dos auditores (A4–A8: variantes de
+  deslistagem, controles de rotação, literatura, recálculo de métricas de
+  desempenho) eram investigação de uma pergunta específica, não verificação
+  repetível — ficaram de fora.
+
+**Resultado no motor atual** (commit `313c9aa`; rodado nesta sessão):
+- point-in-time: 121.109 linhas, 0 violações de balanço e de quantidade; PEG
+  em 99.737 linhas, 0 com balanço anterior não público; amostra 44 de 44 em
+  todas as 10 checagens (folga mínima de 1 dia, mediana de 60); também 200 de
+  200 com `--amostra 200 --semente 7`; 0 linhas fora da vida e 0 com preço ≤ 0.
+  Informativo: em 2010+, 6,47% dos balanços saíram depois do fallback
+  +90/+140 (4,69% sem reapresentações).
+- métricas cegas: 100% das linhas comparáveis a menos de 1% em P/L (77.998),
+  EV/EBITDA (82.434), P/VPA (101.832), EV/Receita (94.664), FCF Yield (62.944),
+  PEG (37.323) e Lucro Residual (106.555), sem divergência de presença; DY
+  99,6% de 120.842 (era 98,3% antes da nº176) — o resto é o portão do
+  provento (nº168), que a reimplementação deixa de fora de propósito.
+- simulação: 144 de 144 casos a menos de 1e-9 (maior diferença 3,0e-15);
+  universo vazio = CDI nos dois motores (≤ 2,2e-16) e benchmarks publicados
+  (≤ 1,6e-15, valor em R$ exato).
+
+**Achado novo, não corrigido** (esta sessão só porta os auditores): o motor
+calcula DY para BBTG11 (65 linhas), que a nº176 deixa sem k e "fora das
+métricas de valuation" — o provento do texto (por ação) é dividido pelo preço
+da unit sem o × k, então esse DY sai subestimado por um fator desconhecido.
+Decisão pendente: deixar BBTG11 sem DY também.
