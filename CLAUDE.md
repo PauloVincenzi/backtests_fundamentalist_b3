@@ -109,7 +109,8 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
   `config_usado.json` (as duas dimensões e o sha da base final).
 - **Comparação de primeira classe**: excesso sobre o aleatório A na mesma
   janela e no mesmo cenário (o runner acrescenta `A_ref` a todo estudo que não
-  é o A), ao lado de CDI e Ibovespa.
+  é o A), ao lado de CDI e Ibovespa; estudo com o motor rotativo leva também a
+  rotação sorteada (`ROT_ref`, nº181), a régua do efeito mecânico de girar.
 
 As metas metodológicas do motor (as 8 decisões de design que evitam viés
 implícito) estão no `README.md` — não duplicar aqui; qualquer mudança
@@ -123,7 +124,9 @@ séries de preço ou nos proventos de `portfolio.py`, ler `DECISOES.md`
 nº159–nº172: qual série serve a qual uso (bruta para nível e múltiplo;
 `EX_DIVIDENDO`/`AJUSTADO` para retorno — nunca uma série que já embute o
 provento junto do provento creditado), a conversão do provento para a base da
-série e a guarda de ajuste inconsistente. Os notebooks `_extrair_*`,
+série e a guarda de ajuste inconsistente. Antes de mexer no fim de série
+(`deslistagem.py` e a saída das posições em `portfolio.py`), ler a nº180; na
+forma de ranking das métricas (`valuation.py`), a nº179. Os notebooks `_extrair_*`,
 `_construir_universo_*` e `_consolidar_dados` são o pipeline de dado: não
 apagar nem reescrever sem alinhar com o usuário.
 
