@@ -1,5 +1,9 @@
 # Análise de arquitetura antes da reconexão do motor à base Economatica
 
+> **Material de referência** (movido da raiz para `references/` na decisão nº182, 03/10/2026): levantamento de
+> 01/10/2026 com fontes. As decisões D1–D14 foram fechadas nas nº149–nº158 e revistas até a nº175 de
+> `DECISOES.md`; as seções 5 (interface) e 6 (CDI na hiperinflação) são pesquisa que só existe aqui.
+
 > **Situação (01/10/2026, depois da refatoração geral):** as decisões D1–D14
 > da seção 7 foram fechadas e executadas — registro em `DECISOES.md`,
 > Sessão 14. D1 frequência M/Q → nº149 (`portfolio.calendario_rodadas`,

@@ -1,5 +1,11 @@
 # Validação metodológica — motor, simulação, métricas e resultados
 
+> **Relatório datado de 02/10/2026** (movido da raiz para `references/` na decisão nº182, 03/10/2026). Veredito e
+> evidências em `DECISOES.md` nº176–nº178 e nº184. Depois deste relatório, as nº179–nº181 mudaram três pontos da
+> seção 6: a métrica negativa (item 1: ranking na forma de rendimento, EV ≤ 0 fora), a deslistagem (item 5:
+> troca de classe da mesma empresa vira venda ao último preço) e a régua do F (item 6: rotação sorteada). Os
+> números depois dessas mudanças estão na nº183; as ressalvas vigentes, no `README.md`.
+
 Sessão de 02/10/2026. Oito auditorias independentes em paralelo (A1–A8), síntese
 cruzada com teste de cada achado, correção só de bug inequívoco de
 implementação (com teste de regressão) e reexportação de tudo. Registro
