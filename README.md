@@ -13,7 +13,8 @@ point-in-time?**
 Em vez de ir direto para um modelo multifator, o projeto sobe uma escada de
 complexidade, isolando **uma variável por vez**, sempre comparado contra o
 mesmo chão: o excesso sobre a seleção aleatória (Estudo A) **na mesma janela
-e no mesmo cenário**, ao lado do CDI e do Ibovespa.
+e no mesmo cenário**, ao lado do CDI e do Ibovespa. Estudos que giram a
+carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado.
 
 | Etapa | O que testa | Isola |
 |---|---|---|
@@ -22,7 +23,7 @@ e no mesmo cenário**, ao lado do CDI e do Ibovespa.
 | C | Aleatório dentro de 1 bucket de estilo por vez (Crescimento/Dividendos, por DY) | efeito de estilo de dividendo |
 | D | Aleatório, mas só compra quando o mercado está "barato" (earnings yield − CDI); caixa rende CDI nos meses "caros" | efeito de timing de mercado por valuation |
 | E | Ranking por 1 métrica de valuation por vez, sem sorteio (top-N do ranking), 8 variantes comparáveis | primeira regra de seleção não-aleatória, isolada por métrica |
-| F | Igual a E (mesmas 8 métricas, mesmo universo), mas vende ao sair do top-N (rotação) e paga imposto de ganho de capital | efeito de rotação de carteira vs. buy-and-hold |
+| F | Igual a E (mesmas 8 métricas, mesmo universo), mas vende ao sair do top-N (rotação) e paga imposto de ganho de capital; régua própria: a **rotação sorteada** (mesmo motor, N e imposto, ranking sorteado a cada rodada) | efeito de rotação de carteira vs. buy-and-hold, e o sinal de valuation vs. a rotação sem sinal |
 | G | Combinação simples de mais de uma métrica de valuation como critério único de seleção | efeito de combinar sinais de valuation |
 | H+ | Árvore de decisão / ML sobre múltiplos sinais | combinação de sinais mais geral |
 
@@ -52,6 +53,12 @@ histórico completo de como a tabela acima evoluiu está em `DECISOES.md`.
 - **Monte Carlo como baseline**: toda variante com sorteio roda como
   distribuição (500 simulações), nunca como um único resultado; o ranking,
   determinístico, roda 1.
+- **Ranking na forma de rendimento**: toda métrica de valuation é ranqueada
+  como rendimento, maior = melhor (E/P, EBITDA/EV, VPA/P, Receita/EV, FCF/VM);
+  numerador negativo vai para o fim do ranking, e denominador não positivo
+  (EV, valor de mercado ou PL ≤ 0) tira a empresa do ranking — definição da
+  estratégia, que deixa de fora empresas com caixa líquido maior que o valor de
+  mercado.
 - **Um motor, muitos estudos**: cada regra de seleção é só uma função de
   "quais tickers, que peso, em que período" — o resto (avançar no tempo,
   aplicar retorno, comparar com benchmark, os 6 cenários) é compartilhado,
@@ -65,8 +72,13 @@ mudança futura é registrada em `DECISOES.md`, não só no código.
 1. **N empresas por rodada = aporte novo, não alvo total.** A carteira nunca
    vende — cresce a cada rodada (regra de A a E; F é a exceção deliberada).
    As N são empresas distintas (1 ticker por empresa).
-2. **Deslistagem = perda total** no mês seguinte ao último preço da série —
-   premissa conservadora, evita viés de sobrevivência.
+2. **Fim da série de preço: perda total só sem sucessor.** No mês seguinte
+   ao último preço, a posição migra para o ticker novo se for o mesmo papel
+   renomeado; é vendida ao último preço (e o caixa volta à regra de seleção)
+   se outra classe da mesma empresa continua negociando; e é perda total se
+   não há sucessor — a premissa conservadora contra viés de sobrevivência,
+   que vale também para incorporação por outra empresa (a base não traz o
+   tipo do evento). Revista em 03/10/2026 (`DECISOES.md`, nº180).
 3. **O dividendo é uma dimensão do cenário**, não uma escolha fixa:
    retirado (`nenhum`), reinvestido na própria ação (`acao`) ou reinvestido
    pelo critério do estudo (`carteira`, o desenho original). Todo caixa
@@ -108,14 +120,15 @@ backtests_fundamentalist_b3/
 │   │   ├── universe.py                 # universo elegível por mês; 1 classe por empresa (liquidez, histerese); buckets de C
 │   │   ├── setores.py                  # setor da Economatica → 10 setores macro (NAICS só dentro de "Outros")
 │   │   ├── selection.py                # regras de seleção (aleatória; ranking top-N por métrica)
-│   │   ├── portfolio.py                # simulação: as 3 séries de preço, proventos, rodadas Q/M, deslistagem, rotação
-│   │   ├── valuation.py                # as 8 métricas de valuation sobre a base final, pisos/tetos, oráculo do P/L
+│   │   ├── portfolio.py                # simulação: as 3 séries de preço, proventos, rodadas Q/M, fim de série, rotação
+│   │   ├── deslistagem.py              # classifica cada fim de série: mesmo papel renomeado, outra classe, deslistagem
+│   │   ├── valuation.py                # as 8 métricas de valuation (na forma de rendimento) sobre a base final, pisos/tetos
 │   │   ├── timing.py                   # sinal de timing de mercado (earnings yield vs. CDI) do Estudo D
 │   │   ├── monte_carlo.py              # repete o motor N vezes com seeds independentes, agrega a distribuição
 │   │   ├── benchmarks.py               # CDI, Selic, IPCA, Ibovespa por frequência; deflator IPCA
 │   │   ├── metrics.py                  # índice de quota, CAGR, volatilidade, drawdown, Sharpe/Sortino/Calmar, blocos
 │   │   ├── robustez.py                 # bootstrap de blocos e correção de Bonferroni
-│   │   ├── estudo.py                   # runner: variantes × 6 cenários × N, tabelas, sensibilidades, exportação
+│   │   ├── estudo.py                   # runner: variantes × 6 cenários × N, réguas (A_ref, ROT_ref), tabelas, exportação
 │   │   ├── config.py                   # schema do config e gravação do config_usado.json
 │   │   ├── viz.py                      # paleta de cores e gráficos padrão (matplotlib) dos estudos
 │   │   └── interface/                  # interface v2: payload.py (dado, schema 2), render.py (monta o interface.html),
@@ -167,9 +180,11 @@ backtests_fundamentalist_b3/
 │   ├── raw_cvm_fca/                    # valor_mobiliario da CVM, lido pelo notebook do universo
 │   └── setor_mapping.csv               # mapa setorial da era CVM (o motor atual usa src/engine/setores.py)
 │
-├── references/                         # material de apoio consultado, não gerado pelo projeto
+├── references/                         # material de apoio e relatórios datados com fontes
 │   ├── BacktestingEfeitoValor.pdf
-│   └── catalogo_dados_disponiveis_via_add_in_economatica.md  # catálogo de todas as extrações via Add-in
+│   ├── catalogo_dados_disponiveis_via_add_in_economatica.md  # catálogo de todas as extrações via Add-in
+│   ├── ANALISE_MIGRACAO_ARQUITETURA.md # levantamento de 01/10/2026 antes da refatoração (interface, CDI 1986–1994)
+│   └── VALIDACAO_METODOLOGICA.md       # relatório de validação de 02/10/2026: auditorias, literatura e fontes
 │
 ├── pytest.ini                          # `python -m pytest -q` (tudo) ou `-m "not dados"` (sem a base real)
 ├── DECISOES.md                         # log cronológico de tudo: prompts, decisões, bugs, resultados (append-only)
@@ -187,7 +202,8 @@ backtests_fundamentalist_b3/
   e p10/p90, com CDI e Ibovespa) e `auditoria_ilustrativa.csv` (a simulação
   ilustrativa mês a mês).
 - Tabelas do estudo: `resumo_cenarios.csv`, `vitorias_blocos.csv`,
-  `robustez_vs_cdi.csv`, `robustez_vs_aleatorio.csv`, `variantes.json`.
+  `robustez_vs_cdi.csv`, `robustez_vs_aleatorio.csv` (e, no F,
+  `robustez_vs_rotacao.csv`), `variantes.json`.
 - `graficos/*.png` — rentabilidade e vitórias por cenário, e cada variante
   nos 6 cenários.
 
@@ -242,6 +258,41 @@ interface única da raiz. DCF e NAV (Estudo E/F) continuam pendentes de dado
 externo. Para o estado exato de cada módulo, cada estudo e cada decisão — e
 para os resultados — ver `DECISOES.md`, que é o único lugar deste projeto
 onde esse histórico é mantido.
+
+## Ressalvas para citar os resultados
+
+O motor foi validado de forma independente (`DECISOES.md`, nº176–nº178): as
+contas, o point-in-time e a reprodutibilidade conferem. O que fica de pé, e
+acompanha qualquer número citado deste projeto:
+
+1. **Sem custo de transação, spread nem impacto de mercado** (decisão de design
+   nº7). Pesa mais no mensal e na rotação (F), que gira boa parte da carteira
+   a cada rodada.
+2. **Data de divulgação estimada antes de 2010**: sem a data observada, cada
+   balanço entra 90 dias (ITR) ou 140 dias (DFP) depois da data do balanço, e
+   a base não guarda a versão original dos balanços reapresentados.
+3. **O excesso das métricas de valor sobre o CDI nasce quase todo em
+   1997–2006**; de 2006 em diante o quadro é bem mais modesto.
+4. **Depende do dividendo reinvestido**: sem reinvestir (`nenhum`), quase
+   nenhuma métrica do E bate CDI e Ibovespa. No `nenhum`, a quota mede só
+   preço, e CDI e Ibovespa são de retorno total.
+5. **Setor e empresa pelo cadastro de hoje**, não da época; holding e controlada
+   contam como empresas distintas.
+6. **Consolidado × individual**: onde não há balanço consolidado, a Economatica
+   serve o individual.
+7. **Universo amplo e ilíquido**: basta negociar em 3 dias e somar R$ 10 mil
+   no mês, com pesos iguais; o filtro de identidade na Economatica de hoje
+   tira parte dos candidatos de 1997–2000.
+8. **Incorporação por outra empresa é perda total** (sem o tipo do evento na
+   base); só a troca de classe da mesma empresa é tratada como venda.
+9. **No F, a régua é a rotação sorteada**, que é uma só para as 8 métricas e
+   gira mais que o ranking; e o imposto sai do valor em R$, mas não do índice
+   de quota (`DECISOES.md`, nº183).
+10. **Significância**: o p-valor do bootstrap não é centrado sob a hipótese
+    nula, e o Bonferroni corrige só dentro de cada cenário.
+
+Os números de cada ressalva e o relatório completo estão em `DECISOES.md`
+(nº176–nº184) e em `references/VALIDACAO_METODOLOGICA.md`.
 
 ## Literatura de referência
 
