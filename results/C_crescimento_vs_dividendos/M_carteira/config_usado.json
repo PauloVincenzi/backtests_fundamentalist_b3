@@ -9,7 +9,7 @@
   "frequencia": "M",
   "tratamento_dividendo": "carteira",
   "unidade": "nominal",
-  "deslistagem": "perda_total",
+  "deslistagem": "sucessao",
   "custo_transacao": false,
   "mecanismo_carteira": "nunca_vende",
   "aliquota_ganho_capital": null,
@@ -39,5 +39,5 @@
   },
   "cenario": "M_carteira",
   "aporte_por_rodada": 333.3333333333333,
-  "gerado_em_utc": "2026-10-03T00:08:33.495538+00:00"
+  "gerado_em_utc": "2026-10-03T15:11:35.426263+00:00"
 }

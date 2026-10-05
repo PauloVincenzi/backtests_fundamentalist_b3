@@ -9,7 +9,7 @@
   "frequencia": "Q",
   "tratamento_dividendo": "nenhum",
   "unidade": "nominal",
-  "deslistagem": "perda_total",
+  "deslistagem": "sucessao",
   "custo_transacao": false,
   "mecanismo_carteira": "rotativa",
   "aliquota_ganho_capital": 0.15,
@@ -47,7 +47,8 @@
       "LUCRO_RESIDUAL",
       "DCF",
       "NAV",
-      "A_ref"
+      "A_ref",
+      "ROT_ref"
     ],
     "n_sims_por_variante": {
       "P_L": 1,
@@ -58,10 +59,11 @@
       "FCF_YIELD": 1,
       "PEG": 1,
       "LUCRO_RESIDUAL": 1,
-      "A_ref": 500
+      "A_ref": 500,
+      "ROT_ref": 500
     }
   },
   "cenario": "Q_nenhum",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-10-03T00:15:25.899288+00:00"
+  "gerado_em_utc": "2026-10-03T14:49:26.168393+00:00"
 }

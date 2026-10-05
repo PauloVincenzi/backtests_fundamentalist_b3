@@ -9,7 +9,7 @@
   "frequencia": "Q",
   "tratamento_dividendo": "nenhum",
   "unidade": "nominal",
-  "deslistagem": "perda_total",
+  "deslistagem": "sucessao",
   "custo_transacao": false,
   "mecanismo_carteira": "nunca_vende",
   "aliquota_ganho_capital": null,
@@ -67,5 +67,5 @@
   },
   "cenario": "Q_nenhum",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-10-03T00:04:57.309450+00:00"
+  "gerado_em_utc": "2026-10-03T15:47:48.060318+00:00"
 }
