@@ -14733,3 +14733,236 @@ cujo último preço da série inteira da Economatica é anterior a 2025-12:
   `data_io.load_quantidade`, `portfolio.mascara_de_eventos`,
   `portfolio.neutralizar_preco_marcacao`, `universe.filtro_setor`): remover,
   com a suíte passando, salvo se alguma for infraestrutura prevista para G/H.
+
+### Decisão nº183 — Resultados das nº179–nº181: antes → depois, sem mudar a regra
+
+**Execução**: as regras foram implementadas exatamente como especificadas nas
+nº179–nº181 (commit da especificação `0c1ea77`, antes de qualquer código). Os 6
+notebooks rodaram de ponta a ponta com o motor novo e a interface foi
+reexportada com a grade de N (`exportar_estudo.py --sem-resultados`, os 6
+estudos). Suíte: 99 testes (com a base), verde. Auditorias (nº178):
+point-in-time OK (0 violações, 44 de 44); métricas cegas reimplementadas na
+especificação nova, 100% em P/L, EV/EBITDA, P/VPA, EV/Receita, FCF, PEG e Lucro
+Residual (DY 99,6%, como antes); simulação 144 de 144 casos à mão (inclui
+VIVT4, saída tipo b, vendida ao último preço; LAME4 e MTIG4, tipo c).
+
+**Neutralidade conferida antes de rodar a regra nova de deslistagem**: com
+`deslistagem: perda_total`, o motor novo reproduz o publicado com diferença 0
+em toda série que a nº179 não toca (o A_ref de 500 simulações, CDI, Ibovespa e,
+no E e no F, P/L, P/VPA, DY, FCF, PEG e Lucro Residual). Só EV/EBITDA e
+EV/Receita mudam com a nº179 — o P/L não muda: nenhuma empresa com prejuízo
+chegou a um top-10.
+
+**1. Métrica negativa (nº179)**
+- *Cobertura* (empresa-mês das classes escolhidas, 1997–2025; por ano em
+  `cobertura_por_ano`, scratch): P/L (E/P) 58.724 → 81.453 (0 perdidas, 22.729
+  ganhas: prejuízo agora no fim do ranking); EV/EBITDA 64.406 → 74.989 (660
+  perdidas pelo gate de EV ≤ 0, 11.243 ganhas com EBITDA ≤ 0 e o fim da porta
+  lateral para EBIT + D&A); EV/Receita 74.437 → 74.989 (1.087 perdidas, 1.639
+  ganhas com receita ≤ 0); P/VPA, DY, FCF, PEG e Lucro Residual iguais.
+- *Efeito isolado* (com a deslistagem antiga): EV/EBITDA −1,0 a −1,3 pp no E e
+  −0,0 a −9,7 pp no F (`M_carteira` 32,49% → 22,75% antes de somar a nº180);
+  EV/Receita −1,5 a −2,6 pp no E, −0,4 a −4,2 pp no F.
+- *Sensibilidade "excluir EV ≤ 0 × manter no fim do ranking"* (EV/EBITDA e
+  EV/Receita, E e F, `Q_carteira` e `M_carteira`): **diferença 0** nos 8 casos —
+  no fim do ranking, nenhuma empresa com EV ≤ 0 é escolhida em nenhuma rodada
+  (sempre há pelo menos N com EV > 0). A escolha entre as duas é irrelevante
+  para o top-10; o que importava era tirá-las do topo.
+
+**2. Deslistagem (nº180)**
+- *Contagem* (identidade, medida antes e confirmada no motor): dos 635 tickers
+  do universo com série encerrada antes de 2025-12, (a) 0, (b) 108, (c) 527 —
+  dos que foram classe escolhida em algum mês, (b) 76, (c) 456; 4 dos (c) têm
+  `SITUACAO = ativo` no cadastro. Na carteira ilustrativa do A (seed 42), das
+  248 posições com série encerrada na janela (Q), 33 são (b) e 215 são (c); no
+  mensal, 49 e 314 de 363. Valor nominal no mês da saída, A `Q_carteira`:
+  R$ 85,5 mil vendidos ao último preço, R$ 274,6 mil perdidos.
+- *Impacto no A*: +1,06 a +1,33 pp nos 6 cenários (`Q_carteira` 11,69% →
+  12,96%), dentro da estimativa do auditor (+1,17 pp convertendo a classe). O A
+  passa a bater o CDI nos cenários `acao` (+0,5 pp Q, +1,0 pp M); continua
+  abaixo em `carteira` (−0,4 e −0,1 pp) e `nenhum`.
+- *Nos demais*: o A_ref de cada estudo sobe o mesmo; D +1,2 a +1,3 pp (o A
+  na janela dele, +1,3 a +1,5); C Dividendos +0,7 a +0,8 pp, Crescimento +1,2 a
+  +1,5 pp; B de 0 (TI) a +6,8 pp (Consumo não Cíclico +5,8 a +6,8; Bens
+  Industriais +2,9 a +3,4; os outros até +2,5); E +0,3 a +2,6 pp por métrica;
+  F 0 a +2,2 pp (P/VPA não muda: nenhuma posição dele termina em classe
+  extinta). Como o A sobe junto, o excesso sobre o A **cai** 0,3 a 1,8 pp na
+  maior parte das métricas do E.
+- *Imposto do F*: venda por fim de série é fato gerador. Valor vendido assim na
+  ilustrativa `Q_carteira`: de R$ 0 (P/VPA) a R$ 557 mil (P/L). O imposto total
+  do F muda com a carteira inteira, não só com essas vendas (P/L R$ 2,75 mi →
+  3,71 mi; EV/EBITDA `M_carteira` R$ 1,88 mi → 0,53 mi, efeito da nº179).
+
+**3. Régua do F (nº181)** — rotação sorteada, 500 simulações:
+- CAGR 14,21% (`Q_carteira`), 16,39% (`M_carteira`), 9,52% (`Q_nenhum`), 14,49%
+  (`Q_acao`): +0,6 a +3,7 pp sobre o A. O auditor tinha medido +0,8 (Q) e +3,4
+  pp (M) com a deslistagem antiga.
+- **Quanto do excesso sobre o A era mecânico** — (rotação − A) ÷ (F − A):
+  `Q_carteira` P/L 6%, EV/EBITDA 7%, P/VPA 8%, DY 8%, PEG 9%, EV/Receita 11%,
+  Lucro Residual 21%; `M_carteira` 14% a 34% (Lucro Residual 52%); sem
+  reinvestir sobe (DY 43–44%). FCF Yield: o F mal passa o A e fica abaixo da
+  régua nos 6 cenários (−0,3 a −3,4 pp), então a fração não tem leitura.
+- Contra a régua (teste pareado, Bonferroni): P/L e PEG significativos nos 6
+  cenários (p ajustado ≤ 0,016); EV/EBITDA nos 3 trimestrais; DY em
+  `Q_carteira`, `M_acao` e `M_carteira` (0,012 a 0,048); P/VPA, EV/Receita,
+  Lucro Residual e FCF em nenhum.
+- Giro: a régua troca quase toda a carteira a cada rodada; ainda assim pagou
+  menos imposto em R$ que as métricas fortes (R$ 0,23 mi × 0,6–3,7 mi em
+  `Q_carteira`), porque realiza menos ganho.
+
+**Antes → depois por estudo** (CAGR % a.a. da quota mediana; "antes" = o
+publicado até a nº177; o resto dos cenários em `results/`):
+
+| Estudo · série | Q_carteira | M_carteira | Q_nenhum | Q_acao |
+|---|---|---|---|---|
+| A | 11,69 → 12,96 | 12,10 → 13,37 | 6,27 → 7,61 | 12,80 → 13,91 |
+| B · Saúde / Bens Ind. / Cons. não Cícl. / TI | 17,27 → 17,89 / 13,57 → 16,76 / 5,27 → 11,30 / −3,34 → −3,34 | 18,75 → 19,25 / 13,80 → 16,88 / 5,76 → 11,52 / −3,15 → −3,15 | | |
+| C · Dividendos / Crescimento | 15,03 → 15,78 / 10,13 → 11,60 | 15,30 → 16,09 / 10,52 → 11,99 | 7,16 → 7,82 / 5,92 → 7,44 | 15,20 → 15,86 / 11,21 → 12,45 |
+| D (A na janela do D) | 12,15 → 13,43 (12,97 → 14,43) | 12,87 → 14,15 (13,92 → 15,39) | 7,10 → 8,42 | 13,38 → 14,65 |
+| E · P/L | 14,45 → 15,66 | 14,43 → 15,58 | 7,15 → 8,36 | 13,18 → 14,29 |
+| E · EV/EBITDA | 17,71 → 17,99 | 18,03 → 17,79 | 10,41 → 10,78 | 16,21 → 16,37 |
+| E · P/VPA | 19,70 → 20,40 | 18,71 → 19,43 | 12,77 → 13,48 | 18,69 → 19,37 |
+| E · DY | 17,76 → 18,32 | 17,72 → 18,17 | 7,25 → 7,77 | 15,66 → 16,03 |
+| E · EV/Receita | 17,43 → 16,92 | 17,98 → 18,08 | 10,60 → 10,99 | 15,55 → 15,55 |
+| E · FCF Yield | 11,71 → 12,14 | 9,98 → 10,32 | 7,69 → 8,24 | 10,86 → 11,22 |
+| E · PEG | 13,88 → 14,68 | 13,73 → 14,53 | 6,89 → 7,70 | 13,11 → 13,89 |
+| E · Lucro Residual | 13,84 → 15,28 | 13,96 → 15,47 | 7,38 → 8,98 | 13,51 → 15,25 |
+| F · P/L | 33,70 → 35,23 | 29,99 → 30,64 | 24,35 → 25,81 | 33,55 → 35,12 |
+| F · EV/EBITDA | 30,36 → 31,04 | 32,49 → 24,94 | 22,24 → 23,76 | 29,37 → 30,78 |
+| F · P/VPA | 28,65 → 28,65 | 26,71 → 26,71 | 23,32 → 23,32 | 29,66 → 29,66 |
+| F · DY | 27,77 → 27,89 | 34,63 → 34,82 | 12,00 → 12,11 | 26,82 → 26,94 |
+| F · EV/Receita | 24,33 → 24,09 | 25,26 → 22,28 | 18,63 → 19,13 | 24,16 → 23,88 |
+| F · FCF Yield | 12,46 → 13,23 | 12,87 → 13,72 | 8,50 → 9,24 | 12,27 → 13,00 |
+| F · PEG | 25,82 → 26,98 | 27,89 → 27,89 | 17,94 → 19,04 | 26,05 → 27,20 |
+| F · Lucro Residual | 18,31 → 18,91 | 18,60 → 19,16 | 11,95 → 12,42 | 19,34 → 19,85 |
+| F · rotação sorteada | — → 14,21 | — → 16,39 | — → 9,52 | — → 14,49 |
+
+**Decomposição E/F** (pp; "métrica" = nº179 com a deslistagem antiga;
+"deslistagem" = o resto): no E, a métrica muda só EV/EBITDA (−1,1 a −1,3) e
+EV/Receita (−1,5 a −2,6) e a deslistagem soma +0,3 a +2,6 em todas; no F, a
+métrica muda EV/EBITDA (−0,0 a −9,7, o efeito grande é no mensal) e EV/Receita
+(−0,4 a −4,2) e a deslistagem soma 0 a +2,2.
+
+**Conclusões da validação (nº176) depois das 4 mudanças**:
+- *Continua valendo*: no E, "bater CDI e Ibovespa" depende do dividendo
+  reinvestido (sem reinvestir: 1 de 8 no `Q_nenhum`, 0 no `M_nenhum`); nenhuma
+  métrica do E é significativa contra o CDI (menor p ajustado 0,41); o excesso
+  sobre o CDI nasce sobretudo em 1997–2006; o F fica muito acima do prêmio de
+  valor da literatura.
+- *Mudou de grau*: com o reinvestimento, 7 de 8 métricas do E vencem CDI e
+  Ibovespa também nos cenários `acao` (eram 5); de 2006-05 em diante, em
+  `Q_carteira`, 5 de 8 batem o CDI (eram 4) e, em `Q_acao`, 2 (era 0). O DY do E
+  deixa de ser significativo contra o A (p ajustado 0,068 e 0,052, eram 0,024 e
+  < 0,001); o P/VPA no mensal passa a ser (0,040).
+- *Deixou de valer*: (i) "EV ≤ 0 no topo de EV/EBITDA e EV/Receita" — nenhuma
+  posição com EV ≤ 0 é escolhida; (ii) "a régua fraca explica parte grande do
+  excesso do F" — a rotação sem sinal explica 6–11% do excesso trimestral e
+  14–34% do mensal; o que sobra para explicar o F são tamanho/iliquidez e a
+  ausência de custo, que a régua (mesmo universo, sem custo) não remove;
+  (iii) "o A perde do CDI nos 6 cenários" — ganha nos dois `acao`.
+
+**Achado fora do escopo, anotado e não corrigido** (regra da sessão): **o
+imposto do motor rotativo não entra no índice de quota**. O `valor_antes_aporte`
+é calculado antes das vendas e do imposto, e o imposto reduz só o
+`valor_carteira` do mês — sai da carteira como um saque, não como perda. Caso
+sintético: uma ação que dobra e é vendida com 15% de imposto termina com quota
+2,0 com e sem imposto; o valor em R$ desconta. Tamanho, refeito das ilustrativas
+publicadas (retorno do mês com o imposto como custo): o CAGR do F cai 2,4 a 4,0
+pp nas métricas fortes (P/L `Q_carteira` 35,23% → 31,29%) e 0,8 a 1,0 pp em FCF
+e Lucro Residual; a régua cai cerca de 2,1 pp (Q) e 3,4 pp (M) na simulação
+ilustrativa. O excesso do F sobre a régua quase não muda (o erro é parecido
+nos dois), mas o excesso sobre o A, o CDI, o Ibovespa e o E está inflado nessa
+ordem. Decisão pendente: contar o imposto como custo no mês em que é pago
+(`valor_antes_aporte − imposto`). O README cita o achado nas ressalvas.
+
+**Documentação corrigida aqui**: a leitura do D dizia que ele fica sem compra
+em 25 das 108 rodadas trimestrais e 63 das 324 mensais; a tabela do próprio
+notebook (antes e depois desta sessão) diz 23 e 61. A leitura foi reescrita com
+os números da tabela.
+
+### Decisão nº184 — Consolidação executada: a raiz volta a ter só `README.md`, `CLAUDE.md` e `DECISOES.md`; 6 funções sem uso removidas
+
+**`ESTADO_REFATORACAO.md` — apagado.** Conferido contra as nº148–nº175: o que
+ele dizia está lá (dado, runner, estudos, interface, testes, limpeza; os
+problemas da seção 4 nas nº168, nº172, nº173; as decisões abertas — NAICS em
+"Outros" na nº153/nº173 e custo de transação na nº165/nº176; os números da
+seção 6 nas nº159–nº174). Faltavam duas coisas, transcritas aqui:
+
+- o quadro do handoff por camada, com portão e commits:
+
+| Camada | Portão | Commits |
+|---|---|---|
+| 0 — plano, registro, handoff | passou | `3be9952`…`c493909`, `7b4fb1c` |
+| 1 — testes de caracterização | passou (41/41) | `0af7ab0` |
+| 2 — camada de dados nova | passou (universo confere; oráculo do P/L 79,9%) | `38d17cf` |
+| 3 — runner e 6 cenários | passou (15,88% → 6,30% decomposto: fonte × universo × dedupe × janela) | `40875a2`, `0b08801`, `248b95e` |
+| 4 — estudos A–F | passou (6 notebooks de ponta a ponta; 36 `config_usado.json` com sha e cenário) | `e53fbc0`, `875b60e`, `6480f95`, `934ad2c`, `a8f14c8` |
+| 5 — interface v2 | passou (offline por `file://`, 6 cenários, log, zoom, legenda, claro/escuro, comparador; tooltip configurado, não verificado por imagem) | `d113923`, `f2ec455` |
+| 6 — limpeza | passou (imports, suíte verde, pipeline intacto; 32 arquivos de `data/` apagados com sha conferido) | `0fadcfe`, `44b17ec` |
+| 7 — documentação | — | commits `docs:` do fim da Sessão 14 |
+
+- o tamanho do universo na janela 1997–2025 depois da refatoração: **93.190
+  empresa-mês** (1 classe por empresa); e o "próximo passo" do handoff — o
+  Estudo G (combinação de métricas) usa o mesmo runner: um `tipo` novo em
+  `estudo.variantes_do_estudo` e um notebook em `cases/G_*/`.
+
+**`ANALISE_MIGRACAO_ARQUITETURA.md` → `references/`**, com uma linha no topo
+(D1–D14 fechadas nas nº149–nº158, revistas até a nº175; as seções 5 e 6 são
+pesquisa que só existe lá).
+
+**`VALIDACAO_METODOLOGICA.md` → `references/`**, com uma linha no topo
+apontando o que mudou depois dele (nº179–nº181) e onde estão os números novos
+(nº183). Escolhi mover em vez de apagar: é um relatório datado com a tabela de
+evidência por aspecto (seção 2), a resposta do FCF (seção 3) e a lista de
+fontes da literatura (seção 4), que transcrever aqui inteiras duplicaria 290
+linhas; o que importa para decidir fica aqui, abaixo. As limitações que ficam
+de pé viraram a seção "Ressalvas para citar os resultados" do `README.md`.
+
+**Veredito e evidências da validação, para ficarem neste log** (o detalhe por
+aspecto está na nº176 e no relatório):
+- **Veredito (02/10/2026)**: "sim, com ressalvas" — as contas estão certas e
+  foram verificadas de forma independente (simulações reproduzidas até 6e-11;
+  métricas de valuation às cegas 100% em 6 de 8; métricas de desempenho e
+  benchmarks até a precisão de máquina; bit a bit reprodutível; interface =
+  results; 0 violações de point-in-time em 121.109 linhas). O que não se
+  sustentava sem ressalva: "as métricas batem CDI e Ibovespa" só com o
+  dividendo reinvestido e com o excesso nascido em 1997–2006; o F 3 a 5 vezes
+  acima do prêmio de valor da literatura, explicado por tamanho/iliquidez,
+  régua fraca e ausência de custo (fatores do NEFIN); EV ≤ 0 no topo de
+  EV/EBITDA e EV/Receita; perda total na deslistagem deprimindo o A. Os três
+  últimos foram tratados nas nº179–nº181.
+- **FCF Yield**: não é bug — é artefato de cobertura até 2006-05 (112 meses em
+  caixa) e, depois disso, resultado real fraco (7º ou 8º de 8 partindo todas de
+  2006-05). Na literatura brasileira o FCF Yield não é superior às outras
+  métricas (De Paula 2024 a favor, empatado com P/EBITDA; Cordeiro & Machado
+  2013 contra; Rocha Santos & Montezano 2011 e Noda et al. 2016 apontam o P/L).
+- **Plausibilidade**: o E é compatível com a literatura (P/VPA do E 16,6% a.a.
+  em 2001–2023 contra 17,1% do terço mais barato do NEFIN; nenhum alfa
+  significativo nos 5 fatores do NEFIN); o F só cabe nos backtests concentrados,
+  com pesos iguais, small caps e sem custo (alfa de 10–23% a.a. com HML ≈ 0;
+  correlação do excesso do P/L com tamanho 0,54, iliquidez 0,51, valor −0,01).
+- **Fontes da literatura** (levantadas pelo auditor A6): De Paula (2024), TCC
+  UFU (`references/BacktestingEfeitoValor.pdf`); NEFIN/FEA-USP, *Risk Factors*
+  e *Portfolios*; Rocha Santos & Montezano (2011), RCF 22(56); Domingues et al.
+  (2022), BBR 19(5); Conceição (2021), Rev. Produção Online 21(4); Barbon,
+  Aguiar, Gaio & Pimenta Jr. (2025), Even3; Silva, Faria & Vieira (2021),
+  RCMCC-UERJ; Noda, Martelanc & Kayo (2016), RCF 27(70); Cordeiro & Machado
+  (2013), RBGN 15(46); Machado & Medeiros, BBR 9(4); Sanvicente (2012), RBFin
+  10(2); Hou, Karolyi & Kho (2011), RFS 24(8). Não encontrado: literatura
+  brasileira sobre EV/Receita e PEG, nem estudo brasileiro que meça custo de
+  transação em estratégias top-N.
+
+**Funções sem uso** (a lista da validação): removidas
+`benchmarks.retorno_trimestral_ipca`, `benchmarks.retorno_trimestral_ibovespa`,
+`data_io.load_indicadores_mercado` (com a constante do caminho, que só ele
+usava; a conferência da nº142 lê as colunas `CONF__` da base final),
+`portfolio.mascara_de_eventos` e `portfolio.neutralizar_preco_marcacao` (os
+construtores das sensibilidades nº56/nº57, substituídas por
+`neutralizar_saltos`, nº172) e `universe.filtro_setor` (o B filtra por lambda
+em `estudo.variantes_do_estudo`). **Mantida** `data_io.load_quantidade`: deixou
+de ser código morto na nº178 — `auditoria_point_in_time.py` a usa. Nenhuma das
+seis era infraestrutura prevista para G/H (o G combina métricas pelo mesmo
+ranking; nada nele precisa de série trimestral de benchmark, de leitor dos
+Indicadores de Mercado nem de máscara de evento). Ficam como estavam, fora da
+lista: `benchmarks.retorno_trimestral_cdi`/`_selic` (citadas em docstrings) e
+as 3 funções de `metrics` usadas só por testes. Suíte verde depois da remoção.
