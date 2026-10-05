@@ -480,42 +480,6 @@ def neutralizar_saltos(dados: DadosPainelVetorizado, limiar: float = LIMIAR_SALT
     return dataclasses.replace(dados, fator_continuidade=fc), salto
 
 
-def mascara_de_eventos(dados: DadosPainelVetorizado, eventos: pd.DataFrame) -> np.ndarray:
-    """
-    Converte uma tabela de eventos por (ticker, período) -- colunas `periodo`
-    e `ticker`, como a de `valuation.diagnosticar_descontinuidades_preco` --
-    numa máscara booleana `[T, K]` alinhada a `dados.periodos`/`dados.tickers`.
-    """
-    ticker_pos = {t: i for i, t in enumerate(dados.tickers)}
-    periodo_pos = {p: i for i, p in enumerate(dados.periodos)}
-    T, K = len(dados.periodos), len(dados.tickers)
-    mascara = np.zeros((T, K), dtype=bool)
-    if eventos.empty:
-        return mascara
-    for periodo, ticker in zip(eventos["periodo"], eventos["ticker"]):
-        t = periodo_pos.get(periodo)
-        k = ticker_pos.get(ticker)
-        if t is not None and k is not None:
-            mascara[t, k] = True
-    return mascara
-
-
-def neutralizar_preco_marcacao(dados: DadosPainelVetorizado, mascara_neutralizar: np.ndarray) -> np.ndarray:
-    """
-    Matriz de preços `[T, K]` só para a marcação a mercado de posições já
-    existentes: onde `mascara_neutralizar` é `True`, repete a marcação do
-    período anterior (decisão nº57). A compra/venda continuam pelo preço de
-    `dados.preco`.
-    """
-    preco_marcacao = dados.preco.copy()
-    T = preco_marcacao.shape[0]
-    for t in range(1, T):
-        linha = mascara_neutralizar[t]
-        if linha.any():
-            preco_marcacao[t, linha] = preco_marcacao[t - 1, linha]
-    return preco_marcacao
-
-
 # ---------------------------------------------------------------------------
 # Simulação: nunca vende
 # ---------------------------------------------------------------------------

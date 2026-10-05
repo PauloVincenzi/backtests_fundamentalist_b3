@@ -166,11 +166,6 @@ def mascara_universo(universo: Universo, tickers: list[str], meses: list[str], a
     return mascara
 
 
-def filtro_setor(setor_macro: str):
-    """Estudo B: só as linhas do setor macro."""
-    return lambda painel: painel["SETOR_MACRO"].eq(setor_macro)
-
-
 def classificar_crescimento_dividendos(dividend_yield: pd.Series) -> pd.Series:
     """
     Estudo C (regra da decisão nº37, insumo novo): `dividend_yield` de 12

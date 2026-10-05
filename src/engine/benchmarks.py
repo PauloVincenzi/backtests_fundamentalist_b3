@@ -78,10 +78,3 @@ def retorno_trimestral_cdi() -> pd.Series:
 def retorno_trimestral_selic() -> pd.Series:
     return retorno_selic("Q")
 
-
-def retorno_trimestral_ipca() -> pd.Series:
-    return retorno_ipca("Q")
-
-
-def retorno_trimestral_ibovespa() -> pd.Series:
-    return retorno_ibovespa("Q")

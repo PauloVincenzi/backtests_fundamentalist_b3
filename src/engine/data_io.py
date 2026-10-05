@@ -31,7 +31,6 @@ PROVENTOS_PATH = DATA_DIR / "proventos_economatica" / "proventos_estruturados.pa
 CADASTRAIS_PATH = DATA_DIR / "dados_cadastrais_economatica" / "dados_cadastrais.parquet"
 DEMONSTRATIVOS_PATH = DATA_DIR / "demonstrativos_financeiros_economatica" / "demonstrativos_largo.parquet"
 INDICADORES_FINANCEIROS_PATH = DATA_DIR / "indicadores_financeiros_economatica" / "indicadores_financeiros_largo.parquet"
-INDICADORES_MERCADO_PATH = DATA_DIR / "indicadores_mercado_economatica" / "indicadores_mercado_largo.parquet"
 QUANTIDADE_PATH = DATA_DIR / "quantidade_acoes_economatica" / "quantidade_acoes.parquet"
 
 CDI_PATH = EXTERNAL_DIR / "percen_cdi_diario_1986-2026.csv"
@@ -119,14 +118,6 @@ def load_demonstrativos(colunas: list[str]) -> pd.DataFrame:
     pedidas = list(dict.fromkeys(["TICKER", "DATA_BALANCO", "DATA_DISPONIVEL"] + list(colunas)))
     df = pd.read_parquet(_exigir(DEMONSTRATIVOS_PATH), columns=pedidas)
     df["TICKER"] = df["TICKER"].astype(str)
-    return df
-
-
-def load_indicadores_mercado(colunas: list[str]) -> pd.DataFrame:
-    """Indicadores de Mercado da Economatica — só conferência, nunca sinal (decisão nº142)."""
-    df = pd.read_parquet(_exigir(INDICADORES_MERCADO_PATH), columns=list(dict.fromkeys(["TICKER", "DATA"] + list(colunas))))
-    df["TICKER"] = df["TICKER"].astype(str)
-    df["MES"] = _mes_texto(df["DATA"])
     return df
 
 
