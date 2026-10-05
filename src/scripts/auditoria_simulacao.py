@@ -9,7 +9,10 @@ O QUE PROVA:
       do aporte; aporte compra no fechamento), nos 6 cenários (Q/M × nenhum,
       acao, carteira) e com duas máscaras: "vida" (todo mês da vida do ticker)
       e "negociado" (só meses com negócio, como o universo real). Os tickers
-      cobrem deslistagem, units, meses sem negócio, preço zero e as transições
+      cobrem fim de série (perda total e venda ao último preço da mesma empresa
+      com outra classe, nº180 -- o tipo da saída é lido de
+      `Contexto.mercado.saidas`, como os preços), units, meses sem negócio,
+      preço zero e as transições
       corrigidas pela guarda de ajuste inconsistente (nº172), em que a posição
       segue o preço bruto — conferida aqui com o fator calculado à mão.
   (b) Carteira toda em caixa: com o universo vazio, os dois motores
@@ -70,7 +73,8 @@ def _carregado(col: np.ndarray, vivo: np.ndarray) -> np.ndarray:
     return np.where(vivo, np.nan_to_num(s, nan=0.0), 0.0)
 
 
-def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np.ndarray, corrigidas: set[int]) -> np.ndarray:
+def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np.ndarray, corrigidas: set[int],
+                tipo_saida: str = "") -> np.ndarray:
     """Fundo de 1 ação: unidades u, caixa c no CDI; quota pelo retorno antes do aporte."""
     br, ex, aj, prov = mk.bruto[:, k], mk.ex_dividendo[:, k], mk.ajustado[:, k], mk.provento_ex[:, k]
     idx = np.arange(len(br))
@@ -85,13 +89,17 @@ def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np
     u = c = v_ant = 0.0
     quota = [1.0]
     for i in range(len(preco)):
+        venda = 0.0
         if not vivo[i]:
-            u = 0.0  # deslistagem: perda total (decisão de design nº2)
+            if u > 0 and tipo_saida == "b":
+                venda = u * preco[i - 1]  # mesma empresa, outra classe: vende ao último preço (nº180)
+            u = 0.0  # deslistagem de verdade: perda total (decisão de design nº2)
         if i in corrigidas and u > 0:
             # guarda de ajuste inconsistente (nº172): a posição segue o bruto (+ provento no `acao`)
             alvo = (BR[i] + (D[i] if trat == "acao" else 0.0)) / BR[i - 1]
             u *= alvo / (preco[i] / preco[i - 1])
         c *= 1 + cdi[i]
+        c += venda
         div = u * d_ex[i] if trat != "acao" else 0.0
         v_antes = u * preco[i] + c + (div if trat == "carteira" else 0.0)
         if i > 0:
@@ -109,6 +117,7 @@ def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np
 def teste_um_ticker(ctx, cdi: np.ndarray) -> pd.DataFrame:
     mk = ctx.mercado
     t0 = mk.meses.index(ctx.periodos[0])
+    tipos = dict(zip(mk.saidas["TICKER"], mk.saidas["TIPO"])) if ctx.cfg.deslistagem == "sucessao" else {}
     linhas = []
     for trat in ("nenhum", "acao", "carteira"):
         d = ctx.dados(trat)
@@ -124,10 +133,11 @@ def teste_um_ticker(ctx, cdi: np.ndarray) -> pd.DataFrame:
                     res = portfolio.simular_carteira(d, mask, lambda idx, n, rng, p: np.asarray(idx[:n], int), 1, APORTE[freq], 0,
                                                      reinvestir_dividendos=(trat == "carteira"), remunerar_caixa_cdi=cdi, rebalancear=rod)
                     qm = metrics.indice_quota(res.historico).to_numpy()[ini:]
-                    qe = fundo_a_mao(mk, t0, k_mk, freq, trat, mascara, cdi, corrigidas)[ini:]
+                    qe = fundo_a_mao(mk, t0, k_mk, freq, trat, mascara, cdi, corrigidas, tipos.get(t, ""))[ini:]
                     qm, qe = qm / qm[0], qe / qe[0]
                     dif = float(np.nanmax(np.abs(qm - qe) / np.maximum(np.abs(qe), 1e-12)))
-                    linhas.append({"ticker": t, "cenario": f"{freq}_{trat}", "mascara": mascara, "transicoes_guarda": len(corrigidas),
+                    linhas.append({"ticker": t, "saida": tipos.get(t, "-"), "cenario": f"{freq}_{trat}", "mascara": mascara,
+                                   "transicoes_guarda": len(corrigidas),
                                    "quota_fim_mao": qe[-1], "quota_fim_motor": qm[-1], "dif_rel_max": dif})
     return pd.DataFrame(linhas)
 

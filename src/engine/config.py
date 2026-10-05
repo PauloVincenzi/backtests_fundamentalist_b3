@@ -17,6 +17,7 @@ from pathlib import Path
 FREQUENCIAS = ("M", "Q")
 TRATAMENTOS_DIVIDENDO = ("nenhum", "acao", "carteira")
 DEDUPE_EMPRESA = ("antes", "depois")
+DESLISTAGEM = ("sucessao", "perda_total")  # decisão nº180 (`engine.deslistagem`)
 CENARIOS = [(f, t) for f in ("Q", "M") for t in TRATAMENTOS_DIVIDENDO]
 
 
@@ -32,7 +33,7 @@ class ConfigBacktest:
     frequencia: str = "Q"
     tratamento_dividendo: str = "carteira"
     unidade: str = "nominal"
-    deslistagem: str = "perda_total"
+    deslistagem: str = "sucessao"  # nº180: "sucessao" (padrão) | "perda_total" (a regra antiga, sensibilidade)
     custo_transacao: bool = False
     mecanismo_carteira: str = "nunca_vende"  # "nunca_vende" | "rotativa" (F)
     aliquota_ganho_capital: float | None = None  # só com mecanismo_carteira="rotativa"
@@ -48,6 +49,8 @@ class ConfigBacktest:
             raise ValueError(f"frequencia deve ser um de {FREQUENCIAS}: {self.frequencia!r}")
         if self.tratamento_dividendo not in TRATAMENTOS_DIVIDENDO:
             raise ValueError(f"tratamento_dividendo deve ser um de {TRATAMENTOS_DIVIDENDO}: {self.tratamento_dividendo!r}")
+        if self.deslistagem not in DESLISTAGEM:
+            raise ValueError(f"deslistagem deve ser uma de {DESLISTAGEM}: {self.deslistagem!r}")
         if self.dedupe_empresa not in DEDUPE_EMPRESA:
             raise ValueError(f"dedupe_empresa deve ser um de {DEDUPE_EMPRESA}: {self.dedupe_empresa!r}")
         for nome in ("periodo_inicio", "periodo_fim"):

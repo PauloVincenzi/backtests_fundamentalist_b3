@@ -60,7 +60,7 @@ class Contexto:
 
     def dados(self, tratamento: str) -> portfolio.DadosPainelVetorizado:
         if tratamento not in self._dados:
-            d = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento)
+            d = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento, self.cfg.deslistagem)
             assert d.periodos[-1] == self.periodos[-1]
             if self.cfg.extra.get("neutralizar_saltos"):  # sensibilidade, nunca o padrão (nº172)
                 d, _ = portfolio.neutralizar_saltos(d, float(self.cfg.extra.get("limiar_salto", portfolio.LIMIAR_SALTO_SENSIBILIDADE)))
@@ -144,11 +144,11 @@ class Contexto:
                         inicio_metricas=self.inicio_metricas, _metricas=self._metricas, _insumos=self._insumos)
 
     def serie_spread(self) -> pd.DataFrame:
-        """Estudo D: earnings yield mediano (P/L do motor, 1 classe por empresa), CDI anualizado e spread, por mês."""
+        """Estudo D: earnings yield mediano (E/P do motor, 1 classe por empresa), CDI anualizado e spread, por mês."""
         if self._spread is None:
-            p_l = self.metricas()["valor_P_L"]
-            p_l = p_l[self.escolhidos().reindex(p_l.index).fillna(False).to_numpy()]
-            self._spread = timing.construir_serie_spread(p_l, benchmarks.cdi_anualizado("M"))
+            e_p = self.metricas()["valor_P_L"]
+            e_p = e_p[self.escolhidos().reindex(e_p.index).fillna(False).to_numpy()]
+            self._spread = timing.construir_serie_spread(e_p, benchmarks.cdi_anualizado("M"))
         return self._spread
 
     def classificacao_timing(self, minimo_historico: int) -> pd.Series:

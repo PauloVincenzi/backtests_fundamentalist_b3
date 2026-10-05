@@ -15,7 +15,7 @@ n_sims: 500               # simulações por variante aleatória (as determinís
 dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº161)
 histerese_liquidez: 1.5
 remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
-deslistagem: perda_total
+deslistagem: sucessao       # nº180: migra/vende quando a empresa continua; perda total só sem sucessor
 custo_transacao: false    # decisão de design nº7 (nº165)
 metricas:
   - P_L

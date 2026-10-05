@@ -17,9 +17,13 @@ uma única vez, e cada simulação passa a ser só multiplicação de vetores.
 Premissas fixadas (DECISOES.md):
   - N por rodada é aporte novo, não alvo total -- a carteira acumula e
     cresce ao longo do tempo (nunca vende) em `simular_carteira`.
-  - Deslistagem = perda total, no mês seguinte ao último preço da série da
-    Economatica (decisão nº139); um buraco de preço dentro da vida do ticker
-    não é deslistagem: a posição fica marcada pelo último preço.
+  - Fim da série de preço, no mês seguinte ao último preço da Economatica
+    (decisão nº139): pela classificação de `deslistagem` (nº180), a posição
+    migra para o ticker novo (mesmo papel renomeado), vira caixa ao último
+    preço (mesma empresa, outra classe) ou é perda total (deslistagem de
+    verdade, a premissa conservadora da decisão de design nº2). Um buraco de
+    preço dentro da vida do ticker não é saída: a posição fica marcada pelo
+    último preço.
   - Provento em dinheiro: retirado (`nenhum`), já embutido no preço
     (`acao`) ou creditado no caixa e aplicado na próxima rodada pela regra
     do estudo (`carteira`, a decisão de design nº3 original) -- nº160.
@@ -45,7 +49,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import data_io, units
+from . import data_io, deslistagem, units
 
 SelecionarIndices = Callable[[np.ndarray, int, np.random.Generator, str], np.ndarray]
 # 4º parâmetro (periodo) desde o Estudo E (decisão nº42) -- selecionar_aleatorio
@@ -91,6 +95,10 @@ class DadosPainelVetorizado:
     preco_negociado: np.ndarray | None = None  # bool [T, K] -- houve negócio no mês; sem negócio não se vende
     preco_inclui_proventos: bool = False
     serie_preco: str = ""
+    # fim da série (nº180): tipo por ativo ("" = não sai; a/b/c de `deslistagem`) e o índice do sucessor em a
+    # (-1 sem sucessor). None nos dois = toda saída é perda total (a regra antiga, `deslistagem.PERDA_TOTAL`)
+    tipo_saida: np.ndarray | None = None
+    sucessor: np.ndarray | None = None
 
     def __post_init__(self):
         if self.preco_inclui_proventos and np.any(np.asarray(self.dividendo_por_acao) != 0):
@@ -135,6 +143,7 @@ class Mercado:
     ultimo_mes: np.ndarray
     evento_economico: np.ndarray | None = None  # bool [T, K]: evento estrutural econômico (TIPOS_EVENTO_ECONOMICO) com data-ex no mês
     evento_dinheiro: np.ndarray | None = None  # bool [T, K]: provento em dinheiro com data-ex no mês
+    saidas: pd.DataFrame | None = None  # `deslistagem.classificar_saidas` dos tickers do mercado (nº180)
     # produto dos FATOR_AJUSTE do mês (1,0 sem evento; NaN se algum evento do mês não tem fator), para a guarda
     # de ajuste inconsistente (nº172): o do AJUSTE_GENERICO e o dos proventos em dinheiro
     fator_generico: np.ndarray | None = None
@@ -160,6 +169,14 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
     """Lê Cotações e Proventos inteiros dos `tickers` e monta as matrizes na grade mensal completa."""
     tickers = sorted(set(tickers))
     cot = data_io.load_cotacoes([data_io.PRECO_BRUTO, data_io.PRECO_EX_DIVIDENDO, data_io.PRECO_AJUSTADO])
+    # a classificação das saídas olha todos os tickers extraídos: a classe irmã que prova que a empresa
+    # continua pode nunca ter entrado no universo (nº180)
+    meses_extracao = list(pd.period_range(cot["MES"].min(), cot["MES"].max(), freq="M").astype(str))
+    tickers_extracao = sorted(cot["TICKER"].unique())
+    saidas = deslistagem.classificar_saidas(tickers_extracao, meses_extracao,
+                                            _pivot(cot, data_io.PRECO_BRUTO, meses_extracao, tickers_extracao),
+                                            data_io.load_cadastrais(), fim)
+    saidas = saidas[saidas["TICKER"].isin(tickers)].reset_index(drop=True)
     cot = cot[cot["TICKER"].isin(tickers)]
     meses_todos = list(pd.period_range(cot["MES"].min(), cot["MES"].max(), freq="M").astype(str))
     bruto_todo = _pivot(cot, data_io.PRECO_BRUTO, meses_todos, tickers)
@@ -209,6 +226,7 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
         evento_dinheiro=evento_dinheiro,
         fator_generico=fator_generico,
         fator_dinheiro=fator_dinheiro,
+        saidas=saidas,
         auditoria_proventos=auditoria_proventos,
     )
 
@@ -373,7 +391,8 @@ def razao_base_ajustada(mercado: Mercado) -> np.ndarray:
     return _carregar_ultimo(razao)
 
 
-def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_dividendo: str) -> DadosPainelVetorizado:
+def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_dividendo: str,
+                                regra_deslistagem: str = deslistagem.SUCESSAO) -> DadosPainelVetorizado:
     """
     Matrizes da simulação de `inicio` ao fim do mercado, para um tratamento de
     dividendo (decisões nº139, nº159, nº160):
@@ -381,7 +400,9 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
     - preço: a série do tratamento (`SERIE_PRECO_POR_TRATAMENTO`), com o último
       preço carregado nos meses sem negócio dentro da vida do ticker;
     - presente: do 1º ao último preço da série inteira da Economatica; depois
-      do último preço, deslistagem (perda total, decisão de design nº2);
+      do último preço, a saída classificada em `mercado.saidas` (nº180) — ou
+      perda total sempre, com `regra_deslistagem="perda_total"` (a regra antiga
+      da decisão de design nº2, mantida como sensibilidade);
     - provento: em `nenhum`/`carteira`, o valor em dinheiro por ação no mês da
       data-ex, convertido para a base da série EX_DIVIDENDO; em `acao`, zero
       (o preço já o reinveste);
@@ -392,6 +413,8 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
     """
     if tratamento_dividendo not in TRATAMENTOS_DIVIDENDO:
         raise ValueError(f"tratamento_dividendo deve ser um de {TRATAMENTOS_DIVIDENDO}: {tratamento_dividendo!r}")
+    if regra_deslistagem not in deslistagem.REGRAS:
+        raise ValueError(f"regra_deslistagem deve ser uma de {deslistagem.REGRAS}: {regra_deslistagem!r}")
     serie = SERIE_PRECO_POR_TRATAMENTO[tratamento_dividendo]
     bruto_serie = mercado.serie(serie)
     t0 = mercado.meses.index(inicio)
@@ -406,6 +429,21 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
     else:
         dividendo = np.where(presente, mercado.provento_ex * np.nan_to_num(razao_base_ajustada(mercado), nan=0.0), 0.0)
 
+    tipo_saida = sucessor = None
+    if regra_deslistagem == deslistagem.SUCESSAO and mercado.saidas is not None:
+        pos = {t: k for k, t in enumerate(mercado.tickers)}
+        tipo_saida = np.full(K, "", dtype=object)
+        sucessor = np.full(K, -1, dtype=int)
+        for linha in mercado.saidas.itertuples():
+            k = pos[linha.TICKER]
+            tipo_saida[k] = linha.TIPO
+            if linha.TIPO == deslistagem.RENOMEADO:
+                # sucessor fora do mercado (nunca elegível) não tem preço na simulação: vira venda ao último preço
+                if linha.SUCESSOR in pos:
+                    sucessor[k] = pos[linha.SUCESSOR]
+                else:
+                    tipo_saida[k] = deslistagem.OUTRA_CLASSE
+
     return DadosPainelVetorizado(
         periodos=list(mercado.meses[t0:]),
         tickers=list(mercado.tickers),
@@ -416,6 +454,8 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
         preco_negociado=negociado[t0:],
         preco_inclui_proventos=(tratamento_dividendo == "acao"),
         serie_preco=serie,
+        tipo_saida=tipo_saida,
+        sucessor=sucessor,
     )
 
 
@@ -481,6 +521,40 @@ def neutralizar_saltos(dados: DadosPainelVetorizado, limiar: float = LIMIAR_SALT
 
 
 # ---------------------------------------------------------------------------
+# Fim da série de preço (nº180)
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Saidas:
+    """As posições que saem no mês, já valorizadas ao último preço e separadas pelo destino."""
+
+    indices: np.ndarray  # ativos cuja série acabou no mês anterior
+    valor: np.ndarray  # unidades × último preço (o do mês anterior), por ativo de `indices`
+    migrar: np.ndarray  # bool, por ativo de `indices`: mesmo papel renomeado (a) com sucessor com preço no mês
+    vender: np.ndarray  # bool: mesma empresa, outra classe (b) -- ou (a) sem preço do sucessor no mês
+    perder: np.ndarray  # bool: deslistagem de verdade (c), ou toda saída na regra antiga
+
+
+def separar_saidas(dados: DadosPainelVetorizado, holdings: np.ndarray, t: int) -> Saidas:
+    """Classifica as posições com unidades num ativo fora da vida de preço no mês `t` (o 1º mês depois do último preço)."""
+    idx = np.flatnonzero((holdings > 0) & ~dados.presente[t])
+    if len(idx) == 0 or t == 0:
+        vazio = np.zeros(len(idx), dtype=bool)
+        return Saidas(idx, np.zeros(len(idx)), vazio, vazio.copy(), np.ones(len(idx), dtype=bool))
+    valor = holdings[idx] * dados.preco[t - 1, idx]
+    if dados.tipo_saida is None:
+        falso = np.zeros(len(idx), dtype=bool)
+        return Saidas(idx, valor, falso, falso.copy(), np.ones(len(idx), dtype=bool))
+    tipo = dados.tipo_saida[idx]
+    suc = dados.sucessor[idx]
+    com_sucessor = (tipo == deslistagem.RENOMEADO) & (suc >= 0)
+    com_sucessor[com_sucessor] &= dados.presente[t, suc[com_sucessor]] & (dados.preco[t, suc[com_sucessor]] > 0)
+    vender = ((tipo == deslistagem.RENOMEADO) & ~com_sucessor) | (tipo == deslistagem.OUTRA_CLASSE)
+    return Saidas(idx, valor, com_sucessor, vender, ~(com_sucessor | vender))
+
+
+# ---------------------------------------------------------------------------
 # Simulação: nunca vende
 # ---------------------------------------------------------------------------
 
@@ -534,18 +608,24 @@ def simular_carteira(
     for t, periodo in enumerate(dados.periodos):
         eh_rodada = True if rebalancear is None else bool(rebalancear[t])
         presente_t = dados.presente[t]
-        # deslistagem = perda total: zera onde o ativo saiu da vida de preço
+        # fim da série (nº180): migra (a), vira caixa ao último preço (b) ou é perda total (c)
+        saidas = separar_saidas(dados, holdings, t)
         holdings = holdings * presente_t
 
         # ajuste de continuidade (1.0 com as séries da Economatica; mantido
         # para dados que precisem dele -- decisão nº50)
         holdings = holdings * dados.fator_continuidade[t]
+        if saidas.migrar.any():
+            suc = dados.sucessor[saidas.indices[saidas.migrar]]
+            np.add.at(holdings, suc, saidas.valor[saidas.migrar] / dados.preco[t, suc])
 
         # caixa parado do período anterior rende CDI durante este período
         juros_caixa_periodo = 0.0
         if remunerar_caixa_cdi is not None and caixa_ocioso > 0:
             juros_caixa_periodo = caixa_ocioso * float(remunerar_caixa_cdi[t])
             caixa_ocioso += juros_caixa_periodo
+        # a venda ao último preço é capital da carteira (não provento): entra no caixa do mês e na rodada
+        caixa_ocioso += float(saidas.valor[saidas.vender].sum())
 
         preco_t = dados.preco[t]
         preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
@@ -602,6 +682,9 @@ def simular_carteira(
                 "juros_caixa_periodo": juros_caixa_periodo,
                 "n_selecionados": len(idx_selecionados),
                 "n_ativos_carteira": int(np.count_nonzero(holdings)),
+                "saida_migrada_periodo": float(saidas.valor[saidas.migrar].sum()),
+                "saida_vendida_periodo": float(saidas.valor[saidas.vender].sum()),
+                "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
             }
         )
 
@@ -669,8 +752,11 @@ def simular_carteira_rotativa(
     critério (ranking), nunca com sorteio (decisão nº48).
 
     Mecânica, por período:
-      1. Deslistagem (perda total) primeiro -- o custo-base perdido soma ao
-         prejuízo acumulado (compensável).
+      1. Fim da série de preço primeiro (nº180): mesmo papel renomeado migra
+         com o custo-base (não é venda, não é fato gerador); mesma empresa com
+         outra classe é vendida ao último preço (realiza ganho/perda, entra no
+         imposto do mês); deslistagem de verdade é perda total -- o custo-base
+         perdido soma ao prejuízo acumulado (compensável).
       2. Provento do período sobre o que sobreviveu.
       3. Na rodada: o critério define o conjunto-alvo; toda posição fora dele
          é vendida por inteiro -- **exceto se não houve negócio no mês**
@@ -689,12 +775,14 @@ def simular_carteira_rotativa(
 
     Simplificações (nº48): corretagem 0; alíquota fixa de 15% sem a isenção
     de R$ 20.000/mês; perda por deslistagem tratada como prejuízo comum;
-    dividendo não tributado (JCP bruto, nº160).
+    dividendo não tributado (JCP bruto, nº160). A venda por fim de série (b)
+    fora de mês de rodada liquida o imposto no próprio mês e espera a rodada
+    em caixa.
 
     Colunas adicionais em `historico`: `valor_vendido_bruto_periodo`,
     `ganho_liquido_realizado_periodo`, `imposto_pago_periodo`,
     `prejuizo_acumulado_fim_periodo`, `perda_delistagem_periodo`,
-    `vendas_bloqueadas_sem_negocio`.
+    `vendas_bloqueadas_sem_negocio` e as três de fim de série (`saida_*`).
     """
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
@@ -715,15 +803,26 @@ def simular_carteira_rotativa(
         preco_t = dados.preco[t]
         preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
 
-        # 1. Deslistagem = perda total (decisão nº2), antes de qualquer venda.
-        delistados = (holdings > 0) & (~presente_t)
-        perda_delistagem = float(custo_base[delistados].sum())
+        # 1. Fim da série (nº180), antes de qualquer venda da rodada.
+        saidas = separar_saidas(dados, holdings, t)
+        perdidos = saidas.indices[saidas.perder]
+        perda_delistagem = float(custo_base[perdidos].sum())
         if perda_delistagem > 0:
             prejuizo_acumulado += perda_delistagem
-        holdings[delistados] = 0.0
-        custo_base[delistados] = 0.0
+        vendidos = saidas.indices[saidas.vender]
+        ganho_saidas = float(saidas.valor[saidas.vender].sum() - custo_base[vendidos].sum())
+        valor_saidas_vendidas = float(saidas.valor[saidas.vender].sum())
+        migrados = saidas.indices[saidas.migrar]
+        custo_migrado = custo_base[migrados].copy()
+        holdings[saidas.indices] = 0.0
+        custo_base[saidas.indices] = 0.0
 
         holdings = holdings * dados.fator_continuidade[t]
+        if len(migrados):
+            # migração não é venda: as unidades e o custo-base passam para o sucessor
+            suc = dados.sucessor[migrados]
+            np.add.at(holdings, suc, saidas.valor[saidas.migrar] / preco_t[suc])
+            np.add.at(custo_base, suc, custo_migrado)
 
         juros_caixa_periodo = 0.0
         if remunerar_caixa_cdi is not None and caixa_ocioso > 0:
@@ -732,12 +831,13 @@ def simular_carteira_rotativa(
 
         # 2. Provento sobre o que sobreviveu à deslistagem.
         dividendos_periodo = float(holdings @ dados.dividendo_por_acao[t])
-        # provento reinvestido conta como rendimento no índice de quota (nº168)
-        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso + (
+        # provento reinvestido conta como rendimento no índice de quota (nº168); a venda por fim de série
+        # entra pelo valor ao último preço, como as posições vendidas na rodada entram marcadas a mercado
+        valor_antes_aporte = float(holdings @ preco_marca_t) + caixa_ocioso + valor_saidas_vendidas + (
             dividendos_periodo if reinvestir_dividendos else 0.0)
 
-        ganho_bruto_periodo = 0.0
-        valor_vendido_bruto = 0.0
+        ganho_bruto_periodo = ganho_saidas
+        valor_vendido_bruto = valor_saidas_vendidas
         imposto_periodo = 0.0
         ganho_liquido_tributado = 0.0
         bloqueadas = 0
@@ -794,7 +894,13 @@ def simular_carteira_rotativa(
                 caixa_ocioso = caixa_investivel
         else:
             idx_alvo = np.array([], dtype=int)
-            caixa_ocioso = (dividendos_periodo if reinvestir_dividendos else 0.0) + caixa_ocioso
+            if valor_vendido_bruto > 0:
+                # venda por fim de série fora da rodada: imposto no mês, o líquido espera a rodada em caixa
+                imposto_periodo, ganho_liquido_tributado, prejuizo_acumulado = _liquidar_imposto_periodo(
+                    ganho_bruto_periodo, prejuizo_acumulado, aliquota_ganho_capital
+                )
+            caixa_ocioso = (dividendos_periodo if reinvestir_dividendos else 0.0) + caixa_ocioso + (
+                valor_vendido_bruto - imposto_periodo)
 
         selecionados_por_periodo[periodo] = [dados.tickers[i] for i in idx_alvo]
         valor_depois_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
@@ -822,6 +928,9 @@ def simular_carteira_rotativa(
                 "prejuizo_acumulado_fim_periodo": prejuizo_acumulado,
                 "perda_delistagem_periodo": perda_delistagem,
                 "vendas_bloqueadas_sem_negocio": bloqueadas,
+                "saida_migrada_periodo": float(saidas.valor[saidas.migrar].sum()),
+                "saida_vendida_periodo": valor_saidas_vendidas,
+                "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
             }
         )
 
