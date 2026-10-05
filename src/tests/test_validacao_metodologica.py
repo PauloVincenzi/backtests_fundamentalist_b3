@@ -23,15 +23,15 @@ def test_p_l_usa_o_consolidado_so_quando_o_lucro_dos_controladores_falta():
     df = _df(VALOR_MERCADO=[100.0, 100.0, 100.0],
              **{valuation.COL_LUCRO: [-5.0, np.nan, 200.0], valuation.COL_LUCRO_TOTAL: [10.0, 10.0, 300.0]})
     v = valuation.calcular_p_l(df)["valor"]
-    assert np.isnan(v[0])  # prejuízo para o controlador: fora, mesmo com consolidado positivo
-    assert v[1] == pytest.approx(10.0)  # controladores faltam: consolidado
-    assert np.isnan(v[2])  # P/L 0,5 < piso: fora, sem porta lateral pelo consolidado (0,33)
+    assert v[0] == pytest.approx(-0.05)  # prejuízo para o controlador: E/P negativo (nº179), nunca o consolidado positivo
+    assert v[1] == pytest.approx(0.1)  # controladores faltam: consolidado
+    assert np.isnan(v[2])  # E/P 2 (P/L 0,5 < piso): fora, sem porta lateral pelo consolidado (3)
 
 
 def test_p_vpa_usa_o_pl_total_so_quando_o_pl_dos_controladores_falta():
     df = _df(VALOR_MERCADO=[100.0, 100.0], **{valuation.COL_PL: [-50.0, np.nan], valuation.COL_PL_TOTAL: [400.0, 400.0]})
     v = valuation.calcular_p_vpa(df)["valor"]
-    assert np.isnan(v[0]) and v[1] == pytest.approx(0.25)
+    assert np.isnan(v[0]) and v[1] == pytest.approx(4.0)  # VPA/P (nº179)
 
 
 def test_peg_exige_que_o_balanco_do_ano_anterior_ja_fosse_publico():

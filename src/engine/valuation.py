@@ -21,6 +21,15 @@ Economatica):
 Cada `calcular_*` devolve um DataFrame com uma coluna por variante (`v1`,
 `v2`, ...), `valor` (= v1, completada por v2 só onde v1 é `NaN`, etc.) e
 `metodo` (a variante que venceu em cada linha).
+
+`valor` é sempre a **forma de ranking** da métrica, um rendimento em que maior
+é melhor (decisão nº179): E/P para o P/L, EBITDA/EV, VPA/P, Receita/EV, FCF/VM,
+100·g·E/P para o PEG. Um rendimento é monótono através do zero, então
+numerador negativo (prejuízo, EBITDA ou FCF negativo) entra no ranking e fica
+no fim dele; o múltiplo invertido (−P/L) só preservaria a ordem com todos os
+valores positivos. Denominador não positivo (VM, EV, PL) tira a linha do
+ranking (`NaN`) — definição da estratégia, que deixa de fora empresas com
+caixa líquido maior que o valor de mercado ou PL negativo.
 """
 from __future__ import annotations
 
@@ -40,15 +49,16 @@ METRICAS_COMPUTAVEIS = [
     "LUCRO_RESIDUAL",
 ]
 
+# `forma_ranking`: o que `valor_<MÉTRICA>` guarda (maior = melhor em todas, nº179).
 METADADOS_METRICA = {
-    "P_L": {"rotulo": "P/L", "direcao": "menor"},
-    "EV_EBITDA": {"rotulo": "EV/EBITDA", "direcao": "menor"},
-    "P_VPA": {"rotulo": "P/VPA", "direcao": "menor"},
-    "DIVIDEND_YIELD": {"rotulo": "Dividend Yield", "direcao": "maior"},
-    "EV_RECEITA": {"rotulo": "EV/Receita", "direcao": "menor"},
-    "FCF_YIELD": {"rotulo": "FCF Yield", "direcao": "maior"},
-    "PEG": {"rotulo": "PEG", "direcao": "menor"},
-    "LUCRO_RESIDUAL": {"rotulo": "Lucro Residual", "direcao": "maior"},
+    "P_L": {"rotulo": "P/L", "forma_ranking": "E/P"},
+    "EV_EBITDA": {"rotulo": "EV/EBITDA", "forma_ranking": "EBITDA/EV"},
+    "P_VPA": {"rotulo": "P/VPA", "forma_ranking": "VPA/P"},
+    "DIVIDEND_YIELD": {"rotulo": "Dividend Yield", "forma_ranking": "D/P"},
+    "EV_RECEITA": {"rotulo": "EV/Receita", "forma_ranking": "Receita/EV"},
+    "FCF_YIELD": {"rotulo": "FCF Yield", "forma_ranking": "FCF/VM"},
+    "PEG": {"rotulo": "PEG", "forma_ranking": "100·g·E/P"},
+    "LUCRO_RESIDUAL": {"rotulo": "Lucro Residual", "forma_ranking": "LR (R$)"},
 }
 
 # Métricas pedidas que ficam de fora -- ver decisão nº42 (a Economatica não
@@ -90,6 +100,7 @@ COLUNAS_BASE = [
 # contábil não recorrente (OGX, PDG, Oi, Americanas, Saraiva, Inepar) --
 # contabilidade real, mas não "barato". DY >= 100% a.a. e FCF yield >= 500%
 # a.a. não têm leitura de rendimento sustentável.
+# Na forma de ranking (nº179): P/L <= 1 é E/P >= 1, P/VPA <= 0,1 é VPA/P >= 10.
 _PISO_P_L = 1.0
 _PISO_P_VPA = 0.1
 _TETO_DIVIDEND_YIELD = 1.0
@@ -181,6 +192,7 @@ def preparar_insumos(base: pd.DataFrame, dy: pd.DataFrame, lucro_anterior: pd.Da
     df["VALOR_MERCADO"] = df[COL_PRECO_BRUTO] * df[COL_QTD] / units.acoes_por_ticker(df["TICKER"])
     df.loc[~(df["VALOR_MERCADO"] > 0), "VALOR_MERCADO"] = np.nan
     df["EV"] = df["VALOR_MERCADO"] + df[COL_DIVIDA_LIQUIDA]
+    df.loc[~(df["EV"] > 0), "EV"] = np.nan  # gate de denominador (nº179): EV <= 0 fica fora das métricas de EV
     df = df.merge(dy, on=["MES", "TICKER"], how="left")
     la = lucro_anterior.rename(columns={"DATA_BALANCO": COL_DATA_BALANCO})
     df[COL_DATA_BALANCO] = pd.to_datetime(df[COL_DATA_BALANCO])
@@ -199,61 +211,70 @@ def preparar_insumos(base: pd.DataFrame, dy: pd.DataFrame, lucro_anterior: pd.Da
 
 
 def calcular_p_l(df: pd.DataFrame) -> pd.DataFrame:
-    """P/L -- menor é melhor. Lucro <= 0 fica fora; P/L <= `_PISO_P_L` também (ver o comentário dos pisos)."""
-    v1 = (df["VALOR_MERCADO"] / df[COL_LUCRO]).where(df[COL_LUCRO] > 0)
-    # consolidado só onde o lucro dos controladores FALTA (nº167, nº176) -- não onde ele é <= 0 ou fica sob o piso
-    v2 = (df["VALOR_MERCADO"] / df[COL_LUCRO_TOTAL]).where((df[COL_LUCRO_TOTAL] > 0) & df[COL_LUCRO].isna())
-    return _cascata(df, {"v1_lucro_controladores": v1.where(v1 > _PISO_P_L),
-                         "v2_lucro_consolidado": v2.where(v2 > _PISO_P_L)})
+    """
+    P/L na forma de ranking: E/P = lucro 12m ÷ valor de mercado (nº179). Lucro
+    negativo fica (no fim do ranking); E/P >= 1 (P/L <= `_PISO_P_L`) fica fora.
+    """
+    v1 = df[COL_LUCRO] / df["VALOR_MERCADO"]
+    # consolidado só onde o lucro dos controladores FALTA (nº167, nº176)
+    v2 = (df[COL_LUCRO_TOTAL] / df["VALOR_MERCADO"]).where(df[COL_LUCRO].isna())
+    return _cascata(df, {"v1_lucro_controladores": v1.where(v1 < 1.0 / _PISO_P_L),
+                         "v2_lucro_consolidado": v2.where(v2 < 1.0 / _PISO_P_L)})
 
 
 def calcular_ev_ebitda(df: pd.DataFrame) -> pd.DataFrame:
-    """EV/EBITDA -- menor é melhor. EBITDA/EBIT <= 0 fica fora."""
-    v1 = (df["EV"] / df[COL_EBITDA]).where(df[COL_EBITDA] > 0)
+    """
+    EV/EBITDA na forma de ranking: EBITDA/EV, com EV > 0 (nº179). EBITDA negativo
+    fica; a cascata (EBITDA da Economatica, EBIT + D&A, EBIT) só desce onde o
+    numerador anterior falta.
+    """
+    v1 = df[COL_EBITDA] / df["EV"]
     ebitda_reconstruido = df[COL_EBIT] + df[COL_DA]
-    v2 = (df["EV"] / ebitda_reconstruido).where(ebitda_reconstruido > 0)
-    v3 = (df["EV"] / df[COL_EBIT]).where(df[COL_EBIT] > 0)
+    v2 = (ebitda_reconstruido / df["EV"]).where(df[COL_EBITDA].isna())
+    v3 = (df[COL_EBIT] / df["EV"]).where(df[COL_EBITDA].isna() & ebitda_reconstruido.isna())
     return _cascata(df, {"v1_ebitda_economatica": v1, "v2_ebit_mais_da": v2, "v3_ev_ebit": v3})
 
 
 def calcular_p_vpa(df: pd.DataFrame) -> pd.DataFrame:
-    """P/VPA -- menor é melhor. PL <= 0 fica fora; P/VPA <= `_PISO_P_VPA` também."""
-    v1 = (df["VALOR_MERCADO"] / df[COL_PL]).where(df[COL_PL] > 0)
+    """P/VPA na forma de ranking: VPA/P = PL ÷ valor de mercado. PL <= 0 fica fora (nº42, nº179); VPA/P >= 10 também."""
+    v1 = (df[COL_PL] / df["VALOR_MERCADO"]).where(df[COL_PL] > 0)
     # PL total só onde o PL dos controladores FALTA (nº42, nº176) -- PL dos controladores <= 0 fica fora
-    v2 = (df["VALOR_MERCADO"] / df[COL_PL_TOTAL]).where((df[COL_PL_TOTAL] > 0) & df[COL_PL].isna())
-    return _cascata(df, {"v1_pl_controladores": v1.where(v1 > _PISO_P_VPA),
-                         "v2_pl_total": v2.where(v2 > _PISO_P_VPA)})
+    v2 = (df[COL_PL_TOTAL] / df["VALOR_MERCADO"]).where((df[COL_PL_TOTAL] > 0) & df[COL_PL].isna())
+    return _cascata(df, {"v1_pl_controladores": v1.where(v1 < 1.0 / _PISO_P_VPA),
+                         "v2_pl_total": v2.where(v2 < 1.0 / _PISO_P_VPA)})
 
 
 def calcular_dividend_yield(df: pd.DataFrame) -> pd.DataFrame:
-    """Dividend Yield de 12 meses -- maior é melhor; DY = 0 é válido. Teto `_TETO_DIVIDEND_YIELD`."""
+    """Dividend Yield de 12 meses -- já é rendimento; DY = 0 é válido. Teto `_TETO_DIVIDEND_YIELD`."""
     v1 = df["DY_12M"].where(df["DY_12M"] < _TETO_DIVIDEND_YIELD)
     return _cascata(df, {"v1_proventos_12m": v1})
 
 
 def calcular_ev_receita(df: pd.DataFrame) -> pd.DataFrame:
-    """EV/Receita -- menor é melhor. Receita <= 0 fica fora."""
-    v1 = (df["EV"] / df[COL_RECEITA]).where(df[COL_RECEITA] > 0)
+    """EV/Receita na forma de ranking: Receita/EV, com EV > 0 (nº179). Receita <= 0 fica, no fim do ranking."""
+    v1 = df[COL_RECEITA] / df["EV"]
     return _cascata(df, {"v1_receita_12m": v1})
 
 
 def calcular_fcf_yield(df: pd.DataFrame) -> pd.DataFrame:
-    """FCF Yield -- maior é melhor; FCF negativo é válido (só rankeia mal). Teto `_TETO_FCF_YIELD`."""
+    """FCF Yield -- já é rendimento (FCF ÷ valor de mercado > 0); FCF negativo fica, no fim. Teto `_TETO_FCF_YIELD`."""
     v1 = df[COL_FCF] / df["VALOR_MERCADO"]
     return _cascata(df, {"v1_fcf_economatica": v1.where(v1 < _TETO_FCF_YIELD)})
 
 
 def calcular_peg(df: pd.DataFrame) -> pd.DataFrame:
     """
-    PEG -- menor é melhor: P/L ÷ (g × 100), com g = lucro 12m ÷ lucro 12m do
-    balanço de um ano antes − 1 (`lucro_um_ano_antes`). Só definido com P/L
-    válido, base de comparação > 0 e 0 < g <= `_TETO_G_PEG` (decisão nº46).
+    PEG na forma de ranking: 100·g ÷ (P/L) = 100·g·E/P, o inverso do PEG
+    (decisões nº46, nº179), com g = lucro 12m ÷ lucro 12m do balanço de um ano
+    antes − 1 (`lucro_um_ano_antes`). Só definido com E/P válido e positivo,
+    base de comparação > 0 e 0 < g <= `_TETO_G_PEG`: g <= 0 não tem leitura
+    monótona e fica fora.
     """
-    p_l = calcular_p_l(df)["valor"]
+    e_p = calcular_p_l(df)["valor"]
     anterior = df["LUCRO_12M_ANO_ANTERIOR"]
     g = (df[COL_LUCRO] / anterior - 1).where(anterior > 0)
     g = g.where((g > 0) & (g <= _TETO_G_PEG))
-    return _cascata(df, {"v1_controladores": p_l / (g * 100)})
+    return _cascata(df, {"v1_controladores": (g * 100 * e_p).where(e_p > 0)})
 
 
 def calcular_lucro_residual(df: pd.DataFrame, ke_por_mes: pd.Series) -> pd.DataFrame:
@@ -274,20 +295,24 @@ CALCULADORAS = {
 }  # LUCRO_RESIDUAL fica fora porque precisa do `ke_por_mes`
 
 
-def earnings_yield_mediano(p_l: pd.Series) -> float:
-    """Mediana de 1/P_L entre as empresas com P/L válido (> 0); `NaN` se nenhuma."""
-    validos = p_l[p_l.notna() & (p_l > 0)]
-    return float((1.0 / validos).median()) if len(validos) else np.nan
+def earnings_yield_mediano(e_p: pd.Series) -> float:
+    """
+    Mediana do E/P entre as empresas com lucro positivo (E/P > 0); `NaN` se
+    nenhuma. É o mesmo conjunto e o mesmo valor da antiga mediana de 1/P/L
+    entre P/L válidos (nº179): prejuízo não entra no earnings yield do mercado.
+    """
+    validos = e_p[e_p.notna() & (e_p > 0)]
+    return float(validos.median()) if len(validos) else np.nan
 
 
-def custo_capital_proprio(p_l: pd.Series, cdi_anualizado: pd.Series) -> pd.Series:
+def custo_capital_proprio(e_p: pd.Series, cdi_anualizado: pd.Series) -> pd.Series:
     """
     Ke por mês (Lucro Residual): earnings yield mediano do universo do mês
     (o retorno de equity implícito no preço, ideia do Fed Model); onde não há
-    P/L válido, o CDI anualizado do mês (sem prêmio de risco). `p_l`:
+    E/P positivo, o CDI anualizado do mês (sem prêmio de risco). `e_p`:
     Series indexada por (MES, TICKER), já restrita ao universo de comparação.
     """
-    ey = p_l.groupby(level="MES").apply(earnings_yield_mediano)
+    ey = e_p.groupby(level="MES").apply(earnings_yield_mediano)
     return ey.combine_first(cdi_anualizado.reindex(ey.index))
 
 
@@ -303,28 +328,23 @@ def calcular_todas_as_metricas(insumos: pd.DataFrame, cdi_anualizado: pd.Series,
         r = funcao(insumos)
         saida[f"valor_{nome}"] = r["valor"]
         saida[f"metodo_{nome}"] = r["metodo"]
-    p_l = saida["valor_P_L"] if mascara_ke is None else saida["valor_P_L"][mascara_ke.reindex(saida.index).fillna(False).to_numpy()]
-    ke = custo_capital_proprio(p_l, cdi_anualizado)
+    e_p = saida["valor_P_L"] if mascara_ke is None else saida["valor_P_L"][mascara_ke.reindex(saida.index).fillna(False).to_numpy()]
+    ke = custo_capital_proprio(e_p, cdi_anualizado)
     r = calcular_lucro_residual(insumos, ke)
     saida["valor_LUCRO_RESIDUAL"] = r["valor"]
     saida["metodo_LUCRO_RESIDUAL"] = r["metodo"]
     return saida
 
 
-def orientar_para_ranking(valores, metrica: str):
-    """Sinal ajustado para "maior = melhor" sempre (o que `selection.selecionar_top_n_ranking` consome)."""
-    return -valores if METADADOS_METRICA[metrica]["direcao"] == "menor" else valores
-
-
 def construir_ranking_por_periodo(tickers: list[str], periodos: list[str], metricas: pd.DataFrame, metrica: str) -> dict[str, np.ndarray]:
     """
-    `periodo -> array [K]` (ordem de `tickers`) já orientado para ranking, com
-    `NaN` onde o ticker não tem a métrica naquele mês.
+    `periodo -> array [K]` (ordem de `tickers`) com a forma de ranking da
+    métrica (maior = melhor, nº179) e `NaN` onde o ticker não tem a métrica
+    naquele mês.
     """
     coluna = f"valor_{metrica}"
     piv = metricas[coluna].unstack("TICKER").reindex(index=periodos, columns=tickers)
-    orientado = orientar_para_ranking(piv, metrica)
-    return {periodo: orientado.loc[periodo].to_numpy(dtype=float) for periodo in periodos}
+    return {periodo: piv.loc[periodo].to_numpy(dtype=float) for periodo in periodos}
 
 
 # ---------------------------------------------------------------------------

@@ -260,26 +260,31 @@ def _insumos():
 
 
 def test_metricas_de_valuation():
+    # toda métrica sai na forma de ranking, um rendimento em que maior é melhor (nº179)
     df = _insumos()
-    p_l = valuation.calcular_p_l(df)["valor"]
-    # A: 100/10 = 10. B: 100/200 = 0,5 <= piso 1 -> fora (o consolidado 100/210 também). C: lucro < 0. D: 5.
-    assert p_l.tolist()[0] == 10.0 and np.isnan(p_l.iloc[1]) and np.isnan(p_l.iloc[2]) and p_l.iloc[3] == 5.0
+    e_p = valuation.calcular_p_l(df)["valor"]
+    # A: 10/100. B: 200/100 = 2 >= 1 (P/L <= piso 1) -> fora, sem descer ao consolidado. C: prejuízo fica, negativo. D: 0,2.
+    assert e_p.iloc[0] == pytest.approx(0.1) and np.isnan(e_p.iloc[1]) and e_p.iloc[2] == pytest.approx(-0.05)
+    assert e_p.iloc[3] == pytest.approx(0.2)
     ev_ebitda = valuation.calcular_ev_ebitda(df)
-    # A: 150/30. B: v2 = 150/(10+5). C: EV ausente. D: EBITDA <= 0 -> v2 150/(5+1).
-    assert ev_ebitda["valor"].iloc[0] == pytest.approx(5.0)
-    assert ev_ebitda["metodo"].iloc[1] == "v2_ebit_mais_da" and ev_ebitda["valor"].iloc[1] == pytest.approx(10.0)
+    # A: 30/150. B: EBITDA falta -> v2 (10+5)/150. C: EV ausente. D: EBITDA -1 fica (-1/150), sem descer ao EBIT + D&A.
+    assert ev_ebitda["valor"].iloc[0] == pytest.approx(0.2)
+    assert ev_ebitda["metodo"].iloc[1] == "v2_ebit_mais_da" and ev_ebitda["valor"].iloc[1] == pytest.approx(0.1)
     assert np.isnan(ev_ebitda["valor"].iloc[2])
-    assert ev_ebitda["valor"].iloc[3] == pytest.approx(25.0)
+    assert ev_ebitda["metodo"].iloc[3] == "v1_ebitda_economatica" and ev_ebitda["valor"].iloc[3] == pytest.approx(-1 / 150)
     pvpa = valuation.calcular_p_vpa(df)["valor"]
-    assert pvpa.iloc[0] == pytest.approx(2.0)
-    assert np.isnan(pvpa.iloc[1])  # 100/2000 = 0,05 <= piso 0,1 (e o total, 100/2100, também)
+    assert pvpa.iloc[0] == pytest.approx(0.5)
+    assert np.isnan(pvpa.iloc[1])  # VPA/P = 20 >= 10 (P/VPA <= piso 0,1), e o total também
+    ev_rec = valuation.calcular_ev_receita(df)["valor"]
+    assert ev_rec.iloc[0] == pytest.approx(2.0) and ev_rec.iloc[1] == 0.0 and np.isnan(ev_rec.iloc[2])  # receita 0 fica
     dy = valuation.calcular_dividend_yield(df)["valor"]
     assert dy.iloc[0] == 0.05 and dy.iloc[1] == 0.0 and np.isnan(dy.iloc[2])  # 200% > teto
     fcf = valuation.calcular_fcf_yield(df)["valor"]
     assert fcf.iloc[0] == pytest.approx(0.1) and np.isnan(fcf.iloc[1]) and fcf.iloc[2] == pytest.approx(-0.1)
     peg = valuation.calcular_peg(df)["valor"]
-    # A: P/L 10, g = 10/8 - 1 = 0,25 -> 10/25 = 0,4. D: g = 20/1 - 1 = 19 > teto 5 -> fora.
-    assert peg.iloc[0] == pytest.approx(0.4) and np.isnan(peg.iloc[3])
+    # A: E/P 0,1, g = 10/8 - 1 = 0,25 -> 100 x 0,25 x 0,1 = 2,5 (o inverso do PEG 0,4). D: g = 19 > teto 5 -> fora.
+    assert peg.iloc[0] == pytest.approx(2.5) and np.isnan(peg.iloc[3])
+    assert np.isnan(peg.iloc[2])  # prejuízo: g < 0 -> fora
     ke = pd.Series({"2020-01": 0.10})
     lr = valuation.calcular_lucro_residual(df, ke)["valor"]
     assert lr.iloc[0] == pytest.approx(10.0 - 0.1 * 50.0)
@@ -300,14 +305,15 @@ def test_ranking_orientado_por_mes():
     metr = pd.DataFrame({"valor_P_L": [10.0, 5.0, np.nan]},
                         index=pd.MultiIndex.from_tuples([("2020-01", "A"), ("2020-01", "B"), ("2020-01", "C")], names=["MES", "TICKER"]))
     r = valuation.construir_ranking_por_periodo(["A", "B", "C", "Z"], ["2020-01"], metr, "P_L")
-    assert r["2020-01"][0] == -10.0 and r["2020-01"][1] == -5.0 and np.isnan(r["2020-01"][2]) and np.isnan(r["2020-01"][3])
+    # a forma de ranking já é "maior = melhor" (nº179): o ranking não inverte nada
+    assert r["2020-01"][0] == 10.0 and r["2020-01"][1] == 5.0 and np.isnan(r["2020-01"][2]) and np.isnan(r["2020-01"][3])
 
 
 def test_spread_e_classificacao_de_timing():
     idx = pd.MultiIndex.from_tuples([(m, t) for m in ["2020-01", "2020-02", "2020-03"] for t in "AB"], names=["MES", "TICKER"])
-    p_l = pd.Series([10.0, 20.0, 5.0, 5.0, 4.0, np.nan], index=idx)
+    e_p = pd.Series([0.1, 0.05, 0.2, 0.2, 0.25, np.nan], index=idx)
     cdi = pd.Series({"2020-01": 0.05, "2020-02": 0.05, "2020-03": 0.05})
-    s = timing.construir_serie_spread(p_l, cdi)
+    s = timing.construir_serie_spread(e_p, cdi)
     assert s["earnings_yield"].tolist() == pytest.approx([0.075, 0.2, 0.25])
     c = timing.classificar_mercado_barato(s["spread"], minimo_historico=1)
     assert pd.isna(c.iloc[0]) and bool(c.iloc[1]) and bool(c.iloc[2])

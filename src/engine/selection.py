@@ -56,10 +56,11 @@ def selecionar_top_n_ranking(
     espera).
 
     `ranking_por_periodo[periodo]` é um array `[K]` (mesma ordem de
-    `dados.tickers`) já **orientado para "maior = melhor"** (ver
-    `valuation.orientar_para_ranking` -- uma métrica "menor é melhor",
-    como P/L, já chega aqui com o sinal invertido, então esta função
-    nunca precisa saber a direção de nenhuma métrica). `NaN` nunca é
+    `dados.tickers`) com a **forma de ranking** da métrica, um rendimento em
+    que maior é melhor (E/P no lugar do P/L, EBITDA/EV no lugar do
+    EV/EBITDA... -- `valuation`, decisão nº179), então esta função nunca
+    precisa saber a direção de nenhuma métrica e um numerador negativo cai
+    naturalmente no fim do ranking. `NaN` nunca é
     selecionável -- um ativo elegível no período (`idx_disponiveis`) mas
     sem o dado específico desta métrica naquele trimestre (ex.: P_L
     ausente) é excluído desta seleção, não substituído por 0 ou por outro

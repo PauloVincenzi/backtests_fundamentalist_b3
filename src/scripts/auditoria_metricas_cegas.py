@@ -11,20 +11,24 @@ fórmula do motor. Do motor vêm só: o conjunto de linhas (o universo do mês,
 com a classe ESCOLHIDA de cada empresa) e a tabela de ações por unit
 (`engine.units`, um dado). Compara valor a valor, por (MES, TICKER):
 
-  especificação reimplementada
-  - VM = preço bruto × QTD_ACOES_VIGENTE ÷ k (k = ações por unit; sem k → NaN)
-  - P/L = VM ÷ lucro 12m dos controladores (> 0); consolidado só onde o dos
-    controladores falta; P/L > 1
-  - EV = VM + dívida líquida (IFIN TtNetDebt); EV/EBITDA com EBITDA (IFIN),
-    senão EBIT + D&A, senão EBIT; denominador > 0
-  - P/VPA = VM ÷ PL dos controladores (> 0); PL total só onde ele falta; > 0,1
+  especificação reimplementada (toda métrica na forma de ranking, um
+  rendimento em que maior é melhor -- nº179)
+  - VM = preço bruto × QTD_ACOES_VIGENTE ÷ k (k = ações por unit; sem k → NaN);
+    VM <= 0 → NaN
+  - P/L → E/P = lucro 12m dos controladores ÷ VM, negativo incluído; consolidado
+    só onde o dos controladores falta; E/P < 1 (P/L > 1)
+  - EV = VM + dívida líquida (IFIN TtNetDebt), EV <= 0 → NaN; EV/EBITDA →
+    EBITDA/EV com EBITDA (IFIN), senão EBIT + D&A, senão EBIT -- cada um só onde
+    o anterior falta, negativo incluído
+  - P/VPA → VPA/P = PL dos controladores ÷ VM (PL > 0); PL total só onde ele
+    falta; VPA/P < 10
   - DY 12m = proventos em dinheiro (DIVIDENDO, JCP, AMORTIZACAO, RESTITUICAO,
     RENDIMENTO) com data-com em t-11..t, × EX/BRUTO do mês do evento (× k nas
     units), ÷ preço EX_DIVIDENDO de t; DY < 1
-  - EV/Receita (receita > 0); FCF Yield = FCF 12m ÷ VM (< 5)
-  - PEG = P/L ÷ (100 g), g = lucro ÷ lucro do balanço de 1 ano antes (buscado
-    pela data, e só se já público na decisão) − 1, 0 < g <= 5
-  - Lucro Residual = lucro − Ke × PL, Ke = mediana mensal de 1/P/L nas classes
+  - EV/Receita → Receita/EV (receita <= 0 incluída); FCF Yield = FCF 12m ÷ VM (< 5)
+  - PEG → 100 g × E/P, g = lucro ÷ lucro do balanço de 1 ano antes (buscado
+    pela data, e só se já público na decisão) − 1, 0 < g <= 5, E/P > 0
+  - Lucro Residual = lucro − Ke × PL, Ke = mediana mensal do E/P > 0 nas classes
     escolhidas
 
 Resultado esperado (nº178): 100% das linhas comparáveis a menos de 1% em P/L,
@@ -35,8 +39,8 @@ para que o efeito do portão fique visível. Falha (código 1) se uma métrica
 cair abaixo do limite (`LIMITES`) ou se o motor e a reimplementação
 discordarem sobre QUAIS linhas têm valor em mais de 0,1% das linhas.
 
-O QUE NÃO PROVA: que a especificação seja a melhor escolha (EV <= 0, cascata
-EV/EBIT etc. são decisões de metodologia; ver VALIDACAO_METODOLOGICA.md).
+O QUE NÃO PROVA: que a especificação seja a melhor escolha (o gate de EV, a
+cascata EV/EBIT etc. são decisões de metodologia; ver DECISOES.md nº176, nº179).
 
 COMO RODAR (precisa de data/; ~3 min):
     python src/scripts/auditoria_metricas_cegas.py
@@ -123,34 +127,33 @@ def reimplementar(linhas: pd.DataFrame) -> pd.DataFrame:
     vm = d["COT__PRECO_FECHAMENTO_BRUTO"] * d["QTD__QTD_ACOES_VIGENTE"] / k
     vm = vm.where(vm > 0)
     ev = vm + d["IFIN__TtNetDebt"]
+    ev = ev.where(ev > 0)
     ni_c, ni_t = d["DEM__Net Income__12m"], d["DEM__Consol Net Inc__12m"]
     ni = ni_c.where(ni_c.notna(), ni_t)
-    pl = (vm / ni).where(ni > 0)
+    e_p = ni / vm
     out = pd.DataFrame({"MES": d["MES"], "TICKER": d["TICKER"]})
-    out["P_L"] = pl.where(pl > PISO_PL)
+    out["P_L"] = e_p.where(e_p < 1 / PISO_PL)
 
     ebitda, ebit = d["IFIN__EBITDA__12m"], d["DEM__EBIT__12m"]
-    den = ebitda.where(ebitda > 0)
-    den = den.where(den.notna(), (ebit + d["DEM__DepAmortDepl__12m"]).where(lambda s: s > 0))
-    den = den.where(den.notna(), ebit.where(ebit > 0))
-    out["EV_EBITDA"] = ev / den
+    num = ebitda.where(ebitda.notna(), ebit + d["DEM__DepAmortDepl__12m"])
+    num = num.where(num.notna(), ebit)
+    out["EV_EBITDA"] = num / ev
 
     pl_par, pl_tot = d["DEM__Stock Eq Par"], d["DEM__Stock Eq Total"]
     patrimonio = pl_par.where(pl_par.notna(), pl_tot)
-    pvpa = (vm / patrimonio).where(patrimonio > 0)
-    out["P_VPA"] = pvpa.where(pvpa > PISO_PVPA)
+    vpa_p = (patrimonio / vm).where(patrimonio > 0)
+    out["P_VPA"] = vpa_p.where(vpa_p < 1 / PISO_PVPA)
 
     out["DIVIDEND_YIELD"] = d["DY"].where(d["DY"] < TETO_DY)
-    rec = d["DEM__Revenues__12m"]
-    out["EV_RECEITA"] = (ev / rec).where(rec > 0)
+    out["EV_RECEITA"] = d["DEM__Revenues__12m"] / ev
     fcf = d["IFIN__FCF__12m"] / vm
     out["FCF_YIELD"] = fcf.where(fcf < TETO_FCF)
 
     g = (ni_c / d["NI_ANT"] - 1).where(d["NI_ANT"] > 0)
     g = g.where((g > 0) & (g <= TETO_G))
-    out["PEG"] = out["P_L"] / (100 * g)
+    out["PEG"] = (100 * g * out["P_L"]).where(out["P_L"] > 0)
 
-    ey = (1.0 / out["P_L"]).where(d["ESCOLHIDO"].astype(bool))
+    ey = out["P_L"].where(d["ESCOLHIDO"].astype(bool) & (out["P_L"] > 0))
     ke = d["MES"].map(ey.groupby(d["MES"]).median())
     out["LUCRO_RESIDUAL"] = ni_c - ke * pl_par
     return out.set_index(["MES", "TICKER"])
