@@ -43,6 +43,7 @@ _CHAVES_RESUMO = {
     "Calmar": "calmar",
     "Excesso de CAGR sobre o CDI": "exc_cdi",
     "Excesso de CAGR sobre o aleatório A": "exc_a",
+    "Excesso de CAGR sobre a rotação sorteada": "exc_rot",
     "Valor final mediano (R$)": "valor_final",
     "Aporte total (R$)": "aporte_total",
 }
@@ -172,7 +173,7 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
     for v in res.variantes:
         item = {"chave": v.chave, "rotulo": v.rotulo, "familia": v.familia, "mecanismo": v.mecanismo,
                 "deterministico": v.deterministico, "pendente": v.pendente,
-                "referencia": v.chave == estudo.CHAVE_REFERENCIA}
+                "referencia": v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO)}
         if v.pendente is None:
             por_n = {}
             for n in ns:
@@ -235,7 +236,8 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
     versao = data_io.versao_base_final()
     ns = sorted({n for (_, _, n) in res.resultados})
     resumos = {n: estudo.tabela_resumo(res, n=n) for n in ns}
-    robustez = {"vs_a": estudo.tabela_robustez(res, "Aleatório A"), "vs_cdi": estudo.tabela_robustez(res, "CDI")}
+    robustez = {"vs_a": estudo.tabela_robustez(res, "Aleatório A"), "vs_cdi": estudo.tabela_robustez(res, "CDI"),
+                "vs_rot": estudo.tabela_robustez(res, "Rotação sorteada")}
 
     de = dados_estudo(res)
     indice_ticker = {t["t"]: i for i, t in enumerate(de["tickers"])}
@@ -260,7 +262,7 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
         "tipo": res.cfg.extra.get("tipo", ""), "periodo_inicio": res.cfg.periodo_inicio, "periodo_fim": res.cfg.periodo_fim,
         "cenarios": [c for c in (f"{f}_{t}" for f, t in CENARIOS) if c in cenarios],
         "variantes": [{"chave": v.chave, "rotulo": v.rotulo, "pendente": v.pendente,
-                       "referencia": v.chave == estudo.CHAVE_REFERENCIA} for v in res.variantes],
+                       "referencia": v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO)} for v in res.variantes],
         "n_padrao": res.cfg.n, "ns": ns, "n_sims": res.cfg.n_sims, "aporte_anual": res.cfg.aporte_anual,
         "gerado_em": gerado_em, "versao_base_final": versao,
     }

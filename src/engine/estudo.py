@@ -15,7 +15,10 @@ exportador chamam a mesma função, então rodam a mesma coisa.
 
 Todo estudo que não é o A leva junto a variante de referência `A_ref`
 (aleatório no universo inteiro, mesma janela, mesmos cenários): o excesso sobre
-o aleatório é a comparação de primeira classe (D12, decisão nº157).
+o aleatório é a comparação de primeira classe (D12, decisão nº157). Todo estudo
+com o motor rotativo leva também `ROT_ref` (decisão nº181): o mesmo motor, o
+mesmo N e o mesmo imposto, com a ordem do ranking sorteada a cada rodada — a
+régua que separa o valor do sinal do efeito mecânico de girar a carteira.
 """
 from __future__ import annotations
 
@@ -34,6 +37,8 @@ from . import benchmarks, config as config_mod, data_io, metrics, monte_carlo, p
 PERIODOS_POR_ANO = 12  # a marcação é sempre mensal (nº149)
 NS_INTERFACE = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40]  # grade de N da interface (D13, decisão nº167)
 CHAVE_REFERENCIA = "A_ref"
+CHAVE_ROTACAO = "ROT_ref"  # rotação com ranking sorteado, a régua do F (nº181)
+CHAVES_REFERENCIA = ("A", CHAVE_REFERENCIA, CHAVE_ROTACAO)
 
 
 # ---------------------------------------------------------------------------
@@ -231,6 +236,18 @@ def variante_referencia() -> Variante:
     return variante_aleatoria(CHAVE_REFERENCIA, "Aleatório (A, mesma janela)", familia="referencia")
 
 
+def variante_rotacao_sorteada() -> Variante:
+    """
+    A régua do F (nº181): o motor rotativo com o mesmo N, a mesma regra de saída
+    do top-N e o mesmo imposto, mas a ordem do ranking sorteada a cada rodada —
+    o top-N de uma ordem aleatória é um sorteio de N empresas no universo do A.
+    Monte Carlo como os aleatórios.
+    """
+    return Variante(chave=CHAVE_ROTACAO, rotulo="Rotação sorteada (motor do F)", familia="referencia",
+                    mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True),
+                    selecionar=lambda ctx: selection.selecionar_aleatorio, mecanismo="rotativa")
+
+
 def variantes_do_estudo(cfg: config_mod.ConfigBacktest) -> list[Variante]:
     """As variantes de cada tipo de estudo, a partir de `cfg.extra['tipo']` (do `config.yaml`)."""
     tipo = cfg.extra.get("tipo", "aleatorio")
@@ -360,6 +377,9 @@ def rodar_estudo(
         referencia_aleatoria = cfg.extra.get("tipo", "aleatorio") != "aleatorio"
     if referencia_aleatoria and all(v.chave != CHAVE_REFERENCIA for v in variantes):
         variantes = variantes + [variante_referencia()]
+    rotativo = any(v.mecanismo == "rotativa" and v.chave not in CHAVES_REFERENCIA for v in variantes)
+    if referencia_aleatoria and rotativo and all(v.chave != CHAVE_ROTACAO for v in variantes):
+        variantes = variantes + [variante_rotacao_sorteada()]
     cenarios = list(cenarios) if cenarios is not None else list(config_mod.CENARIOS)
     ns = list(ns) if ns is not None else [cfg.n]
 
@@ -442,6 +462,8 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
                   f"Aporte total (R$ de {res.periodos[-1]})": float((b["aporte"] * deflator).sum())}
         ref = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
         cagr_ref = _linha_metricas(res.recorte(nome, ref.quota["mediana"]), cdi_r)["CAGR"] if ref is not None else np.nan
+        rot = res.resultados.get((CHAVE_ROTACAO, nome, n or res.cfg.n))
+        cagr_rot = _linha_metricas(res.recorte(nome, rot.quota["mediana"]), cdi_r)["CAGR"] if rot is not None else None
         cagr_cdi = _linha_metricas(res.recorte(nome, b["quota_cdi"]), cdi_r)["CAGR"]
         for v in res.simuladas():
             r = res.resultados.get((v.chave, nome, n or res.cfg.n))
@@ -450,6 +472,8 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
             linha = _linha_metricas(res.recorte(nome, r.quota["mediana"]), cdi_r)
             linha["Excesso de CAGR sobre o CDI"] = linha["CAGR"] - cagr_cdi
             linha["Excesso de CAGR sobre o aleatório A"] = linha["CAGR"] - cagr_ref
+            if cagr_rot is not None:
+                linha["Excesso de CAGR sobre a rotação sorteada"] = linha["CAGR"] - cagr_rot
             linha["Valor final mediano (R$)"] = float(r.valor["mediana"].iloc[-1])
             linha.update(aporte)
             linhas[(nome, v.rotulo)] = linha
@@ -459,6 +483,8 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
                 linha.update({"Sharpe": np.nan, "Sortino": np.nan})
             linha["Excesso de CAGR sobre o CDI"] = linha["CAGR"] - cagr_cdi
             linha["Excesso de CAGR sobre o aleatório A"] = linha["CAGR"] - cagr_ref
+            if cagr_rot is not None:
+                linha["Excesso de CAGR sobre a rotação sorteada"] = linha["CAGR"] - cagr_rot
             linha["Valor final mediano (R$)"] = float(b[f"valor_{chave}"].iloc[-1])
             linha.update(aporte)
             linhas[(nome, rot)] = linha
@@ -477,11 +503,14 @@ def tabela_vitorias_blocos(res: ResultadoEstudo, janela_meses: int = 12, n: int 
         ref_a = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
         if ref_a is not None:
             refs["Aleatório A"] = res.recorte(nome, ref_a.quota["mediana"])
+        ref_rot = res.resultados.get((CHAVE_ROTACAO, nome, n or res.cfg.n))
+        if ref_rot is not None:
+            refs["Rotação sorteada"] = res.recorte(nome, ref_rot.quota["mediana"])
         blocos_ref = {k: blocos_12m(s, janela_meses).set_index("fim")["retorno_periodo"]
                       for k, s in refs.items()}
         for v in res.simuladas():
             r = res.resultados.get((v.chave, nome, n or res.cfg.n))
-            if r is None or v.chave in ("A", CHAVE_REFERENCIA):
+            if r is None or v.chave in CHAVES_REFERENCIA:
                 continue
             bv = blocos_12m(res.recorte(nome, r.quota["mediana"]), janela_meses).set_index("fim")["retorno_periodo"]
             linha = {"n_blocos": int(len(bv))}
@@ -502,8 +531,9 @@ def tabela_vitorias_blocos(res: ResultadoEstudo, janela_meses: int = 12, n: int 
 def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None = None) -> pd.DataFrame:
     """
     Por (cenário, variante): IC 90% do CAGR por bootstrap de blocos de 12 meses
-    e o teste pareado contra `referencia` ("CDI", "Ibovespa" ou "Aleatório A"),
-    com correção de Bonferroni dentro de cada (cenário, família) — decisão nº49.
+    e o teste pareado contra `referencia` ("CDI", "Ibovespa", "Aleatório A" ou
+    "Rotação sorteada", nº181), com correção de Bonferroni dentro de cada
+    (cenário, família) — decisão nº49.
     """
     linhas = {}
     for freq, trat in res.cenarios:
@@ -513,6 +543,11 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
             ret_ref = res.recorte(nome, b["quota_cdi"]).pct_change()
         elif referencia == "Ibovespa":
             ret_ref = res.recorte(nome, b["quota_ibovespa"]).pct_change()
+        elif referencia == "Rotação sorteada":
+            ref_rot = res.resultados.get((CHAVE_ROTACAO, nome, n or res.cfg.n))
+            if ref_rot is None:
+                continue
+            ret_ref = res.recorte(nome, ref_rot.quota["mediana"]).pct_change()
         else:
             ref_a = res.resultados.get(("A", nome, n or res.cfg.n)) or res.resultados.get((CHAVE_REFERENCIA, nome, n or res.cfg.n))
             if ref_a is None:
@@ -521,7 +556,7 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
         por_familia: dict[str, dict] = {}
         for v in res.simuladas():
             r = res.resultados.get((v.chave, nome, n or res.cfg.n))
-            if r is None or (referencia == "Aleatório A" and v.chave in ("A", CHAVE_REFERENCIA)):
+            if r is None or (referencia in ("Aleatório A", "Rotação sorteada") and v.chave in CHAVES_REFERENCIA):
                 continue
             ret = res.recorte(nome, r.quota["mediana"]).pct_change().iloc[1:]
             ic = robustez.intervalo_confianca_cagr(ret, tamanho_bloco=12, trimestres_por_ano=PERIODOS_POR_ANO)
@@ -642,7 +677,7 @@ def sensibilidade_ranking(res: ResultadoEstudo, cenario: str = "Q_carteira", sub
 
     linhas = {}
     for v in res.simuladas():
-        if v.chave in ("A", CHAVE_REFERENCIA):
+        if v.chave in CHAVES_REFERENCIA:
             continue
         q = res.r(v.chave, cenario).quota["mediana"]
         q_lag = rodar_variante(ctx_lag, v, freq, trat, n, guardar_holdings=False).quota["mediana"]
@@ -701,7 +736,8 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     `results/<estudo>/<cenario>/`: `config_usado.json` (com o sha da base final
     e as duas dimensões do cenário), `metrics_resumo`, `equity_curve`,
     `auditoria_ilustrativa`; e em `results/<estudo>/`: `resumo_cenarios`,
-    `vitorias_blocos`, `robustez_vs_cdi`, `robustez_vs_aleatorio`.
+    `vitorias_blocos`, `robustez_vs_cdi`, `robustez_vs_aleatorio` e, com a
+    régua do motor rotativo, `robustez_vs_rotacao`.
     """
     dir_estudo = Path(dir_estudo)
     gravados = []
@@ -747,6 +783,9 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     rob_a = tabela_robustez(res, "Aleatório A")
     if len(rob_a):
         rob_a.to_csv(dir_estudo / "robustez_vs_aleatorio.csv")
+    rob_rot = tabela_robustez(res, "Rotação sorteada")
+    if len(rob_rot):
+        rob_rot.to_csv(dir_estudo / "robustez_vs_rotacao.csv")
     gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
     with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
         json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,

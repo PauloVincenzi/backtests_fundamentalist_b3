@@ -30,6 +30,7 @@
   function corVariante(dado, chave) {
     if (chave === "A") return B3.corEstudo("A");
     if (chave === "A_ref") return B3.css("--cor-ref-a");
+    if (chave === "ROT_ref") return B3.css("--cor-ref-rot");
     var simuladas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia && v.chave !== "A"; });
     var i = simuladas.map(function (v) { return v.chave; }).indexOf(chave);
     return simuladas.length === 1 ? B3.corEstudo(dado.estudo) : B3.corPaleta(Math.max(i, 0));
@@ -40,7 +41,16 @@
     return v.por_n[String(n)] || null;
   }
   function referenciaA(dado) {
-    return dado.variantes.filter(function (v) { return v.chave === "A" || v.referencia; })[0];
+    return dado.variantes.filter(function (v) { return v.chave === "A" || v.chave === "A_ref"; })[0];
+  }
+  // a régua do motor rotativo (nº181): rotação com ranking sorteado; só existe nos estudos rotativos (F)
+  function referenciaRotacao(dado) {
+    return dado.variantes.filter(function (v) { return v.chave === "ROT_ref"; })[0];
+  }
+  function rotuloVariante(v, curto) {
+    if (v.chave === "A_ref") return curto ? "Aleatório A" : "Aleatório A (mesma janela)";
+    if (v.chave === "ROT_ref") return curto ? "Rotação sorteada" : "Rotação sorteada (motor do F)";
+    return v.rotulo;
   }
   function fatorAporte(dado) {
     var base = dado.config.aporte_anual;
@@ -147,7 +157,7 @@
       var v = dado.variantes.filter(function (x) { return x.chave === chave; })[0];
       var d = porN(v, n);
       if (!d) return;
-      var s = { nome: v.referencia ? "Aleatório A (mesma janela)" : v.rotulo, dados: d.quota.p50, cor: corVariante(dado, chave), largura: v.referencia ? 1.6 : 2.2 };
+      var s = { nome: rotuloVariante(v), dados: d.quota.p50, cor: corVariante(dado, chave), largura: v.referencia ? 1.6 : 2.2 };
       if (comFaixa && v.n_sims > 1) s.faixa = { p10: d.quota.p10, p90: d.quota.p90 };
       if (v.referencia) s.tracejado = false;
       out.push(s);
@@ -172,6 +182,8 @@
     }
     var out = [atual];
     if (ref && ref.chave !== atual) out.push(ref.chave);
+    var rot = referenciaRotacao(dado);
+    if (rot && rot.chave !== atual) out.push(rot.chave);
     return out;
   }
 
@@ -216,7 +228,7 @@
       var d = porN(v, n);
       if (!d) return;
       var esc = function (a) { return a.map(function (x) { return fmt.ok(x) ? x * fator : null; }); };
-      var s = { nome: v.referencia ? "Aleatório A (mesma janela)" : v.rotulo, dados: esc(d.valor.p50), cor: corVariante(dado, c), largura: v.referencia ? 1.6 : 2.2 };
+      var s = { nome: rotuloVariante(v), dados: esc(d.valor.p50), cor: corVariante(dado, c), largura: v.referencia ? 1.6 : 2.2 };
       if (!todas && v.n_sims > 1) s.faixa = { p10: esc(d.valor.p10), p90: esc(d.valor.p90) };
       seriesValor.push(s);
     });
@@ -233,7 +245,7 @@
     var seriesBlocos = chaves.slice(0, todas ? 12 : 2).map(function (c) {
       var v = dado.variantes.filter(function (x) { return x.chave === c; })[0];
       var d = porN(v, n);
-      return d ? { nome: v.referencia ? "Aleatório A" : v.rotulo, dados: d.blocos, cor: corVariante(dado, c) } : null;
+      return d ? { nome: rotuloVariante(v, true), dados: d.blocos, cor: corVariante(dado, c) } : null;
     }).filter(Boolean);
     seriesBlocos.push({ nome: "CDI", dados: dado.benchmarks.cdi.blocos, cor: B3.css("--cor-cdi") });
     seriesBlocos.push({ nome: "Ibovespa", dados: dado.benchmarks.ibovespa.blocos, cor: B3.css("--cor-ibov") });
@@ -246,6 +258,8 @@
     var fator = fatorAporte(dado);
     var ref = porN(referenciaA(dado), n);
     var cagrA = ref && ref.resumo ? ref.resumo.cagr : null;
+    var rot = porN(referenciaRotacao(dado), n);
+    var cagrRot = rot && rot.resumo ? rot.resumo.cagr : null;
     document.getElementById("resumo-cenario").textContent = "· " + dado.cenario.rotulo + " · N = " + n;
     var linhas = [];
     dado.variantes.forEach(function (v) {
@@ -253,9 +267,10 @@
       if (!d) return;
       var r = d.resumo || {};
       var rob = (v.robustez || {}).vs_a || {};
+      var ehA = v.chave === "A" || v.chave === "A_ref";
       linhas.push({
-        serie: v.referencia ? "Aleatório A (mesma janela)" : v.rotulo, _marca: corVariante(dado, v.chave), _classe: v.referencia || v.chave === "A" ? "destaque" : "",
-        cagr: r.cagr, exc_a: v.referencia || v.chave === "A" ? null : r.exc_a, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
+        serie: rotuloVariante(v), _marca: corVariante(dado, v.chave), _classe: v.referencia || v.chave === "A" ? "destaque" : "",
+        cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
         sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null,
         p: n === dado.n_padrao ? rob.p_ajustado : null,
       });
@@ -264,15 +279,21 @@
       var r = dado.benchmarks[b].resumo || {};
       linhas.push({
         serie: b === "cdi" ? "CDI" : "Ibovespa", _marca: B3.css(b === "cdi" ? "--cor-cdi" : "--cor-ibov"), _classe: "benchmark",
-        cagr: r.cagr, exc_a: fmt.ok(cagrA) && fmt.ok(r.cagr) ? r.cagr - cagrA : null, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
+        cagr: r.cagr, exc_a: fmt.ok(cagrA) && fmt.ok(r.cagr) ? r.cagr - cagrA : null,
+        exc_rot: fmt.ok(cagrRot) && fmt.ok(r.cagr) ? r.cagr - cagrRot : null, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
         sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null, p: null,
       });
     });
     var aporteReal = (porN(dado.variantes.filter(function (v) { return !v.pendente; })[0], n) || {}).resumo || {};
-    C.tabela(document.getElementById("tabela-resumo"), [
+    var colunas = [
       { chave: "serie", rotulo: "Série" },
       { chave: "cagr", rotulo: "CAGR", formato: fmt.pct },
       { chave: "exc_a", rotulo: "− aleatório A", titulo: "Excesso de CAGR sobre o aleatório A (mesma janela, mesmo cenário, mesmo N)", formato: fmt.pctSinal, classe: C.sinal },
+    ];
+    if (fmt.ok(cagrRot)) {
+      colunas.push({ chave: "exc_rot", rotulo: "− rotação sorteada", titulo: "Excesso de CAGR sobre a rotação sorteada: o mesmo motor rotativo, N e imposto, com o ranking sorteado a cada rodada (nº181)", formato: fmt.pctSinal, classe: C.sinal });
+    }
+    C.tabela(document.getElementById("tabela-resumo"), colunas.concat([
       { chave: "exc_cdi", rotulo: "− CDI", titulo: "Excesso de CAGR sobre o CDI", formato: fmt.pctSinal, classe: C.sinal },
       { chave: "vol", rotulo: "Vol.", formato: fmt.pct },
       { chave: "dd", rotulo: "Drawdown", formato: fmt.pct },
@@ -281,7 +302,7 @@
       { chave: "calmar", rotulo: "Calmar", formato: fmt.num2 },
       { chave: "valor", rotulo: "Valor final", titulo: "Mediana em R$ com o aporte escolhido (aporte total corrigido pelo IPCA: " + fmt.reais((aporteReal.aporte_total_real || 0) * fator) + ")", formato: fmt.reais },
       { chave: "p", rotulo: "p ajust. vs A", titulo: "Teste pareado contra o aleatório A, Bonferroni (só no N padrão)", formato: fmt.num3 },
-    ], linhas, { chave: "cagr", dir: "desc" });
+    ]), linhas, { chave: "cagr", dir: "desc" });
   }
 
   // ---- 6 cenários ----------------------------------------------------------

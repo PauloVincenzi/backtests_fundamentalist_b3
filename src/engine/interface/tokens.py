@@ -24,6 +24,7 @@ def gerar_tokens_css() -> str:
         f"  --cor-cdi: {viz.COR_CDI};",
         f"  --cor-ibov: {viz.COR_IBOVESPA};",
         f"  --cor-ref-a: {viz.COR_REFERENCIA_A};",
+        f"  --cor-ref-rot: {viz.COR_REFERENCIA_ROTACAO};",
     ]
     for i, cor in enumerate(viz.PALETA_CATEGORICA_LARGA, start=1):
         linhas.append(f"  --paleta-{i}: {cor};")

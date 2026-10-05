@@ -200,6 +200,7 @@ def rotular_extremidades(
 # ---------------------------------------------------------------------------
 
 COR_REFERENCIA_A = "#5b6270"  # o aleatório A como referência dentro de outro estudo (cinza, nunca a cor de um estudo)
+COR_REFERENCIA_ROTACAO = "#a3a9b4"  # a rotação sorteada, régua do F (nº181): cinza claro, ao lado do A
 
 CENARIO_ROTULO = {
     "Q_nenhum": "trimestral · sem reinvestir",
@@ -216,6 +217,8 @@ def _cores_variantes(res) -> dict:
     for v in res.simuladas():
         if v.chave in ("A", "A_ref"):
             cores[v.chave] = cor_estudo("A") if v.chave == "A" else COR_REFERENCIA_A
+        elif v.chave == "ROT_ref":
+            cores[v.chave] = COR_REFERENCIA_ROTACAO
         else:
             cores[v.chave] = PALETA_CATEGORICA_LARGA[i % len(PALETA_CATEGORICA_LARGA)]
             i += 1
@@ -389,7 +392,7 @@ def salvar_graficos_estudo(res, destino) -> list:
                 gravados.append(caminho)
     if len(res.cenarios) > 1:
         for v in res.simuladas():
-            if v.chave == estudo.CHAVE_REFERENCIA:
+            if v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO):
                 continue
             fig, ax = plt.subplots(figsize=(11, 5.5))
             grafico_cenarios(res, v.chave, ax=ax)
