@@ -1,38 +1,50 @@
 """
 Auditoria sob demanda: o motor de simulação contra casos calculados à mão.
-Origem: auditor A3 da validação metodológica (DECISOES.md nº176, nº178).
+Origem: auditor A3 da validação metodológica (DECISOES.md nº176, nº178);
+estendida para o imposto na quota, o JCP líquido e a corretagem (nº187–nº190, nº193).
 
 O QUE PROVA:
   (a) Carteira de 1 ação: com a máscara do universo contendo só um ticker,
       `portfolio.simular_carteira` reproduz um fundo de 1 ação calculado aqui
       num laço independente (unidades + caixa no CDI; quota pelo retorno antes
-      do aporte; aporte compra no fechamento), nos 6 cenários (Q/M × nenhum,
-      acao, carteira) e com duas máscaras: "vida" (todo mês da vida do ticker)
-      e "negociado" (só meses com negócio, como o universo real). Os tickers
-      cobrem fim de série (perda total e venda ao último preço da mesma empresa
-      com outra classe, nº180 -- o tipo da saída é lido de
-      `Contexto.mercado.saidas`, como os preços), units, meses sem negócio,
-      preço zero e as transições
-      corrigidas pela guarda de ajuste inconsistente (nº172), em que a posição
-      segue o preço bruto — conferida aqui com o fator calculado à mão.
+      do aporte; aporte compra no fechamento), nos 12 cenários (Q/M × nenhum,
+      acao, carteira × bruto, corretagem) e com duas máscaras: "vida" (todo mês
+      da vida do ticker) e "negociado" (só meses com negócio, como o universo
+      real). Os tickers cobrem fim de série (perda total e venda ao último preço
+      da mesma empresa com outra classe, nº180 -- o tipo da saída é lido de
+      `Mercado.saidas`, como os preços), units, meses sem negócio, preço zero e
+      as transições corrigidas pela guarda de ajuste inconsistente (nº172), em
+      que a posição segue o preço bruto — conferida aqui com o fator calculado à
+      mão. No `acao`, a correção do JCP líquido (nº188) é refeita à mão a partir
+      dos eventos brutos de Proventos (c = 1 − alíquota × (1 − fator)); no
+      cenário `corretagem`, a corretagem de cada ordem é a da regra da nº189,
+      reimplementada aqui, com a ordem achada por bisseção (não pela inversão
+      fechada do motor), e sai do valor antes do aporte.
   (b) Carteira toda em caixa: com o universo vazio, os dois motores
       (`simular_carteira` e `simular_carteira_rotativa`) rendem exatamente o
       CDI lido direto do CSV do BCB, e o valor em R$ é o de aportes que rendem
       a partir do mês seguinte (nº176, item 6).
   (c) Benchmarks publicados: `quota_cdi` e `valor_cdi` de
       results/{A,F}/*_carteira/equity_curve.parquet batem com esse mesmo CDI.
+  (d) Rotação à mão (nº187): duas ações (PETR4 e ITSA4) alternadas a cada
+      rodada trimestral pelo motor rotativo, com imposto de 15% sobre o ganho e
+      compensação de prejuízo, contra um laço independente em que o imposto (e,
+      no cenário `corretagem`, a corretagem) é custo do mês na quota.
+  (e) JCP líquido (nº188): nos meses em que o provento do motor é o texto da
+      Economatica (sem a troca pelo fator da nº168), a diferença entre o
+      provento bruto e o creditado é exatamente a alíquota × o JCP dos eventos
+      brutos de Proventos.
 
 O QUE NÃO PROVA: que os PREÇOS e PROVENTOS de entrada estejam certos — o
-fundo à mão usa as séries de `estudo.Contexto.mercado` (para isso, ver
+fundo à mão usa as séries de `portfolio.carregar_mercado` (para isso, ver
 `auditoria_metricas_cegas.py` e os testes de `src/tests/`). Também não cobre
-seleção com N > 1 nem o imposto do motor rotativo.
+seleção com N > 1.
 
-COMO RODAR (precisa de data/ e de results/; ~3 min):
+COMO RODAR (precisa de data/ e de results/; ~6 min):
     python src/scripts/auditoria_simulacao.py
-Saída: tabela por ticker × cenário × máscara; código 1 se alguma diferença
-relativa passar de 1e-9. Rodar depois de qualquer mudança em
-portfolio.simular_carteira*, construir_dados_vetorizados, metrics ou
-benchmarks.
+Saída: tabelas por caso; código 1 se alguma diferença relativa passar de 1e-9.
+Rodar depois de qualquer mudança em portfolio.simular_carteira*,
+construir_dados_vetorizados, custos, metrics ou benchmarks.
 """
 from __future__ import annotations
 
@@ -47,21 +59,23 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from engine import config, estudo, metrics, portfolio  # noqa: E402
+from engine import benchmarks, custos, data_io, deslistagem, metrics, portfolio, units  # noqa: E402
 
 TOLERANCIA = 1e-9
+INICIO = "1997-01"
 TICKERS = ["BBDC4", "ITSA4", "PETR4", "LEVE3", "CGRA3", "PATI3", "VIVT4", "MTIG4", "LAME4", "GSHP3", "RPAD3", "TAEE11"]
+ROTACAO = ("PETR4", "ITSA4")
 APORTE = {"Q": 1000.0, "M": 4000.0 / 12}
 
 
-def cdi_do_bcb(periodos: list[str]) -> pd.Series:
-    """CDI mensal direto do CSV do BCB (série 4389, % a.a. base 252), sem passar por data_io/benchmarks."""
-    raw = pd.read_csv(REPO_ROOT / "data" / "external" / "percen_cdi_diario_1986-2026.csv", sep=";", encoding="latin-1", dtype=str)
-    raw = raw[~raw.iloc[:, 0].str.contains("Fonte", na=False)].dropna()
-    datas = pd.to_datetime(raw.iloc[:, 0], format="%d/%m/%Y")
-    taxa = raw.iloc[:, 1].str.replace(".", "", regex=False).str.replace(",", ".", regex=False).astype(float).to_numpy()
-    fator = pd.Series(np.power(1 + taxa / 100, 1 / 252), index=datas.dt.strftime("%Y-%m").to_numpy())
-    return (fator.groupby(level=0).prod() - 1).reindex(periodos)
+def cdi_do_indice(periodos: list[str]) -> pd.Series:
+    """CDI mensal direto do índice `CDI Acumulado` da Economatica (nº216): último valor do mês sobre o do mês
+    anterior, sem passar por data_io/benchmarks."""
+    longo = pd.read_parquet(REPO_ROOT / "data" / "series_macro_economatica" / "series_macro_longo.parquet",
+                            columns=["serie", "data", "valor"])
+    cdi = longo[longo["serie"] == "cdi_indice"].sort_values("data")
+    fim_mes = cdi.groupby(pd.to_datetime(cdi["data"]).dt.strftime("%Y-%m"))["valor"].last()
+    return (fim_mes / fim_mes.shift(1) - 1).reindex(periodos)
 
 
 def calendario(periodos: list[str], freq: str) -> np.ndarray:
@@ -73,9 +87,94 @@ def _carregado(col: np.ndarray, vivo: np.ndarray) -> np.ndarray:
     return np.where(vivo, np.nan_to_num(s, nan=0.0), 0.0)
 
 
-def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np.ndarray, corrigidas: set[int],
-                tipo_saida: str = "") -> np.ndarray:
-    """Fundo de 1 ação: unidades u, caixa c no CDI; quota pelo retorno antes do aporte."""
+# ---------------------------------------------------------------------------
+# Corretagem e JCP refeitos à mão (nº188, nº189)
+# ---------------------------------------------------------------------------
+
+
+def corretagem_a_mao(valor: float, mes: str) -> float:
+    """A regra da nº189 escrita de novo: tabela Bovespa até 1999-12, R$ 20 até 2009-12, R$ 10 até 2018-08, zero depois; + ISS 5%."""
+    if valor <= 0:
+        return 0.0
+    if mes <= "1999-12":
+        if valor <= 135.07:
+            c = 2.70
+        elif valor <= 498.62:
+            c = 0.02 * valor
+        elif valor <= 1514.69:
+            c = 0.015 * valor + 2.49
+        elif valor <= 3029.38:
+            c = 0.01 * valor + 10.06
+        else:
+            c = 0.005 * valor + 25.21
+    elif mes <= "2009-12":
+        c = 20.0
+    elif mes <= "2018-08":
+        c = 10.0
+    else:
+        c = 0.0
+    return 1.05 * c
+
+
+def alocar_a_mao(parte: float, mes: str) -> tuple[float, float]:
+    """Valor da ordem V com V + corretagem(V) = parte, por bisseção; (0, 0) se a parte não cobre a corretagem mínima."""
+    if parte <= corretagem_a_mao(1e-12, mes):
+        return 0.0, 0.0
+    lo, hi = 0.0, parte
+    for _ in range(200):
+        meio = (lo + hi) / 2
+        if meio + corretagem_a_mao(meio, mes) > parte:
+            hi = meio
+        else:
+            lo = meio
+    return lo, parte - lo
+
+
+def _mes_ex(datas_com: pd.Series) -> pd.Series:
+    return (pd.to_datetime(datas_com) + pd.offsets.BDay(1)).dt.strftime("%Y-%m")
+
+
+def jcp_a_mao(mk, meses: list[str]) -> tuple[dict, pd.DataFrame]:
+    """
+    Dos eventos brutos de Proventos: (1) por ticker, o c do mês da data-ex na série AJUSTADO, c = Π (1 − alíquota ×
+    (1 − fator)), com 1 − fator ≈ valor ÷ bruto do mês anterior quando o fator falta; (2) por (ticker, mês), o JCP e o
+    total em dinheiro do texto (×k nas units), para a conferência da retenção.
+    """
+    p = data_io.load_proventos()
+    p = p[p["TICKER"].isin(mk.tickers)].copy()
+    p["MES"] = _mes_ex(p["DATA_EX_1"])
+    p["ALIQ"] = np.where(pd.to_datetime(p["DATA_EX_1"]) <= pd.Timestamp("2025-12-31"), 0.15, 0.175)
+    k = units.acoes_por_ticker(p["TICKER"])
+    p["VALOR"] = p["VALOR_RS_POR_ACAO"].to_numpy(dtype=float) * np.where(np.isfinite(k), k, 1.0)
+    dinheiro = p[p["TIPO_EVENTO"].isin(["DIVIDENDO", "JCP", "AMORTIZACAO", "RESTITUICAO", "RENDIMENTO"]) & p["VALOR_RS_POR_ACAO"].notna()]
+    c = {t: np.ones(len(meses)) for t in mk.tickers}
+    pos = {m: i for i, m in enumerate(meses)}
+    for r in dinheiro[dinheiro["TIPO_EVENTO"] == "JCP"].itertuples():
+        if r.MES not in pos:
+            continue
+        i, kk = pos[r.MES], mk.tickers.index(r.TICKER)
+        f = r.FATOR_AJUSTE
+        if np.isfinite(f) and 0 < f <= 1:
+            rend = 1 - f
+        else:
+            i_ant = mk.meses.index(r.MES) - 1
+            p_ant = mk.bruto[i_ant, kk] if i_ant >= 0 else np.nan
+            rend = r.VALOR / p_ant if np.isfinite(p_ant) and p_ant > 0 else 0.0
+        c[r.TICKER][i] *= 1 - r.ALIQ * rend
+    tabela = dinheiro.assign(JCP=np.where(dinheiro["TIPO_EVENTO"] == "JCP", dinheiro["VALOR"], 0.0),
+                             RETIDO=np.where(dinheiro["TIPO_EVENTO"] == "JCP", dinheiro["VALOR"] * dinheiro["ALIQ"], 0.0))
+    tabela = tabela.groupby(["TICKER", "MES"])[["VALOR", "JCP", "RETIDO"]].sum()
+    return c, tabela
+
+
+# ---------------------------------------------------------------------------
+# (a) Fundo de 1 ação
+# ---------------------------------------------------------------------------
+
+
+def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np.ndarray, guarda: set[int],
+                tipo_saida: str = "", c_jcp: np.ndarray | None = None, corretagem: bool = False) -> np.ndarray:
+    """Fundo de 1 ação: unidades u, caixa c no CDI; quota pelo retorno antes do aporte, sem custo como saque."""
     br, ex, aj, prov = mk.bruto[:, k], mk.ex_dividendo[:, k], mk.ajustado[:, k], mk.provento_ex[:, k]
     idx = np.arange(len(br))
     vivo = (idx >= int(mk.primeiro_mes[k])) & (idx <= int(mk.ultimo_mes[k]))
@@ -85,73 +184,106 @@ def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np
     preco = _carregado(serie, vivo)[t0:]
     negociado = (np.isfinite(serie) & (serie > 0))[t0:]
     BR, D, d_ex, vivo = _carregado(br, vivo)[t0:], prov[t0:], d_ex[t0:], vivo[t0:]
-    rod = calendario(mk.meses[t0:], freq)
+    meses = mk.meses[t0:]
+    rod = calendario(meses, freq)
     u = c = v_ant = 0.0
     quota = [1.0]
     for i in range(len(preco)):
-        venda = 0.0
+        venda = taxa_venda = 0.0
         if not vivo[i]:
             if u > 0 and tipo_saida == "b":
                 venda = u * preco[i - 1]  # mesma empresa, outra classe: vende ao último preço (nº180)
+                taxa_venda = min(corretagem_a_mao(venda, meses[i]), venda) if corretagem else 0.0
             u = 0.0  # deslistagem de verdade: perda total (decisão de design nº2)
-        if i in corrigidas and u > 0:
-            # guarda de ajuste inconsistente (nº172): a posição segue o bruto (+ provento no `acao`)
+        if i in guarda and u > 0:
+            # guarda de ajuste inconsistente (nº172): a posição segue o bruto (+ provento líquido no `acao`)
             alvo = (BR[i] + (D[i] if trat == "acao" else 0.0)) / BR[i - 1]
             u *= alvo / (preco[i] / preco[i - 1])
+        elif trat == "acao" and c_jcp is not None:
+            u *= c_jcp[i]  # a série reinveste o JCP bruto; o acionista só recebe o líquido (nº188)
         c *= 1 + cdi[i]
-        c += venda
+        c += venda - taxa_venda
         div = u * d_ex[i] if trat != "acao" else 0.0
         v_antes = u * preco[i] + c + (div if trat == "carteira" else 0.0)
-        if i > 0:
-            quota.append(quota[-1] * (v_antes / v_ant if v_ant > 0 else 1.0))
         caixa = (APORTE[freq] if rod[i] else 0.0) + c + (div if trat == "carteira" else 0.0)
         if rod[i] and preco[i] > 0 and (vivo[i] if mascara == "vida" else negociado[i]):
-            u += caixa / preco[i]
-            c = 0.0
+            valor, taxa = alocar_a_mao(caixa, meses[i]) if corretagem else (caixa, 0.0)
+            if valor > 0:
+                u += valor / preco[i]
+                c = 0.0
+                v_antes -= taxa  # a corretagem é custo do mês (nº190)
+            else:
+                c = caixa
         else:
             c = caixa
+        if i > 0:
+            quota.append(quota[-1] * (v_antes / v_ant if v_ant > 0 else 1.0))
         v_ant = u * preco[i] + c
     return np.array(quota)
 
 
-def teste_um_ticker(ctx, cdi: np.ndarray) -> pd.DataFrame:
-    mk = ctx.mercado
-    t0 = mk.meses.index(ctx.periodos[0])
-    tipos = dict(zip(mk.saidas["TICKER"], mk.saidas["TIPO"])) if ctx.cfg.deslistagem == "sucessao" else {}
+def teste_um_ticker(mk, t0: int, cdi: np.ndarray) -> pd.DataFrame:
+    tipos = dict(zip(mk.saidas["TICKER"], mk.saidas["TIPO"]))
+    c_jcp, _ = jcp_a_mao(mk, mk.meses[t0:])
     linhas = []
     for trat in ("nenhum", "acao", "carteira"):
-        d = ctx.dados(trat)
+        d = portfolio.construir_dados_vetorizados(mk, INICIO, trat, deslistagem.SUCESSAO)
+        serie = mk.serie(portfolio.SERIE_PRECO_POR_TRATAMENTO[trat])
+        guarda_todo = portfolio.fator_ajuste_inconsistente(mk, serie, inclui_proventos=(trat == "acao"))[t0:]
         for t in TICKERS:
-            k_mk, k = mk.tickers.index(t), d.tickers.index(t)
-            corrigidas = set(np.flatnonzero(d.fator_continuidade[:, k] != 1.0).tolist())
+            k = d.tickers.index(t)
+            guarda = set(np.flatnonzero(guarda_todo[:, k] != 1.0).tolist())
             for freq in ("Q", "M"):
                 rod = portfolio.calendario_rodadas(d.periodos, freq)
                 ini = int(np.argmax(rod))
-                for mascara in ("vida", "negociado"):
-                    mask = np.zeros_like(d.presente)
-                    mask[:, k] = d.presente[:, k] if mascara == "vida" else (d.presente[:, k] & d.preco_negociado[:, k])
-                    res = portfolio.simular_carteira(d, mask, lambda idx, n, rng, p: np.asarray(idx[:n], int), 1, APORTE[freq], 0,
-                                                     reinvestir_dividendos=(trat == "carteira"), remunerar_caixa_cdi=cdi, rebalancear=rod)
-                    qm = metrics.indice_quota(res.historico).to_numpy()[ini:]
-                    qe = fundo_a_mao(mk, t0, k_mk, freq, trat, mascara, cdi, corrigidas, tipos.get(t, ""))[ini:]
-                    qm, qe = qm / qm[0], qe / qe[0]
-                    dif = float(np.nanmax(np.abs(qm - qe) / np.maximum(np.abs(qe), 1e-12)))
-                    linhas.append({"ticker": t, "saida": tipos.get(t, "-"), "cenario": f"{freq}_{trat}", "mascara": mascara,
-                                   "transicoes_guarda": len(corrigidas),
-                                   "quota_fim_mao": qe[-1], "quota_fim_motor": qm[-1], "dif_rel_max": dif})
+                for custo in ("bruto", "corretagem"):
+                    for mascara in ("vida", "negociado"):
+                        mask = np.zeros_like(d.presente)
+                        mask[:, k] = d.presente[:, k] if mascara == "vida" else (d.presente[:, k] & d.preco_negociado[:, k])
+                        res = portfolio.simular_carteira(d, mask, lambda idx, n, rng, p: np.asarray(idx[:n], int), 1, APORTE[freq], 0,
+                                                         reinvestir_dividendos=(trat == "carteira"), remunerar_caixa_cdi=cdi,
+                                                         rebalancear=rod, corretagem=custos.corretagem_do_custo(custo))
+                        qm = metrics.indice_quota(res.historico).to_numpy()[ini:]
+                        qe = fundo_a_mao(mk, t0, k, freq, trat, mascara, cdi, guarda, tipos.get(t, ""), c_jcp[t],
+                                         corretagem=(custo == "corretagem"))[ini:]
+                        qm, qe = qm / qm[0], qe / qe[0]
+                        dif = float(np.nanmax(np.abs(qm - qe) / np.maximum(np.abs(qe), 1e-12)))
+                        linhas.append({"ticker": t, "saida": tipos.get(t, "-"), "cenario": f"{freq}_{trat}", "custo": custo,
+                                       "mascara": mascara, "transicoes_guarda": len(guarda),
+                                       "meses_jcp_acao": int((c_jcp[t] != 1.0).sum()) if trat == "acao" else 0,
+                                       "corretagem_paga": float(res.historico["corretagem_periodo"].sum()),
+                                       "quota_fim_mao": qe[-1], "quota_fim_motor": qm[-1], "dif_rel_max": dif})
     return pd.DataFrame(linhas)
 
 
-def teste_caixa(ctx, cdi_bcb: pd.Series) -> list[dict]:
-    d = ctx.dados("nenhum")
+# ---------------------------------------------------------------------------
+# (b, c) Carteira em caixa e benchmarks publicados
+# ---------------------------------------------------------------------------
+
+
+def custo_cdi_investivel_a_mao(periodo: str) -> tuple[float, float]:
+    """(taxa anual, saldo isento) do CDI investível da nº219, escrito aqui de novo, sem passar por `custos`."""
+    if periodo <= "2001-12":
+        return 0.030, 0.0  # fundo DI de varejo
+    if periodo <= "2008-11":
+        return 0.005, 0.0  # Tesouro Selic, custódia da CBLC
+    if periodo <= "2008-12":
+        return 0.004, 0.0
+    if periodo <= "2018-12":
+        return 0.003, 0.0
+    isento = 10000.0 if periodo >= "2020-08" else 0.0
+    return (0.0025 if periodo <= "2021-12" else 0.0020), isento
+
+
+def teste_caixa(mk, cdi: np.ndarray, cdi_bcb: pd.Series) -> list[dict]:
+    d = portfolio.construir_dados_vetorizados(mk, INICIO, "nenhum")
     vazio = np.zeros_like(d.presente)
     linhas = []
     for motor in (portfolio.simular_carteira, portfolio.simular_carteira_rotativa):
         for freq in ("Q", "M"):
             rod = portfolio.calendario_rodadas(d.periodos, freq)
             ini = int(np.argmax(rod))
-            h = motor(d, vazio, lambda i, n, r, p: i[:n], 10, APORTE[freq], 0, remunerar_caixa_cdi=ctx.cdi().to_numpy(),
-                      rebalancear=rod).historico
+            h = motor(d, vazio, lambda i, n, r, p: i[:n], 10, APORTE[freq], 0, remunerar_caixa_cdi=cdi, rebalancear=rod).historico
             q = metrics.indice_quota(h).to_numpy()[ini:]
             esp = np.concatenate([[1.0], np.cumprod(1 + cdi_bcb.to_numpy()[ini + 1:])])
             v = 0.0
@@ -160,39 +292,158 @@ def teste_caixa(ctx, cdi_bcb: pd.Series) -> list[dict]:
             linhas.append({"caso": f"{motor.__name__} {freq} (universo vazio)",
                            "dif_rel_quota": float(np.max(np.abs(q / q[0] / esp - 1))),
                            "dif_rel_valor": abs(float(h["valor_carteira"].iloc[-1]) / v - 1)})
-    for estudo_ in ("A_aleatorio_universo", "F_rotacao_valuation"):
-        for cen in ("Q_carteira", "M_carteira"):
-            ec = pd.read_parquet(REPO_ROOT / "results" / estudo_ / cen / "equity_curve.parquet")
+    # no bruto o CDI publicado é o índice; com corretagem, o CDI investível (nº219), refeito aqui com a taxa de cada época
+    for estudo_ in ("A_aleatorio_universo", "F_rotacao_valuation", "G_rotacao_venda_lenta"):
+        for cen in ("Q_carteira", "M_carteira", "Q_carteira_corretagem", "Q_carteira_corretagem_a12000"):
+            caminho = REPO_ROOT / "results" / estudo_ / cen / "equity_curve.parquet"
+            if not caminho.exists():
+                continue
+            ec = pd.read_parquet(caminho)
             ec.index = ec.index.astype(str)
             aporte = ec["aporte"].to_numpy()
             ini = int(np.argmax(aporte > 0))
             c = cdi_bcb.reindex(ec.index).to_numpy()
+            com_custo = "corretagem" in cen
+            v, quota, quotas = 0.0, 1.0, []
+            for i, p in enumerate(ec.index):
+                taxa, isento = custo_cdi_investivel_a_mao(p) if com_custo else (0.0, 0.0)
+                antes = v * (1 + c[i]) - taxa / 12 * max(0.0, v - isento)
+                if i > ini and v > 0:
+                    quota *= antes / v
+                if i >= ini:
+                    quotas.append(quota)
+                v = antes + aporte[i]
             qc = ec["quota_cdi"].to_numpy()[ini:]
-            esp = np.concatenate([[1.0], np.cumprod(1 + c[ini + 1:])])
-            v = 0.0
-            for i in range(len(ec)):
-                v = v * (1 + c[i]) + aporte[i]
-            linhas.append({"caso": f"publicado {estudo_} {cen}", "dif_rel_quota": float(np.max(np.abs(qc / qc[0] / esp - 1))),
+            linhas.append({"caso": f"publicado {estudo_} {cen}" + (" (CDI investível)" if com_custo else ""),
+                           "dif_rel_quota": float(np.max(np.abs(qc / qc[0] / np.asarray(quotas) - 1))),
                            "dif_rel_valor": abs(float(ec["valor_cdi"].iloc[-1]) / v - 1)})
     return linhas
 
 
+# ---------------------------------------------------------------------------
+# (d) Rotação à mão: imposto (e corretagem) como custo do mês na quota
+# ---------------------------------------------------------------------------
+
+
+def _alvo(periodo: str) -> int:
+    """0 ou 1, alternando a cada trimestre do calendário."""
+    return (int(periodo[:4]) * 4 + (int(periodo[5:7]) - 1) // 3) % 2
+
+
+def rotacao_a_mao(d, ks: tuple[int, int], cdi: np.ndarray, aliquota: float, corretagem: bool) -> np.ndarray:
+    rod = calendario(d.periodos, "Q")
+    u, cb = {k: 0.0 for k in ks}, {k: 0.0 for k in ks}
+    c = prejuizo = v_ant = 0.0
+    quota = [1.0]
+    for i, mes in enumerate(d.periodos):
+        p = {k: d.preco[i, k] for k in ks}
+        c *= 1 + cdi[i]
+        div = sum(u[k] * d.dividendo_por_acao[i, k] for k in ks)
+        v_antes = sum(u[k] * p[k] for k in ks) + c + div
+        if rod[i]:
+            alvo, outro = ks[_alvo(mes)], ks[1 - _alvo(mes)]
+            venda = taxa_v = ganho = 0.0
+            if u[outro] > 0 and d.preco_negociado[i, outro]:
+                venda = u[outro] * p[outro]
+                taxa_v = min(corretagem_a_mao(venda, mes), venda) if corretagem else 0.0
+                ganho = venda - taxa_v - cb[outro]
+                u[outro] = cb[outro] = 0.0
+            if ganho >= 0:
+                usado = min(prejuizo, ganho)
+                prejuizo -= usado
+                imposto = aliquota * (ganho - usado)
+            else:
+                prejuizo += -ganho
+                imposto = 0.0
+            caixa = APORTE["Q"] + div + (venda - taxa_v - imposto) + c
+            valor, taxa_c = alocar_a_mao(caixa, mes) if corretagem else (caixa, 0.0)
+            if valor > 0 and p[alvo] > 0:
+                u[alvo] += valor / p[alvo]
+                cb[alvo] += valor + taxa_c
+                c = 0.0
+            else:
+                c, taxa_c = caixa, 0.0
+            v_antes -= imposto + taxa_v + taxa_c  # custo do mês, não saque (nº187, nº190)
+        else:
+            c += div
+        if i > 0:
+            quota.append(quota[-1] * (v_antes / v_ant if v_ant > 0 else 1.0))
+        v_ant = sum(u[k] * p[k] for k in ks) + c
+    return np.array(quota)
+
+
+def teste_rotacao(mk, cdi: np.ndarray) -> list[dict]:
+    d = portfolio.construir_dados_vetorizados(mk, INICIO, "carteira", deslistagem.SUCESSAO)
+    ks = tuple(d.tickers.index(t) for t in ROTACAO)
+    mask = np.zeros_like(d.presente)
+    for k in ks:
+        mask[:, k] = d.presente[:, k] & (d.preco[:, k] > 0)
+    rod = portfolio.calendario_rodadas(d.periodos, "Q")
+    ini = int(np.argmax(rod))
+
+    def selecionar(idx, n, rng, periodo):
+        k = ks[_alvo(periodo)]
+        return np.array([k] if k in set(int(i) for i in idx) else [], dtype=int)
+
+    linhas = []
+    for custo in ("bruto", "corretagem"):
+        h = portfolio.simular_carteira_rotativa(d, mask, selecionar, 1, APORTE["Q"], 0, aliquota_ganho_capital=0.15,
+                                                remunerar_caixa_cdi=cdi, rebalancear=rod,
+                                                corretagem=custos.corretagem_do_custo(custo)).historico
+        qm = metrics.indice_quota(h).to_numpy()[ini:]
+        qe = rotacao_a_mao(d, ks, cdi, 0.15, custo == "corretagem")[ini:]
+        qm, qe = qm / qm[0], qe / qe[0]
+        linhas.append({"caso": f"rotação {'/'.join(ROTACAO)} Q_carteira {custo}", "imposto_pago": float(h["imposto_pago_periodo"].sum()),
+                       "corretagem_paga": float(h["corretagem_periodo"].sum()), "quota_fim_mao": qe[-1], "quota_fim_motor": qm[-1],
+                       "dif_rel_max": float(np.max(np.abs(qm - qe) / np.abs(qe)))})
+    return linhas
+
+
+# ---------------------------------------------------------------------------
+# (e) Retenção do JCP
+# ---------------------------------------------------------------------------
+
+
+def teste_retencao_jcp(mk, t0: int) -> dict:
+    _, tabela = jcp_a_mao(mk, mk.meses[t0:])
+    conferidos = pulados = 0
+    pior = 0.0
+    for (t, mes), r in tabela.iterrows():
+        if mes not in mk.meses[t0:] or r["JCP"] == 0:
+            continue
+        i, k = mk.meses.index(mes), mk.tickers.index(t)
+        bruto, liquido = mk.provento_ex_bruto[i, k], mk.provento_ex[i, k]
+        if abs(bruto - r["VALOR"]) > 1e-9 * max(1.0, abs(bruto)):
+            pulados += 1  # o provento do motor não é o texto (troca pelo fator da nº168): fora da conferência
+            continue
+        conferidos += 1
+        pior = max(pior, abs((bruto - liquido) - r["RETIDO"]) / max(r["RETIDO"], 1e-12))
+    return {"meses_com_jcp_conferidos": conferidos, "pulados_pela_troca_da_n168": pulados, "dif_rel_max": pior}
+
+
 def main() -> int:
-    cfg = config.ConfigBacktest.carregar_yaml(REPO_ROOT / "cases" / "A_aleatorio_universo" / "config.yaml")
-    ctx = estudo.preparar_contexto(cfg)
-    cdi_bcb = cdi_do_bcb(ctx.periodos)
-    dif_cdi = float((cdi_bcb - ctx.cdi()).abs().max())
-    print(f"CDI mensal do CSV do BCB × benchmarks.retorno_cdi: max |dif| = {dif_cdi:.2e}")
-    pd.set_option("display.width", 200)
-    pd.set_option("display.max_rows", 500)
-    a = teste_um_ticker(ctx, ctx.cdi().to_numpy())
-    print("\n(a) carteira de 1 ação × fundo calculado à mão")
+    mk = portfolio.carregar_mercado(sorted(set(TICKERS) | set(ROTACAO)))
+    t0 = mk.meses.index(INICIO)
+    periodos = mk.meses[t0:]
+    cdi = benchmarks.retorno_cdi("M").reindex(periodos)
+    cdi_bcb = cdi_do_indice(periodos)
+    dif_cdi = float((cdi_bcb - cdi).abs().max())
+    print(f"CDI mensal do índice CDI Acumulado × benchmarks.retorno_cdi: max |dif| = {dif_cdi:.2e}")
+    pd.set_option("display.width", 220)
+    pd.set_option("display.max_rows", 600)
+    a = teste_um_ticker(mk, t0, cdi.to_numpy())
+    print("\n(a) carteira de 1 ação × fundo calculado à mão (bruto e com corretagem)")
     print(a.to_string(index=False, float_format=lambda x: f"{x:.6g}"))
-    b = pd.DataFrame(teste_caixa(ctx, cdi_bcb))
-    print("\n(b, c) carteira toda em caixa e benchmarks publicados × CDI do BCB")
+    b = pd.DataFrame(teste_caixa(mk, cdi.to_numpy(), cdi_bcb))
+    print("\n(b, c) carteira toda em caixa e benchmarks publicados × CDI do índice CDI Acumulado")
     print(b.to_string(index=False, float_format=lambda x: f"{x:.2e}"))
+    d = pd.DataFrame(teste_rotacao(mk, cdi.to_numpy()))
+    print("\n(d) rotação à mão: imposto (e corretagem) como custo do mês na quota")
+    print(d.to_string(index=False, float_format=lambda x: f"{x:.6g}"))
+    e = teste_retencao_jcp(mk, t0)
+    print(f"\n(e) JCP líquido: {e}")
     falhas = int((a["dif_rel_max"] > TOLERANCIA).sum()) + int((b[["dif_rel_quota", "dif_rel_valor"]] > TOLERANCIA).any(axis=1).sum())
-    falhas += int(dif_cdi > TOLERANCIA)
+    falhas += int((d["dif_rel_max"] > TOLERANCIA).sum()) + int(e["dif_rel_max"] > TOLERANCIA) + int(dif_cdi > TOLERANCIA)
     print(f"\n(a) {int((a['dif_rel_max'] <= TOLERANCIA).sum())} de {len(a)} casos a menos de {TOLERANCIA:g}; maior diferença {a['dif_rel_max'].max():.2e}")
     print("RESULTADO:", "OK — o motor reproduz os casos calculados à mão" if not falhas else f"FALHOU em {falhas} caso(s)")
     return 1 if falhas else 0
