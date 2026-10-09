@@ -1,0 +1,36 @@
+estudo: G
+nome: "Rotação com venda lenta (banda 2N e 12 meses)"
+tipo: ranking_rotativo
+descricao: >
+  O F com uma única regra de venda diferente (nº220): a posição só é vendida
+  por regra quando está fora do top 2N do ranking do mês e já tem 12 meses
+  desde a 1ª compra; o alvo são as mantidas no top 2N mais as melhores novas
+  do top N, até N. Tudo o mais é o F: as 8 métricas, o universo NEFIN, N = 10,
+  imposto de 15% com compensação, corretagem, JCP líquido, fim de série e a
+  venda que espera o negócio. Réguas: o F na mesma métrica (rodado aqui), a
+  rotação sorteada com a mesma regra de venda, o aleatório A, CDI e Ibovespa.
+periodo_inicio: "1997-01"
+mecanismo_carteira: rotativa
+aliquota_ganho_capital: 0.15
+periodo_fim: "2025-12"
+n: 10                     # 1 <= n <= 40 -- empresas compradas por rodada
+aporte_anual: 4000.0      # R$/ano do nome sem sufixo; a grade de aporte (nº219) roda também 12.000 (o principal), 36.000 e 60.000
+seed_base: 42
+n_sims: 500               # simulações por variante aleatória (as determinísticas rodam 1)
+dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
+deslistagem: sucessao     # nº180: migra/vende quando a empresa continua; perda total só sem sucessor
+regra_venda:              # nº220: a opção (d) da nº200, fixada antes de rodar
+  banda: 2                # mantém a posição enquanto ela estiver no top 2N
+  permanencia_meses: 12   # e só a vende 12 meses depois da 1ª compra
+regua_f: true             # roda o F (regra de venda padrão) na mesma métrica, como régua: G − F no mesmo dado
+metricas:
+  - P_L
+  - EV_EBITDA
+  - P_VPA
+  - DIVIDEND_YIELD
+  - EV_RECEITA
+  - FCF_YIELD
+  - PEG
+  - LUCRO_RESIDUAL
