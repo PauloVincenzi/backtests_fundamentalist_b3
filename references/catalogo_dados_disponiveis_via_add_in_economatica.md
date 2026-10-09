@@ -31,6 +31,7 @@ Uma seção por categoria de dado. Em cada uma:
 | 6 | Demonstrativos financeiros | `_extrair_demonstrativos_financeiros_economatica.ipynb` | `demonstrativos_financeiros_economatica/` |
 | 7 | Indicadores financeiros | `_extrair_indicadores_financeiros_economatica.ipynb` | `indicadores_financeiros_economatica/` |
 | 8 | Indicadores de mercado | `_extrair_indicadores_mercado_economatica.ipynb` | `indicadores_mercado_economatica/` |
+| 9 | Séries macro, juros e índices | `_extrair_series_macro_economatica.ipynb` | `series_macro_economatica/` |
 
 Todas as extrações leem o universo de
 `data/universo_investivel/universo_final.parquet` (`TICKER_ECONOMATICA`,
@@ -1349,3 +1350,161 @@ decisão nº51 para os múltiplos pré-calculados do painel da CVM). O motor
 calcula os múltiplos com Demonstrativos (alinhados por `DATA_DISPONIVEL`,
 6.5.4) + Cotações + Quantidade de Ações. O `manifest.json` da extração grava
 esse estado em `point_in_time`.
+
+## 9. Séries macroeconômicas, juros e índices
+
+> Mapeado pelo usuário nas **telas de screening** da Economatica em 08/10/2026
+> (decisões nº207–nº209). Os termos e fórmulas das séries selecionadas foram
+> **capturados e testados no Add-in em 08–09/10/2026** (nº211): seções 9.9 e
+> 9.10. O plano do notebook está nas nº209, nº212 e nº215. A sonda de
+> 09/10/2026 mostrou que o Focus da Economatica só tem valor desde jan/2020: o
+> Focus vem do BCB (nº215), e o da Economatica fica só como conferência.
+
+### 9.1 Focus (Macroeconômicos → Relatório Focus Expectativas)
+
+- **Famílias**: IPCA (e grupos), PIB Total e componentes, Selic, câmbio, IGP-M,
+  IGP-DI, INPC, IPA, IPC-Fipe, IPCA-15, fiscais, balança comercial, conta
+  corrente, IDP, desocupação, produção industrial.
+- **Código** `<SÉRIE><ALVO><BASE>`:
+  - alvo: ano, mês, trimestre (T1–T4), reunião do Copom (R1–R8), 12 ou 24
+    meses;
+  - base: `D30` = últimos 30 dias úteis (a base oficial); `DU5` = últimos 5 dias
+    úteis; `C`/`M`/`L` = Top 5 de curto, médio e longo prazo; `S`/`N` =
+    suavizada ou não.
+- **Campos**: `ExpMédia`, `ExpMínima`, `ExpMáxima`, `ExpMediana`, `ExpDesvPad`.
+- A tela só lista os alvos ativos (2025–2030); os históricos se descobrem por
+  sonda no Add-in.
+
+### 9.2 Títulos públicos (TP → Básico e Relatório de monitoramento)
+
+- LFT, LTN, NTN-B, NTN-B Principal, NTN-C e NTN-F, por vencimento (coluna
+  "Classe"); fonte Anbima ou Tesouro Direto.
+- **Campos**: PU, `Taxa (YTM)`, retornos, prêmios contra o CDI, volatilidade,
+  Sharpe, início da série.
+- NTN-B Anbima desde ~2004 (a 2045 começa em 16/09/2004).
+- Só os vencimentos ativos aparecem; os vencidos se descobrem por sonda.
+
+### 9.3 IPEA (Macroeconômicos → Indicadores Macroeconômicos IPEA)
+
+- Cerca de 690 séries. **Os grupos ainda não foram transcritos da tela**
+  (pendente).
+- Inclui a Selic over mensal (`PAN12TJOVER12`) e o IPCA na sinopse
+  (`PAN12IPCAG12`, aparentemente a taxa do mês anualizada — a confirmar).
+- **Não inclui** CDI, Ibovespa nem EMBI+.
+
+### 9.4 Índices de renda fixa
+
+- `CDI` ("CDI Acumulado"); `LFT Acumulado` ("Selic"); `PoupAcum`; `OTNBTN`
+  (TR).
+- Famílias IMA, IMA-B, IDKA IPCA e Pré, IRF-M, IDA, IHFA.
+- Campos de fechamento em pontos e de retorno.
+
+### 9.5 Índices de ações
+
+- `IBOV`, `IBXX`, `IBXL`, `IBRA`, `SMLL`, `MLCX`, `IDIV`; setoriais (`IFNC`,
+  `IMAT`, `INDX`, `ICON`, `IEEX`, `UTIL`, `IMOB`); de governança e ESG; `IFIX`.
+- Campos: fechamento, retorno e beta de 60 meses contra o IBOV.
+
+### 9.6 Ações → Beta desalavancado e múltiplos
+
+- Beta alavancado e desalavancado de 60 meses contra o IBOV; D/(D+E)
+  (contábil, a mercado e mediana de 5 anos); valor de mercado; EV; múltiplos
+  atuais e medianas de 5 anos.
+
+### 9.7 Empresas → Modelo de análise de crédito
+
+- Estrutura de capital, perfil da dívida (prazo, debêntures, moeda
+  estrangeira), cobertura, margens, ROE, ROIC, ROA, liquidez, prazos médios,
+  ciclos, alavancagem, capex e D&A.
+- Conferido contra as seções 6.3 e 7.3 (nº208): cobertura, dívida de curto
+  prazo %, capex ÷ depreciação, debêntures e dívida em moeda estrangeira já
+  estão nos 115 atributos de demonstrativos ou nos 67 indicadores — nada a
+  extrair.
+
+### 9.8 O que não está na Economatica
+
+- **Procurado nas telas e não encontrado**: EMBI+ / risco-país; prêmio de
+  risco de ações (Damodaran).
+- **Não existe em fonte nenhuma**: expectativa de inflação antes do Focus
+  (IPCA 12 meses desde dez/2001; PIB por ano desde jul/1999, no BCB) e juro
+  real de mercado antes da NTN-B (Anbima desde jan/2004).
+- **Na Economatica, mas curto**: o Focus só desde jan/2020 (`PIBT1999D30` a
+  `PIBT2018D30` dão erro). O Focus inteiro vem do BCB, dados abertos (nº215).
+
+### 9.9 Seleção (nº208) e termos confirmados (nº211)
+
+<!-- catalogo:series_macro:inicio -->
+| # | Série | Ativo (código exato) | Termo | Período do atributo | Status |
+|---|---|---|---|---|---|
+| 1 | IPCA esperado 12 meses | `IPCA12MD30S<BCB>` | `ExpMedian` | — | confirmado, só conferência: valor desde jan/2020; a fonte é o BCB, desde dez/2001 (nº215) |
+| 2 | PIB Total esperado por ano | `PIBT<AAAA>D30<BCB>` | `ExpMedian` | — | confirmado, só conferência: `PIBT2019D30`–`PIBT2030D30` com valor desde jan/2020 (`PIBT1999D30`–`PIBT2018D30` dão erro); a fonte é o BCB, desde jul/1999 (nº215) |
+| 3 | Juro real (taxa da NTN-B) | `<ISIN><BraANB>` de cada NTN-B de nome `NTN-B 760199` ou `NTN-B 760100`, das listas ativa e vencida | `YTM`; `Maturity date`; `Name` | — | confirmado; 33 NTN-B (30 `760199` e 3 `760100`; vencimentos de 2011 a 2060), taxa desde jan/2004 |
+| 4 | CDI | `CDI Acumulado<BraNa>` | `Close` | — | confirmado (2015: +13,23%) |
+| 5 | Selic | `LFT Acumulado<BraNa>`; conferência `PAN12TJOVER12` | `Close` | — | confirmado (2015: +13,26%); o IPEA é a taxa do mês anualizada |
+| 6 | Ibovespa | `IBOV` | `Close` | — | confirmado (30/12/2015 = 43.349) |
+| 7 | Beta | `<ticker>` do universo de extração | `Beta` | `"60m"` | confirmado; série mensal desde 1995, com as canceladas; point-in-time conferido: = MQO de 60 retornos mensais até t (nº215) |
+| 8 | IPCA realizado | `IPCAIBGE<IBGE>` (número-índice); conferência `IPCATXMES<IBGE>` (% do mês) | `Close` | — | confirmado (jan/2015 = 1,24%); `PAN12IPCAG12` é a taxa anualizada, não usada |
+<!-- catalogo:series_macro:fim -->
+
+Notebook: `src/scripts/_extrair_series_macro_economatica.ipynb` →
+`data/series_macro_economatica/` (nº209, nº212, nº214 e nº215). A tabela
+acima, entre os marcadores `catalogo:series_macro`, é o gate do notebook
+(nº97): só os pares ativo × termo × período marcados "confirmado" são
+gerados. Os itens 1 e 2 não são gerados: o Focus vem do BCB, por download
+manual de 2 CSV em `data/series_macro_economatica/bcb_focus/` (links no
+`LEIA-ME.md` da pasta), e a sonda confere. Sonda gravada e calculada em
+`data/series_macro_economatica/sonda/`.
+
+**Cobertura na sonda de 09/10/2026:**
+
+| Série | Termo | Primeiro dado na Economatica | Existe desde | Suficiente? |
+|---|---|---|---|---|
+| CDI | `CDI Acumulado<BraNa>` / Close | 1986-03-06 (diário) | 1986 | sim |
+| Selic | `LFT Acumulado<BraNa>` / Close | 1986-06-04 (diário) | 1986 | sim |
+| Ibovespa | `IBOV` / Close (= `IBOV<XBSP>`) | 1968-01 (mensal), 1986-01-02 (diário) | 1968 | sim, melhor que o yfinance (1993) |
+| IPCA realizado | `IPCAIBGE<IBGE>` / Close | 1979-12 | 1979-12 | sim |
+| NTN-B | ISIN + `<BraANB>` / YTM | 2004-01 (Anbima; Tesouro Direto desde 2003-10, não usado) | 2000 | sim; antes de 2004 vale a regra (f) |
+| Beta 60m | ticker / Beta / "60m" | 1995 (inclui empresas canceladas: OGXP3, AMBV4) | — | sim, point-in-time conferido |
+| IPCA esperado 12m (Focus) | `IPCA12MD30S<BCB>` / ExpMedian | 2020-01 | ~2001 | não → BCB |
+| PIB esperado anual (Focus) | `PIBT<AAAA>D30<BCB>` / ExpMedian | 2020-01 (PIBT1999–2018 dão erro) | ~2001 | não → BCB |
+
+### 9.10 Regras de fórmula do grupo (nº211)
+
+- **Termo ≠ nome da busca**: "Search list of attributes" mostra o nome de
+  exibição ("Expectation median", "Yield to Maturity (YTM)"); o termo da
+  fórmula é o cabeçalho da coluna do Screening em inglês sem parâmetros
+  (`ExpMedian`, `YTM`). Para um atributo que a busca não mostre: montar a
+  coluna numa tela de Screening e usar o botão direito → "Export to Excel add
+  in", que cola as fórmulas exatas.
+- **Códigos**: `=ECOSECURITIES("<tipo>","<active|canceled>",,"bra")`, com
+  tipo `expectation`, `governmentbond`, `inflation`, `fixedincomeindex` ou
+  `stockindex`. O sufixo entre `<>` é a fonte (`<BCB>`, `<BraANB>`,
+  `<BraTD>`, `<BraNa>`, `<IBGE>`, `<IPEA>`, `<XBMF>`).
+- **Sempre em intervalo**: data isolada sem dado devolve erro 15324 (não
+  vazio). Focus: fim `"latest"` (valor em todo dia útil na série `"d"`).
+  Demais: fim `"D-0"`.
+- **Não são termos** (dão `#VALUE!`): `ExpAverage`, `ExpMean`,
+  `ExpRespondents`, `Base da calculo da expectativa`. "Data alvo da
+  expectativa" funciona (atributo cadastral). Beta `"52w"` dá erro; `"5y"` =
+  `"60m"`.
+- **Grade de datas**: a série vem com todas as datas desde `data_inicio`,
+  vazias onde não há valor; a mensal traz o mês corrente incompleto (a leitura
+  o descarta).
+- **Cabeçalho**: 2 linhas (rótulo em português, código); com os argumentos 9
+  e 10 = `"FALSE"` sai só a coluna de valores, alinhada à grade.
+- **Erros**: 15324 "Parameters not supported" (genérico: atributo inexistente
+  ou combinação sem dado); 15513 "Ticker not found".
+- **Unidades**: `ExpMedian` e `YTM` em % a.a.; `Close` de `CDI Acumulado`,
+  `LFT Acumulado` e `IPCAIBGE` é número-índice (usar razões; o `IPCAIBGE`
+  começa em dez/1979 com valores ~1e-15, encadeado nas trocas de moeda);
+  `IPCATXMES` em % do mês; `Beta` adimensional. `PAN12IPCAG12` é a taxa do
+  mês anualizada (não usada); `LFT 252 dias` só desde 1998.
+- **Point-in-time** (nº208, nº215): o Focus da data D (BCB) vale a partir do
+  1º dia útil da semana seguinte a D (o BCB calcula todo dia e publica no 1º
+  dia útil da semana); NTN-B no último dia útil do mês, sem os títulos com
+  menos de 1 ano até o vencimento (taxa vira ruído: 23,4%, −1,75%, 10,0% na
+  sonda); IPCA a partir da divulgação (proposta: dia 15 do mês seguinte); o
+  beta da Economatica é o MQO de 60 retornos mensais até t (diferença mediana
+  0,025 e máxima 0,12 na sonda) e vale para a base inteira.
+- **Listas `ECOSECURITIES`** (sonda de 09/10/2026): 1.860 expectativas
+  ativas e 2.755 canceladas; 62 títulos públicos ativos e 124 cancelados.
