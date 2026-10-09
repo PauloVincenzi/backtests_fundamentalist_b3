@@ -31,6 +31,15 @@ que **não muda ao longo do projeto** — só o conteúdo cresce:
   Cresce **linearmente** até o fim do projeto — esse crescimento é
   esperado e correto, ao contrário dos outros dois.
 
+**Exceção registrada (nº196): `cases/<estudo>/METODO.md`.** Cada estudo tem
+um `METODO.md` com o método atual — rótulo (natureza, abordagem, mecanismo,
+pergunta), universo, sinal, compra, venda, dividendos, custos e imposto,
+réguas e inferência, parâmetros, limitações e as decisões que o definem —,
+escrito a partir do código, sem números de resultado e sem narrativa de
+mudança. Todo estudo novo nasce com o seu `METODO.md`, e ele muda junto com
+qualquer mudança de regra do estudo; o histórico da mudança vai para
+`DECISOES.md`.
+
 **Antes de editar `README.md` ou `CLAUDE.md`, perguntar: isso é uma regra
 permanente (`CLAUDE.md`) ou um fato de panorama estável (`README.md`), ou é
 a narrativa de algo que aconteceu agora (`DECISOES.md`)?** Bug corrigido,
@@ -79,21 +88,49 @@ leitura de arquivo grande, loop sobre milhares de linhas/tickers) ou
 propensa a erro silencioso (ex.: parsing de formato numérico, detecção de
 "já calculado vs. ainda não").
 
+## Filosofia: fundamentalista sistemático
+
+O objetivo do projeto é **fundamentalista sistemático** (nº195): valor justo
+estimado empresa a empresa, compra com margem de segurança acima de um
+limiar fixo (caixa quando nada passa) e venda pela tese (preço no valor
+justo mais um prêmio fixado antes, ou fundamento pior), tudo por regras
+fixas e testáveis. Os estudos quant (E, F, G: ranking por métrica) são base
+de comparação, não o objetivo. Não propor árvore de decisão nem aprendizado
+de máquina. Parâmetros (ke, g, prêmio, limiares, janelas) vêm da literatura
+ou do mercado, point-in-time, e são fixados e registrados antes de rodar —
+nunca ajustados pelo retorno; no máximo 1 variante de sensibilidade,
+reportada. Antes de implementar qualquer coisa da fase fundamentalista, ler
+`DECISOES.md` nº195–nº210 e `references/VALOR_JUSTO_METODOS.md`.
+
+Premissas de valuation (nº204; tabela na seção 8 do relatório):
+- toda premissa é **de mercado** (igual para todas as empresas na mesma data,
+  variando no tempo onde há série point-in-time), **da empresa** (regra fixa,
+  escrita antes, sobre o histórico dela — nunca um valor único para todas) ou
+  **de método** (fixa, da literatura);
+- nenhuma premissa é escolhida pelo retorno do backtest;
+- g de longo prazo = PIB esperado do Focus point-in-time (ano mais distante
+  até t+4), teto de 3%, 0% antes do Focus;
+- premissas macro são nacionais, nunca setoriais;
+- juro real: NTN-B ~10 anos → Selic − IPCA esperado (Focus) → Selic − IPCA
+  de 12 meses já divulgado; prêmio de risco fixo; risco-país não se soma;
+- cenários conservador, base e otimista deslocam as premissas em conjunto,
+  nunca em grade combinatória.
+
 ## Regra de ouro: um motor, muitos estudos
 
 Não criar notebook/repositório isolado por variação de estratégia. Cada
 regra de seleção (aleatório, por setor, por cesta, por valuation, por
-rotação, por árvore de decisão) é uma função de "quais tickers, que peso,
-em que período" — o resto (avançar no tempo, aplicar retorno, os 6 cenários,
+rotação, por valor justo) é uma função de "quais tickers, que peso,
+em que período" — o resto (avançar no tempo, aplicar retorno, os 12 cenários,
 comparar com benchmark e com o aleatório A, métricas, exportação) é
 compartilhado e vive em `src/engine/` (`estudo.py` é o runner comum). Cada
-`cases/<estudo>/` tem o `config.yaml` e o notebook, que **é a fonte** do estudo
-(escrito e editado direto, nunca gerado por script) e só monta o config, roda
-o runner e lê o resultado — nunca duplica lógica. Todo código Python do
-projeto vive dentro de `src/` — o motor importável em `src/engine/`,
+`cases/<estudo>/` tem o `config.yaml`, o `METODO.md` e o notebook, que **é a
+fonte** do estudo (escrito e editado direto, nunca gerado por script) e só
+monta o config, roda o runner e lê o resultado — nunca duplica lógica. Todo
+código Python do projeto vive dentro de `src/` — o motor importável em `src/engine/`,
 utilitários em `src/scripts/`, testes em `src/tests/` — nunca em pastas soltas
 na raiz. Não criar gerador por estudo: `src/scripts/exportar_estudo.py
---estudo X [--freq M|Q] [--dividendo nenhum|acao|carteira]` regera
+--estudo X [--freq M|Q] [--dividendo nenhum|acao|carteira] [--custo bruto|corretagem]` regera
 `results/<estudo>/`, `results/dados/` e o `interface.html` para qualquer estudo.
 
 Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
@@ -103,10 +140,16 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
   `Contexto.mascara(apenas_escolhidos=True)`), nunca entre todos os tickers.
 - **Janela comum** `1997-01` a `2025-12`; exceção só por motivo técnico
   registrado (o D simula de 1999-01 pelo histórico do sinal).
-- **6 cenários** (`config.CENARIOS`: frequência `Q`/`M` × dividendo
-  `nenhum`/`acao`/`carteira`), sempre no mesmo estudo; cada execução grava em
-  `results/<estudo>/<frequência>_<tratamento>/` (ex.: `Q_carteira`) com o
-  `config_usado.json` (as duas dimensões e o sha da base final).
+- **12 cenários** (`config.CENARIOS`: frequência `Q`/`M` × dividendo
+  `nenhum`/`acao`/`carteira` × custo `bruto`/`corretagem`, nº190), sempre no
+  mesmo estudo, e o **aporte anual** como 4ª dimensão (`config.APORTES`,
+  nº219): os 6 com corretagem rodam nos 4 aportes; os brutos, só no do config
+  (a quota não depende dele). Cada execução grava em
+  `results/<estudo>/<frequência>_<tratamento>[_corretagem][_a<aporte>]/` com o
+  `config_usado.json` (as dimensões e o sha da base final). **Cenário
+  principal**: `config.CENARIO_PRINCIPAL` (`Q_carteira_corretagem_a12000`,
+  N = 10); o resto é robustez, e tudo é reportado. Com corretagem, CDI e
+  Ibovespa são as réguas investíveis (nº219).
 - **Comparação de primeira classe**: excesso sobre o aleatório A na mesma
   janela e no mesmo cenário (o runner acrescenta `A_ref` a todo estudo que não
   é o A), ao lado de CDI e Ibovespa; estudo com o motor rotativo leva também a
@@ -126,7 +169,11 @@ nº159–nº172: qual série serve a qual uso (bruta para nível e múltiplo;
 provento junto do provento creditado), a conversão do provento para a base da
 série e a guarda de ajuste inconsistente. Antes de mexer no fim de série
 (`deslistagem.py` e a saída das posições em `portfolio.py`), ler a nº180; na
-forma de ranking das métricas (`valuation.py`), a nº179. Os notebooks `_extrair_*`,
+forma de ranking das métricas (`valuation.py`), a nº179; no JCP líquido, a
+nº188; em custos, imposto e quota (`custos.py`, motores), as nº187–nº190; no
+universo investível (critério do NEFIN, Etapa D do notebook do universo,
+`_consolidar_dados` e `universe.py`), a nº191; na inferência (`robustez.py`,
+`estudo.tabela_robustez`), a nº192. Os notebooks `_extrair_*`,
 `_construir_universo_*` e `_consolidar_dados` são o pipeline de dado: não
 apagar nem reescrever sem alinhar com o usuário.
 
