@@ -6,9 +6,10 @@ quem precisar dela.
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
-from . import data_io
+from . import custos, data_io
 
 
 def _rotulos(index: pd.PeriodIndex) -> pd.Index:
@@ -78,3 +79,34 @@ def retorno_trimestral_cdi() -> pd.Series:
 def retorno_trimestral_selic() -> pd.Series:
     return retorno_selic("Q")
 
+
+def valor_investivel(retornos: pd.Series, aportes: pd.Series, alternativa: custos.CustoAlternativa,
+                     corretagem: custos.Corretagem | None = None) -> pd.DataFrame:
+    """
+    A régua investível do cenário com custo (nº219): o investidor aporta na alternativa (CDI ou Ibovespa) no mesmo
+    calendário e no mesmo valor da estratégia e paga o custo de carregá-la -- a taxa anual de `alternativa` sobre o saldo
+    do início do mês (menos o saldo isento), cobrada por mês -- e, onde a compra é uma ordem na bolsa (ETF), a corretagem
+    do aporte. Custo é custo do mês, como nos motores (nº187/nº190):
+
+        valor_antes(t) = V(t−1)·(1 + r(t)) − carregamento(t) − corretagem(t);   V(t) = valor_antes(t) + aporte(t)
+
+    Devolve, por período, `valor_carteira`, `valor_antes_aporte`, `aporte_periodo`, `carregamento_periodo` e
+    `corretagem_periodo` -- a quota sai de `metrics.indice_quota`, como a das estratégias.
+    """
+    linhas = []
+    valor = 0.0
+    for periodo in aportes.index:
+        r = retornos.get(periodo, np.nan)
+        r = 0.0 if pd.isna(r) else float(r)
+        carregamento = alternativa.taxa_anual(periodo) / 12.0 * max(0.0, valor - alternativa.saldo_isento(periodo))
+        aporte = float(aportes.get(periodo, 0.0))
+        corretagem_ordem = 0.0
+        if aporte > 0 and corretagem is not None and alternativa.paga_ordem(periodo):
+            investido, corretagem_ordem = corretagem.alocar(aporte, periodo)
+            if investido <= 0:
+                raise ValueError(f"{alternativa.nome}: aporte de {aporte} não cobre a corretagem em {periodo}")
+        antes = valor * (1.0 + r) - carregamento - corretagem_ordem
+        valor = antes + aporte
+        linhas.append({"periodo": periodo, "valor_carteira": valor, "valor_antes_aporte": antes, "aporte_periodo": aporte,
+                       "carregamento_periodo": carregamento, "corretagem_periodo": corretagem_ordem})
+    return pd.DataFrame(linhas).set_index("periodo")
