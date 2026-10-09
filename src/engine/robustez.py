@@ -1,303 +1,214 @@
 """
-Robustez estatística da simulação e da análise -- ver DECISOES.md, decisão
-nº49, para o racional completo de por que cada técnica aqui foi escolhida
-e o que ela resolve especificamente neste projeto.
+Inferência estatística dos estudos (decisão nº192; substitui as técnicas da
+nº49 no relatório).
 
-## Por que este módulo existe (o problema que ele resolve)
+## O que se testa
 
-Estudos A-D usam seleção **aleatória**: rodar 500 simulações Monte Carlo
-com seeds diferentes já produz uma distribuição de resultados (decisão
-nº4), e a incerteza dessa distribuição é a própria incerteza do sorteio.
+A pergunta de cada comparação é se a estratégia rende mais que uma referência
+(CDI, Ibovespa, o aleatório A ou a rotação sorteada) na mesma janela. A
+estatística é o **excesso de log-retorno mensal**,
+d_t = log(1 + r_estratégia,t) − log(1 + r_referência,t), resumido pela média
+anualizada 12·d̄ (a diferença de CAGR fica como estimativa pontual). Retornos
+mensais de um backtest são dependentes no tempo; o desenho abaixo respeita
+isso em todos os passos.
 
-Estudos E (ranking determinístico) e F (ranking determinístico + rotação)
-não têm essa fonte de incerteza -- para um período e uma métrica de
-valuation fixos, o conjunto selecionado é sempre o mesmo, então rodar 500
-simulações com seeds diferentes dá 500 vezes o mesmo resultado (dispersão
-≈0, verificado e documentado em E, decisão nº42/§6.1 do notebook). Isso
-levanta um problema real e diferente: **como saber se um CAGR de 15% de
-uma métrica de valuation contra 11% do Ibovespa é "estatisticamente
-diferente" ou apenas o resultado de uma única trajetória histórica de 64
-trimestres**, quando não há um sorteio para repetir?
+## As peças
 
-A resposta metodologicamente correta não é fingir que existe incerteza de
-amostragem sobre "qual empresa foi selecionada" (não existe -- o critério
-é determinístico), mas reconhecer a incerteza que existe de fato: a
-**série histórica observada é uma amostra de um processo gerador maior**
-(o mercado acionário brasileiro ao longo do tempo), e outras janelas de
-64 trimestres, ou a mesma janela com uma ordem diferente de choques,
-poderiam ter dado um CAGR um pouco diferente. Bootstrap de blocos (Politis
-& Romano) é a ferramenta padrão para esse tipo de incerteza quando os
-dados são uma série temporal com autocorrelação (retorno de um trimestre
-não é independente do vizinho) -- reamostrar trimestre a trimestre
-(bootstrap i.i.d. ingênuo) quebraria essa estrutura de dependência e
-subestimaria a incerteza real; reamostrar blocos contíguos preserva a
-autocorrelação de curto prazo dentro de cada bloco.
+1. **Bootstrap estacionário** (Politis & Romano, 1994): blocos de comprimento
+   geométrico com média de 12 meses, circulares (`indices_bootstrap_estacionario`).
+   Os mesmos índices servem a todas as séries de um estudo: a distribuição
+   bootstrap é conjunta, o que o Romano-Wolf exige.
+2. **Teste studentizado com H0 imposta** (`teste_excesso`): t = d̄ / ep_HAC,
+   com o erro de Newey-West (12 defasagens, núcleo de Bartlett); em cada
+   réplica, t* = (d̄* − d̄) / ep*_HAC — a centragem em d̄ impõe a hipótese nula
+   (excesso zero) na distribuição de referência. p unilateral (H1: estratégia
+   > referência) = (1 + #{t* ≥ t}) / (1 + B).
+3. **Conferência**: o t de Newey-West com p pela normal.
+4. **Intervalos de confiança** de 90% e 95% do excesso anualizado pelo
+   percentil-t: [d̄ − q*(1−α/2)·ep, d̄ − q*(α/2)·ep] × 12.
+5. **Comparações múltiplas**: Romano-Wolf stepdown (2005), max-t, sobre a
+   matriz conjunta de t* (`romano_wolf`); Holm sobre os p brutos como
+   conferência simples (`holm`). Nenhum dos dois é menos conservador que o p
+   bruto.
+6. **Aleatorização** (`p_aleatorizacao`): uma estratégia determinística contra
+   a distribuição de CAGR das simulações de uma referência aleatória: p =
+   (1 + #{simulações ≥ estratégia}) / (1 + n_sims), e o percentil.
+7. **Poder** (`minimo_detectavel`): o menor excesso anualizado que o teste
+   detecta com 80% de poder a 5% unilateral, pela aproximação normal com o
+   erro HAC.
 
-## As três técnicas implementadas aqui
-
-1. **Bootstrap de blocos para intervalo de confiança do CAGR**
-   (`intervalo_confianca_cagr`) -- em vez de reportar um único CAGR
-   pontual como se fosse exato, reporta também "com que faixa de
-   variação, se a história tivesse corrido um pouco diferente".
-
-2. **Teste de significância pareado vs. benchmark**
-   (`teste_bootstrap_vs_benchmark`) -- em vez de comparar CAGR pontual da
-   estratégia contra CAGR pontual do CDI/Ibovespa (uma comparação de dois
-   números, sem noção de incerteza), reamostra os MESMOS blocos de tempo
-   simultaneamente nas duas séries (par estratégia/benchmark no mesmo
-   trimestre, preservando a correlação entre elas -- ex.: um trimestre
-   ruim para o Ibovespa tende a ser ruim para a estratégia também, os dois
-   têm exposição ao mesmo mercado) e observa em quantas réplicas a
-   diferença de CAGR (estratégia − benchmark) continua positiva. Isso é
-   um teste unilateral (H1: a estratégia bate o benchmark) via intervalo
-   de confiança bootstrap, não um teste de hipótese nula clássico com
-   distribuição nula centrada em zero -- ver docstring da função para a
-   limitação exata e por que essa escolha foi feita (mais simples de
-   implementar e de explicar do que um teste de permutação, e ainda
-   assim informativo sobre a robustez da vantagem/desvantagem observada).
-
-3. **Correção de comparação múltipla (Bonferroni)** (`correcao_bonferroni`)
-   -- o Estudo E/F testa 8 métricas de valuation simultaneamente contra
-   cada benchmark. Mesmo que nenhuma métrica tivesse qualquer vantagem
-   real sobre o mercado, testar 8 delas ao nível de 5% de significância
-   dá uma chance bem maior que 5% de pelo menos uma parecer
-   "significativa" só por acaso (problema de comparação múltipla /
-   garimpo de hipótese -- ver decisão nº8, mesma preocupação de
-   p-hacking já registrada desde a concepção do projeto, agora com a
-   ferramenta estatística correta para lidar com ela quando são 8
-   testes simultâneos). Correção de Bonferroni: multiplica cada p-valor
-   bruto pelo número de testes (aqui, 8) antes de comparar com o nível
-   de significância desejado -- a correção mais simples e mais
-   conservadora que existe (por isso escolhida sobre alternativas como
-   Holm-Bonferroni ou o teste SPA de White, que dariam mais poder
-   estatístico à custa de mais complexidade de implementação/explicação;
-   ver decisão nº49 para a discussão completa desse trade-off).
-
-## Validação fora da amostra (out-of-sample), separada deste módulo
-
-A quarta técnica de robustez desta rodada -- divisão temporal
-treino/teste -- não precisa de código novo aqui: `dividir_periodos_meio`
-só corta a lista de períodos ao meio; o teste em si é rodar o motor
-normalmente (`monte_carlo.rodar_monte_carlo`/`portfolio.simular_carteira*`)
-duas vezes, uma por metade, e comparar se o ranking de "quais métricas
-batem o benchmark" se mantém estável entre as duas metades -- ver
-DECISOES.md, decisão nº49, seção "Validação fora da amostra", para os
-resultados numéricos aplicados a E e F.
+Quem monta as famílias e as janelas é `estudo.tabela_robustez`.
 """
 from __future__ import annotations
 
+from statistics import NormalDist
+
 import numpy as np
-import pandas as pd
 
-TRIMESTRES_POR_ANO = 4
+N_BOOTSTRAP = 10_000
+BLOCO_MEDIO = 12  # meses (média do comprimento geométrico dos blocos)
+DEFASAGENS_NW = 12
+MESES_POR_ANO = 12
+_NORMAL = NormalDist()
 
 
-def bootstrap_bloco_indices(
-    n_periodos: int, tamanho_bloco: int, n_bootstrap: int, rng: np.random.Generator
-) -> np.ndarray:
+def excesso_log(retornos_estrategia, retornos_referencia) -> np.ndarray:
+    """d_t = log(1 + r_estratégia,t) − log(1 + r_referência,t)."""
+    return np.log1p(np.asarray(retornos_estrategia, dtype=float)) - np.log1p(np.asarray(retornos_referencia, dtype=float))
+
+
+def indices_bootstrap_estacionario(n_periodos: int, n_bootstrap: int, bloco_medio: float = BLOCO_MEDIO,
+                                   rng: np.random.Generator | None = None) -> np.ndarray:
     """
-    Bootstrap de blocos móveis circular (Politis & Romano): sorteia
-    `n_blocos = ceil(n_periodos / tamanho_bloco)` pontos de início (com
-    reposição, em qualquer posição de 0 a n_periodos-1) e concatena blocos
-    contíguos de `tamanho_bloco` observações a partir de cada início,
-    "dando a volta" (módulo `n_periodos`) quando o bloco ultrapassa o fim
-    da série -- isso evita descartar informação perto da borda da amostra
-    (alternativa ao bootstrap de blocos não-circular, que teria menos
-    pontos de início possíveis para os últimos blocos). Devolve uma matriz
-    `[n_bootstrap, n_periodos]` de índices (0-based) na série original;
-    truncada em `n_periodos` colunas (o último bloco de cada réplica pode
-    ultrapassar o tamanho exato, descarta-se o excedente).
-
-    `tamanho_bloco` = 4 (um ano, o padrão em toda chamada deste módulo)
-    escolhido para capturar autocorrelação de até ~1 ano nos retornos
-    trimestrais, alinhado à mesma unidade de "bloco de ano-calendário" já
-    usada em `metrics.retornos_por_bloco` (decisão nº12) -- reaproveita um
-    conceito de janela já estabelecido no projeto em vez de introduzir uma
-    terceira noção de "quanto tempo é uma janela independente".
+    `[n_bootstrap, n_periodos]` índices do bootstrap estacionário (Politis &
+    Romano, 1994): cada réplica começa num ponto ao acaso; a cada passo, com
+    probabilidade 1/`bloco_medio` abre um bloco novo num ponto ao acaso, senão
+    segue para o período seguinte, dando a volta no fim da série (circular).
     """
-    n_blocos = int(np.ceil(n_periodos / tamanho_bloco))
-    indices = np.empty((n_bootstrap, n_blocos * tamanho_bloco), dtype=int)
-    for b in range(n_bootstrap):
-        inicios = rng.integers(0, n_periodos, size=n_blocos)
-        blocos = [
-            (np.arange(ini, ini + tamanho_bloco) % n_periodos) for ini in inicios
-        ]
-        indices[b] = np.concatenate(blocos)
-    return indices[:, :n_periodos]
+    rng = rng if rng is not None else np.random.default_rng(42)
+    T, B = int(n_periodos), int(n_bootstrap)
+    idx = np.empty((B, T), dtype=np.int64)
+    if T == 0:
+        return idx
+    inicios = rng.integers(0, T, size=(B, T))
+    novo = rng.random((B, T)) < 1.0 / bloco_medio
+    idx[:, 0] = inicios[:, 0]
+    for t in range(1, T):
+        idx[:, t] = np.where(novo[:, t], inicios[:, t], (idx[:, t - 1] + 1) % T)
+    return idx
 
 
-def _cagr_de_retornos(retornos: np.ndarray, trimestres_por_ano: int = TRIMESTRES_POR_ANO) -> float:
-    """CAGR de uma série de retornos trimestrais (não de níveis) -- `prod(1+r) ** (4/T) - 1`."""
+def erro_padrao_hac(x: np.ndarray, defasagens: int = DEFASAGENS_NW) -> np.ndarray:
+    """
+    Erro-padrão da média por Newey-West (núcleo de Bartlett), ao longo do
+    último eixo: sqrt(variância de longo prazo / T). Aceita uma série `[T]` ou
+    uma matriz de réplicas `[B, T]`.
+    """
+    x = np.asarray(x, dtype=float)
+    T = x.shape[-1]
+    xc = x - x.mean(axis=-1, keepdims=True)
+    lrv = np.einsum("...t,...t->...", xc, xc) / T
+    for l in range(1, min(defasagens, T - 1) + 1):
+        gama = np.einsum("...t,...t->...", xc[..., l:], xc[..., :-l]) / T
+        lrv = lrv + 2.0 * (1.0 - l / (defasagens + 1.0)) * gama
+    return np.sqrt(np.maximum(lrv, 0.0) / T)
+
+
+def minimo_detectavel(ep_anual: float, alfa: float = 0.05, poder: float = 0.80) -> float:
+    """Menor excesso anualizado detectável com `poder` a `alfa` unilateral: (z(1−α) + z(poder)) · ep."""
+    return float((_NORMAL.inv_cdf(1 - alfa) + _NORMAL.inv_cdf(poder)) * ep_anual)
+
+
+def teste_excesso(d: np.ndarray, indices: np.ndarray, defasagens: int = DEFASAGENS_NW) -> dict:
+    """
+    Teste do excesso médio `d` (`[T]`, sem NaN) contra zero, com H1: excesso > 0.
+    `indices`: `[B, T]` do bootstrap estacionário (os mesmos para todas as
+    séries que entram juntas no Romano-Wolf). Devolve a estimativa e o erro
+    anualizados, o t de Newey-West e os dois p (bootstrap e normal), os IC de
+    90% e 95% (percentil-t), o mínimo detectável e `t_estrela` (a distribuição
+    nula, `[B]`, para o Romano-Wolf).
+    """
+    d = np.asarray(d, dtype=float)
+    T = len(d)
+    B = indices.shape[0]
+    vazio = {"excesso_anual": np.nan, "ep_anual": np.nan, "t": np.nan, "p_bootstrap": np.nan, "p_nw": np.nan,
+             "ic90": (np.nan, np.nan), "ic95": (np.nan, np.nan), "minimo_detectavel": np.nan,
+             "t_estrela": np.full(B, np.nan), "n_periodos": T}
+    if T < 3 or indices.shape[1] != T:
+        return vazio
+    media = float(d.mean())
+    ep = float(erro_padrao_hac(d, defasagens))
+    if not np.isfinite(ep) or ep <= 0:
+        return {**vazio, "excesso_anual": MESES_POR_ANO * media}
+    t = media / ep
+    amostras = d[indices]
+    ep_b = erro_padrao_hac(amostras, defasagens)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        t_estrela = (amostras.mean(axis=1) - media) / ep_b
+    t_estrela = np.where(np.isfinite(t_estrela), t_estrela, 0.0)
+    q = np.quantile(t_estrela, [0.025, 0.05, 0.95, 0.975])
+    ic = lambda inf, sup: (MESES_POR_ANO * (media - sup * ep), MESES_POR_ANO * (media - inf * ep))  # noqa: E731
+    return {
+        "excesso_anual": MESES_POR_ANO * media,
+        "ep_anual": MESES_POR_ANO * ep,
+        "t": t,
+        "p_bootstrap": float((1 + np.sum(t_estrela >= t)) / (1 + B)),
+        "p_nw": float(1.0 - _NORMAL.cdf(t)),
+        "ic90": ic(q[1], q[2]),
+        "ic95": ic(q[0], q[3]),
+        "minimo_detectavel": minimo_detectavel(MESES_POR_ANO * ep),
+        "t_estrela": t_estrela,
+        "n_periodos": T,
+    }
+
+
+def romano_wolf(t_obs, t_estrela) -> np.ndarray:
+    """
+    p ajustado de Romano-Wolf (stepdown, max-t; Romano & Wolf, 2005) de uma
+    família: `t_obs` `[S]` e a distribuição nula conjunta `t_estrela` `[B, S]`
+    (os mesmos índices de bootstrap em todas as colunas). Hipóteses em ordem
+    decrescente de t; o p da k-ésima usa o máximo de t* sobre as que ainda não
+    foram rejeitadas, e a sequência é feita monótona. Hipótese com t NaN fica
+    fora da família (p NaN).
+    """
+    t_obs = np.asarray(t_obs, dtype=float)
+    t_estrela = np.asarray(t_estrela, dtype=float).reshape(-1, len(t_obs))
+    B = t_estrela.shape[0]
+    p = np.full(len(t_obs), np.nan)
+    validas = np.flatnonzero(np.isfinite(t_obs))
+    ordem = validas[np.argsort(-t_obs[validas], kind="stable")]
+    anterior = 0.0
+    for k, s in enumerate(ordem):
+        maximo = t_estrela[:, ordem[k:]].max(axis=1)
+        anterior = max(anterior, float((1 + np.sum(maximo >= t_obs[s])) / (1 + B)))
+        p[s] = anterior
+    return p
+
+
+def holm(p_brutos) -> np.ndarray:
+    """p ajustado de Holm-Bonferroni (NaN fica fora da família)."""
+    p_brutos = np.asarray(p_brutos, dtype=float)
+    p = np.full(len(p_brutos), np.nan)
+    validas = np.flatnonzero(np.isfinite(p_brutos))
+    m = len(validas)
+    ordem = validas[np.argsort(p_brutos[validas], kind="stable")]
+    anterior = 0.0
+    for k, s in enumerate(ordem):
+        anterior = max(anterior, min(1.0, (m - k) * p_brutos[s]))
+        p[s] = anterior
+    return p
+
+
+def p_aleatorizacao(valor: float, distribuicao) -> tuple[float, float]:
+    """
+    Estratégia determinística contra a distribuição de uma referência aleatória
+    (CAGR de cada simulação): p = (1 + #{simulações ≥ valor}) / (1 + n) e o
+    percentil do valor (fração das simulações abaixo dele).
+    """
+    dist = np.asarray(distribuicao, dtype=float)
+    dist = dist[np.isfinite(dist)]
+    if not np.isfinite(valor) or len(dist) == 0:
+        return np.nan, np.nan
+    return float((1 + np.sum(dist >= valor)) / (1 + len(dist))), float(np.mean(dist < valor))
+
+
+def _cagr_de_retornos(retornos: np.ndarray, periodos_por_ano: int = MESES_POR_ANO) -> float:
+    """CAGR de uma série de retornos (não de níveis): `prod(1+r) ** (períodos por ano / T) - 1`."""
     T = len(retornos)
     if T == 0:
         return np.nan
-    fator_total = np.prod(1.0 + retornos)
+    fator_total = np.prod(1.0 + np.asarray(retornos, dtype=float))
     if fator_total <= 0:
         return -1.0  # perda total ao longo da janela -- CAGR de -100%
-    return fator_total ** (trimestres_por_ano / T) - 1
-
-
-def intervalo_confianca_cagr(
-    retornos_periodo: pd.Series,
-    tamanho_bloco: int = 4,
-    n_bootstrap: int = 2000,
-    seed: int = 42,
-    nivel_confianca: float = 0.90,
-    trimestres_por_ano: int = TRIMESTRES_POR_ANO,
-) -> dict:
-    """
-    Intervalo de confiança do CAGR por bootstrap de blocos -- ver docstring
-    do módulo, técnica 1. `retornos_periodo` deve ser uma série de retorno
-    trimestral de *performance* (`metrics.serie_retorno_periodo`, sobre
-    índice de quota -- nunca sobre `valor_carteira`; mesma regra de uso de
-    todo o resto de `metrics.py`), sem o primeiro período fictício (0.0)
-    de `serie_retorno_periodo` -- passar `.iloc[1:]`.
-
-    Devolve um dict com `cagr_pontual` (o CAGR observado de fato, sem
-    reamostragem), `cagr_mediana_bootstrap`, `ic_inferior`/`ic_superior`
-    (no nível `nivel_confianca`, padrão 90% -- mesmo nível já usado em
-    todo o resto do projeto para o p10/p90 do Monte Carlo, decisão nº4) e
-    metadados da reamostragem (`n_bootstrap`, `tamanho_bloco`).
-    """
-    valores = retornos_periodo.dropna().to_numpy()
-    T = len(valores)
-    if T == 0:
-        return {
-            "cagr_pontual": np.nan, "cagr_mediana_bootstrap": np.nan,
-            "ic_inferior": np.nan, "ic_superior": np.nan,
-            "n_bootstrap": n_bootstrap, "tamanho_bloco": tamanho_bloco, "n_periodos": 0,
-        }
-    rng = np.random.default_rng(seed)
-    indices = bootstrap_bloco_indices(T, tamanho_bloco, n_bootstrap, rng)
-    replicas = valores[indices]  # [n_bootstrap, T]
-    fator_total = np.prod(1.0 + replicas, axis=1)
-    cagr_boot = np.where(fator_total > 0, fator_total ** (trimestres_por_ano / T) - 1, -1.0)
-    alpha = 1 - nivel_confianca
-    return {
-        "cagr_pontual": _cagr_de_retornos(valores, trimestres_por_ano),
-        "cagr_mediana_bootstrap": float(np.median(cagr_boot)),
-        "ic_inferior": float(np.quantile(cagr_boot, alpha / 2)),
-        "ic_superior": float(np.quantile(cagr_boot, 1 - alpha / 2)),
-        "n_bootstrap": n_bootstrap,
-        "tamanho_bloco": tamanho_bloco,
-        "n_periodos": T,
-    }
-
-
-def teste_bootstrap_vs_benchmark(
-    retornos_estrategia: pd.Series,
-    retornos_benchmark: pd.Series,
-    tamanho_bloco: int = 4,
-    n_bootstrap: int = 2000,
-    seed: int = 42,
-    trimestres_por_ano: int = TRIMESTRES_POR_ANO,
-) -> dict:
-    """
-    Teste de significância pareado (estratégia vs. um benchmark) por
-    bootstrap de blocos -- ver docstring do módulo, técnica 2, para o
-    racional e a limitação metodológica (não é um teste de hipótese nula
-    clássico; é uma decisão por intervalo de confiança bootstrap sobre a
-    diferença de CAGR).
-
-    Os MESMOS índices de bloco sorteados (`bootstrap_bloco_indices`, uma
-    vez por réplica) são aplicados às duas séries simultaneamente -- isso
-    é essencial: preserva a correlação trimestre-a-trimestre entre
-    estratégia e benchmark (os dois vivem do mesmo mercado no mesmo
-    trimestre), então o teste avalia a robustez da *diferença*
-    observada, não trata as duas séries como se fossem independentes uma
-    da outra.
-
-    `p_valor_unilateral` = fração das réplicas em que
-    `CAGR_estrategia_réplica - CAGR_benchmark_réplica <= 0` -- ou seja, a
-    fração de "histórias alternativas" (reamostradas) em que a estratégia
-    NÃO bateria o benchmark. Um p-valor baixo (ex. < 0.05) indica que a
-    vantagem observada é robusta a essa forma de reamostragem, não um
-    acidente de uma única trajetória histórica -- mas note que isto é a
-    fração de réplicas abaixo de zero na distribuição bootstrap da
-    diferença centrada no valor observado, não um teste contra uma
-    distribuição nula verdadeira (que exigiria simular sob H0: sem
-    vantagem alguma, ex. por permutação) -- é portanto uma medida de
-    robustez/precisão da estimativa pontual, mais próxima de "o quão
-    seguro estou de que a diferença é positiva dado os dados observados"
-    do que de um p-valor frequentista formal. Documentado explicitamente
-    para não ser mal-interpretado como algo que não é.
-
-    Períodos das duas séries são alinhados pela interseção do índice antes
-    de reamostrar (ex.: CDI/Ibovespa cobrem os mesmos períodos do estudo,
-    mas isso é verificado, não assumido).
-    """
-    idx_comum = retornos_estrategia.index.intersection(retornos_benchmark.index)
-    re = retornos_estrategia.reindex(idx_comum).dropna()
-    rb = retornos_benchmark.reindex(idx_comum).dropna()
-    idx_comum = re.index.intersection(rb.index)
-    re = re.reindex(idx_comum).to_numpy()
-    rb = rb.reindex(idx_comum).to_numpy()
-    T = len(idx_comum)
-    if T == 0:
-        return {
-            "diferenca_cagr_pontual": np.nan, "p_valor_unilateral": np.nan,
-            "ic90_diferenca_inferior": np.nan, "ic90_diferenca_superior": np.nan,
-            "n_bootstrap": n_bootstrap, "tamanho_bloco": tamanho_bloco, "n_periodos": 0,
-        }
-
-    rng = np.random.default_rng(seed)
-    indices = bootstrap_bloco_indices(T, tamanho_bloco, n_bootstrap, rng)  # mesmos índices p/ as duas séries
-    re_boot = re[indices]
-    rb_boot = rb[indices]
-    cagr_e_boot = np.prod(1.0 + re_boot, axis=1) ** (trimestres_por_ano / T) - 1
-    cagr_b_boot = np.prod(1.0 + rb_boot, axis=1) ** (trimestres_por_ano / T) - 1
-    diff_boot = cagr_e_boot - cagr_b_boot
-
-    cagr_e_pontual = _cagr_de_retornos(re, trimestres_por_ano)
-    cagr_b_pontual = _cagr_de_retornos(rb, trimestres_por_ano)
-
-    return {
-        "diferenca_cagr_pontual": float(cagr_e_pontual - cagr_b_pontual),
-        "p_valor_unilateral": float(np.mean(diff_boot <= 0)),
-        "ic90_diferenca_inferior": float(np.quantile(diff_boot, 0.05)),
-        "ic90_diferenca_superior": float(np.quantile(diff_boot, 0.95)),
-        "n_bootstrap": n_bootstrap,
-        "tamanho_bloco": tamanho_bloco,
-        "n_periodos": T,
-    }
-
-
-def correcao_bonferroni(p_valores: dict[str, float]) -> dict[str, dict]:
-    """
-    Correção de Bonferroni sobre um dict {identificador: p_valor_bruto}
-    (ex.: {"P/L": 0.03, "P/VPA": 0.20, ...} para as 8 métricas de E/F
-    contra um único benchmark). `n_testes` = número de chaves do dict --
-    quem chama decide o que conta como "uma família de testes" (ex.: 8
-    métricas contra o Ibovespa é uma família; contra o CDI é outra família
-    separada, com sua própria correção -- não misturar as duas em um único
-    dict de 16 entradas, ou a correção fica desnecessariamente
-    conservadora; ver decisão nº49 para a escolha de tratar CDI e
-    Ibovespa como famílias separadas).
-
-    Devolve, para cada chave, `p_valor_bruto`, `p_valor_ajustado`
-    (`min(p_valor_bruto * n_testes, 1.0)`) e `n_testes` -- comparar
-    `p_valor_ajustado` com o nível de significância desejado (ex. 0.05),
-    não `p_valor_bruto`.
-    """
-    n_testes = len(p_valores)
-    return {
-        chave: {
-            "p_valor_bruto": v,
-            "p_valor_ajustado": float(min(v * n_testes, 1.0)),
-            "n_testes": n_testes,
-        }
-        for chave, v in p_valores.items()
-    }
+    return fator_total ** (periodos_por_ano / T) - 1
 
 
 def dividir_periodos_meio(periodos: list[str]) -> tuple[list[str], list[str]]:
     """
     Corta a lista de períodos ao meio (primeira metade = "treino"/in-sample,
-    segunda metade = "teste"/out-of-sample) -- ver docstring do módulo,
-    seção "Validação fora da amostra". Corte simples pela metade (não por
-    uma data de calendário específica) para que cada metade tenha o mesmo
-    número de trimestres em qualquer estudo/período, tornando os CAGRs das
-    duas metades diretamente comparáveis em magnitude de janela.
+    segunda metade = "teste"/out-of-sample), para a validação fora da amostra
+    da nº49: o motor roda normalmente em cada metade e compara-se a ordem das
+    métricas.
     """
     meio = len(periodos) // 2
     return list(periodos[:meio]), list(periodos[meio:])
