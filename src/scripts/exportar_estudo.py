@@ -1,19 +1,30 @@
 """
-Exportador genérico dos estudos (decisões nº154, nº168 e nº171): roda a matriz
-de um estudo (variantes × cenários) com o runner do motor e grava
-`results/<pasta do estudo>/<frequencia>_<tratamento>/` + as tabelas do estudo
-+ os gráficos padrão; com a interface (padrão), roda também a grade de N e
-grava `results/dados/<L>_*.js` e o `interface.html` da raiz. Substitui os
-antigos `{A..F}_export_resultados.py` e `{A..F}_build_interface.py`.
+Exportador genérico dos estudos (decisões nº154, nº168, nº171, nº190 e nº219): roda
+a matriz de um estudo (variantes × cenários) com o runner do motor e grava
+`results/<pasta do estudo>/<cenário>/` + as tabelas do estudo + os gráficos
+padrão; com a interface (padrão), roda também a grade de N e grava
+`results/dados/<L>_*.js` e o `interface.html` da raiz. Substitui os antigos
+`{A..F}_export_resultados.py` e `{A..F}_build_interface.py`.
 
 Uso:
     python src/scripts/exportar_estudo.py --estudo A
-    python src/scripts/exportar_estudo.py --estudo E --freq Q --dividendo carteira --sem-interface
+    python src/scripts/exportar_estudo.py --estudo E --freq Q --dividendo carteira --custo bruto --sem-interface
+    python src/scripts/exportar_estudo.py --estudo F --aporte 12000          # só os 6 com corretagem em R$ 12.000
+    python src/scripts/exportar_estudo.py --estudo A --saida /tmp/x          # grava em /tmp/x/results e /tmp/x/interface.html
     python src/scripts/exportar_estudo.py --so-interface        # só refaz o interface.html (sem rodar nada)
 
-Sem `--freq`/`--dividendo`, roda a matriz completa (6 cenários). As variantes
-vêm de `cases/<estudo>/config.yaml` (`estudo.variantes_do_estudo`), as mesmas
-que o notebook do estudo roda.
+Sem `--freq`/`--dividendo`/`--custo`, roda a matriz completa: os 12 cenários no
+aporte do config e os 6 com corretagem em cada outro aporte da grade
+(`config.APORTES`, nº219; `--sem-grade-aporte` roda só os 12). A grade de N da
+interface roda em todos os cenários (`--so-n-padrao-corretagem` limita os com
+corretagem ao N padrão, como era na nº194). As variantes vêm de
+`cases/<estudo>/config.yaml` (`estudo.variantes_do_estudo`), as mesmas que o
+notebook do estudo roda.
+
+`--saida RAIZ` troca a raiz de tudo o que é gravado: `RAIZ/results/<estudo>/`,
+`RAIZ/results/dados/` e `RAIZ/interface.html` (o diretório do dado é argumento
+de `payload.escrever_dados`, e trocar a constante do módulo não o desvia —
+incidente da nº194).
 """
 from __future__ import annotations
 
@@ -47,6 +58,14 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--estudo", help="letra do estudo (A..F)")
     p.add_argument("--freq", choices=config.FREQUENCIAS, help="só esta frequência (padrão: as duas)")
     p.add_argument("--dividendo", choices=config.TRATAMENTOS_DIVIDENDO, help="só este tratamento (padrão: os três)")
+    p.add_argument("--custo", choices=config.CUSTOS, help="só este custo (padrão: os dois, nº190)")
+    p.add_argument("--so-n-padrao-corretagem", action="store_true",
+                   help="só o N padrão nos cenários com corretagem (padrão: a grade de N inteira, nº219)")
+    p.add_argument("--aporte", type=float,
+                   help="só os cenários deste aporte anual (o do config: os 12; outro: os 6 com corretagem nele, nº219)")
+    p.add_argument("--sem-grade-aporte", action="store_true", help="só os 12 cenários do aporte do config (nº219)")
+    p.add_argument("--saida", type=Path, help="raiz alternativa de results/ e do interface.html (padrão: o repositório)")
+    p.add_argument("--metricas", nargs="+", help="só estas métricas (E/F/G; fumaça) em vez das do config.yaml")
     p.add_argument("--n-sims", type=int, help="simulações por variante aleatória no N padrão (padrão: o config.yaml)")
     p.add_argument("--n-sims-grade", type=int, default=100, help="simulações nos outros N da grade da interface (padrão: 100)")
     p.add_argument("--sem-graficos", action="store_true")
@@ -56,8 +75,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--so-interface", action="store_true", help="só regera o interface.html da raiz")
     args = p.parse_args(argv)
 
+    raiz = (args.saida or REPO_ROOT).resolve()
+    dir_results = raiz / "results"
+    dir_dados = dir_results / "dados"
+    destino_html = raiz / "interface.html"
     if args.so_interface:
-        print(f"gravado {render.renderizar_interface().relative_to(REPO_ROOT)}")
+        print(f"gravado {render.renderizar_interface(destino_html)}")
         return
     if not args.estudo:
         p.error("--estudo é obrigatório (ou --so-interface)")
@@ -65,25 +88,39 @@ def main(argv: list[str] | None = None) -> None:
     pasta = pasta_do_estudo(args.estudo)
     overrides = {"n_sims": args.n_sims} if args.n_sims else {}
     cfg = config.ConfigBacktest.carregar_yaml(pasta / "config.yaml", **overrides)
+    if args.metricas:
+        cfg.extra["metricas"] = list(args.metricas)
     descricao = " ".join(str(yaml.safe_load((pasta / "config.yaml").read_text(encoding="utf-8")).get("descricao", "")).split())
-    cenarios = [(f, t) for f, t in config.CENARIOS
-                if (args.freq is None or f == args.freq) and (args.dividendo is None or t == args.dividendo)]
+    grade = config.CENARIOS if args.sem_grade_aporte else config.cenarios_da_grade(base=cfg.aporte_anual)
+    if args.aporte is not None:
+        if float(args.aporte) == cfg.aporte_anual:
+            grade = config.CENARIOS
+        else:
+            grade = [config.Cenario(f, t, "corretagem", float(args.aporte)) for f in ("Q", "M") for t in config.TRATAMENTOS_DIVIDENDO]
+    cenarios = [c for c in grade
+                if (args.freq is None or c.frequencia == args.freq) and (args.dividendo is None or c.tratamento == args.dividendo)
+                and (args.custo is None or c.custo == args.custo)]
     ns = None if args.sem_interface else estudo.NS_INTERFACE
+    ns_corretagem = [cfg.n] if args.so_n_padrao_corretagem else ns
     print(f"Estudo {cfg.estudo} ({pasta.name}): {len(cenarios)} cenário(s), janela {cfg.periodo_inicio}–{cfg.periodo_fim}, "
-          f"N {ns or [cfg.n]}")
+          f"N {ns or [cfg.n]} (com corretagem: {ns_corretagem or [cfg.n]}); saída em {raiz}")
     t0 = time.time()
-    res = estudo.rodar_estudo(cfg, cenarios=cenarios, ns=ns, n_sims_grade=args.n_sims_grade, progresso=True)
-    destino = REPO_ROOT / "results" / pasta.name
+    res = estudo.rodar_estudo(cfg, cenarios=cenarios, ns=ns, n_sims_grade=args.n_sims_grade, progresso=True,
+                              ns_corretagem=ns_corretagem)
+    destino = dir_results / pasta.name
     gravados = [] if args.sem_resultados else estudo.exportar_resultados(res, destino)
     if not (args.sem_graficos or args.sem_resultados):
         gravados += viz.salvar_graficos_estudo(res, destino / "graficos")
     if not args.sem_interface:
-        gravados += payload.escrever_dados(res, pasta=pasta.name, descricao=descricao)
-        gravados.append(render.renderizar_interface())
+        gravados += payload.escrever_dados(res, dir_dados=dir_dados, pasta=pasta.name, descricao=descricao)
+        gravados.append(render.renderizar_interface(destino_html))
     print(f"{len(gravados)} arquivos gravados ({time.time() - t0:.0f}s)")
     for g in gravados:
         if str(g).endswith(".js") or str(g).endswith(".html"):
-            print(f"  {Path(g).relative_to(REPO_ROOT)}  {Path(g).stat().st_size / 1e6:.2f} MB")
+            print(f"  {Path(g).relative_to(raiz)}  {Path(g).stat().st_size / 1e6:.2f} MB")
+    if not args.sem_interface:
+        tamanhos = [f.stat().st_size for f in dir_dados.glob("*.js")]
+        print(f"{dir_dados}: {sum(tamanhos) / 1e6:.1f} MB no total, maior arquivo {max(tamanhos) / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":
