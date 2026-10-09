@@ -2,10 +2,13 @@
 Universo elegível mês a mês, a regra de 1 ticker por empresa e as
 classificações usadas pelos estudos B (setor) e C (crescimento × dividendos).
 
-Elegível no mês M (decisões nº139, nº160 e nº167): o ticker tem linha na base
-final em M (universo B3 mensal, nº118) e preço negociado em M nas três séries
-de fechamento (bruto, ex-dividendo e ajustado) — o mesmo universo nos três
-tratamentos de dividendo.
+Elegível no mês M (decisões nº139, nº160, nº167 e nº191): o ticker tem linha
+na base final em M — a base final só tem os meses dos anos em que o ticker é
+elegível pelo critério do NEFIN (pregões com volume acima de R$ 500 mil em
+mais de 80% dos pregões do ano anterior, listado antes de dezembro dele;
+calculado no notebook do universo, Etapa D) — e preço negociado em M nas três
+séries de fechamento (bruto, ex-dividendo e ajustado): o mesmo universo nos três
+tratamentos de dividendo. Base final sem as colunas do NEFIN é recusada.
 
 1 ticker por empresa (decisão nº150): entre as classes elegíveis de uma
 empresa (`CAD__ID_EMPRESA`), a de maior volume financeiro nos 12 meses que
@@ -28,6 +31,7 @@ BUCKETS_C = ["Crescimento", "Dividendos"]
 
 HISTERESE_LIQUIDEZ_PADRAO = 1.5
 JANELA_LIQUIDEZ_MESES = 12
+COLUNA_NEFIN = "UNIV__NEFIN_ANO_MEDICAO"  # ano t−1 da medição que pôs o ticker no universo do ano t (nº191)
 
 _COLUNAS_BASE = [
     "CAD__ID_EMPRESA",
@@ -112,6 +116,10 @@ def construir_universo(
     histerese: float = HISTERESE_LIQUIDEZ_PADRAO,
 ) -> Universo:
     """Universo elegível de `inicio` a `fim` ("AAAA-MM"), com a escolha de classe e o setor macro."""
+    if COLUNA_NEFIN not in data_io.colunas_base_final():
+        raise RuntimeError(
+            "a base final não tem a elegibilidade do NEFIN (decisão nº191): é anterior ao universo investível novo. "
+            "Rode a Etapa D de _construir_universo_investivel_cotahist.ipynb e depois _consolidar_dados.ipynb.")
     base = data_io.load_base_final(_COLUNAS_BASE, fim=fim)
     com_preco = base["COT__SITUACAO_PRECO"].eq("com_preco")
     tres_series = (
