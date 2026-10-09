@@ -1,9 +1,35 @@
-"""Interface v2 (decisão nº171): números do payload, envelope dos .js, RLE do universo, tokens e montagem do HTML."""
+"""Interface v2 (decisões nº171, nº190 e nº192): números do payload, envelope dos .js, RLE do universo, tokens, montagem do HTML, schema 3."""
 import math
 import re
 
-from engine import viz
+import pandas as pd
+
+from engine import config, viz
 from engine.interface import payload, render, tokens
+
+
+def test_schema_3_igual_no_payload_e_na_interface():
+    # nº190: cenários com custo e robustez nova; o JS recusa dado de outro schema
+    nucleo = (render.PASTA / "js" / "nucleo.js").read_text(encoding="utf-8")
+    assert payload.SCHEMA == 3 and f"B3.SCHEMA = {payload.SCHEMA};" in nucleo
+    assert "_corretagem" in nucleo and "B3.CUSTOS" in nucleo
+
+
+def test_rotulo_dos_12_cenarios():
+    assert set(viz.CENARIO_ROTULO) == {c.nome for c in config.CENARIOS} and len(viz.CENARIO_ROTULO) == 12
+    assert viz.CENARIO_ROTULO["Q_carteira"] == "trimestral · na carteira"
+    assert viz.CENARIO_ROTULO["M_acao_corretagem"] == "mensal · na própria ação · com corretagem"
+
+
+def test_linha_de_robustez_no_payload():
+    t = pd.DataFrame([{"diferença de CAGR vs Aleatório A": 0.0123456, "excesso anualizado (log)": 0.01, "IC90 inferior": -0.01,
+                       "IC90 superior": 0.03, "IC95 inferior": -0.02, "IC95 superior": 0.04, "p bootstrap (bruto)": 0.04,
+                       "p Newey-West": 0.05, "p Romano-Wolf (cenário)": 0.09, "p Romano-Wolf (global)": 0.3,
+                       "p Holm (cenário)": 0.12, "n testes (cenário)": 8, "n testes (global)": 96,
+                       "excesso mínimo detectável (80%)": 0.05, "p aleatorização": 0.2, "percentil na referência": 0.8}])
+    r = payload._robustez_linha(t, t.iloc[0])
+    assert r["diferenca"] == 0.012346 and r["p_rw"] == 0.09 and r["p_rw_global"] == 0.3 and r["n_testes_global"] == 96
+    assert r["ic95"] == [-0.02, 0.04] and r["p_aleat"] == 0.2 and r["mde"] == 0.05
 
 
 def test_numero_com_5_algarismos_significativos():
