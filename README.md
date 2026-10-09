@@ -6,48 +6,102 @@ viés de antecipação), da Economatica.
 
 ## Objetivo
 
-A pergunta central é: **estratégias baseadas em fundamentos batem uma
-seleção aleatória de ações, no mercado brasileiro, em bases
-point-in-time?**
+O projeto testa, com dado point-in-time da B3, uma visão de investimento
+**fundamentalista**: cada empresa tem um valor justo, estimado individualmente
+a partir dos fundamentos dela; compra-se quando o preço está abaixo do valor
+justo, com margem de segurança (entre as candidatas, a maior margem, com um
+teto contra margens exageradas); vende-se quando a tese se realiza — o preço
+alcança o valor justo, ou ele mais um prêmio fixado antes — ou quando ela
+quebra (o fundamento piora); e a tese precisa de tempo para amadurecer.
 
-Em vez de ir direto para um modelo multifator, o projeto sobe uma escada de
-complexidade, isolando **uma variável por vez**, sempre comparado contra o
-mesmo chão: o excesso sobre a seleção aleatória (Estudo A) **na mesma janela
-e no mesmo cenário**, ao lado do CDI e do Ibovespa. Estudos que giram a
+O objetivo é o **fundamentalista sistemático**: essa hipótese executada por
+regras fixas e testáveis, medida contra a seleção aleatória, o CDI e o
+Ibovespa. A diferença para um estudo quant está na natureza da hipótese, não
+nas ferramentas:
+
+| | Hipótese | Decisão |
+|---|---|---|
+| Quant/fatorial | uma característica prevê o retorno médio de muitas ações | ranking relativo; sempre há um top N |
+| Fundamentalista | esta empresa vale V > P; o preço converge para o valor | absoluta, empresa a empresa; pode ficar em caixa |
+| **Fundamentalista sistemático** | a hipótese fundamentalista, por regras fixas e testáveis | absoluta, por regra escrita antes — **o objetivo do projeto** |
+
+Quando o "valor justo" é só uma métrica vezes uma constante, o ranking pela
+margem é o ranking pela métrica, e o estudo continua quant. Ele só diverge com
+múltiplo justificado pelos fundamentos da empresa, fundamento normalizado,
+combinação dos métodos aplicáveis a ela e limiar absoluto, com caixa quando
+nada passa (`DECISOES.md`, nº195).
+
+O projeto sobe uma escada de estudos, isolando **uma variável por vez**, sempre
+contra o mesmo chão: o excesso sobre a seleção aleatória (Estudo A) **na mesma
+janela e no mesmo cenário**, ao lado do CDI e do Ibovespa. Estudos que giram a
 carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado.
 
-| Etapa | O que testa | Isola |
-|---|---|---|
-| A | Aleatório puro, universo elegível inteiro | nada — é o baseline |
-| B | Aleatório dentro de 1 setor macro por vez (10 variantes) | efeito setorial |
-| C | Aleatório dentro de 1 bucket de estilo por vez (Crescimento/Dividendos, por DY) | efeito de estilo de dividendo |
-| D | Aleatório, mas só compra quando o mercado está "barato" (earnings yield − CDI); caixa rende CDI nos meses "caros" | efeito de timing de mercado por valuation |
-| E | Ranking por 1 métrica de valuation por vez, sem sorteio (top-N do ranking), 8 variantes comparáveis | primeira regra de seleção não-aleatória, isolada por métrica |
-| F | Igual a E (mesmas 8 métricas, mesmo universo), mas vende ao sair do top-N (rotação) e paga imposto de ganho de capital; régua própria: a **rotação sorteada** (mesmo motor, N e imposto, ranking sorteado a cada rodada) | efeito de rotação de carteira vs. buy-and-hold, e o sinal de valuation vs. a rotação sem sinal |
-| G | Combinação simples de mais de uma métrica de valuation como critério único de seleção | efeito de combinar sinais de valuation |
-| H+ | Árvore de decisão / ML sobre múltiplos sinais | combinação de sinais mais geral |
+| Fase | Etapa | O que testa | Natureza |
+|---|---|---|---|
+| 1 — réguas | A | Aleatório puro, universo elegível inteiro | régua: o baseline |
+| 1 — réguas | B | Aleatório dentro de 1 setor macro por vez (10 variantes) | régua condicionada: efeito setorial |
+| 1 — réguas | C | Aleatório dentro de 1 bucket de dividend yield por vez (Dividendos; "Crescimento" = DY zero ou abaixo da mediana das pagadoras, nenhum crescimento medido) | régua condicionada: estilo de dividendo |
+| 1 — réguas | D | Aleatório, mas só compra quando o mercado está "barato" (earnings yield − CDI); caixa rende CDI nos meses "caros" | condicionamento: timing de mercado |
+| 1 — quant | E | Ranking por 1 métrica de valuation por vez, top-N sem sorteio, nunca vende (8 métricas) | quant de comparação: "ser barato prevê retorno?" |
+| 1 — quant | F | Igual a E, mas vende ao sair do top-N e paga imposto; régua própria: a **rotação sorteada** | quant de comparação: rotação × nunca vender |
+| 1 — quant | G | Igual a F, mudando só a regra de venda: mantém a posição enquanto ela está no top 2N e só a vende 12 meses depois da 1ª compra, para dar tempo à tese; réguas: o F na mesma métrica e a rotação sorteada com a mesma regra | quant de comparação |
+| 2 | H (proposto) | Valor justo por fórmula individual (lucro residual, Gordon, DCF por value drivers; EPV, Bazin, Graham e comparáveis reportados), em 3 cenários (conservador, base, otimista), só onde a matriz de aplicabilidade permite; compra abaixo do valor conservador, caixa quando nada passa, venda no valor base ou otimista, ou pela tese quebrada | fundamentalista sistemático |
+| 2b | I (proposto) | Valor justo combinado por cenário (mediana dos métodos aplicáveis), com penalidade por divergência entre métodos e pela largura entre cenários | fundamentalista sistemático |
+| 3 | J (proposto) | Qualidade por critérios absolutos por empresa | fundamentalista sistemático |
+| 4 | K (proposto) | Valor justo só entre as empresas aprovadas em qualidade | fundamentalista sistemático |
 
-Cada estudo roda em **6 cenários** — duas dimensões do mesmo config, nunca
-estudos separados:
+A–D são réguas e condicionamentos; E, F e G são estudos quant de fator valor —
+a base de comparação, não o caminho final do projeto. Árvore de decisão e
+aprendizado de máquina não fazem parte do projeto: aprendem padrões gerais do
+passado, sem avaliar cada empresa individualmente (nº195). Os métodos de valor
+justo e os insumos de custo de capital pesquisados estão em
+`references/VALOR_JUSTO_METODOS.md`; os pontos ainda a fixar antes da fase
+fundamentalista, em `DECISOES.md` (nº202).
+
+Cada estudo roda em **12 cenários** — três dimensões do mesmo config, nunca
+estudos separados — e, nos com corretagem, em **4 aportes anuais** (a quarta
+dimensão, nº219):
 
 | | `nenhum` | `acao` | `carteira` |
 |---|---|---|---|
 | série de preço | `EX_DIVIDENDO` | `AJUSTADO` | `EX_DIVIDENDO` |
 | provento em dinheiro | retirado | reinvestido na própria ação, na data-ex | creditado no mês da data-ex e reinvestido pelo critério do estudo na rodada seguinte |
 
-× frequência das rodadas (compra e aporte): **Q** (trimestral, R$ 1.000 por
-rodada) ou **M** (mensal, R$ 333,33); a marcação é sempre mensal. Os resultados
-de um cenário ficam em `results/<estudo>/<frequência>_<tratamento>/` (ex.:
-`Q_carteira`). Janela comum: **1997-01 a 2025-12** (o D simula de 1999-01,
-por precisar de 24 meses de histórico do sinal).
+× frequência das rodadas (compra e aporte): **Q** (trimestral, um quarto do
+aporte anual por rodada) ou **M** (mensal, um doze avos); a marcação é sempre
+mensal.
+× custo: **bruto** (sem custo de transação) ou **corretagem** (a corretagem
+histórica de pessoa física em cada compra e venda; o CDI e o Ibovespa de
+referência viram os investíveis, com o custo que a pessoa física pagava na
+época — fundo DI e Tesouro Selic, fundo indexado e BOVA11).
+× aporte anual: **R$ 4.000, 12.000, 36.000 ou 60.000**. No bruto a quota não
+depende do aporte, e o R$ é reescalado; com corretagem, a parte fixa pesa mais
+nos aportes pequenos, e cada aporte é um cenário.
+Os resultados de um cenário ficam em
+`results/<estudo>/<frequência>_<tratamento>[_corretagem][_a<aporte>]/` (ex.:
+`Q_carteira`, `Q_carteira_corretagem`, `Q_carteira_corretagem_a12000`; o aporte
+de R$ 4.000 fica sem sufixo). **Cenário principal**: trimestral, dividendo na
+carteira, com corretagem, R$ 12.000 por ano e N = 10
+(`Q_carteira_corretagem_a12000`); o resto é robustez. Janela comum:
+**1997-01 a 2025-12** (o D simula de 1999-01, por precisar de 24 meses de
+histórico do sinal).
 
-Cada etapa vive em `cases/<letra>_<nome>/` (1 notebook + `config.yaml`). O
-histórico completo de como a tabela acima evoluiu está em `DECISOES.md`.
+Cada etapa vive em `cases/<letra>_<nome>/`: o notebook (a fonte), o
+`config.yaml` e o `METODO.md` — a especificação do método atual do estudo,
+escrita a partir do código (nº196). O histórico completo de como a tabela
+acima evoluiu está em `DECISOES.md`.
 
 ## Meios
 
 - **Dado point-in-time da Economatica** (`data/base_final/`): 1 linha por
-  ticker × mês elegível, cada balanço só a partir de quando ficou público.
+  ticker × mês do universo investível, cada balanço só a partir de quando
+  ficou público.
+- **Universo investível pelo critério do NEFIN**: no ano t, as ações com
+  volume diário acima de R$ 500 mil em mais de 80% dos pregões de t−1
+  (listadas antes de dezembro de t−1), medido no COTAHIST — a lista do ano só
+  usa o ano anterior. As extrações cobrem um superconjunto (o universo de
+  extração, com o filtro de liquidez mensal), e o universo investível é
+  filtrado dele.
 - **A unidade é a empresa**: no máximo 1 ticker por empresa por rodada, a
   classe mais líquida em 12 meses (com histerese), no sorteio e no ranking.
 - **Monte Carlo como baseline**: toda variante com sorteio roda como
@@ -61,8 +115,18 @@ histórico completo de como a tabela acima evoluiu está em `DECISOES.md`.
   mercado.
 - **Um motor, muitos estudos**: cada regra de seleção é só uma função de
   "quais tickers, que peso, em que período" — o resto (avançar no tempo,
-  aplicar retorno, comparar com benchmark, os 6 cenários) é compartilhado,
+  aplicar retorno, comparar com benchmark, os 12 cenários) é compartilhado,
   vive em `src/engine/` e não é duplicado por estudo (ver `CLAUDE.md`).
+- **Premissas de valuation** (fase fundamentalista, nº204): de mercado (iguais
+  para todas as empresas na data — juro real, g de longo prazo pelo PIB
+  esperado do Focus, sempre nacionais), da empresa (regra fixa sobre o
+  histórico dela) ou de método (fixas, da literatura); point-in-time,
+  escritas antes e nunca escolhidas pelo retorno do backtest.
+- **Inferência para série temporal**: o excesso sobre cada referência é
+  testado por bootstrap estacionário studentizado (erro de Newey-West, hipótese
+  nula imposta), com Romano-Wolf para as comparações múltiplas e, nas
+  estratégias determinísticas, teste de aleatorização contra as simulações do
+  aleatório.
 
 ### As 8 decisões de design que evitam viés implícito no motor
 
@@ -81,17 +145,24 @@ mudança futura é registrada em `DECISOES.md`, não só no código.
    tipo do evento). Revista em 03/10/2026 (`DECISOES.md`, nº180).
 3. **O dividendo é uma dimensão do cenário**, não uma escolha fixa:
    retirado (`nenhum`), reinvestido na própria ação (`acao`) ou reinvestido
-   pelo critério do estudo (`carteira`, o desenho original). Todo caixa
-   parado rende CDI.
+   pelo critério do estudo (`carteira`, o desenho original). O JCP entra
+   líquido do IR retido na fonte nos três (no `acao`, a série ajustada é
+   corrigida pelo fator do evento); dividendo é isento. Todo caixa parado
+   rende CDI.
 4. **Baseline aleatório = 500 simulações Monte Carlo**; reportar
    distribuição (mediana + percentil 10/90), nunca um sorteio só.
 5. **Janelas móveis sobrepostas não são observações independentes** — a
-   robustez usa blocos não sobrepostos de 1 ano e bootstrap de blocos.
+   robustez usa blocos não sobrepostos de 1 ano e o bootstrap estacionário.
 6. **Disciplina point-in-time é do código de seleção**, não só do dado —
    em cada mês, usa só o que era conhecido até aquela data.
-7. **Sem custo de transação** — simplificação explícita, que pesa mais no
-   cenário mensal e na rotação; F paga imposto de ganho de capital, sem
-   corretagem.
+7. **O custo é uma dimensão do cenário**: `bruto` (sem custo de transação)
+   ou `corretagem` (a corretagem histórica de pessoa física por ordem —
+   tabela da Bovespa até 1999, taxa fixa de home broker até 2018/08, zero
+   depois, com ISS), calculada em cada aporte da grade; com ela, CDI e
+   Ibovespa pagam o custo de investir neles na época. Corretagem e, no F e
+   no G, o imposto de ganho de capital são custo do mês em que são pagos,
+   também no índice de quota. Emolumentos, spread e impacto de mercado ficam
+   fora.
 8. **Garimpo de hipótese**: antes de rodar cada etapa, registrar por
    escrito a expectativa — evita reescrever a narrativa depois do
    resultado.
@@ -100,19 +171,26 @@ mudança futura é registrada em `DECISOES.md`, não só no código.
 
 ```
 backtests_fundamentalist_b3/
-├── interface.html                      # interface interativa única (abre com duplo clique, offline): os 6 estudos,
-│                                        # os 6 cenários como controles e o comparador; lê results/dados/*.js
-├── cases/                              # fonte de cada estudo: 1 notebook + config.yaml (o notebook é a fonte)
-│   ├── A_aleatorio_universo/           # Estudo A — seleção aleatória, universo inteiro
-│   ├── B_aleatorio_setorial/           # Estudo B — aleatório restrito a 1 setor por vez
-│   ├── C_crescimento_vs_dividendos/    # Estudo C — aleatório, bucket Crescimento vs. Dividendos
-│   ├── D_aleatorio_timing_valuation/   # Estudo D — aleatório + timing de mercado (earnings yield vs. CDI)
-│   ├── E_ranking_valuation/            # Estudo E — ranking por métrica de valuation, top-N sem sorteio
-│   └── F_rotacao_valuation/            # Estudo F — igual a E, mas com rotação (vende ao sair do top-N)
+├── interface.html                      # interface interativa única (abre com duplo clique, offline): os 7 estudos,
+│                                        # os cenários (frequência, dividendo, custo, aporte) como controles e o comparador;
+│                                        # lê results/dados/*.js
+├── cases/                              # fonte de cada estudo (o notebook é a fonte, nunca gerado por script)
+│   ├── A_aleatorio_universo/           # Estudo A — régua: seleção aleatória, universo inteiro
+│   │   ├── A_backtests.ipynb           # monta o config, roda o runner do motor e lê o resultado
+│   │   ├── config.yaml                 # parâmetros do estudo
+│   │   └── METODO.md                   # o método atual, escrito a partir do código (rótulo, universo, sinal,
+│   │                                    #   compra, venda, dividendos, custos, réguas, parâmetros, limitações)
+│   ├── B_aleatorio_setorial/           # Estudo B — régua condicionada: aleatório restrito a 1 setor por vez
+│   ├── C_crescimento_vs_dividendos/    # Estudo C — régua condicionada: bucket de DY (Dividendos × "Crescimento")
+│   ├── D_aleatorio_timing_valuation/   # Estudo D — condicionamento: aleatório + timing de mercado (earnings yield vs. CDI)
+│   ├── E_ranking_valuation/            # Estudo E — quant de comparação: ranking por métrica de valuation, top-N
+│   ├── F_rotacao_valuation/            # Estudo F — quant de comparação: igual a E, com rotação (vende ao sair do top-N)
+│   └── G_rotacao_venda_lenta/          # Estudo G — quant de comparação: o F com venda só fora do top 2N e após 12 meses
+│                                        # (B–G com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
-│   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 2)
+│   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 3)
 │
 ├── src/
 │   ├── engine/                         # motor compartilhado, importável — nunca duplicado por estudo
@@ -120,28 +198,29 @@ backtests_fundamentalist_b3/
 │   │   ├── universe.py                 # universo elegível por mês; 1 classe por empresa (liquidez, histerese); buckets de C
 │   │   ├── setores.py                  # setor da Economatica → 10 setores macro (NAICS só dentro de "Outros")
 │   │   ├── selection.py                # regras de seleção (aleatória; ranking top-N por métrica)
-│   │   ├── portfolio.py                # simulação: as 3 séries de preço, proventos, rodadas Q/M, fim de série, rotação
+│   │   ├── portfolio.py                # simulação: as 3 séries de preço, proventos (JCP líquido), rodadas Q/M, fim de série,
+│   │   │                                #   rotação com imposto e regra de venda (F e G), corretagem por ordem
+│   │   ├── custos.py                   # corretagem histórica de pessoa física por período; custo do CDI e do Ibovespa investíveis
 │   │   ├── deslistagem.py              # classifica cada fim de série: mesmo papel renomeado, outra classe, deslistagem
 │   │   ├── valuation.py                # as 8 métricas de valuation (na forma de rendimento) sobre a base final, pisos/tetos
 │   │   ├── timing.py                   # sinal de timing de mercado (earnings yield vs. CDI) do Estudo D
 │   │   ├── monte_carlo.py              # repete o motor N vezes com seeds independentes, agrega a distribuição
-│   │   ├── benchmarks.py               # CDI, Selic, IPCA, Ibovespa por frequência; deflator IPCA
+│   │   ├── benchmarks.py               # CDI, Selic, IPCA, Ibovespa por frequência (Economatica); deflator IPCA
 │   │   ├── metrics.py                  # índice de quota, CAGR, volatilidade, drawdown, Sharpe/Sortino/Calmar, blocos
-│   │   ├── robustez.py                 # bootstrap de blocos e correção de Bonferroni
-│   │   ├── estudo.py                   # runner: variantes × 6 cenários × N, réguas (A_ref, ROT_ref), tabelas, exportação
+│   │   ├── robustez.py                 # bootstrap estacionário studentizado, Newey-West, Romano-Wolf, Holm, aleatorização, poder
+│   │   ├── estudo.py                   # runner: variantes × cenários × N, réguas (A_ref, ROT_ref, o F no G), tabelas, exportação
 │   │   ├── config.py                   # schema do config e gravação do config_usado.json
 │   │   ├── viz.py                      # paleta de cores e gráficos padrão (matplotlib) dos estudos
-│   │   └── interface/                  # interface v2: payload.py (dado, schema 2), render.py (monta o interface.html),
+│   │   └── interface/                  # interface v2: payload.py (dado, schema 3), render.py (monta o interface.html),
 │   │                                    # tokens.py (css/tokens.css gerado do viz.py), templates/, css/, js/ (módulos
 │   │                                    # sob window.B3) e vendor/ (ECharts 6, Apache-2.0, embutido no HTML)
 │   │
 │   ├── scripts/                        # utilitários que rodam localmente, fora do motor importável
-│   │   ├── exportar_estudo.py                             # exportador genérico: --estudo X [--freq] [--dividendo];
+│   │   ├── exportar_estudo.py                             # exportador genérico: --estudo X [--freq] [--dividendo] [--aporte] [--saida];
 │   │   │                                                  # grava results/<estudo>/, results/dados/ e o interface.html
 │   │   ├── auditoria_point_in_time.py                     # auditoria sob demanda: nenhum insumo usado antes de ficar público
 │   │   ├── auditoria_metricas_cegas.py                    # auditoria sob demanda: as 8 métricas refeitas das extrações brutas × motor
 │   │   ├── auditoria_simulacao.py                         # auditoria sob demanda: carteira de 1 ação e carteira em caixa × cálculo à mão
-│   │   ├── _baixar_ibovespa.py                            # baixa a série diária do Ibovespa para data/external/
 │   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
 │   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
 │   │   ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
@@ -153,6 +232,8 @@ backtests_fundamentalist_b3/
 │   │   ├── _extrair_indicadores_financeiros_economatica.ipynb  # extrai os 67 indicadores financeiros (série trimestral)
 │   │   ├── _extrair_indicadores_mercado_economatica.ipynb # extrai os 15 indicadores de mercado (série mensal) e audita
 │   │   │                                                  # o point-in-time (data de divulgação × data do balanço)
+│   │   ├── _extrair_series_macro_economatica.ipynb        # sonda + extrai NTN-B, CDI, Selic, Ibovespa, IPCA e beta; lê o Focus
+│   │   │                                                  # do BCB (2 CSV); monta as premissas de mercado mensais, point-in-time
 │   │   ├── _consolidar_dados.ipynb                        # último a rodar: junta as 7 extrações no universo mensal, point-in-time
 │   │   │                                                  # → data/base_final/
 │   │   ├── _opcionais_economatica.py                      # texto do 12º argumento consolidado/individual das fórmulas
@@ -165,8 +246,9 @@ backtests_fundamentalist_b3/
 ├── data/                                # não versionado (.gitignore) — grande, binário e/ou reproduzível da origem
 │   ├── README.md                       # o único arquivo versionado de data/: o que fica aqui e como reobter
 │   ├── B3_COTAHIST/                    # arquivos anuais da B3 (entrada do universo investível)
-│   ├── universo_investivel/            # saída de _construir_universo_investivel_cotahist.ipynb: etapas A/B/final,
-│   │   └── identidade/                 # funil de auditoria, manifest e histórico; .xlsx das 2 rodadas de identidade
+│   ├── universo_investivel/            # saída de _construir_universo_investivel_cotahist.ipynb: etapas A/B, universo de
+│   │   │                                # extração, elegibilidade anual do NEFIN (Etapa D), funil, manifest e histórico
+│   │   └── identidade/                 # .xlsx das 2 rodadas de identidade
 │   ├── cotacoes_economatica/           # Cotações (as 3 séries de fechamento e o volume); atributos/ com os .xlsx
 │   ├── proventos_economatica/          # Proventos extraídos + proventos_estruturados.parquet
 │   ├── quantidade_acoes_economatica/   # Quantidade de Ações
@@ -174,9 +256,10 @@ backtests_fundamentalist_b3/
 │   ├── demonstrativos_financeiros_economatica/  # bases longa/larga, controles, relatórios, manifest; atributos/ (.xlsx)
 │   ├── indicadores_financeiros_economatica/     # bases longa/larga, relatórios, manifest; teste_validacao/, atributos/
 │   ├── indicadores_mercado_economatica/         # bases longa/larga, auditoria point-in-time, manifest; atributos/
+│   ├── series_macro_economatica/       # sonda/, atributos/, bcb_focus/ (Focus do BCB), séries macro longas (CDI, Selic,
+│   │                                    # IPCA e Ibovespa que o motor lê), premissas de mercado mensais, beta mensal, manifest
 │   ├── base_final/                     # saída de _consolidar_dados.ipynb: base_final (.parquet/.csv), dicionário de
 │   │                                    # colunas, relatório de auditoria, manifest.json (versão/hash de cada fonte)
-│   ├── external/                       # séries externas: CDI, Selic, IPCA, Ibovespa
 │   ├── raw_cvm_fca/                    # valor_mobiliario da CVM, lido pelo notebook do universo
 │   └── setor_mapping.csv               # mapa setorial da era CVM (o motor atual usa src/engine/setores.py)
 │
@@ -184,7 +267,9 @@ backtests_fundamentalist_b3/
 │   ├── BacktestingEfeitoValor.pdf
 │   ├── catalogo_dados_disponiveis_via_add_in_economatica.md  # catálogo de todas as extrações via Add-in
 │   ├── ANALISE_MIGRACAO_ARQUITETURA.md # levantamento de 01/10/2026 antes da refatoração (interface, CDI 1986–1994)
-│   └── VALIDACAO_METODOLOGICA.md       # relatório de validação de 02/10/2026: auditorias, literatura e fontes
+│   ├── VALIDACAO_METODOLOGICA.md       # relatório de validação de 02/10/2026: auditorias, literatura e fontes
+│   └── VALOR_JUSTO_METODOS.md          # pesquisa de 07/10/2026: métodos de valor justo, matriz de aplicabilidade,
+│                                        #   insumos de custo de capital e crescimento, fontes
 │
 ├── pytest.ini                          # `python -m pytest -q` (tudo) ou `-m "not dados"` (sem a base real)
 ├── DECISOES.md                         # log cronológico de tudo: prompts, decisões, bugs, resultados (append-only)
@@ -194,18 +279,24 @@ backtests_fundamentalist_b3/
 
 ### O que cada `results/<estudo>/` contém
 
-- `<frequência>_<tratamento>/` (6 pastas): `config_usado.json` (o config
-  exato, com as duas dimensões do cenário e o sha da base final),
+- `<frequência>_<tratamento>[_corretagem][_a<aporte>]/` (30 pastas: os 12
+  cenários e os 6 com corretagem em cada outro aporte): `config_usado.json`
+  (o config exato, com as dimensões do cenário e o sha da base final),
   `metrics_resumo` (CAGR, volatilidade, drawdown, Sharpe, Sortino, Calmar,
   excesso sobre CDI e sobre o aleatório A, valor final e aporte nominal e
   corrigido pelo IPCA), `equity_curve` (quota e valor em R$ por mês, mediana
   e p10/p90, com CDI e Ibovespa) e `auditoria_ilustrativa.csv` (a simulação
   ilustrativa mês a mês).
 - Tabelas do estudo: `resumo_cenarios.csv`, `vitorias_blocos.csv`,
-  `robustez_vs_cdi.csv`, `robustez_vs_aleatorio.csv` (e, no F,
-  `robustez_vs_rotacao.csv`), `variantes.json`.
+  `robustez_vs_cdi.csv`, `robustez_vs_aleatorio.csv` (e, no F e no G,
+  `robustez_vs_rotacao.csv`; no G, `robustez_vs_f.csv`: excesso, IC, p bruto,
+  Romano-Wolf no cenário e global, Holm, mínimo detectável e, nas
+  determinísticas, aleatorização) — uma família de testes por aporte, os
+  outros aportes com o sufixo `_a<aporte>`; `perda_corretagem_por_aporte.csv`;
+  no F e no G, `operacional.csv` (giro, ordens, imposto, corretagem,
+  permanência) e `diagnostico_vendas.csv`; `variantes.json`.
 - `graficos/*.png` — rentabilidade e vitórias por cenário, e cada variante
-  nos 6 cenários.
+  nos cenários.
 
 O notebook do estudo (`cases/`) grava essa pasta; o
 `src/scripts/exportar_estudo.py` chama as mesmas funções do motor e grava
@@ -219,7 +310,8 @@ também o dado da interface (`results/dados/`) e o `interface.html`.
    unificação de ticker antigo, liquidez) → rodada 1 no Excel (ISIN) →
    rodada 2 no Excel (série bruta dos candidatos e dos confirmados, para
    provar identidade de ticker sem ISIN ou renomeado — inclusive pela busca
-   reversa) → Etapa C (universo final + auditoria de cada passo).
+   reversa) → Etapa C (universo de extração + auditoria de cada passo) →
+   Etapa D (universo investível pelo critério do NEFIN, sem Excel).
 2. `_extrair_dados_cadastrais_economatica.ipynb`
 3. `_extrair_cotacoes_economatica.ipynb`
 4. `_extrair_proventos_economatica.ipynb` (usa `cotacoes_mensais.parquet`)
@@ -235,15 +327,34 @@ também o dado da interface (`results/dados/`) e o `interface.html`.
 8. `_extrair_indicadores_mercado_economatica.ipynb` — os 15 indicadores da
    seção 8, série mensal; a auditoria point-in-time usa a data de divulgação
    extraída em 6.
-9. `_consolidar_dados.ipynb` — base final: recusa rodar se alguma das 7
-   extrações não foi gerada no universo atual.
+9. `_consolidar_dados.ipynb` — base final, com as linhas do universo
+   investível (NEFIN): recusa rodar se alguma das 7 extrações, ou a
+   elegibilidade do NEFIN, não foi gerada no universo atual.
+10. `_extrair_series_macro_economatica.ipynb` — séries macro e de juros
+    (NTN-B, CDI, Selic, Ibovespa, IPCA e beta pela Economatica; IPCA
+    esperado e PIB esperado do Focus pelo BCB) → `data/series_macro_economatica/`
+    (`series_macro_longo`, `premissas_mercado_mensal`, `beta_mensal`);
+    independe da base final; termos da seção 9.9 do catálogo. Execução:
+    1. sonda já calculada em `sonda/` (para recalcular:
+       `python src/scripts/_calcular_excels_economatica.py --pasta "data/series_macro_economatica/sonda" --espera 180 --refazer`);
+    2. etapa 0 (lê a sonda);
+    3. etapa 1 (gera os `.xlsx` que faltam);
+    4. calcular:
+       `python src/scripts/_calcular_excels_economatica.py --pasta "data/series_macro_economatica/atributos"`;
+    5. etapa 2 (lê os `.xlsx`);
+    6. baixar os 2 CSV do Focus em `bcb_focus/` (links no `LEIA-ME.md` da
+       pasta), quando faltarem ou para atualizar;
+    7. etapa 2b (lê o Focus do BCB e confere com a sonda);
+    8. etapa 2c (grava as bases; o motor lê CDI, Selic, IPCA e Ibovespa de
+       `series_macro_longo`).
 
 O cálculo dos `.xlsx` no Excel pode ser feito por
 `_calcular_excels_economatica.py --pasta <pasta de .xlsx>`. O texto que pede o
 balanço individual (variante dos passos 6–8) é definido em
 `_opcionais_economatica.py`.
 
-Todas as extrações leem `data/universo_investivel/universo_final.parquet`.
+Todas as extrações leem `data/universo_investivel/universo_final.parquet` —
+o universo de extração, um superconjunto do universo investível.
 Quando o universo muda, cada uma percebe sozinha que seus `.xlsx` foram
 gerados para outra lista de tickers e os regera por inteiro; a consolidação
 recusa arquivo de outro universo. Detalhes nas decisões nº118 e nº119 de
@@ -251,11 +362,13 @@ recusa arquivo de outro universo. Detalhes nas decisões nº118 e nº119 de
 
 ## Status
 
-O motor lê a base Economatica (`data/base_final/`), roda os 6 cenários por
+O motor lê a base Economatica (`data/base_final/`), roda os 12 cenários por
 estudo e tem suíte de testes em `src/tests/`. Os Estudos A–F rodam ponta a
 ponta na janela 1997-01 a 2025-12, com resultado em `results/` e na
-interface única da raiz. DCF e NAV (Estudo E/F) continuam pendentes de dado
-externo. Para o estado exato de cada módulo, cada estudo e cada decisão — e
+interface única da raiz; o G está implementado e entra no resultado na
+próxima exportação. DCF e NAV ficam fora do E e do F (nº42); na fase
+fundamentalista, o DCF sai e o NAV depende do dado de participações (nº197).
+Para o estado exato de cada módulo, cada estudo e cada decisão — e
 para os resultados — ver `DECISOES.md`, que é o único lugar deste projeto
 onde esse histórico é mantido.
 
@@ -265,9 +378,14 @@ O motor foi validado de forma independente (`DECISOES.md`, nº176–nº178): as
 contas, o point-in-time e a reprodutibilidade conferem. O que fica de pé, e
 acompanha qualquer número citado deste projeto:
 
-1. **Sem custo de transação, spread nem impacto de mercado** (decisão de design
-   nº7). Pesa mais no mensal e na rotação (F), que gira boa parte da carteira
-   a cada rodada.
+1. **Custo de transação parcial**: a corretagem histórica entra só nos
+   cenários `corretagem` e é calculada em 4 aportes (R$ 4.000 a 60.000 por
+   ano) — com a parte fixa, o resultado não é proporcional ao aporte. O caixa
+   parado rende o CDI sem custo, enquanto as réguas CDI e Ibovespa, com
+   corretagem, pagam o custo da época.
+   Emolumentos e taxa de liquidação da B3, spread, impacto de mercado e
+   custódia não são modelados; pesam mais no mensal e na rotação (F), que gira
+   boa parte da carteira a cada rodada.
 2. **Data de divulgação estimada antes de 2010**: sem a data observada, cada
    balanço entra 90 dias (ITR) ou 140 dias (DFP) depois da data do balanço, e
    a base não guarda a versão original dos balanços reapresentados.
@@ -280,19 +398,19 @@ acompanha qualquer número citado deste projeto:
    contam como empresas distintas.
 6. **Consolidado × individual**: onde não há balanço consolidado, a Economatica
    serve o individual.
-7. **Universo amplo e ilíquido**: basta negociar em 3 dias e somar R$ 10 mil
-   no mês, com pesos iguais; o filtro de identidade na Economatica de hoje
-   tira parte dos candidatos de 1997–2000.
+7. **Universo do NEFIN**: o limiar de R$ 500 mil por dia é nominal, muito
+   mais restritivo em 1997 que em 2025 — em 1997–2000 o universo tem menos de
+   30 empresas por mês, e N = 10 cobre boa parte dele; a classe de cada empresa
+   segue a regra do motor (a mais líquida em 12 meses), não a do NEFIN; e o
+   filtro de identidade na Economatica de hoje tira parte dos candidatos de
+   1997–2000.
 8. **Incorporação por outra empresa é perda total** (sem o tipo do evento na
    base); só a troca de classe da mesma empresa é tratada como venda.
-9. **No F, a régua é a rotação sorteada**, que é uma só para as 8 métricas e
-   gira mais que o ranking; e o imposto sai do valor em R$, mas não do índice
-   de quota (`DECISOES.md`, nº183).
-10. **Significância**: o p-valor do bootstrap não é centrado sob a hipótese
-    nula, e o Bonferroni corrige só dentro de cada cenário.
+9. **No F e no G, a régua é a rotação sorteada** (com a regra de venda do
+   estudo), que é uma só para as 8 métricas e gira mais que o ranking.
 
 Os números de cada ressalva e o relatório completo estão em `DECISOES.md`
-(nº176–nº184) e em `references/VALIDACAO_METODOLOGICA.md`.
+(nº176–nº193) e em `references/VALIDACAO_METODOLOGICA.md`.
 
 ## Literatura de referência
 
@@ -307,3 +425,6 @@ Os números de cada ressalva e o relatório completo estão em `DECISOES.md`
 - LuxAlgo — *Top 7 Metrics for Backtesting Results*.
 - Quantt — *Sharpe Ratio: Formula, Calculation & How to Use It*.
 - Swan Global Investments — *Trailing vs. Rolling Returns*.
+- Métodos de valor justo (Ohlson, Gordon, Graham, Bazin, Greenwald,
+  Damodaran) e fontes dos insumos de custo de capital:
+  `references/VALOR_JUSTO_METODOS.md`.
