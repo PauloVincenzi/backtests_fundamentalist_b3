@@ -1,19 +1,22 @@
 """
-Dado da interface v2, schema 2 (decisão nº171). Três tipos de arquivo em
+Dado da interface v2, schema 3 (decisões nº171 e nº190). Três tipos de arquivo em
 `results/dados/`, todos `.js` que chamam `window.B3.registrar(chave, dado)` —
 `<script src>` funciona em `file://`, `fetch` não:
 
-- `<L>_<cenario>.js` (ex. `A_Q_carteira.js`): séries mediana/p10/p90 da quota
-  e do valor por N da grade (D13), resumo e blocos de 1 ano por N, robustez,
-  composição da carteira ilustrativa nos checkpoints (dezembro e o último
-  mês) e as compras de cada rodada;
+- `<L>_<cenario>.js` (ex. `A_Q_carteira.js`, `A_Q_carteira_corretagem.js`,
+  `A_Q_carteira_corretagem_a12000.js` — o aporte é dimensão de cenário, nº219):
+  séries mediana/p10/p90 da quota e do valor por N da grade (D13), resumo e
+  blocos de 1 ano por N, robustez (nº192), composição da carteira ilustrativa
+  nos checkpoints (dezembro e o último mês) e as compras de cada rodada; o
+  cenário diz o custo e se o aporte pode ser reescalado (só no bruto: com
+  corretagem o resultado não é proporcional ao aporte, nº190);
 - `<L>_estudo.js`: tickers do universo do estudo e o estado de cada um por mês
   em intervalos (RLE): 1 = elegível, 2 = classe escolhida da empresa;
 - `indice.js`: o que existe (estudos, cenários, variantes), lido primeiro.
 
 Números com 5 algarismos significativos. Tudo o que é métrica sai do motor
-(`estudo.tabela_resumo`, `metrics.retornos_por_bloco`); a interface só
-rebaseia e escala o aporte.
+(`estudo.tabela_resumo`, `estudo.tabela_robustez`, `metrics.retornos_por_bloco`);
+a interface só rebaseia e, no cenário bruto, escala o aporte.
 """
 from __future__ import annotations
 
@@ -25,10 +28,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import data_io, estudo, metrics, viz
-from ..config import CENARIOS
+from .. import config, data_io, estudo, metrics, viz
+from ..config import ler_cenario
 
-SCHEMA = 2
+SCHEMA = 3
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DIR_DADOS = REPO_ROOT / "results" / "dados"
 ALGARISMOS = 5
@@ -44,6 +47,7 @@ _CHAVES_RESUMO = {
     "Excesso de CAGR sobre o CDI": "exc_cdi",
     "Excesso de CAGR sobre o aleatório A": "exc_a",
     "Excesso de CAGR sobre a rotação sorteada": "exc_rot",
+    "Excesso de CAGR sobre o F (mesma métrica)": "exc_f",
     "Valor final mediano (R$)": "valor_final",
     "Aporte total (R$)": "aporte_total",
 }
@@ -95,6 +99,30 @@ def _resumo_linha(linha: pd.Series) -> dict:
     return out
 
 
+def _primeira_simulada(res: estudo.ResultadoEstudo) -> str:
+    return res.simuladas()[0].chave
+
+
+def _robustez_linha(t: pd.DataFrame, linha: pd.Series) -> dict:
+    """Uma linha de `estudo.tabela_robustez` (nº192) para a interface."""
+    dif = [c for c in t.columns if c.startswith("diferença de CAGR")]
+    inteiro = lambda v: int(v) if pd.notna(v) else None  # noqa: E731
+    return {"diferenca": _num(linha[dif[0]]) if dif else None,
+            "excesso": _num(linha.get("excesso anualizado (log)")),
+            "ic90": [_num(linha.get("IC90 inferior")), _num(linha.get("IC90 superior"))],
+            "ic95": [_num(linha.get("IC95 inferior")), _num(linha.get("IC95 superior"))],
+            "p_bruto": _num(linha.get("p bootstrap (bruto)")),
+            "p_nw": _num(linha.get("p Newey-West")),
+            "p_rw": _num(linha.get("p Romano-Wolf (cenário)")),
+            "p_rw_global": _num(linha.get("p Romano-Wolf (global)")),
+            "p_holm": _num(linha.get("p Holm (cenário)")),
+            "n_testes": inteiro(linha.get("n testes (cenário)")),
+            "n_testes_global": inteiro(linha.get("n testes (global)")),
+            "mde": _num(linha.get("excesso mínimo detectável (80%)")),
+            "p_aleat": _num(linha.get("p aleatorização")),
+            "percentil": _num(linha.get("percentil na referência"))}
+
+
 def _blocos(serie: pd.Series) -> list:
     b = estudo.blocos_12m(serie)
     return _serie(b["retorno_periodo"]) if len(b) else []
@@ -116,7 +144,7 @@ def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos
                     for p, ts in il.selecionados_por_periodo.items() if ts and p in pos}
     composicao = []
     if il.holdings_por_periodo:
-        dados = res.contexto.dados(cenario.split("_", 1)[1])
+        dados = res.contexto.dados(ler_cenario(cenario).tratamento)
         col = {t: i for i, t in enumerate(dados.tickers)}
         idx_periodo = {p: i for i, p in enumerate(dados.periodos)}
         checkpoints = [p for p in periodos if p.endswith("-12")]
@@ -163,17 +191,18 @@ def dados_estudo(res: estudo.ResultadoEstudo) -> dict:
 
 def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict, ns: list[int],
                   resumos: dict[int, pd.DataFrame], robustez: dict[str, pd.DataFrame]) -> dict:
-    freq, trat = cenario.split("_", 1)
+    """`robustez`: as tabelas da família do aporte deste cenário (nº219)."""
+    c = ler_cenario(cenario)
     b = res.benchmarks[cenario]
     cdi_q = res.recorte(cenario, b["quota_cdi"])
     periodos = list(cdi_q.index)
     ibov_q = res.recorte(cenario, b["quota_ibovespa"])
-    cfg_c = res.cfg.com_cenario(freq, trat)
+    cfg_c = res.cfg.com_cenario(*c)
     variantes = []
     for v in res.variantes:
         item = {"chave": v.chave, "rotulo": v.rotulo, "familia": v.familia, "mecanismo": v.mecanismo,
                 "deterministico": v.deterministico, "pendente": v.pendente,
-                "referencia": v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO)}
+                "referencia": estudo.eh_referencia(v)}
         if v.pendente is None:
             por_n = {}
             for n in ns:
@@ -193,14 +222,14 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
             rob = {}
             for nome, t in robustez.items():
                 if len(t) and (cenario, v.rotulo) in t.index:
-                    linha = t.loc[(cenario, v.rotulo)]
-                    dif = [c for c in t.columns if c.startswith("diferença de CAGR")]
-                    rob[nome] = {"ic90": [_num(linha["IC90 inferior"]), _num(linha["IC90 superior"])],
-                                 "diferenca": _num(linha[dif[0]]) if dif else None,
-                                 "p_bruto": _num(linha.get("p-valor unilateral (bruto)")),
-                                 "p_ajustado": _num(linha.get("p-valor ajustado (Bonferroni)")),
-                                 "n_testes": int(linha["n testes"]) if pd.notna(linha.get("n testes")) else None}
+                    rob[nome] = _robustez_linha(t, t.loc[(cenario, v.rotulo)])
             item["robustez"] = rob
+            r_padrao = res.resultados.get((v.chave, cenario, res.cfg.n))
+            if r_padrao is not None and r_padrao.operacional:  # motor rotativo (nº220): giro, imposto, corretagem...
+                inicio = periodos[0]
+                item["operacional"] = {k: _num(x) for k, x in r_padrao.operacional.items()}
+                item["operacional"]["prazo_medio_meses"] = _num(estudo.prazo_medio_permanencia(
+                    r_padrao, res.periodos[res.periodos.index(inicio):]))
             item.update(_ilustrativa(res, v.chave, cenario, periodos, indice_ticker))
         variantes.append(item)
     resumo_n = resumos[res.cfg.n]
@@ -208,12 +237,19 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
         "schema": SCHEMA,
         "tipo": "cenario",
         "estudo": res.cfg.estudo,
-        "cenario": {"nome": cenario, "frequencia": freq, "tratamento": trat, "rotulo": viz.CENARIO_ROTULO.get(cenario, cenario)},
+        "cenario": {"nome": cenario, "frequencia": c.frequencia, "tratamento": c.tratamento, "custo": c.custo,
+                    "rotulo": viz.rotulo_cenario(cenario),
+                    # nº190/nº219: com corretagem (parte fixa) o resultado só vale no aporte em que foi calculado; a
+                    # interface troca de cenário pré-calculado. No bruto, o R$ é reescalado para qualquer aporte.
+                    "aporte": res.aporte(cenario),
+                    "aporte_reescalavel": c.custo == "bruto",
+                    "principal": cenario == config.CENARIO_PRINCIPAL},
         "config": {k: v for k, v in json.loads(json.dumps(cfg_c.__dict__, default=str)).items() if k != "versao_base_final"},
         "periodos": periodos,
         "rodada": [int(x) for x in np.asarray(b["aporte"].loc[periodos] > 0)],
         "aporte_por_rodada": _num(cfg_c.aporte_por_rodada),
-        "ns": [n for n in ns],
+        # nº190: o cenário com corretagem pode ter só o N padrão (a grade inteira dobraria o custo da exportação)
+        "ns": [n for n in ns if (_primeira_simulada(res), cenario, n) in res.resultados],
         "n_padrao": res.cfg.n,
         "benchmarks": {
             "cdi": {"quota": _serie(cdi_q), "valor": _serie(b["valor_cdi"].loc[periodos]), "blocos": _blocos(cdi_q),
@@ -236,8 +272,12 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
     versao = data_io.versao_base_final()
     ns = sorted({n for (_, _, n) in res.resultados})
     resumos = {n: estudo.tabela_resumo(res, n=n) for n in ns}
-    robustez = {"vs_a": estudo.tabela_robustez(res, "Aleatório A"), "vs_cdi": estudo.tabela_robustez(res, "CDI"),
-                "vs_rot": estudo.tabela_robustez(res, "Rotação sorteada")}
+    # nº219: uma família de testes por aporte; o cenário bruto usa a do aporte do config
+    robustez_por_aporte = {a: {"vs_a": estudo.tabela_robustez(res, "Aleatório A", aporte=a),
+                               "vs_cdi": estudo.tabela_robustez(res, "CDI", aporte=a),
+                               "vs_rot": estudo.tabela_robustez(res, "Rotação sorteada", aporte=a),
+                               "vs_f": estudo.tabela_robustez(res, "F (mesma métrica)", aporte=a)}
+                           for a in res.aportes()}
 
     de = dados_estudo(res)
     indice_ticker = {t["t"]: i for i, t in enumerate(de["tickers"])}
@@ -246,9 +286,10 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
     caminho.write_text(_envolver(f"{letra}_estudo", de), encoding="utf-8")
     gravados.append(caminho)
     cenarios = []
-    for freq, trat in res.cenarios:
-        cen = f"{freq}_{trat}"
-        d = dados_cenario(res, cen, indice_ticker, ns, resumos, robustez)
+    for cen in res.nomes_cenarios():
+        c = ler_cenario(cen)
+        aporte_familia = res.cfg.aporte_anual if c.custo == "bruto" else res.aporte(cen)
+        d = dados_cenario(res, cen, indice_ticker, ns, resumos, robustez_por_aporte[aporte_familia])
         d["proveniencia"] = {**versao, "gerado_em": gerado_em}
         caminho = dir_dados / f"{letra}_{cen}.js"
         caminho.write_text(_envolver(f"{letra}_{cen}", d), encoding="utf-8")
@@ -260,9 +301,14 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
     entrada = {
         "letra": letra, "pasta": pasta or "", "nome": res.cfg.extra.get("nome", ""), "descricao": descricao,
         "tipo": res.cfg.extra.get("tipo", ""), "periodo_inicio": res.cfg.periodo_inicio, "periodo_fim": res.cfg.periodo_fim,
-        "cenarios": [c for c in (f"{f}_{t}" for f, t in CENARIOS) if c in cenarios],
+        "cenarios": [c for c in res.nomes_cenarios() if c in cenarios],
+        # nº219: o aporte é dimensão de cenário; o bruto vale para qualquer aporte (reescalado), o com corretagem só nos da grade
+        "aportes": res.aportes(), "aporte_base": res.cfg.aporte_anual, "cenario_principal": config.CENARIO_PRINCIPAL,
+        # N exportados por cenário (nº190: o cenário com corretagem pode ter só o N padrão)
+        "ns_por_cenario": {cen: sorted({n for (_, c, n) in res.resultados if c == cen}) for cen in cenarios},
         "variantes": [{"chave": v.chave, "rotulo": v.rotulo, "pendente": v.pendente,
-                       "referencia": v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO)} for v in res.variantes],
+                       "referencia": estudo.eh_referencia(v)} for v in res.variantes],
+        "regra_venda": res.cfg.extra.get("regra_venda"),
         "n_padrao": res.cfg.n, "ns": ns, "n_sims": res.cfg.n_sims, "aporte_anual": res.cfg.aporte_anual,
         "gerado_em": gerado_em, "versao_base_final": versao,
     }
