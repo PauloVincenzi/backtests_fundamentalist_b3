@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var B3 = (window.B3 = window.B3 || {});
-  B3.SCHEMA = 2;
+  B3.SCHEMA = 3;
   B3.caminhoDados = "results/dados/";
   B3.dados = {};
   var esperando = {};
@@ -51,13 +51,36 @@
   // ---- rótulos -------------------------------------------------------------
   B3.FREQUENCIAS = ["Q", "M"];
   B3.TRATAMENTOS = ["nenhum", "acao", "carteira"];
+  B3.CUSTOS = ["bruto", "corretagem"];  // nº190
   B3.ROTULO_FREQ = { Q: "Trimestral", M: "Mensal" };
   B3.ROTULO_DIV = { nenhum: "Sem reinvestir", acao: "Na própria ação", carteira: "Na carteira" };
-  B3.cenario = function (freq, trat) { return freq + "_" + trat; };
-  B3.rotuloCenario = function (nome) {
-    var p = nome.split("_");
-    return B3.ROTULO_FREQ[p[0]].toLowerCase() + " · " + B3.ROTULO_DIV[p[1]].toLowerCase();
+  B3.ROTULO_CUSTO = { bruto: "Resultado bruto", corretagem: "Com corretagem" };
+  // nº219: o aporte anual é dimensão de cenário. O aporte dos config.yaml mantém o nome de sempre; os outros ganham o
+  // sufixo (Q_carteira_corretagem_a12000). No bruto a quota não depende do aporte: há um arquivo só, e o R$ escala.
+  B3.APORTE_SEM_SUFIXO = 4000;
+  B3.APORTES_PADRAO = [4000, 12000, 36000, 60000];
+  B3.cenario = function (freq, trat, custo, aporte) {
+    var nome = freq + "_" + trat + (custo && custo !== "bruto" ? "_" + custo : "");
+    if (custo && custo !== "bruto" && aporte && Number(aporte) !== B3.APORTE_SEM_SUFIXO) nome += "_a" + Math.round(Number(aporte));
+    return nome;
   };
+  B3.lerCenario = function (nome) {
+    var p = nome.split("_");
+    var aporte = null;
+    if (p.length >= 3 && /^a\d+$/.test(p[p.length - 1])) aporte = Number(p.pop().slice(1));
+    var custo = p[2] || "bruto";
+    return { freq: p[0], div: p[1], custo: custo, aporte: aporte === null && custo !== "bruto" ? B3.APORTE_SEM_SUFIXO : aporte };
+  };
+  B3.rotuloAporte = function (aporte) { return "R$ " + Number(aporte).toLocaleString("pt-BR") + "/ano"; };
+  B3.rotuloCenario = function (nome) {
+    var c = B3.lerCenario(nome);
+    return B3.ROTULO_FREQ[c.freq].toLowerCase() + " · " + B3.ROTULO_DIV[c.div].toLowerCase() +
+      (c.custo === "bruto" ? "" : " · " + B3.ROTULO_CUSTO[c.custo].toLowerCase() + " · " + B3.rotuloAporte(c.aporte));
+  };
+  B3.AVISO_APORTE_CORRETAGEM = "Com corretagem, o resultado não é proporcional ao aporte: a parte fixa da corretagem " +
+    "pesa mais em ordens pequenas. Cada aporte da grade é um cenário calculado à parte (nº219).";
+  B3.AVISO_APORTE_BRUTO = "No resultado bruto, a rentabilidade não depende do aporte (nº218): o mesmo cenário serve a " +
+    "qualquer aporte, e só o valor em R$ escala.";
 
   // ---- formatadores pt-BR --------------------------------------------------
   var fPct = new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });

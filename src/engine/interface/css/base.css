@@ -122,7 +122,9 @@ select, input[type="number"] {
   border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-primary); max-width: 100%;
 }
 input[type="number"] { width: 130px; font-family: var(--font-mono); }
+input[type="number"]:disabled, input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
 input[type="range"] { accent-color: var(--accent); width: 190px; }
+#aviso-custo { margin: 0 0 14px; }
 
 .segmentado { display: inline-flex; flex-wrap: wrap; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
 .segmentado button {

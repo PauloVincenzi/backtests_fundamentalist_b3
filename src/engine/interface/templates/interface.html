@@ -11,7 +11,7 @@
   <header class="app">
     <div>
       <h1 class="titulo">Backtests fundamentalistas na B3</h1>
-      <p class="subtitulo">Estudos A–F · 6 cenários por estudo (frequência × dividendo) · comparação de primeira classe: excesso sobre o aleatório A na mesma janela</p>
+      <p class="subtitulo">Estudos A–G · cenários: frequência × dividendo × custo × aporte anual · cenário principal: trimestral, na carteira, com corretagem, R$ 12.000/ano, N = 10 · comparação de primeira classe: excesso sobre o aleatório A na mesma janela</p>
     </div>
     <div class="cabecalho-acoes">
       <nav class="abas-vista" role="tablist" aria-label="Vista">
@@ -29,11 +29,13 @@
       <div class="campo"><span class="rotulo-campo">Estudo</span><div class="segmentado" id="seg-estudo"></div></div>
       <div class="campo"><span class="rotulo-campo">Frequência</span><div class="segmentado" id="seg-freq"></div></div>
       <div class="campo"><span class="rotulo-campo">Dividendo</span><div class="segmentado" id="seg-div"></div></div>
-      <div class="campo"><label class="rotulo-campo" for="sel-variante">Variante</label><select id="sel-variante"></select></div>
+      <div class="campo"><span class="rotulo-campo">Custo</span><div class="segmentado" id="seg-custo"></div></div>
+      <div class="campo"><label class="rotulo-campo" for="sel-variante">Métrica / variante</label><select id="sel-variante"></select></div>
       <div class="campo"><label class="rotulo-campo" for="ctl-n">N por rodada · <span id="rotulo-n" class="num"></span></label><input type="range" id="ctl-n" min="0" max="0" step="1"></div>
-      <div class="campo"><label class="rotulo-campo" for="ctl-aporte">Aporte anual (R$)</label><input type="number" id="ctl-aporte" min="1" step="500"></div>
+      <div class="campo"><span class="rotulo-campo">Aporte anual</span><div class="segmentado" id="seg-aporte"></div></div>
       <div class="campo"><span class="rotulo-campo">Escala</span><div class="segmentado" id="seg-escala"></div></div>
     </section>
+    <div id="aviso-custo" class="aviso" hidden></div>
 
     <section class="painel" id="cartao-estudo">
       <h2 id="estudo-titulo">—</h2>
@@ -74,13 +76,24 @@
 
       <section class="painel">
         <h2>Resumo do cenário <span class="sutil" id="resumo-cenario"></span></h2>
-        <p class="descricao">Métricas sobre a quota mediana (calculadas pelo motor). Clique no cabeçalho para ordenar. p ajustado: teste pareado contra o aleatório A, bootstrap de blocos de 12 meses, Bonferroni dentro do cenário (só no N padrão).</p>
+        <p class="descricao">Métricas sobre a quota mediana (calculadas pelo motor). Clique no cabeçalho para ordenar. p ajustado: excesso de log-retorno sobre o aleatório A, bootstrap estacionário (blocos de 12 meses em média) studentizado pelo erro de Newey-West, com a hipótese nula imposta; ajuste de Romano-Wolf entre as variantes do cenário (só no N padrão). p aleat.: a variante determinística contra a distribuição das simulações do A.</p>
         <div class="tabela-wrap" id="tabela-resumo"></div>
       </section>
 
+      <section class="painel" id="painel-aporte">
+        <h2>Custo × aporte anual <span class="sutil" id="aporte-cenario"></span></h2>
+        <p class="descricao" id="leg-aporte">CAGR da variante no resultado bruto e com corretagem, nos 4 aportes da grade, ao lado do aleatório A e do CDI (no cenário com corretagem, o CDI investível, com o custo da época, nº219). No bruto, a rentabilidade não muda com o aporte; com corretagem, a parte fixa pesa mais nos aportes pequenos. Destacado: o aporte do cenário principal.</p>
+        <div class="grafico" id="g-aporte"></div>
+        <div class="tabela-wrap" id="tabela-aporte"></div>
+      </section>
+      <section class="painel" id="painel-g" hidden>
+        <h2>G × F × rotação sorteada <span class="sutil" id="g-cenario"></span></h2>
+        <p class="descricao">Por métrica, no cenário escolhido e no N padrão: o G (venda só fora do top 2N e com 12 meses), o F na mesma métrica (vende ao sair do top N) e a rotação sorteada com a regra do G (500 simulações). Giro anual = valor vendido por regra no ano ÷ valor médio da carteira; imposto e corretagem pagos em R$ no período; prazo médio de permanência em meses. p: excesso de log-retorno do G sobre o F e sobre a rotação, Romano-Wolf entre as 8 métricas (nº192, nº220).</p>
+        <div class="tabela-wrap" id="tabela-g"></div>
+      </section>
       <section class="painel">
-        <h2>A variante nos 6 cenários</h2>
-        <p class="descricao">Quota mediana no N escolhido; cada cenário medido a partir da sua 1ª rodada. Cor = frequência; traço = tratamento do dividendo.</p>
+        <h2>A variante nos 6 cenários de frequência e dividendo</h2>
+        <p class="descricao" id="leg-cenarios">Quota mediana no N escolhido; cada cenário medido a partir da sua 1ª rodada. Cor = frequência; traço = tratamento do dividendo.</p>
         <div class="grafico alto" id="g-cenarios"></div>
       </section>
 
@@ -114,7 +127,7 @@
     </section>
     <section class="painel">
       <h2>Séries</h2>
-      <p class="descricao">Qualquer variante de qualquer estudo, em qualquer cenário. Todas são rebaseadas em 1,0 no início da janela comum. Com a referência "aleatório A", cada série é dividida pelo aleatório A <em>do próprio arquivo</em> (mesma janela, mesmo cenário).</p>
+      <p class="descricao">Qualquer variante de qualquer estudo, em qualquer cenário (frequência, dividendo, custo e, com corretagem, o aporte anual). Todas são rebaseadas em 1,0 no início da janela comum. Com a referência "aleatório A", cada série é dividida pelo aleatório A <em>do próprio arquivo</em> (mesma janela, mesmo cenário, mesmo custo).</p>
       <div id="lista-series"></div>
       <button class="botao" id="adicionar-serie" type="button">+ série</button>
       <div id="aviso-mistura" class="aviso" hidden></div>
@@ -131,7 +144,7 @@
     </section>
   </main>
 
-  <footer class="app">gerado por <code>src/engine/interface/render.py</code> · dado em <code>results/dados/</code> (schema 2) · ECharts __VERSAO_ECHARTS__ (Apache-2.0) embutido · ver DECISOES.md, nº171</footer>
+  <footer class="app">gerado por <code>src/engine/interface/render.py</code> · dado em <code>results/dados/</code> (schema 3) · ECharts __VERSAO_ECHARTS__ (Apache-2.0) embutido · ver DECISOES.md, nº171</footer>
 </div>
 <div id="carregando" class="carregando" hidden>carregando…</div>
 <script>/*__ECHARTS__*/</script>

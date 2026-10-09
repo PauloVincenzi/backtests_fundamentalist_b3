@@ -1,8 +1,10 @@
 /*
- * Vista de 1 estudo (nº171): estudo, frequência, dividendo, variante, N,
- * aporte e escala como controles. Trocar de estudo mantém frequência,
- * dividendo, N, aporte e escala (a variante volta à 1ª do estudo novo se a
- * escolhida não existir nele).
+ * Vista de 1 estudo (nº171, nº190, nº219, nº220): estudo, frequência, dividendo,
+ * custo, métrica (variante), N, aporte anual e escala como controles. Trocar de
+ * estudo mantém frequência, dividendo, custo, N, aporte e escala (a variante
+ * volta à 1ª do estudo novo se a escolhida não existir nele). O aporte é
+ * dimensão de cenário: no bruto, a rentabilidade não depende dele e o R$ é
+ * reescalado; com corretagem, cada aporte da grade é um cenário pré-calculado.
  */
 (function () {
   "use strict";
@@ -14,8 +16,9 @@
     estudo: null,
     freq: B3.lerPreferencia("freq", "Q"),
     div: B3.lerPreferencia("div", "carteira"),
+    custo: B3.lerPreferencia("custo", "bruto"),
     n: B3.lerPreferencia("n", 10),
-    aporte: B3.lerPreferencia("aporte", null),
+    aporte: B3.lerPreferencia("aporte", 12000),
     escala: B3.lerPreferencia("escala", "log"),
     variante: {},
     checkpoint: null,
@@ -24,7 +27,8 @@
   function infoEstudo(letra) {
     return (B3.indice.estudos || []).filter(function (e) { return e.letra === letra; })[0];
   }
-  function cenarioAtual() { return B3.cenario(estado.freq, estado.div); }
+  function aportesDoEstudo(info) { return (info && info.aportes && info.aportes.length) ? info.aportes : B3.APORTES_PADRAO; }
+  function cenarioAtual() { return B3.cenario(estado.freq, estado.div, estado.custo, estado.aporte); }
   function chaveDados() { return estado.estudo + "_" + cenarioAtual(); }
 
   function corVariante(dado, chave) {
@@ -49,12 +53,16 @@
   }
   function rotuloVariante(v, curto) {
     if (v.chave === "A_ref") return curto ? "Aleatório A" : "Aleatório A (mesma janela)";
-    if (v.chave === "ROT_ref") return curto ? "Rotação sorteada" : "Rotação sorteada (motor do F)";
+    if (v.chave === "ROT_ref") return curto ? "Rotação sorteada" : v.rotulo;
     return v.rotulo;
   }
+  function ehReguaF(v) { return v.familia === "referencia_F"; }
+  // com corretagem (parte fixa), o resultado só vale no aporte em que foi calculado (nº190): o arquivo já é o do aporte
+  function aporteReescalavel(dado) { return !dado.cenario || dado.cenario.aporte_reescalavel !== false; }
+  function aporteEfetivo(dado) { return aporteReescalavel(dado) && estado.aporte ? estado.aporte : dado.config.aporte_anual; }
   function fatorAporte(dado) {
     var base = dado.config.aporte_anual;
-    return estado.aporte && base ? estado.aporte / base : 1;
+    return aporteReescalavel(dado) && estado.aporte && base ? estado.aporte / base : 1;
   }
   function nsDisponiveis(dado) { return dado.ns || [dado.n_padrao]; }
   function nValido(dado) {
@@ -66,21 +74,28 @@
   // ---- controles -----------------------------------------------------------
   function desenharControles(dado) {
     var info = infoEstudo(estado.estudo);
-    C.segmentado(document.getElementById("seg-estudo"), ["A", "B", "C", "D", "E", "F"].map(function (l) {
-      var e = infoEstudo(l);
-      return { valor: l, rotulo: l, titulo: e ? l + " — " + e.nome : l + " — sem dado exportado", desabilitado: !e, cor: B3.corEstudo(l) };
+    C.segmentado(document.getElementById("seg-estudo"), (B3.indice.estudos || []).map(function (e) {
+      return { valor: e.letra, rotulo: e.letra, titulo: e.letra + " — " + e.nome, cor: B3.corEstudo(e.letra) };
     }), estado.estudo, function (l) { estado.estudo = l; atualizar(); });
 
     C.segmentado(document.getElementById("seg-freq"), B3.FREQUENCIAS.map(function (f) {
-      return { valor: f, rotulo: B3.ROTULO_FREQ[f], desabilitado: info.cenarios.indexOf(B3.cenario(f, estado.div)) < 0 };
+      return { valor: f, rotulo: B3.ROTULO_FREQ[f], desabilitado: info.cenarios.indexOf(B3.cenario(f, estado.div, estado.custo, estado.aporte)) < 0 };
     }), estado.freq, function (f) { estado.freq = f; B3.gravarPreferencia("freq", f); atualizar(); });
 
     C.segmentado(document.getElementById("seg-div"), B3.TRATAMENTOS.map(function (t) {
-      return { valor: t, rotulo: B3.ROTULO_DIV[t], desabilitado: info.cenarios.indexOf(B3.cenario(estado.freq, t)) < 0 };
+      return { valor: t, rotulo: B3.ROTULO_DIV[t], desabilitado: info.cenarios.indexOf(B3.cenario(estado.freq, t, estado.custo, estado.aporte)) < 0 };
     }), estado.div, function (t) { estado.div = t; B3.gravarPreferencia("div", t); atualizar(); });
 
+    C.segmentado(document.getElementById("seg-custo"), B3.CUSTOS.map(function (c) {
+      return {
+        valor: c, rotulo: B3.ROTULO_CUSTO[c], desabilitado: info.cenarios.indexOf(B3.cenario(estado.freq, estado.div, c, estado.aporte)) < 0,
+        titulo: c === "bruto" ? "Sem custo de transação" :
+          "Corretagem histórica de pessoa física por ordem, + ISS de 5%: tabela Bovespa até 1999, R$ 20 em 2000–2009, R$ 10 em 2010–2018/08, zero depois (nº189)",
+      };
+    }), estado.custo, function (c) { estado.custo = c; B3.gravarPreferencia("custo", c); atualizar(); });
+
     var opcoes = [];
-    var simuladas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; });
+    var simuladas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; });  // as réguas (A, rotação, F) ficam fora
     if (simuladas.length > 1) opcoes.push({ valor: TODAS, rotulo: "Todas as variantes (medianas)" });
     dado.variantes.forEach(function (v) {
       if (v.referencia) return;
@@ -92,23 +107,39 @@
 
     var ns = nsDisponiveis(dado);
     var slider = document.getElementById("ctl-n");
+    // nº190: o cenário com corretagem pode ter sido exportado só no N padrão
+    var soPadrao = ns.length === 1 && (info.ns || []).length > 1;
+    var rotuloN = function (v) {
+      return String(v) + (v === dado.n_padrao ? " (padrão)" : "") + (soPadrao ? " — só o N padrão neste cenário" : "");
+    };
     slider.max = String(ns.length - 1);
     slider.value = String(Math.max(0, ns.indexOf(nValido(dado))));
-    document.getElementById("rotulo-n").textContent = String(nValido(dado)) + (nValido(dado) === dado.n_padrao ? " (padrão)" : "");
+    slider.disabled = ns.length <= 1;
+    document.getElementById("rotulo-n").textContent = rotuloN(nValido(dado));
     slider.oninput = function () {
       estado.n = ns[parseInt(slider.value, 10)];
       B3.gravarPreferencia("n", estado.n);
-      document.getElementById("rotulo-n").textContent = String(estado.n) + (estado.n === dado.n_padrao ? " (padrão)" : "");
+      document.getElementById("rotulo-n").textContent = rotuloN(estado.n);
       desenhar();
     };
 
-    var entrada = document.getElementById("ctl-aporte");
-    if (!estado.aporte) estado.aporte = dado.config.aporte_anual;
-    entrada.value = String(estado.aporte);
-    entrada.onchange = function () {
-      var v = parseFloat(entrada.value);
-      if (isFinite(v) && v > 0) { estado.aporte = v; B3.gravarPreferencia("aporte", v); desenhar(); }
-    };
+    // nº219: 4 aportes; no bruto só o R$ escala (mesmo arquivo), com corretagem cada aporte é outro cenário
+    var reescala = aporteReescalavel(dado);
+    var aportes = aportesDoEstudo(info);
+    if (aportes.indexOf(estado.aporte) < 0) estado.aporte = aportes.indexOf(12000) >= 0 ? 12000 : aportes[0];
+    C.segmentado(document.getElementById("seg-aporte"), aportes.map(function (a) {
+      var existe = reescala || info.cenarios.indexOf(B3.cenario(estado.freq, estado.div, estado.custo, a)) >= 0;
+      return { valor: a, rotulo: fmt.reais(a).replace(",00", "") + (a === 12000 ? " ★" : ""), desabilitado: !existe,
+               titulo: (reescala ? B3.AVISO_APORTE_BRUTO : B3.AVISO_APORTE_CORRETAGEM) + (a === 12000 ? " ★ = aporte do cenário principal." : "") };
+    }), estado.aporte, function (a) {
+      estado.aporte = a; B3.gravarPreferencia("aporte", a);
+      if (aporteReescalavel(dado)) desenhar(); else atualizar();
+    });
+    var avisoCusto = document.getElementById("aviso-custo");
+    avisoCusto.innerHTML = reescala ? "<strong>Resultado bruto:</strong> " + B3.AVISO_APORTE_BRUTO
+      : "<strong>Com corretagem, " + B3.rotuloAporte(dado.cenario.aporte || dado.config.aporte_anual) + ":</strong> " + B3.AVISO_APORTE_CORRETAGEM +
+        (soPadrao ? " Este cenário foi exportado só no N padrão." : "");
+    avisoCusto.hidden = false;
 
     C.segmentado(document.getElementById("seg-escala"), [{ valor: "log", rotulo: "Log" }, { valor: "linear", rotulo: "Linear" }],
       estado.escala, function (e) { estado.escala = e; B3.gravarPreferencia("escala", e); desenharControles(dado); desenharGraficos(dado); });
@@ -139,7 +170,8 @@
     var v = dado.variantes.filter(function (x) { return x.chave === varianteAtual(dado); })[0];
     var chips = [
       ["janela", fmt.mes(dado.periodos[0]) + " a " + fmt.mes(dado.periodos[dado.periodos.length - 1])],
-      ["cenário", dado.cenario.rotulo],
+      ["cenário", dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "")],
+      ["aporte", B3.rotuloAporte(aporteEfetivo(dado))],
       ["rodadas", String(dado.rodada.filter(function (x) { return x; }).length) + " de R$ " + fmt.num2(dado.aporte_por_rodada * fatorAporte(dado))],
       ["N padrão", String(dado.n_padrao)],
       ["simulações", simulacoes(dado, v)],
@@ -178,9 +210,11 @@
     var atual = varianteAtual(dado);
     var ref = referenciaA(dado);
     if (atual === TODAS) {
-      return dado.variantes.filter(function (v) { return !v.pendente; }).map(function (v) { return v.chave; });
+      return dado.variantes.filter(function (v) { return !v.pendente && !ehReguaF(v); }).map(function (v) { return v.chave; });
     }
     var out = [atual];
+    var f = dado.variantes.filter(function (v) { return v.chave === "F_" + atual; })[0];
+    if (f) out.push(f.chave);  // no G (nº220): o F na mesma métrica, a régua da regra de venda
     if (ref && ref.chave !== atual) out.push(ref.chave);
     var rot = referenciaRotacao(dado);
     if (rot && rot.chave !== atual) out.push(rot.chave);
@@ -237,7 +271,7 @@
       series: seriesValor.concat(benchmarks(dado, "valor", fator)),
     });
     document.getElementById("leg-valor").textContent =
-      "Aporte de " + fmt.reais(estado.aporte) + "/ano (" + dado.cenario.rotulo.split(" · ")[0] + ": " + fmt.reais(dado.aporte_por_rodada * fator) +
+      "Aporte de " + fmt.reais(aporteEfetivo(dado)) + "/ano ("+ dado.cenario.rotulo.split(" · ")[0] + ": " + fmt.reais(dado.aporte_por_rodada * fator) +
       " por rodada), o mesmo fluxo no CDI e no Ibovespa. Mediana das simulações em R$ — não é o valor implícito pela quota mediana.";
 
     // blocos
@@ -261,18 +295,20 @@
     var rot = porN(referenciaRotacao(dado), n);
     var cagrRot = rot && rot.resumo ? rot.resumo.cagr : null;
     document.getElementById("resumo-cenario").textContent = "· " + dado.cenario.rotulo + " · N = " + n;
-    var linhas = [];
+    var linhas = [], temAleat = false;
     dado.variantes.forEach(function (v) {
       var d = porN(v, n);
       if (!d) return;
       var r = d.resumo || {};
       var rob = (v.robustez || {}).vs_a || {};
+      if (fmt.ok(rob.p_aleat)) temAleat = true;
       var ehA = v.chave === "A" || v.chave === "A_ref";
       linhas.push({
         serie: rotuloVariante(v), _marca: corVariante(dado, v.chave), _classe: v.referencia || v.chave === "A" ? "destaque" : "",
         cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
         sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null,
-        p: n === dado.n_padrao ? rob.p_ajustado : null,
+        p: n === dado.n_padrao ? rob.p_rw : null,
+        p_aleat: n === dado.n_padrao ? rob.p_aleat : null,
       });
     });
     ["cdi", "ibovespa"].forEach(function (b) {
@@ -281,7 +317,8 @@
         serie: b === "cdi" ? "CDI" : "Ibovespa", _marca: B3.css(b === "cdi" ? "--cor-cdi" : "--cor-ibov"), _classe: "benchmark",
         cagr: r.cagr, exc_a: fmt.ok(cagrA) && fmt.ok(r.cagr) ? r.cagr - cagrA : null,
         exc_rot: fmt.ok(cagrRot) && fmt.ok(r.cagr) ? r.cagr - cagrRot : null, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
-        sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null, p: null,
+        sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null,
+        p: null, p_aleat: null,
       });
     });
     var aporteReal = (porN(dado.variantes.filter(function (v) { return !v.pendente; })[0], n) || {}).resumo || {};
@@ -301,18 +338,27 @@
       { chave: "sortino", rotulo: "Sortino", formato: fmt.num2 },
       { chave: "calmar", rotulo: "Calmar", formato: fmt.num2 },
       { chave: "valor", rotulo: "Valor final", titulo: "Mediana em R$ com o aporte escolhido (aporte total corrigido pelo IPCA: " + fmt.reais((aporteReal.aporte_total_real || 0) * fator) + ")", formato: fmt.reais },
-      { chave: "p", rotulo: "p ajust. vs A", titulo: "Teste pareado contra o aleatório A, Bonferroni (só no N padrão)", formato: fmt.num3 },
-    ]), linhas, { chave: "cagr", dir: "desc" });
+      { chave: "p", rotulo: "p ajust. vs A", titulo: "Excesso sobre o aleatório A: bootstrap estacionário studentizado com H0 imposta, p ajustado por Romano-Wolf entre as variantes do cenário (só no N padrão; o ajuste global do estudo está em robustez_vs_aleatorio.csv), nº192", formato: fmt.num3 },
+    ]).concat(temAleat ? [
+      { chave: "p_aleat", rotulo: "p aleat. vs A", titulo: "Aleatorização: (1 + simulações do aleatório A com CAGR ≥ o da variante) ÷ (1 + simulações), só nas variantes determinísticas, nº192", formato: fmt.num3 },
+    ] : []), linhas, { chave: "cagr", dir: "desc" });
   }
 
-  // ---- 6 cenários ----------------------------------------------------------
+  // ---- os 6 cenários do custo escolhido (frequência × dividendo) ----------
   function desenharCenarios(dado) {
     var info = infoEstudo(estado.estudo);
     var atual = varianteAtual(dado);
     var chave = atual === TODAS ? (dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; })[0] || {}).chave : atual;
     var n = nValido(dado);
     var estudo = estado.estudo;
-    Promise.all(info.cenarios.map(function (c) { return B3.carregar(estudo + "_" + c); })).then(function (todos) {
+    var custo = estado.custo;
+    var doCusto = info.cenarios.filter(function (c) {
+      var lc = B3.lerCenario(c);
+      return lc.custo === custo && (custo === "bruto" || lc.aporte === Number(estado.aporte));
+    });
+    document.getElementById("leg-cenarios").textContent = "Quota mediana no N escolhido; cada cenário medido a partir da sua 1ª rodada. " +
+      "Cor = frequência; traço = tratamento do dividendo. Custo: " + B3.ROTULO_CUSTO[custo].toLowerCase() + ".";
+    Promise.all(doCusto.map(function (c) { return B3.carregar(estudo + "_" + c); })).then(function (todos) {
       if (estudo !== estado.estudo) return;
       var eixo = todos.reduce(function (a, d) { return d.periodos.length > a.length ? d.periodos : a; }, []);
       var series = todos.map(function (d) {
@@ -334,6 +380,120 @@
       G.linhasTempo("g-cenarios", { periodos: eixo, log: estado.escala === "log", series: series, linhaEm: 1,
                                      formatoY: function (v) { return fmt.ok(v) ? fmt.num2(v) + "×" : "—"; } });
     }).catch(function (e) { G.limpar("g-cenarios"); B3.aviso("<strong>Cenários:</strong> " + e.message); });
+  }
+
+  // ---- custo × aporte (nº219) -------------------------------------------------
+  function resumoDe(d, chave) {
+    var v = d.variantes.filter(function (x) { return x.chave === chave; })[0];
+    var pn = porN(v, d.n_padrao);
+    return pn && pn.resumo ? pn.resumo : {};
+  }
+  function desenharAporte(dado) {
+    var info = infoEstudo(estado.estudo);
+    var atual = varianteAtual(dado);
+    var chave = atual === TODAS ? (dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; })[0] || {}).chave : atual;
+    var estudo = estado.estudo;
+    var aportes = aportesDoEstudo(info);
+    var bruto = B3.cenario(estado.freq, estado.div, "bruto");
+    var nomes = aportes.map(function (a) { return B3.cenario(estado.freq, estado.div, "corretagem", a); });
+    var existentes = [bruto].concat(nomes).filter(function (c) { return info.cenarios.indexOf(c) >= 0; });
+    var painel = document.getElementById("painel-aporte");
+    painel.hidden = existentes.length < 2;
+    if (painel.hidden) return;
+    var v = dado.variantes.filter(function (x) { return x.chave === chave; })[0] || {};
+    document.getElementById("aporte-cenario").textContent = "· " + (v.rotulo || "") + " · " + B3.ROTULO_FREQ[estado.freq].toLowerCase() +
+      " · " + B3.ROTULO_DIV[estado.div].toLowerCase() + " · N = " + dado.n_padrao;
+    Promise.all(existentes.map(function (c) { return B3.carregar(estudo + "_" + c); })).then(function (todos) {
+      if (estudo !== estado.estudo) return;
+      var porNome = {};
+      existentes.forEach(function (c, i) { porNome[c] = todos[i]; });
+      var db = porNome[bruto] || {};
+      var rb = db.variantes ? resumoDe(db, chave) : {};
+      var ab = db.variantes ? resumoDe(db, (referenciaA(db) || {}).chave) : {};
+      var cdiB = db.benchmarks ? db.benchmarks.cdi.resumo.cagr : null;
+      var linhas = [];
+      aportes.forEach(function (a, i) {
+        var d = porNome[nomes[i]];
+        if (!d) return;
+        var rc = resumoDe(d, chave), ac = resumoDe(d, (referenciaA(d) || {}).chave);
+        linhas.push({ aporte: fmt.reais(a) + "/ano" + (d.cenario.principal ? " ★" : ""), _classe: d.cenario.principal ? "destaque" : "",
+                      _a: a, cagr_b: rb.cagr, cagr_c: rc.cagr, perda: fmt.ok(rb.cagr) && fmt.ok(rc.cagr) ? rb.cagr - rc.cagr : null,
+                      a_b: ab.cagr, a_c: ac.cagr, cdi_b: cdiB, cdi_c: d.benchmarks.cdi.resumo.cagr,
+                      exc_a: fmt.ok(rc.cagr) && fmt.ok(ac.cagr) ? rc.cagr - ac.cagr : null,
+                      exc_cdi: fmt.ok(rc.cagr) && fmt.ok(d.benchmarks.cdi.resumo.cagr) ? rc.cagr - d.benchmarks.cdi.resumo.cagr : null });
+      });
+      G.barras("g-aporte", {
+        categorias: linhas.map(function (l) { return l.aporte; }),
+        series: [
+          { nome: (v.rotulo || chave) + " · bruto", dados: linhas.map(function (l) { return l.cagr_b; }), cor: B3.corPaleta(0) },
+          { nome: (v.rotulo || chave) + " · com corretagem", dados: linhas.map(function (l) { return l.cagr_c; }), cor: B3.corPaleta(1) },
+          { nome: "Aleatório A · com corretagem", dados: linhas.map(function (l) { return l.a_c; }), cor: B3.css("--cor-ref-a") },
+          { nome: "CDI investível", dados: linhas.map(function (l) { return l.cdi_c; }), cor: B3.css("--cor-cdi") },
+        ],
+      });
+      C.tabela(document.getElementById("tabela-aporte"), [
+        { chave: "aporte", rotulo: "Aporte" },
+        { chave: "cagr_b", rotulo: "CAGR bruto", formato: fmt.pct },
+        { chave: "cagr_c", rotulo: "CAGR com corretagem", formato: fmt.pct },
+        { chave: "perda", rotulo: "Perda da corretagem", titulo: "CAGR bruto − CAGR com corretagem (nº219, H1: cai com o aporte)", formato: fmt.pctSinal, classe: C.sinal },
+        { chave: "a_c", rotulo: "Aleatório A (corretagem)", formato: fmt.pct },
+        { chave: "exc_a", rotulo: "− aleatório A", formato: fmt.pctSinal, classe: C.sinal },
+        { chave: "cdi_b", rotulo: "CDI (índice)", formato: fmt.pct },
+        { chave: "cdi_c", rotulo: "CDI investível", titulo: "O CDI com o custo da época: fundo DI até 2001, Tesouro Selic depois (nº219)", formato: fmt.pct },
+        { chave: "exc_cdi", rotulo: "− CDI investível", formato: fmt.pctSinal, classe: C.sinal },
+      ], linhas, { chave: "_a", dir: "asc" });
+    }).catch(function (e) { G.limpar("g-aporte"); B3.aviso("<strong>Custo × aporte:</strong> " + e.message); });
+  }
+
+  // ---- G × F × rotação sorteada (nº220) --------------------------------------
+  function desenharG(dado) {
+    var refsF = dado.variantes.filter(ehReguaF);
+    var painel = document.getElementById("painel-g");
+    painel.hidden = !refsF.length;
+    if (!refsF.length) return;
+    document.getElementById("g-cenario").textContent = "· " + dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "");
+    var rot = resumoDe(dado, "ROT_ref");
+    var vRot = dado.variantes.filter(function (x) { return x.chave === "ROT_ref"; })[0] || {};
+    var oRot = vRot.operacional || {};
+    var fator = fatorAporte(dado);
+    var atual = varianteAtual(dado);
+    var linhas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; }).map(function (v) {
+      var f = dado.variantes.filter(function (x) { return x.chave === "F_" + v.chave; })[0];
+      var rg = resumoDe(dado, v.chave), rf = f ? resumoDe(dado, f.chave) : {};
+      var og = v.operacional || {}, of = (f && f.operacional) || {};
+      var rob = v.robustez || {};
+      return {
+        serie: v.rotulo, _classe: v.chave === atual ? "destaque" : "",
+        cagr_g: rg.cagr, cagr_f: rf.cagr, g_f: fmt.ok(rg.cagr) && fmt.ok(rf.cagr) ? rg.cagr - rf.cagr : null,
+        cagr_rot: rot.cagr, g_rot: fmt.ok(rg.cagr) && fmt.ok(rot.cagr) ? rg.cagr - rot.cagr : null,
+        giro_g: og.giro_anual, giro_f: of.giro_anual, imp_g: fmt.ok(og.imposto) ? og.imposto * fator : null,
+        imp_f: fmt.ok(of.imposto) ? of.imposto * fator : null, cor_g: og.corretagem, cor_f: of.corretagem,
+        prazo_g: og.prazo_medio_meses, prazo_f: of.prazo_medio_meses, pos_g: og.posicoes_medias,
+        p_f: (rob.vs_f || {}).p_rw, p_rot: (rob.vs_rot || {}).p_rw,
+      };
+    });
+    linhas.push({ serie: rotuloVariante(vRot), _classe: "benchmark", cagr_rot: rot.cagr, giro_g: oRot.giro_anual,
+                  imp_g: fmt.ok(oRot.imposto) ? oRot.imposto * fator : null, cor_g: oRot.corretagem, prazo_g: oRot.prazo_medio_meses,
+                  pos_g: oRot.posicoes_medias });
+    var fmtMeses = function (v) { return fmt.ok(v) ? fmt.num2(v).replace(/,\d+$/, "") : "—"; };
+    C.tabela(document.getElementById("tabela-g"), [
+      { chave: "serie", rotulo: "Métrica" },
+      { chave: "cagr_g", rotulo: "CAGR G", formato: fmt.pct },
+      { chave: "cagr_f", rotulo: "CAGR F", formato: fmt.pct },
+      { chave: "g_f", rotulo: "G − F", titulo: "Efeito da regra de venda, mesma métrica, cenário e aporte (nº220)", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "p_f", rotulo: "p vs F", titulo: "Romano-Wolf entre as 8 métricas, excesso do G sobre o F (nº192)", formato: fmt.num3 },
+      { chave: "g_rot", rotulo: "− rotação", titulo: "G menos a rotação sorteada com a mesma regra de venda", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "p_rot", rotulo: "p vs rotação", formato: fmt.num3 },
+      { chave: "giro_g", rotulo: "Giro G", formato: fmt.pct0 },
+      { chave: "giro_f", rotulo: "Giro F", formato: fmt.pct0 },
+      { chave: "imp_g", rotulo: "Imposto G", formato: fmt.reais },
+      { chave: "imp_f", rotulo: "Imposto F", formato: fmt.reais },
+      { chave: "cor_g", rotulo: "Corretagem G", formato: fmt.reais },
+      { chave: "cor_f", rotulo: "Corretagem F", formato: fmt.reais },
+      { chave: "prazo_g", rotulo: "Permanência G (meses)", formato: fmtMeses },
+      { chave: "prazo_f", rotulo: "Permanência F (meses)", formato: fmtMeses },
+      { chave: "pos_g", rotulo: "Posições médias", formato: fmt.num2 },
+    ], linhas, { chave: "g_f", dir: "desc" });
   }
 
   // ---- carteira ilustrativa e universo -------------------------------------
@@ -426,6 +586,8 @@
     }
     desenharGraficos(dado);
     desenharTabela(dado);
+    desenharAporte(dado);
+    desenharG(dado);
     desenharCenarios(dado);
     if (de) desenharCarteira(dado, de);
   }
@@ -434,8 +596,12 @@
     var info = infoEstudo(estado.estudo);
     if (!info) return;
     if (info.cenarios.indexOf(cenarioAtual()) < 0) {
-      var c = info.cenarios[0].split("_");
-      estado.freq = c[0]; estado.div = c[1];
+      var mesmoCusto = info.cenarios.filter(function (c) { return B3.lerCenario(c).custo === estado.custo; });
+      // o mais perto do pedido: mesma frequência e dividendo (muda só o aporte), senão o 1º do mesmo custo
+      var perto = mesmoCusto.filter(function (c) { var l = B3.lerCenario(c); return l.freq === estado.freq && l.div === estado.div; });
+      var c = B3.lerCenario(perto[0] || mesmoCusto[0] || info.cenarios[0]);
+      estado.freq = c.freq; estado.div = c.div; estado.custo = c.custo;
+      if (c.custo !== "bruto") estado.aporte = c.aporte;
     }
     B3.gravarPreferencia("estudo", estado.estudo);
     B3.ocupado(true);
@@ -453,8 +619,12 @@
 
   B3.vistaEstudo = {
     iniciar: function () {
-      ["freq", "div", "n", "aporte", "escala"].forEach(function (k) { estado[k] = B3.lerPreferencia(k, estado[k]); });
+      ["freq", "div", "custo", "n", "aporte", "escala"].forEach(function (k) { estado[k] = B3.lerPreferencia(k, estado[k]); });
       var pref = B3.lerPreferencia("estudo", "A");
+      if (!B3.lerPreferencia("aberto_v4", false)) {  // nº219: a 1ª abertura mostra o cenário principal
+        estado.freq = "Q"; estado.div = "carteira"; estado.custo = "corretagem"; estado.aporte = 12000; estado.n = 10;
+        B3.gravarPreferencia("aberto_v4", true);
+      }
       estado.estudo = infoEstudo(pref) ? pref : (B3.indice.estudos[0] || {}).letra;
       atualizar();
     },

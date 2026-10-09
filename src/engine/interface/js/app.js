@@ -38,20 +38,22 @@
     }
   }
 
-  // #vista=comparador&estudo=E&freq=M&div=acao&tema=light -- link direto para um estado (sobrepõe as preferências)
+  // #vista=comparador&estudo=E&freq=M&div=acao&custo=corretagem&tema=light -- link direto para um estado (sobrepõe as preferências)
   function lerHash() {
     var h = {};
     (window.location.hash || "").replace(/^#/, "").split("&").forEach(function (par) {
       var kv = par.split("=");
       if (kv[0]) h[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || "");
     });
-    ["estudo", "freq", "div", "vista", "tema"].forEach(function (k) { if (h[k]) B3.gravarPreferencia(k, h[k]); });
+    ["estudo", "freq", "div", "custo", "vista", "tema"].forEach(function (k) { if (h[k]) B3.gravarPreferencia(k, h[k]); });
     if (h.n) B3.gravarPreferencia("n", parseInt(h.n, 10));
+    if (h.aporte) B3.gravarPreferencia("aporte", Number(h.aporte));  // nº219
     if (h.ref) B3.gravarPreferencia("cmp.ref", h.ref);
-    if (h.cmp) {  // cmp=A.A.Q.carteira,E.DIVIDEND_YIELD.M.nenhum
+    if (h.cmp) {  // cmp=A.A.Q.carteira,E.DIVIDEND_YIELD.M.nenhum.corretagem
       B3.gravarPreferencia("cmp.linhas", h.cmp.split(",").map(function (x) {
         var p = x.split(".");
-        return { estudo: p[0], variante: p[1], freq: p[2] || "Q", div: p[3] || "carteira" };
+        return { estudo: p[0], variante: p[1], freq: p[2] || "Q", div: p[3] || "carteira", custo: p[4] || "bruto",
+                 aporte: Number(p[5]) || B3.APORTE_SEM_SUFIXO };
       }));
     }
     return h;
