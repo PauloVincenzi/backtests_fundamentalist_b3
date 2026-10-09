@@ -2,10 +2,11 @@ estudo: A
 nome: "Aleatório no universo inteiro"
 tipo: aleatorio
 descricao: >
-  Baseline aleatório: a cada rodada sorteia N empresas do universo elegível
-  inteiro (1 classe por empresa, a mais líquida) e aporta igualmente entre
-  elas; a carteira nunca vende. Roda nos 6 cenários (frequência M/Q ×
-  dividendo nenhum/acao/carteira). Ver README.md e DECISOES.md nº149–nº170.
+  Baseline aleatório: a cada rodada sorteia N empresas do universo investível
+  inteiro (critério do NEFIN; 1 classe por empresa, a mais líquida) e aporta
+  igualmente entre elas; a carteira nunca vende. Roda nos 12 cenários
+  (frequência M/Q × dividendo nenhum/acao/carteira × custo bruto/corretagem).
+  Ver README.md e DECISOES.md nº149–nº170 e nº187–nº193.
 periodo_inicio: "1997-01"
 periodo_fim: "2025-12"
 n: 10                     # 1 <= n <= 40 -- empresas compradas por rodada
@@ -16,4 +17,3 @@ dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº
 histerese_liquidez: 1.5
 remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
 deslistagem: sucessao       # nº180: migra/vende quando a empresa continua; perda total só sem sucessor
-custo_transacao: false    # decisão de design nº7 (nº165)
