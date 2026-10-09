@@ -1,0 +1,71 @@
+{
+  "estudo": "B",
+  "n": 10,
+  "aporte_anual": 4000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "1997-01",
+  "periodo_fim": "2025-12",
+  "frequencia": "M",
+  "tratamento_dividendo": "nenhum",
+  "unidade": "nominal",
+  "deslistagem": "sucessao",
+  "custo": "corretagem",
+  "mecanismo_carteira": "nunca_vende",
+  "aliquota_ganho_capital": null,
+  "dedupe_empresa": "antes",
+  "histerese_liquidez": 1.5,
+  "remunerar_caixa_cdi": true,
+  "universo_filtro": null,
+  "versao_base_final": {
+    "sha256_12_base_final": "d42b6fb45bf6",
+    "versao_universo": "58d161d190aa",
+    "gerado_em": "2026-10-06T10:18:40",
+    "n_linhas": 42960
+  },
+  "extra": {
+    "nome": "Aleatório por setor",
+    "tipo": "setorial",
+    "setores": [
+      "Bens Industriais",
+      "Comunicações",
+      "Consumo Cíclico",
+      "Consumo não Cíclico",
+      "Financeiro",
+      "Materiais Básicos",
+      "Petróleo, Gás e Biocombustíveis",
+      "Saúde",
+      "Tecnologia da Informação",
+      "Utilidade Pública"
+    ],
+    "variantes": [
+      "Bens Industriais",
+      "Comunicações",
+      "Consumo Cíclico",
+      "Consumo não Cíclico",
+      "Financeiro",
+      "Materiais Básicos",
+      "Petróleo, Gás e Biocombustíveis",
+      "Saúde",
+      "Tecnologia da Informação",
+      "Utilidade Pública",
+      "A_ref"
+    ],
+    "n_sims_por_variante": {
+      "Bens Industriais": 500,
+      "Comunicações": 500,
+      "Consumo Cíclico": 500,
+      "Consumo não Cíclico": 500,
+      "Financeiro": 500,
+      "Materiais Básicos": 500,
+      "Petróleo, Gás e Biocombustíveis": 500,
+      "Saúde": 500,
+      "Tecnologia da Informação": 500,
+      "Utilidade Pública": 500,
+      "A_ref": 500
+    }
+  },
+  "cenario": "M_nenhum_corretagem",
+  "aporte_por_rodada": 333.3333333333333,
+  "gerado_em_utc": "2026-10-07T13:55:34.256347+00:00"
+}
