@@ -10,7 +10,7 @@
   "tratamento_dividendo": "carteira",
   "unidade": "nominal",
   "deslistagem": "sucessao",
-  "custo_transacao": false,
+  "custo": "bruto",
   "mecanismo_carteira": "nunca_vende",
   "aliquota_ganho_capital": null,
   "dedupe_empresa": "antes",
@@ -18,10 +18,10 @@
   "remunerar_caixa_cdi": true,
   "universo_filtro": null,
   "versao_base_final": {
-    "sha256_12_base_final": "eb7093a70e5c",
+    "sha256_12_base_final": "d42b6fb45bf6",
     "versao_universo": "58d161d190aa",
-    "gerado_em": "2026-10-01T09:35:17",
-    "n_linhas": 161964
+    "gerado_em": "2026-10-06T10:18:40",
+    "n_linhas": 42960
   },
   "extra": {
     "nome": "Crescimento × Dividendos",
@@ -39,5 +39,5 @@
   },
   "cenario": "Q_carteira",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-10-03T15:11:34.983928+00:00"
+  "gerado_em_utc": "2026-10-07T14:50:59.864076+00:00"
 }
