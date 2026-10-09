@@ -26,8 +26,13 @@ Premissas fixadas (DECISOES.md):
     último preço.
   - Provento em dinheiro: retirado (`nenhum`), já embutido no preço
     (`acao`) ou creditado no caixa e aplicado na próxima rodada pela regra
-    do estudo (`carteira`, a decisão de design nº3 original) -- nº160.
-  - Sem custo de transação (decisão nº7; ver nº165 para o peso no mensal).
+    do estudo (`carteira`, a decisão de design nº3 original) -- nº160. JCP
+    entra líquido do IR retido na fonte nos três (nº188).
+  - Custo: sem custo no cenário `bruto`; no `corretagem`, cada compra e cada
+    venda de um ticker na rodada paga a corretagem histórica de
+    `custos.Corretagem` (nº189/nº190). Imposto (rotativo) e corretagem são
+    custo do mês em que são pagos: saem do valor antes do aporte, base do
+    índice de quota (nº187).
   - Compra fracionária de ações (sem lote padrão) -- simplificação
     documentada; o valor em R$ é o que importa, não a quantidade inteira.
   - Caixa parado (aporte sem elegível, provento esperando a próxima rodada)
@@ -39,6 +44,9 @@ Existem duas funções de simulação, deliberadamente separadas (decisão nº48
 integralmente o que sai do conjunto selecionado e paga imposto sobre o
 ganho de capital). "Nunca vender" vs. "vender ao sair do critério" é uma
 escolha de metodologia que cada estudo faz ao chamar uma função ou a outra.
+No rotativo, a regra de venda é um parâmetro (`RegraVenda`, nº220): o padrão
+é a do F (vende o que sai do top N); o G mantém a posição enquanto ela está
+no top 2N e só a vende depois de 12 meses da 1ª compra.
 """
 from __future__ import annotations
 
@@ -49,7 +57,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import data_io, deslistagem, units
+from . import custos, data_io, deslistagem, units
 
 SelecionarIndices = Callable[[np.ndarray, int, np.random.Generator, str], np.ndarray]
 # 4º parâmetro (periodo) desde o Estudo E (decisão nº42) -- selecionar_aleatorio
@@ -71,6 +79,25 @@ SERIE_PRECO_POR_TRATAMENTO = {
 # amortização e restituição ficam fora do ajuste da EX_DIVIDENDO em ~100% dos
 # eventos isolados; os estruturais entram).
 TIPOS_PROVENTO_EM_DINHEIRO = ("DIVIDENDO", "JCP", "AMORTIZACAO", "RESTITUICAO", "RENDIMENTO")
+
+# IR retido na fonte sobre JCP, pela data-com do evento (nº188): 15% até 2025-12-31; 17,5% a partir de
+# 2026-01-01 (LC 224/2025). Os outros proventos em dinheiro não têm retenção.
+ALIQUOTAS_IR_JCP = (("2025-12-31", 0.15), ("9999-12-31", 0.175))
+
+
+def aliquota_ir_jcp(datas_com) -> np.ndarray:
+    """Alíquota do IR na fonte do JCP pela data-com (`DATA_EX_1`, nº100)."""
+    d = pd.to_datetime(pd.Series(datas_com)).dt.strftime("%Y-%m-%d").to_numpy()
+    aliq = np.full(len(d), ALIQUOTAS_IR_JCP[-1][1])
+    for ate, a in reversed(ALIQUOTAS_IR_JCP):
+        aliq = np.where(d <= ate, a, aliq)
+    return aliq
+
+
+def retencao_provento(tipos, datas_com) -> np.ndarray:
+    """Fração do provento retida na fonte: a alíquota do JCP para JCP, 0 para o resto (nº188)."""
+    tipos = np.asarray(tipos)
+    return np.where(tipos == "JCP", aliquota_ir_jcp(datas_com), 0.0)
 
 
 @dataclass
@@ -115,6 +142,10 @@ class ResultadoSimulacao:
     holdings_por_periodo: dict[str, dict[str, float]]  # vazio se guardar_holdings=False
     selecionados_por_periodo: dict[str, list[str]]
     config_usado: dict = field(default_factory=dict)
+    # motor rotativo, com guardar_holdings (nº220): cada venda {periodo, ticker, valor, compra (mês da 1ª compra), motivo
+    # ("regra" | "fim_de_serie" | "perda_total")} e, no fim, o mês da 1ª compra de cada posição ainda aberta
+    vendas: list = field(default_factory=list)
+    compra_das_abertas: dict = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -137,8 +168,8 @@ class Mercado:
     bruto: np.ndarray
     ex_dividendo: np.ndarray
     ajustado: np.ndarray
-    provento_ex: np.ndarray  # R$/ação na base de ações da época, somado no mês da data-ex
-    provento_com: np.ndarray  # o mesmo, somado no mês da data-com (para sinal: DY de 12 meses)
+    provento_ex: np.ndarray  # R$/ação na base de ações da época, somado no mês da data-ex; JCP líquido do IR (nº188)
+    provento_com: np.ndarray  # bruto (sem descontar IR), somado no mês da data-com (para sinal: DY de 12 meses)
     primeiro_mes: np.ndarray
     ultimo_mes: np.ndarray
     evento_economico: np.ndarray | None = None  # bool [T, K]: evento estrutural econômico (TIPOS_EVENTO_ECONOMICO) com data-ex no mês
@@ -148,6 +179,10 @@ class Mercado:
     # de ajuste inconsistente (nº172): o do AJUSTE_GENERICO e o dos proventos em dinheiro
     fator_generico: np.ndarray | None = None
     fator_dinheiro: np.ndarray | None = None
+    # nº188: o provento por data-ex antes do IR (conferência contra a série AJUSTADO) e, por mês da data-ex, o
+    # produto dos c = 1 − alíquota × (1 − fator) dos JCP, a correção da série AJUSTADO (que reinveste o bruto)
+    provento_ex_bruto: np.ndarray | None = None
+    fator_ir_jcp: np.ndarray | None = None
     auditoria_proventos: dict = field(default_factory=dict)
 
     def serie(self, coluna: str) -> np.ndarray:
@@ -201,7 +236,13 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
     estrutural_no_mes = np.array([(t, m) in chaves_estruturais for t, m in zip(prov["TICKER"], prov["MES"])], dtype=bool)
     bruto_df = pd.DataFrame(bruto_todo, index=meses_todos, columns=tickers)
     prov["VALOR_CREDITADO"], auditoria_proventos = valor_provento_conferido(prov, bruto_df, estrutural_no_mes)
-    provento_ex = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
+    # nº188: o caixa recebe o JCP líquido do IR na fonte; o sinal (DY) continua com o provento bruto
+    prov["RETENCAO"] = retencao_provento(prov["TIPO_EVENTO"], prov["DATA_EX_1"])
+    prov["VALOR_LIQUIDO"] = prov["VALOR_CREDITADO"] * (1.0 - prov["RETENCAO"])
+    provento_ex = np.nan_to_num(_pivot(prov, "VALOR_LIQUIDO", meses, tickers, aggfunc="sum"), nan=0.0)
+    provento_ex_bruto = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
+    fator_ir_jcp, auditoria_jcp = fator_ir_jcp_ajustado(prov, bruto_df, meses, tickers)
+    auditoria_proventos.update(auditoria_jcp)
     prov["MES"] = pd.to_datetime(prov["DATA_EX_1"]).dt.strftime("%Y-%m")
     provento_com = np.nan_to_num(_pivot(prov, "VALOR_CREDITADO", meses, tickers, aggfunc="sum"), nan=0.0)
     eventos = todos_eventos.copy()
@@ -226,9 +267,40 @@ def carregar_mercado(tickers: list[str], fim: str = data_io.MES_FIM_JANELA) -> M
         evento_dinheiro=evento_dinheiro,
         fator_generico=fator_generico,
         fator_dinheiro=fator_dinheiro,
+        provento_ex_bruto=provento_ex_bruto,
+        fator_ir_jcp=fator_ir_jcp,
         saidas=saidas,
         auditoria_proventos=auditoria_proventos,
     )
+
+
+def fator_ir_jcp_ajustado(prov: pd.DataFrame, bruto: pd.DataFrame, meses: list[str], tickers: list[str]) -> tuple[np.ndarray, dict]:
+    """
+    `[T, K]` (1,0 por padrão): a correção da série AJUSTADO, que reinveste o
+    JCP bruto ao preço ex (o salto da série é 1/fator em 92% dos JCP isolados,
+    nº188). Por JCP com data-ex no mês, c = 1 − alíquota × (1 − fator): o
+    acionista recebe só a parte líquida do provento e a reinveste ao mesmo
+    preço ex. Sem `FATOR_AJUSTE` válido, 1 − fator ≈ valor creditado ÷ preço
+    bruto do mês anterior (a aproximação medida na nº188); sem fator nem preço,
+    sem correção. `prov`: os proventos em dinheiro com `MES` (data-ex),
+    `VALOR_CREDITADO` e `RETENCAO`.
+    """
+    j = prov[prov["RETENCAO"] > 0]
+    fator = j["FATOR_AJUSTE"].to_numpy(dtype=float)
+    valido = np.isfinite(fator) & (fator > 0) & (fator <= 1.0)
+    mes_anterior = (pd.PeriodIndex(j["MES"], freq="M") - 1).astype(str)
+    p_ant = bruto.stack().reindex(pd.MultiIndex.from_arrays([mes_anterior, j["TICKER"].to_numpy()])).to_numpy(dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rendimento = np.where(valido, 1.0 - fator, j["VALOR_CREDITADO"].to_numpy(dtype=float) / p_ant)
+    aproximado = ~valido & np.isfinite(rendimento) & (rendimento >= 0)
+    sem_correcao = ~valido & ~aproximado
+    rendimento = np.where(sem_correcao, 0.0, rendimento)
+    c = pd.DataFrame({"MES": j["MES"].to_numpy(), "TICKER": j["TICKER"].to_numpy(),
+                      "_LOG": np.log(1.0 - j["RETENCAO"].to_numpy() * rendimento)})
+    soma = np.nan_to_num(_pivot(c, "_LOG", meses, tickers, aggfunc="sum"), nan=0.0)
+    auditoria = {"jcp_eventos": int(len(j)), "jcp_fator_aproximado_pelo_preco": int(aproximado.sum()),
+                 "jcp_sem_correcao_na_serie_ajustada": int(sem_correcao.sum())}
+    return np.exp(soma), auditoria
 
 
 def _produto_de_fatores(eventos: pd.DataFrame, meses: list[str], tickers: list[str]) -> np.ndarray:
@@ -409,7 +481,10 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
     - preco_negociado: houve negócio no mês (sem negócio, o motor rotativo
       não vende);
     - fator_continuidade: 1.0, exceto nas transições em que a série ajustada
-      muda de razão contra o bruto sem evento (`fator_ajuste_inconsistente`).
+      muda de razão contra o bruto sem evento (`fator_ajuste_inconsistente`)
+      e, no `acao`, nos meses de data-ex de JCP, em que a série reinveste o
+      JCP bruto e a posição recebe só o líquido (`fator_ir_jcp`, nº188; fora
+      das transições já reescritas pela guarda, cujo alvo usa o líquido).
     """
     if tratamento_dividendo not in TRATAMENTOS_DIVIDENDO:
         raise ValueError(f"tratamento_dividendo deve ser um de {TRATAMENTOS_DIVIDENDO}: {tratamento_dividendo!r}")
@@ -444,13 +519,17 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
                 else:
                     tipo_saida[k] = deslistagem.OUTRA_CLASSE
 
+    fator = fator_ajuste_inconsistente(mercado, bruto_serie, inclui_proventos=(tratamento_dividendo == "acao"))
+    if tratamento_dividendo == "acao" and mercado.fator_ir_jcp is not None:
+        fator = np.where(fator == 1.0, mercado.fator_ir_jcp, fator)
+
     return DadosPainelVetorizado(
         periodos=list(mercado.meses[t0:]),
         tickers=list(mercado.tickers),
         presente=presente[t0:],
         preco=preco[t0:],
         dividendo_por_acao=dividendo[t0:],
-        fator_continuidade=fator_ajuste_inconsistente(mercado, bruto_serie, inclui_proventos=(tratamento_dividendo == "acao"))[t0:],
+        fator_continuidade=fator[t0:],
         preco_negociado=negociado[t0:],
         preco_inclui_proventos=(tratamento_dividendo == "acao"),
         serie_preco=serie,
@@ -571,6 +650,7 @@ def simular_carteira(
     remunerar_caixa_cdi: np.ndarray | None = None,
     preco_marcacao: np.ndarray | None = None,
     rebalancear: np.ndarray | None = None,
+    corretagem: custos.Corretagem | None = None,
 ) -> ResultadoSimulacao:
     """
     Roda uma simulação completa (1 sorteio) ao longo de todos os períodos.
@@ -594,6 +674,12 @@ def simular_carteira(
     rebalancear : opcional, `[T]` bool -- calendário das rodadas (nº149). Fora
         da rodada não há aporte nem seleção: o provento (se reinvestido) e o
         caixa esperam a próxima rodada. `None` = todo período é rodada.
+    corretagem : opcional (cenário `corretagem`, nº190) -- cada compra da
+        rodada e cada venda ao último preço por fim de série é 1 ordem e paga
+        a corretagem do período. A parte do caixa de cada ticker paga a
+        corretagem e o resto compra ações; parte que não cobre a corretagem
+        fica em caixa. A corretagem é custo do mês: sai do valor antes do
+        aporte (nº187). `None` = sem custo (cenário `bruto`).
     """
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
@@ -612,8 +698,7 @@ def simular_carteira(
         saidas = separar_saidas(dados, holdings, t)
         holdings = holdings * presente_t
 
-        # ajuste de continuidade (1.0 com as séries da Economatica; mantido
-        # para dados que precisem dele -- decisão nº50)
+        # ajuste de continuidade (nº50): guarda de ajuste inconsistente (nº172) e, no `acao`, o JCP líquido (nº188)
         holdings = holdings * dados.fator_continuidade[t]
         if saidas.migrar.any():
             suc = dados.sucessor[saidas.indices[saidas.migrar]]
@@ -624,8 +709,15 @@ def simular_carteira(
         if remunerar_caixa_cdi is not None and caixa_ocioso > 0:
             juros_caixa_periodo = caixa_ocioso * float(remunerar_caixa_cdi[t])
             caixa_ocioso += juros_caixa_periodo
-        # a venda ao último preço é capital da carteira (não provento): entra no caixa do mês e na rodada
-        caixa_ocioso += float(saidas.valor[saidas.vender].sum())
+        # a venda ao último preço é capital da carteira (não provento): entra no caixa do mês e na rodada, já sem a
+        # corretagem da ordem de venda (nº190)
+        vendido_saidas = saidas.valor[saidas.vender]
+        corretagem_vendas = 0.0
+        ordens_periodo = 0
+        if corretagem is not None and len(vendido_saidas):
+            corretagem_vendas = float(np.sum(corretagem.custo_venda(vendido_saidas, periodo)))
+            ordens_periodo = len(vendido_saidas)
+        caixa_ocioso += float(vendido_saidas.sum()) - corretagem_vendas
 
         preco_t = dados.preco[t]
         preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
@@ -647,22 +739,35 @@ def simular_carteira(
             idx_selecionados = np.array([], dtype=int)
         selecionados_por_periodo[periodo] = [dados.tickers[i] for i in idx_selecionados]
 
+        corretagem_compras = 0.0
+        ordens_sem_valor = 0
         if len(idx_selecionados) > 0:
             precos_sel = preco_t[idx_selecionados]
-            valor_por_ativo = caixa_investivel / len(idx_selecionados)
-            unidades = np.divide(
-                valor_por_ativo,
-                precos_sel,
-                out=np.zeros_like(precos_sel, dtype=float),
-                where=precos_sel > 0,
-            )
-            np.add.at(holdings, idx_selecionados, unidades)
-            caixa_ocioso = 0.0
+            parte = caixa_investivel / len(idx_selecionados)
+            valor_por_ativo, corretagem_ordem = (parte, 0.0) if corretagem is None else corretagem.alocar(parte, periodo)
+            if valor_por_ativo > 0:
+                unidades = np.divide(
+                    valor_por_ativo,
+                    precos_sel,
+                    out=np.zeros_like(precos_sel, dtype=float),
+                    where=precos_sel > 0,
+                )
+                np.add.at(holdings, idx_selecionados, unidades)
+                caixa_ocioso = 0.0
+                if corretagem is not None:
+                    corretagem_compras = corretagem_ordem * len(idx_selecionados)
+                    ordens_periodo += len(idx_selecionados)
+            else:
+                # a parte de cada ticker não cobre a corretagem (nº190): nenhuma ordem, o caixa espera a próxima rodada
+                caixa_ocioso = caixa_investivel
+                ordens_sem_valor = len(idx_selecionados)
         else:
             # sem rodada, ou nenhum ativo elegível: o caixa não desaparece,
             # espera a próxima rodada com ativo elegível.
             caixa_ocioso = caixa_investivel
 
+        # corretagem é custo do mês (nº187/nº190): a da venda já saiu do caixa acima; a da compra sai aqui
+        valor_antes_aporte -= corretagem_compras
         valor_depois_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
 
         if guardar_holdings:
@@ -685,6 +790,9 @@ def simular_carteira(
                 "saida_migrada_periodo": float(saidas.valor[saidas.migrar].sum()),
                 "saida_vendida_periodo": float(saidas.valor[saidas.vender].sum()),
                 "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
+                "corretagem_periodo": corretagem_vendas + corretagem_compras,
+                "ordens_periodo": ordens_periodo,
+                "ordens_sem_valor_periodo": ordens_sem_valor,
             }
         )
 
@@ -703,8 +811,35 @@ def simular_carteira(
 # ---------------------------------------------------------------------------
 
 ALIQUOTA_GANHO_CAPITAL_PADRAO = 0.15
+
+
+@dataclass(frozen=True)
+class RegraVenda:
+    """
+    A regra de venda do motor rotativo (nº220). Na rodada, uma posição é vendida por regra só quando está fora do top
+    `banda`·N do ranking do mês **e** já se passaram `permanencia_meses` meses desde a 1ª compra da posição atual (aporte
+    ou recompra com a posição aberta não reinicia o prazo). O alvo da rodada são as posições mantidas no top `banda`·N
+    mais as melhores do top N fora da carteira, até N (se as mantidas já forem N ou mais, só elas); posição fora da banda
+    ainda travada fica na carteira sem receber caixa. O padrão (`banda` 1, `permanencia_meses` 0) é a regra do F, e o
+    motor fica idêntico ao de antes da regra existir.
+    """
+
+    banda: int = 1
+    permanencia_meses: int = 0
+
+    @property
+    def padrao(self) -> bool:
+        return self.banda == 1 and self.permanencia_meses == 0
+
+    @classmethod
+    def de_dict(cls, d: dict | None) -> "RegraVenda":
+        return cls() if not d else cls(banda=int(d.get("banda", 1)), permanencia_meses=int(d.get("permanencia_meses", 0)))
+
+
+REGRA_VENDA_F = RegraVenda()
 # Ações, operação comum (não day-trade), pessoa física. Simplificações (nº48):
-# sem isenção de R$ 20.000/mês em vendas, sem distinção day-trade, corretagem 0.
+# sem isenção de R$ 20.000/mês em vendas, sem distinção day-trade; corretagem só
+# no cenário `corretagem` (nº190).
 
 
 def _liquidar_imposto_periodo(
@@ -743,6 +878,8 @@ def simular_carteira_rotativa(
     mascara_saida_neutra: np.ndarray | None = None,
     preco_marcacao: np.ndarray | None = None,
     rebalancear: np.ndarray | None = None,
+    corretagem: custos.Corretagem | None = None,
+    regra_venda: RegraVenda | None = None,
 ) -> ResultadoSimulacao:
     """
     Variante de `simular_carteira` que **vende integralmente** qualquer
@@ -769,28 +906,42 @@ def simular_carteira_rotativa(
       Fora da rodada (`rebalancear`): nada é vendido nem comprado; o provento
       (se reinvestido) e o caixa esperam.
 
+    O imposto e a corretagem são custo do mês em que são pagos: saem do valor
+    antes do aporte, a base do índice de quota (nº187), e não só do valor em R$.
+
+    `corretagem` (cenário `corretagem`, nº190): cada venda e cada compra de um
+    ticker na rodada é 1 ordem. A corretagem de compra entra no custo-base; a de
+    venda reduz o valor de venda na apuração do ganho. Parte do caixa que não
+    cobre a corretagem da compra fica em caixa. `None` = sem custo (`bruto`).
+
+    `regra_venda` (nº220): quando vender quem saiu do critério (`RegraVenda`); `None` = a regra do F. O fim de série
+    ignora a trava da permanência.
+
     `mascara_saida_neutra` (nº56): venda forçada por descontinuidade de preço
     é feita pelo custo-base (ganho 0). `preco_marcacao` (nº57): marcação de
     posições existentes. `remunerar_caixa_cdi` (nº49): CDI do caixa parado.
 
-    Simplificações (nº48): corretagem 0; alíquota fixa de 15% sem a isenção
-    de R$ 20.000/mês; perda por deslistagem tratada como prejuízo comum;
-    dividendo não tributado (JCP bruto, nº160). A venda por fim de série (b)
-    fora de mês de rodada liquida o imposto no próprio mês e espera a rodada
-    em caixa.
+    Simplificações (nº48): alíquota fixa de 15% sem a isenção de R$ 20.000/mês;
+    perda por deslistagem tratada como prejuízo comum; dividendo isento e JCP
+    líquido do IR na fonte (nº188). A venda por fim de série (b) fora de mês de
+    rodada liquida o imposto no próprio mês e espera a rodada em caixa.
 
     Colunas adicionais em `historico`: `valor_vendido_bruto_periodo`,
     `ganho_liquido_realizado_periodo`, `imposto_pago_periodo`,
     `prejuizo_acumulado_fim_periodo`, `perda_delistagem_periodo`,
-    `vendas_bloqueadas_sem_negocio` e as três de fim de série (`saida_*`).
+    `vendas_bloqueadas_sem_negocio`, as três de fim de série (`saida_*`) e as
+    de custo (`corretagem_periodo`, `ordens_periodo`, `ordens_sem_valor_periodo`).
     """
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
     holdings = np.zeros(K)
     custo_base = np.zeros(K)  # custo total acumulado ainda não realizado, por ticker
+    mes_compra = np.full(K, -1, dtype=int)  # índice do mês da 1ª compra da posição aberta (-1 = sem posição), nº220
     caixa_ocioso = 0.0
     prejuizo_acumulado = 0.0
     negociado = dados.preco_negociado
+    regra = regra_venda or REGRA_VENDA_F
+    vendas: list[dict] = []
 
     registros = []
     holdings_por_periodo: dict[str, dict[str, float]] = {}
@@ -810,12 +961,27 @@ def simular_carteira_rotativa(
         if perda_delistagem > 0:
             prejuizo_acumulado += perda_delistagem
         vendidos = saidas.indices[saidas.vender]
-        ganho_saidas = float(saidas.valor[saidas.vender].sum() - custo_base[vendidos].sum())
         valor_saidas_vendidas = float(saidas.valor[saidas.vender].sum())
+        corretagem_vendas = 0.0
+        ordens_periodo = 0
+        if corretagem is not None and len(vendidos):
+            corretagem_vendas = float(np.sum(corretagem.custo_venda(saidas.valor[saidas.vender], periodo)))
+            ordens_periodo = len(vendidos)
+        # a corretagem da venda reduz o valor de venda na apuração do ganho (nº190)
+        ganho_saidas = valor_saidas_vendidas - corretagem_vendas - float(custo_base[vendidos].sum())
         migrados = saidas.indices[saidas.migrar]
         custo_migrado = custo_base[migrados].copy()
+        compra_migrada = mes_compra[migrados].copy()
+        if guardar_holdings:
+            for i, valor in zip(vendidos, saidas.valor[saidas.vender]):
+                vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": float(valor),
+                               "compra": dados.periodos[mes_compra[i]] if mes_compra[i] >= 0 else None, "motivo": "fim_de_serie"})
+            for i in perdidos:
+                vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": 0.0,
+                               "compra": dados.periodos[mes_compra[i]] if mes_compra[i] >= 0 else None, "motivo": "perda_total"})
         holdings[saidas.indices] = 0.0
         custo_base[saidas.indices] = 0.0
+        mes_compra[saidas.indices] = -1
 
         holdings = holdings * dados.fator_continuidade[t]
         if len(migrados):
@@ -823,6 +989,9 @@ def simular_carteira_rotativa(
             suc = dados.sucessor[migrados]
             np.add.at(holdings, suc, saidas.valor[saidas.migrar] / preco_t[suc])
             np.add.at(custo_base, suc, custo_migrado)
+            for s, c in zip(suc, compra_migrada):  # a migração não é venda: o prazo da permanência segue no sucessor
+                if c >= 0 and (mes_compra[s] < 0 or c < mes_compra[s]):
+                    mes_compra[s] = c
 
         juros_caixa_periodo = 0.0
         if remunerar_caixa_cdi is not None and caixa_ocioso > 0:
@@ -841,17 +1010,36 @@ def simular_carteira_rotativa(
         imposto_periodo = 0.0
         ganho_liquido_tributado = 0.0
         bloqueadas = 0
+        corretagem_compras = 0.0
+        ordens_sem_valor = 0
+        travadas = 0
+        valor_vendido_regra = 0.0
+        negocios = 0
         aporte_t = m if eh_rodada else 0.0
         aporte_acumulado += aporte_t
 
         if eh_rodada:
             # 3. Conjunto-alvo e vendas de quem saiu dele (sem preço positivo não há compra -- nº176).
             idx_disponiveis = np.flatnonzero(mascara_universo[t] & (dados.preco[t] > 0))
-            idx_alvo = selecionar(idx_disponiveis, n, rng, periodo)
-            alvo_set = set(int(i) for i in idx_alvo)
+            if regra.padrao:
+                idx_alvo = selecionar(idx_disponiveis, n, rng, periodo)
+                alvo_set = set(int(i) for i in idx_alvo)
 
-            atualmente_com_posicao = np.flatnonzero(holdings > 0)
-            vender_idx = [int(i) for i in atualmente_com_posicao if int(i) not in alvo_set]
+                atualmente_com_posicao = np.flatnonzero(holdings > 0)
+                vender_idx = [int(i) for i in atualmente_com_posicao if int(i) not in alvo_set]
+            else:
+                # nº220: a banda é o top banda·N do mesmo ranking (o top N são os N primeiros dela); fora da banda só
+                # vende quem já cumpriu a permanência; o alvo são as mantidas na banda + as melhores novas do top N
+                idx_banda = np.asarray(selecionar(idx_disponiveis, regra.banda * n, rng, periodo), dtype=int)
+                banda_set = set(int(i) for i in idx_banda)
+                com_posicao = [int(i) for i in np.flatnonzero(holdings > 0)]
+                na_carteira = set(com_posicao)
+                fora_da_banda = [i for i in com_posicao if i not in banda_set]
+                vender_idx = [i for i in fora_da_banda if t - mes_compra[i] >= regra.permanencia_meses]
+                travadas = len(fora_da_banda) - len(vender_idx)
+                mantidas = [int(i) for i in idx_banda if int(i) in na_carteira]
+                novas = [int(i) for i in idx_banda[:n] if int(i) not in na_carteira]
+                idx_alvo = np.asarray(mantidas + novas[: max(0, n - len(mantidas))], dtype=int)
             if negociado is not None:
                 bloqueadas = sum(1 for i in vender_idx if not negociado[t, i])
                 vender_idx = [i for i in vender_idx if negociado[t, i]]
@@ -862,16 +1050,25 @@ def simular_carteira_rotativa(
                     valor_venda = float(custo_base[i])
                 else:
                     valor_venda = float(holdings[i] * preco_t[i])
-                ganho_bruto_periodo += valor_venda - float(custo_base[i])
+                corretagem_venda = corretagem.custo_venda(valor_venda, periodo) if corretagem is not None else 0.0
+                ganho_bruto_periodo += valor_venda - corretagem_venda - float(custo_base[i])
                 valor_vendido_bruto += valor_venda
+                valor_vendido_regra += valor_venda
+                negocios += 1
+                corretagem_vendas += corretagem_venda
+                ordens_periodo += 1 if corretagem is not None else 0
+                if guardar_holdings:
+                    vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": valor_venda,
+                                   "compra": dados.periodos[mes_compra[i]] if mes_compra[i] >= 0 else None, "motivo": "regra"})
                 holdings[i] = 0.0
                 custo_base[i] = 0.0
+                mes_compra[i] = -1
 
             # 4. Imposto sobre o resultado líquido das vendas da rodada.
             imposto_periodo, ganho_liquido_tributado, prejuizo_acumulado = _liquidar_imposto_periodo(
                 ganho_bruto_periodo, prejuizo_acumulado, aliquota_ganho_capital
             )
-            proceeds_liquidos = valor_vendido_bruto - imposto_periodo
+            proceeds_liquidos = valor_vendido_bruto - corretagem_vendas - imposto_periodo
 
             # 5. Reinveste no conjunto-alvo inteiro (mantidos + novos).
             caixa_investivel = (
@@ -882,14 +1079,22 @@ def simular_carteira_rotativa(
             )
             caixa_ocioso = 0.0
             if len(idx_alvo) > 0:
-                valor_por_ativo = caixa_investivel / len(idx_alvo)
+                parte = caixa_investivel / len(idx_alvo)
+                valor_por_ativo, corretagem_ordem = (parte, 0.0) if corretagem is None else corretagem.alocar(parte, periodo)
                 for i in (int(x) for x in idx_alvo):
                     preco_compra = preco_t[i]
-                    if preco_compra > 0:
+                    if preco_compra > 0 and valor_por_ativo > 0:
+                        if mes_compra[i] < 0:
+                            mes_compra[i] = t  # 1ª compra da posição: o prazo da permanência começa aqui (nº220)
                         holdings[i] += valor_por_ativo / preco_compra
-                        custo_base[i] += valor_por_ativo
+                        negocios += 1
+                        # a corretagem da compra entra no custo de aquisição (nº190)
+                        custo_base[i] += valor_por_ativo + corretagem_ordem
+                        corretagem_compras += corretagem_ordem
+                        ordens_periodo += 1 if corretagem is not None else 0
                     else:
-                        caixa_ocioso += valor_por_ativo
+                        caixa_ocioso += parte
+                        ordens_sem_valor += 1 if preco_compra > 0 else 0
             else:
                 caixa_ocioso = caixa_investivel
         else:
@@ -900,8 +1105,10 @@ def simular_carteira_rotativa(
                     ganho_bruto_periodo, prejuizo_acumulado, aliquota_ganho_capital
                 )
             caixa_ocioso = (dividendos_periodo if reinvestir_dividendos else 0.0) + caixa_ocioso + (
-                valor_vendido_bruto - imposto_periodo)
+                valor_vendido_bruto - corretagem_vendas - imposto_periodo)
 
+        # imposto e corretagem são custo do mês em que são pagos (nº187, nº190), não saque
+        valor_antes_aporte -= imposto_periodo + corretagem_vendas + corretagem_compras
         selecionados_por_periodo[periodo] = [dados.tickers[i] for i in idx_alvo]
         valor_depois_aporte = float(holdings @ preco_marca_t) + caixa_ocioso
 
@@ -928,16 +1135,26 @@ def simular_carteira_rotativa(
                 "prejuizo_acumulado_fim_periodo": prejuizo_acumulado,
                 "perda_delistagem_periodo": perda_delistagem,
                 "vendas_bloqueadas_sem_negocio": bloqueadas,
+                "valor_vendido_regra_periodo": valor_vendido_regra,
+                "negocios_periodo": negocios,
+                "posicoes_travadas_periodo": travadas,
                 "saida_migrada_periodo": float(saidas.valor[saidas.migrar].sum()),
                 "saida_vendida_periodo": valor_saidas_vendidas,
                 "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
+                "corretagem_periodo": corretagem_vendas + corretagem_compras,
+                "ordens_periodo": ordens_periodo,
+                "ordens_sem_valor_periodo": ordens_sem_valor,
             }
         )
 
     historico = pd.DataFrame(registros).set_index("periodo")
+    compra_das_abertas = ({dados.tickers[i]: dados.periodos[mes_compra[i]] for i in np.flatnonzero(holdings > 0) if mes_compra[i] >= 0}
+                          if guardar_holdings else {})
     return ResultadoSimulacao(
         periodos=dados.periodos,
         historico=historico,
         holdings_por_periodo=holdings_por_periodo,
         selecionados_por_periodo=selecionados_por_periodo,
+        vendas=vendas,
+        compra_das_abertas=compra_das_abertas,
     )
