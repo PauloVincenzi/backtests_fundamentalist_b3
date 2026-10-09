@@ -26,6 +26,8 @@ da escolha de cores.
 """
 from __future__ import annotations
 
+from .config import CENARIOS, ler_cenario
+
 # ---------------------------------------------------------------------------
 # Paleta base (categórica, 8 tons -- ver skill de dataviz para a validação
 # de contraste/daltonismo). Dois tons são reservados para os benchmarks e
@@ -202,14 +204,20 @@ def rotular_extremidades(
 COR_REFERENCIA_A = "#5b6270"  # o aleatório A como referência dentro de outro estudo (cinza, nunca a cor de um estudo)
 COR_REFERENCIA_ROTACAO = "#a3a9b4"  # a rotação sorteada, régua do F (nº181): cinza claro, ao lado do A
 
-CENARIO_ROTULO = {
-    "Q_nenhum": "trimestral · sem reinvestir",
-    "Q_acao": "trimestral · na própria ação",
-    "Q_carteira": "trimestral · na carteira",
-    "M_nenhum": "mensal · sem reinvestir",
-    "M_acao": "mensal · na própria ação",
-    "M_carteira": "mensal · na carteira",
-}
+_ROTULO_FREQ = {"Q": "trimestral", "M": "mensal"}
+_ROTULO_DIV = {"nenhum": "sem reinvestir", "acao": "na própria ação", "carteira": "na carteira"}
+_ROTULO_CUSTO = {"bruto": "", "corretagem": " · com corretagem"}  # nº190
+CENARIO_ROTULO = {c.nome: f"{_ROTULO_FREQ[c.frequencia]} · {_ROTULO_DIV[c.tratamento]}{_ROTULO_CUSTO[c.custo]}"
+                  for c in CENARIOS}
+
+
+def rotulo_cenario(nome: str) -> str:
+    """O rótulo do cenário, com o aporte quando ele não é o do config (nº219): "trimestral · na carteira · com corretagem · R$ 12.000/ano"."""
+    c = ler_cenario(nome)
+    base = f"{_ROTULO_FREQ[c.frequencia]} · {_ROTULO_DIV[c.tratamento]}{_ROTULO_CUSTO[c.custo]}"
+    if c.aporte is None:
+        return base
+    return base + f" · R$ {int(c.aporte):,}/ano".replace(",", ".")
 
 
 def _cores_variantes(res) -> dict:
@@ -285,36 +293,42 @@ def grafico_rentabilidade(res, cenario: str, chaves: list[str] | None = None, ax
         ax.set_yscale("log")
     _eixo_tempo(ax, periodos)
     ax.set_ylabel(f"rentabilidade acumulada (base 1,0 em {periodos[0]}{', escala log' if log else ''})")
-    ax.set_title(f"Estudo {res.cfg.estudo} — {CENARIO_ROTULO.get(cenario, cenario)} (N={res.cfg.n})")
+    ax.set_title(f"Estudo {res.cfg.estudo} — {rotulo_cenario(cenario)} (N={res.cfg.n})")
     rotular_extremidades(ax, rotulos)
     ax.legend(loc="upper left", fontsize=8)
     return ax
 
 
 def grafico_cenarios(res, chave: str, ax=None, log: bool = True):
-    """Os 6 cenários de uma variante lado a lado (cada um medido a partir da sua 1ª rodada) + CDI."""
+    """
+    Os 12 cenários do aporte do config de uma variante, lado a lado (cada um medido a partir da sua 1ª rodada) + CDI; com
+    corretagem, mais claros. Os outros aportes da grade (nº219) ficam na tabela `perda_corretagem_por_aporte`.
+    """
     import matplotlib.pyplot as plt
 
     if ax is None:
         _, ax = plt.subplots(figsize=(11, 5.5))
     estilos = {"nenhum": ":", "acao": "--", "carteira": "-"}
     cores = {"Q": cor_estudo("A"), "M": _LARANJA}
-    for freq, trat in res.cenarios:
-        nome = f"{freq}_{trat}"
-        r = res.resultados.get((chave, nome, res.cfg.n))
+    base = set(res.cenarios_do_aporte())
+    cenarios = [c for c in res.cenarios if c.nome in base]
+    for c in cenarios:
+        r = res.resultados.get((chave, c.nome, res.cfg.n))
         if r is None:
             continue
-        q = res.recorte(nome, r.quota["mediana"])
-        ax.plot([res.periodos.index(p) for p in q.index], q.to_numpy(), color=cores[freq], linestyle=estilos[trat],
-                linewidth=1.8, label=CENARIO_ROTULO[nome])
-    cdi = res.recorte(f"{res.cenarios[0][0]}_{res.cenarios[0][1]}", res.benchmarks[f"{res.cenarios[0][0]}_{res.cenarios[0][1]}"]["quota_cdi"])
+        q = res.recorte(c.nome, r.quota["mediana"])
+        ax.plot([res.periodos.index(p) for p in q.index], q.to_numpy(), color=cores[c.frequencia], linestyle=estilos[c.tratamento],
+                linewidth=1.8 if c.custo == "bruto" else 1.2, alpha=1.0 if c.custo == "bruto" else 0.55,
+                label=rotulo_cenario(c.nome))
+    primeiro = res.cenarios[0].nome
+    cdi = res.recorte(primeiro, res.benchmarks[primeiro]["quota_cdi"])
     ax.plot([res.periodos.index(p) for p in cdi.index], cdi.to_numpy(), color=COR_CDI, linestyle=ESTILO_LINHA_CDI, linewidth=LARGURA_LINHA_BENCHMARK, label="CDI")
     if log:
         ax.set_yscale("log")
     _eixo_tempo(ax, res.periodos)
     rot = next((v.rotulo for v in res.variantes if v.chave == chave), chave)
-    ax.set_title(f"Estudo {res.cfg.estudo} — {rot}: os 6 cenários")
-    ax.legend(loc="upper left", fontsize=8, ncol=2)
+    ax.set_title(f"Estudo {res.cfg.estudo} — {rot}: os {len(cenarios)} cenários (R$ {int(res.cfg.aporte_anual):,}/ano)".replace(",", "."))
+    ax.legend(loc="upper left", fontsize=7, ncol=2)
     return ax
 
 
@@ -335,7 +349,7 @@ def grafico_excesso(res, cenario: str, ax=None):
     ax.set_yscale("log")
     _eixo_tempo(ax, list(exc.index))
     ax.set_ylabel("quota da variante ÷ quota do aleatório A")
-    ax.set_title(f"Estudo {res.cfg.estudo} — excesso sobre o aleatório A ({CENARIO_ROTULO.get(cenario, cenario)})")
+    ax.set_title(f"Estudo {res.cfg.estudo} — excesso sobre o aleatório A ({rotulo_cenario(cenario)})")
     ax.legend(fontsize=7, ncol=2, loc="upper left")
     return ax
 
@@ -354,7 +368,7 @@ def grafico_vitorias(tabela_vitorias, cenario: str, ax=None):
     if len(t):
         ax.axhline(float(t["n_blocos"].iloc[0]) / 2, color="grey", linewidth=0.8, linestyle=":")
     ax.set_ylabel("blocos de 1 ano vencidos")
-    ax.set_title(f"Estudo — blocos de 1 ano vencidos ({CENARIO_ROTULO.get(cenario, cenario)})")
+    ax.set_title(f"Estudo — blocos de 1 ano vencidos ({rotulo_cenario(cenario)})")
     ax.set_xticklabels(ax.get_xticklabels(), rotation=30, ha="right", fontsize=8)
     for container in ax.containers:
         ax.bar_label(container, fontsize=7, padding=2)
@@ -362,7 +376,7 @@ def grafico_vitorias(tabela_vitorias, cenario: str, ax=None):
 
 
 def salvar_graficos_estudo(res, destino) -> list:
-    """Grava em `destino` os gráficos padrão de um `estudo.ResultadoEstudo` (rentabilidade e vitórias por cenário, 6 cenários por variante)."""
+    """Grava em `destino` os gráficos padrão de um `estudo.ResultadoEstudo` (rentabilidade e vitórias por cenário, os cenários por variante)."""
     import matplotlib.pyplot as plt
     from pathlib import Path
 
@@ -372,8 +386,7 @@ def salvar_graficos_estudo(res, destino) -> list:
     destino.mkdir(parents=True, exist_ok=True)
     gravados = []
     vit = estudo.tabela_vitorias_blocos(res)
-    for freq, trat in res.cenarios:
-        nome = f"{freq}_{trat}"
+    for nome in res.nomes_cenarios():
         fig, ax = plt.subplots(figsize=(11, 5.5))
         grafico_rentabilidade(res, nome, ax=ax)
         fig.tight_layout()
