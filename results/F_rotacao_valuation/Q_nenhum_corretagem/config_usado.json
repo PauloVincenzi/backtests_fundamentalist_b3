@@ -1,0 +1,69 @@
+{
+  "estudo": "F",
+  "n": 10,
+  "aporte_anual": 4000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "1997-01",
+  "periodo_fim": "2025-12",
+  "frequencia": "Q",
+  "tratamento_dividendo": "nenhum",
+  "unidade": "nominal",
+  "deslistagem": "sucessao",
+  "custo": "corretagem",
+  "mecanismo_carteira": "rotativa",
+  "aliquota_ganho_capital": 0.15,
+  "dedupe_empresa": "antes",
+  "histerese_liquidez": 1.5,
+  "remunerar_caixa_cdi": true,
+  "universo_filtro": null,
+  "versao_base_final": {
+    "sha256_12_base_final": "d42b6fb45bf6",
+    "versao_universo": "58d161d190aa",
+    "gerado_em": "2026-10-06T10:18:40",
+    "n_linhas": 42960
+  },
+  "extra": {
+    "nome": "Rotação por métrica de valuation",
+    "tipo": "ranking_rotativo",
+    "metricas": [
+      "P_L",
+      "EV_EBITDA",
+      "P_VPA",
+      "DIVIDEND_YIELD",
+      "EV_RECEITA",
+      "FCF_YIELD",
+      "PEG",
+      "LUCRO_RESIDUAL"
+    ],
+    "variantes": [
+      "P_L",
+      "EV_EBITDA",
+      "P_VPA",
+      "DIVIDEND_YIELD",
+      "EV_RECEITA",
+      "FCF_YIELD",
+      "PEG",
+      "LUCRO_RESIDUAL",
+      "DCF",
+      "NAV",
+      "A_ref",
+      "ROT_ref"
+    ],
+    "n_sims_por_variante": {
+      "P_L": 1,
+      "EV_EBITDA": 1,
+      "P_VPA": 1,
+      "DIVIDEND_YIELD": 1,
+      "EV_RECEITA": 1,
+      "FCF_YIELD": 1,
+      "PEG": 1,
+      "LUCRO_RESIDUAL": 1,
+      "A_ref": 500,
+      "ROT_ref": 500
+    }
+  },
+  "cenario": "Q_nenhum_corretagem",
+  "aporte_por_rodada": 1000.0,
+  "gerado_em_utc": "2026-10-07T16:19:48.981887+00:00"
+}
