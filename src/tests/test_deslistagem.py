@@ -95,7 +95,8 @@ def test_outra_classe_vende_ao_ultimo_preco_e_volta_na_rodada(motor):
     assert h["saida_vendida_periodo"].iloc[2] == pytest.approx(120.0)
     rotativo = motor is portfolio.simular_carteira_rotativa
     imposto = 0.15 * 20.0 if rotativo else 0.0  # ganho de 20 sobre o custo-base 100, liquidado no mês da saída
-    assert h["valor_antes_aporte"].iloc[2] == pytest.approx(120.0)  # retorno 0 no mês da saída
+    # retorno 0 no mês da saída, menos o imposto pago nele: custo do mês, não saque (nº187)
+    assert h["valor_antes_aporte"].iloc[2] == pytest.approx(120.0 - imposto)
     assert h["caixa_ocioso_fim_periodo"].iloc[2] == pytest.approx(120.0 - imposto)
     if rotativo:
         assert h["imposto_pago_periodo"].iloc[2] == pytest.approx(imposto)
