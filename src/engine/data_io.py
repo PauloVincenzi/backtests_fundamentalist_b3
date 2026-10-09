@@ -2,18 +2,22 @@
 Camada de leitura de dados (decisões nº147 e nº167):
 
 - a base final unificada da Economatica (`data/base_final/`): 1 linha por
-  (ticker, mês) elegível, fundamentos já alinhados point-in-time pela
-  `DATA_DISPONIVEL` (o alinhamento é da consolidação, não do motor);
+  (ticker, mês) do universo investível (critério do NEFIN, nº191),
+  fundamentos já alinhados point-in-time pela `DATA_DISPONIVEL` (o
+  alinhamento é da consolidação, não do motor);
 - as extrações de Cotações e Proventos inteiras, para a mecânica de uma
   posição mantida num mês em que o ticker não está na base (nº147, limite 1);
 - o cadastro (setor, empresa) e os Demonstrativos (lucro de um ano antes, para
   o PEG — nº167);
-- as séries externas (CDI, Selic, IPCA, Ibovespa).
+- as séries de mercado (CDI, Selic, IPCA, Ibovespa), da extração da
+  Economatica em `data/series_macro_economatica/` (nº216; antes, CSV de
+  `data/external/`).
 
 Só leitura: nenhuma regra de seleção nem de simulação aqui.
 """
 from __future__ import annotations
 
+import functools
 import json
 from pathlib import Path
 
@@ -21,7 +25,6 @@ import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_ROOT / "data"
-EXTERNAL_DIR = DATA_DIR / "external"
 
 BASE_FINAL_DIR = DATA_DIR / "base_final"
 BASE_FINAL_PATH = BASE_FINAL_DIR / "base_final.parquet"
@@ -33,10 +36,12 @@ DEMONSTRATIVOS_PATH = DATA_DIR / "demonstrativos_financeiros_economatica" / "dem
 INDICADORES_FINANCEIROS_PATH = DATA_DIR / "indicadores_financeiros_economatica" / "indicadores_financeiros_largo.parquet"
 QUANTIDADE_PATH = DATA_DIR / "quantidade_acoes_economatica" / "quantidade_acoes.parquet"
 
-CDI_PATH = EXTERNAL_DIR / "percen_cdi_diario_1986-2026.csv"
-SELIC_PATH = EXTERNAL_DIR / "percen_selic_diaria_1986-2026.csv"
-IPCA_PATH = EXTERNAL_DIR / "var_percen_ipca_mensal_1980-2026.csv"
-IBOVESPA_PATH = EXTERNAL_DIR / "pontos_ibovespa_diario_1993-2026.csv"  # gerado por src/scripts/_baixar_ibovespa.py (decisão nº33)
+# CDI, Selic, IPCA e Ibovespa: saída de src/scripts/_extrair_series_macro_economatica.ipynb (nº215, nº216).
+SERIES_MACRO_PATH = DATA_DIR / "series_macro_economatica" / "series_macro_longo.parquet"
+
+# Trocas de moeda que o número-índice IPCAIBGE da Economatica não encadeia (nº216): no mês da troca, a razão
+# índice(m) / índice(m-1) sai multiplicada pelo fator da conversão. Fora desses meses, nenhuma razão passa de 2.
+QUEBRAS_MOEDA_IPCAIBGE = {"1993-08": 1000.0, "1994-07": 2750.0}
 
 MES_FIM_JANELA = "2025-12"  # fim da janela do universo e da base final (decisão nº144)
 
@@ -76,6 +81,13 @@ def load_base_final(colunas: list[str] | None = None, inicio: str | None = None,
     if fim is not None:
         df = df[df["MES"] <= fim]
     return df.reset_index(drop=True)
+
+
+def colunas_base_final() -> list[str]:
+    """Nomes das colunas da base final, sem ler o arquivo inteiro."""
+    import pyarrow.parquet as pq
+
+    return list(pq.ParquetFile(_exigir(BASE_FINAL_PATH)).schema_arrow.names)
 
 
 def versao_base_final() -> dict:
@@ -128,57 +140,65 @@ def load_quantidade() -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# Séries externas (SGS/BCB e Ibovespa) -- independentes da fonte fundamentalista
+# Séries de mercado (Economatica, nº216) -- independentes da fonte fundamentalista
 # ---------------------------------------------------------------------------
 
 
-def _load_bcb_series(path: Path, formato_data: str) -> pd.Series:
-    """
-    Lê um CSV exportado do SGS/BCB: separador ';', decimal ',', encoding
-    latin-1, e uma linha de rodapé 'Fonte;...' que precisa ser descartada.
+@functools.lru_cache(maxsize=1)
+def _series_macro() -> pd.DataFrame:
+    return pd.read_parquet(_exigir(SERIES_MACRO_PATH), columns=["serie", "data", "valor"])
 
-    Retorna uma Series com index de datas e valores em % a.a. (CDI/Selic) ou
-    % no mês (IPCA) -- ainda não convertidos para fator de capitalização
-    (ver benchmarks.py).
+
+def _serie_macro(serie: str) -> pd.Series:
+    df = _series_macro()
+    df = df[df["serie"] == serie]
+    if df.empty:
+        raise ValueError(f"série {serie!r} ausente de {SERIES_MACRO_PATH.name} -- rode a etapa 2c do "
+                         "_extrair_series_macro_economatica.ipynb")
+    s = pd.Series(df["valor"].to_numpy(dtype=float), index=pd.DatetimeIndex(df["data"]), name=serie)
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
+def _taxa_diaria_do_indice(indice: pd.Series) -> pd.Series:
     """
-    df = pd.read_csv(path, sep=";", encoding="latin-1", dtype=str)
-    df = df[~df.iloc[:, 0].astype(str).str.contains("Fonte", na=False)]
-    datas = pd.to_datetime(df.iloc[:, 0], format=formato_data)
-    # formato numérico brasileiro: '.' separador de milhar, ',' decimal --
-    # necessário porque a Selic/CDI anualizada passou de 1.000% a.a. durante
-    # a hiperinflação (ex.: "1.826.019,46" em 1994). Remove os pontos de
-    # milhar antes de trocar a vírgula decimal por ponto.
-    valores = (
-        df.iloc[:, 1]
-        .str.replace(".", "", regex=False)
-        .str.replace(",", ".", regex=False)
-        .astype(float)
-    )
-    return pd.Series(valores.to_numpy(), index=datas, name=path.stem).sort_index()
+    Número-índice acumulado (CDI Acumulado, LFT Acumulado) -> taxa do dia em % a.a. base 252, no formato em que
+    o BCB publica: a taxa da data t é a que levou o índice de t-1 a t (é o alinhamento que reproduziu os CSV do
+    BCB, nº216). O 1º dia da série não tem taxa.
+    """
+    fator = indice / indice.shift(1)
+    return ((fator ** 252 - 1) * 100).iloc[1:]
 
 
 def load_cdi_diario() -> pd.Series:
-    """CDI anualizado base 252, % a.a., 1 valor por dia útil (desde 1986-03-06)."""
-    return _load_bcb_series(_exigir(CDI_PATH), formato_data="%d/%m/%Y")
+    """CDI anualizado base 252, % a.a., 1 valor por dia útil (desde 1986), de `CDI Acumulado<BraNa>`."""
+    return _taxa_diaria_do_indice(_serie_macro("cdi_indice")).rename("cdi")
 
 
 def load_selic_diaria() -> pd.Series:
-    """Selic anualizada base 252, % a.a., 1 valor por dia útil."""
-    return _load_bcb_series(_exigir(SELIC_PATH), formato_data="%d/%m/%Y")
+    """Selic anualizada base 252, % a.a., 1 valor por dia útil (desde 1986), de `LFT Acumulado<BraNa>`."""
+    return _taxa_diaria_do_indice(_serie_macro("selic_indice")).rename("selic")
 
 
 def load_ipca_mensal() -> pd.Series:
-    """IPCA, variação % no mês, 1 valor por mês."""
-    return _load_bcb_series(_exigir(IPCA_PATH), formato_data="%m/%Y")
+    """
+    IPCA, variação % no mês, 1 valor por mês (índice = 1º dia do mês, desde 1980-01), do número-índice
+    `IPCAIBGE<IBGE>` com as 2 trocas de moeda de QUEBRAS_MOEDA_IPCAIBGE corrigidas.
+    """
+    indice = _serie_macro("ipca_indice")
+    indice.index = indice.index.to_period("M")
+    razao = indice / indice.shift(1)
+    for mes, fator in QUEBRAS_MOEDA_IPCAIBGE.items():
+        if pd.Period(mes, freq="M") in razao.index:
+            razao[pd.Period(mes, freq="M")] /= fator
+    razao = razao.iloc[1:]
+    if (razao > 2).any() or (razao <= 0).any():
+        raise ValueError(f"IPCAIBGE com razão mensal fora de (0, 2] -- troca de moeda não tratada? "
+                         f"{razao[(razao > 2) | (razao <= 0)].to_dict()}")
+    variacao = (razao - 1) * 100
+    variacao.index = variacao.index.to_timestamp(how="start")
+    return variacao.rename("ipca")
 
 
 def load_ibovespa_diario() -> pd.Series:
-    """Fechamento diário do Ibovespa (desde 1993-04-27; ver src/scripts/_baixar_ibovespa.py)."""
-    if not IBOVESPA_PATH.exists():
-        raise FileNotFoundError(
-            f"{IBOVESPA_PATH} não encontrado. Rode src/scripts/_baixar_ibovespa.py "
-            "localmente (pip install yfinance pandas) -- ele já salva com o "
-            f"nome e no caminho corretos ({IBOVESPA_PATH.name})."
-        )
-    df = pd.read_csv(IBOVESPA_PATH, parse_dates=["data"])
-    return df.set_index("data")["ibovespa_fechamento"].sort_index()
+    """Fechamento diário do Ibovespa em pontos (desde 1986-01-02), de `IBOV` (Economatica)."""
+    return _serie_macro("ibovespa").rename("ibovespa_fechamento")
