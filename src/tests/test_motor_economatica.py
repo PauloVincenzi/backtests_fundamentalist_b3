@@ -322,7 +322,7 @@ def test_spread_e_classificacao_de_timing():
 
 
 # ---------------------------------------------------------------------------
-# Config dos 6 cenários (nº149/nº160)
+# Config dos 12 cenários (nº149/nº160/nº190)
 # ---------------------------------------------------------------------------
 
 
@@ -332,9 +332,15 @@ def test_config_cenarios_e_aporte_por_rodada():
     assert c.cenario == "Q_carteira" and c.aporte_por_rodada == 1000.0
     m = c.com_cenario("M", "acao")
     assert m.cenario == "M_acao" and m.aporte_por_rodada == pytest.approx(4000.0 / 12)
-    assert len(config.CENARIOS) == 6
+    # nº190: 12 cenários (frequência × dividendo × custo); o bruto mantém o nome de sempre
+    assert len(config.CENARIOS) == 12 and config.CENARIOS[:6] == config.CENARIOS_BRUTOS
+    k = c.com_cenario("Q", "carteira", "corretagem")
+    assert k.cenario == "Q_carteira_corretagem" and config.ler_cenario(k.cenario) == config.Cenario("Q", "carteira", "corretagem")
+    assert config.ler_cenario("M_nenhum") == config.Cenario("M", "nenhum") and config.Cenario("M", "nenhum").nome == "M_nenhum"
     with pytest.raises(ValueError):
         c.com_cenario("A", "acao")
+    with pytest.raises(ValueError):
+        c.com_cenario("Q", "acao", "spread")
 
 
 def test_neutralizar_saltos_atravessa_o_salto_sem_ganho():
