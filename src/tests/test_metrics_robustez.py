@@ -1,4 +1,4 @@
-"""Caracterização de `metrics` e `robustez` (decisão nº156), com valores calculados à mão."""
+"""Caracterização de `metrics` (decisão nº156) e da inferência de `robustez` (nº192), com valores calculados à mão."""
 import numpy as np
 import pandas as pd
 import pytest
@@ -93,41 +93,103 @@ def test_janelas_moveis_e_blocos():
     assert set(metrics.tabela_janelas_todas(pd.Series(np.linspace(1, 2, 20)))) == {1, 2, 4}
 
 
-def test_bootstrap_de_blocos_indices():
+def test_indices_do_bootstrap_estacionario():
     rng = np.random.default_rng(3)
-    idx = robustez.bootstrap_bloco_indices(10, 4, 5, rng)
-    assert idx.shape == (5, 10)
-    assert idx.min() >= 0 and idx.max() <= 9
-    # dentro de cada bloco os índices são consecutivos (circular)
-    assert ((idx[:, 1] - idx[:, 0]) % 10 == 1).all()
-    idx2 = robustez.bootstrap_bloco_indices(10, 4, 5, np.random.default_rng(3))
+    idx = robustez.indices_bootstrap_estacionario(50, 2000, 12, rng)
+    assert idx.shape == (2000, 50) and idx.min() >= 0 and idx.max() <= 49
+    # dentro de um bloco o índice avança 1 (circular); um bloco novo abre com probabilidade 1/12
+    continua = (idx[:, 1:] - idx[:, :-1]) % 50 == 1
+    assert continua.mean() == pytest.approx(11 / 12, abs=0.01)
+    idx2 = robustez.indices_bootstrap_estacionario(50, 2000, 12, np.random.default_rng(3))
     assert (idx == idx2).all()
 
 
-def test_cagr_de_retornos_e_intervalo():
-    assert robustez._cagr_de_retornos(np.array([0.1, 0.1, 0.1, 0.1])) == pytest.approx(1.1 ** 4 - 1)
+def test_erro_padrao_hac_confere_com_a_conta_a_mao():
+    x = np.array([0.01, -0.02, 0.03, 0.00, 0.02, -0.01])
+    T, xc = len(x), x - x.mean()
+    g = [np.sum(xc[l:] * xc[:T - l]) / T for l in range(3)]
+    esperado = np.sqrt((g[0] + 2 * (1 - 1 / 3) * g[1] + 2 * (1 - 2 / 3) * g[2]) / T)
+    assert robustez.erro_padrao_hac(x, defasagens=2) == pytest.approx(esperado)
+    assert robustez.erro_padrao_hac(x, defasagens=0) == pytest.approx(np.sqrt(g[0] / T))
+    # vetorizado: cada linha de uma matriz de réplicas é uma série
+    m = np.vstack([x, 2 * x])
+    assert robustez.erro_padrao_hac(m, defasagens=2) == pytest.approx([esperado, 2 * esperado])
+
+
+def test_excesso_log_e_teste_com_excesso_claro():
+    assert robustez.excesso_log([0.10], [0.05]).tolist() == pytest.approx([np.log(1.10) - np.log(1.05)])
+    rng = np.random.default_rng(5)
+    d = rng.normal(0.01, 0.03, 240)
+    idx = robustez.indices_bootstrap_estacionario(240, 999, 12, np.random.default_rng(1))
+    alto, baixo = robustez.teste_excesso(d, idx), robustez.teste_excesso(-d, idx)
+    assert alto["excesso_anual"] == pytest.approx(12 * d.mean())
+    assert alto["p_bootstrap"] < 0.01 and baixo["p_bootstrap"] > 0.99
+    assert alto["ic95"][0] < alto["ic90"][0] < alto["excesso_anual"] < alto["ic90"][1] < alto["ic95"][1]
+    assert alto["minimo_detectavel"] == pytest.approx((1.6448536 + 0.8416212) * alto["ep_anual"], rel=1e-6)
+    # série constante: sem variância, sem teste (não um p inventado)
+    assert np.isnan(robustez.teste_excesso(np.zeros(240), idx)["p_bootstrap"])
+
+
+def _ar1(rng, phi, T, sd=0.03, media=0.0):
+    e = rng.normal(0.0, sd, T + 50)
+    x = np.empty_like(e)
+    x[0] = e[0]
+    for t in range(1, len(e)):
+        x[t] = phi * x[t - 1] + e[t]
+    return x[50:] + media
+
+
+def test_tamanho_do_teste_sob_h0():
+    # nº192: dado sintético sem excesso (AR(1), phi 0,2, comprimento da janela real), rejeição a 5% em 5% ± 2 pp
+    rng = np.random.default_rng(11)
+    idx = robustez.indices_bootstrap_estacionario(345, 499, 12, np.random.default_rng(1))
+    p = np.array([robustez.teste_excesso(_ar1(rng, 0.2, 345), idx)["p_bootstrap"] for _ in range(600)])
+    assert abs(np.mean(p <= 0.05) - 0.05) <= 0.02
+
+
+def test_poder_detecta_excesso_conhecido():
+    # excesso de 0,6% ao mês (7,2% ao ano) com desvio de 3% ao mês: o teste rejeita em quase toda amostra
+    rng = np.random.default_rng(12)
+    idx = robustez.indices_bootstrap_estacionario(345, 499, 12, np.random.default_rng(2))
+    p = np.array([robustez.teste_excesso(_ar1(rng, 0.2, 345, media=0.006), idx)["p_bootstrap"] for _ in range(200)])
+    assert np.mean(p <= 0.05) >= 0.80
+
+
+def test_romano_wolf_e_holm_nunca_menos_conservadores_que_o_p_bruto():
+    rng = np.random.default_rng(4)
+    idx = robustez.indices_bootstrap_estacionario(200, 999, 12, np.random.default_rng(3))
+    comum = rng.normal(0, 0.02, 200)
+    familia = [robustez.teste_excesso(comum + rng.normal(m, 0.02, 200), idx) for m in (0.0, 0.002, 0.004, 0.006, -0.003)]
+    t_obs = np.array([f["t"] for f in familia])
+    t_estrela = np.column_stack([f["t_estrela"] for f in familia])
+    brutos = np.array([f["p_bootstrap"] for f in familia])
+    rw = robustez.romano_wolf(t_obs, t_estrela)
+    assert (rw >= brutos - 1e-12).all()
+    assert (robustez.holm(brutos) >= brutos - 1e-12).all()
+    # família de 1: o ajuste não muda nada
+    assert robustez.romano_wolf(t_obs[:1], t_estrela[:, :1])[0] == pytest.approx(brutos[0])
+    assert robustez.holm(brutos[:1])[0] == pytest.approx(brutos[0])
+    # monótono na ordem de t; NaN fica fora da família
+    ordem = np.argsort(-t_obs)
+    assert (np.diff(rw[ordem]) >= -1e-12).all()
+    com_nan = robustez.romano_wolf(np.append(t_obs, np.nan), np.column_stack([t_estrela, np.zeros(999)]))
+    assert np.isnan(com_nan[-1]) and com_nan[:-1] == pytest.approx(rw)
+
+
+def test_holm_a_mao():
+    assert robustez.holm([0.01, 0.04, 0.03]).tolist() == pytest.approx([0.03, 0.06, 0.06])
+
+
+def test_aleatorizacao():
+    dist = np.arange(1, 100) / 100  # 99 simulações: 0,01 ... 0,99
+    p, pct = robustez.p_aleatorizacao(0.95, dist)
+    assert p == pytest.approx((1 + 5) / 100) and pct == pytest.approx(94 / 99)
+    p, pct = robustez.p_aleatorizacao(2.0, dist)
+    assert p == pytest.approx(1 / 100) and pct == 1.0
+    assert np.isnan(robustez.p_aleatorizacao(np.nan, dist)[0])
+
+
+def test_cagr_de_retornos_e_metades():
+    assert robustez._cagr_de_retornos(np.array([0.1, 0.1, 0.1, 0.1]), periodos_por_ano=4) == pytest.approx(1.1 ** 4 - 1)
     assert robustez._cagr_de_retornos(np.array([-1.0, 0.5])) == -1.0
-    constantes = pd.Series([0.02] * 16)
-    ic = robustez.intervalo_confianca_cagr(constantes, n_bootstrap=200)
-    assert ic["cagr_pontual"] == pytest.approx(1.02 ** 4 - 1)
-    assert ic["ic_inferior"] == pytest.approx(ic["ic_superior"])
-    assert ic["n_periodos"] == 16
-    a = robustez.intervalo_confianca_cagr(pd.Series(np.random.default_rng(1).normal(0.01, 0.05, 40)), seed=5)
-    b = robustez.intervalo_confianca_cagr(pd.Series(np.random.default_rng(1).normal(0.01, 0.05, 40)), seed=5)
-    assert a == b
-
-
-def test_bootstrap_contra_benchmark():
-    bench = pd.Series(np.random.default_rng(2).normal(0.01, 0.05, 32))
-    melhor = robustez.teste_bootstrap_vs_benchmark(bench + 0.01, bench, n_bootstrap=300)
-    pior = robustez.teste_bootstrap_vs_benchmark(bench - 0.01, bench, n_bootstrap=300)
-    assert melhor["p_valor_unilateral"] == 0.0 and melhor["diferenca_cagr_pontual"] > 0
-    assert pior["p_valor_unilateral"] == 1.0 and pior["diferenca_cagr_pontual"] < 0
-
-
-def test_bonferroni_e_metades():
-    c = robustez.correcao_bonferroni({"a": 0.01, "b": 0.2, "c": 0.5})
-    assert c["a"]["p_valor_ajustado"] == pytest.approx(0.03)
-    assert c["c"]["p_valor_ajustado"] == 1.0
-    assert c["b"]["n_testes"] == 3
     assert robustez.dividir_periodos_meio(["a", "b", "c", "d", "e"]) == (["a", "b"], ["c", "d", "e"])
