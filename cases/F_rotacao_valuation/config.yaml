@@ -19,7 +19,6 @@ dedupe_empresa: antes     # 1 ticker por empresa antes da seleção (nº150, nº
 histerese_liquidez: 1.5
 remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
 deslistagem: sucessao       # nº180: migra/vende quando a empresa continua; perda total só sem sucessor
-custo_transacao: false    # decisão de design nº7 (nº165)
 metricas:
   - P_L
   - EV_EBITDA
