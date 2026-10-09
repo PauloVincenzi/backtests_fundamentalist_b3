@@ -14966,3 +14966,2510 @@ ranking; nada nele precisa de série trimestral de benchmark, de leitor dos
 Indicadores de Mercado nem de máscara de evento). Ficam como estavam, fora da
 lista: `benchmarks.retorno_trimestral_cdi`/`_selic` (citadas em docstrings) e
 as 3 funções de `metrics` usadas só por testes. Suíte verde depois da remoção.
+
+## Sessão 17 (05/10/2026) — imposto na quota, JCP líquido, corretagem histórica, universo NEFIN e inferência robusta
+
+**Prompt do usuário (resumo)**: cinco mudanças no motor e no pipeline de dado:
+(1) o imposto do motor rotativo entra no índice de quota como custo do mês em
+que é pago (o achado da nº183); (2) JCP creditado líquido do IR na fonte (15%
+até 2025-12-31, 17,5% a partir de 2026-01-01, LC 224/2025), nos 3 tratamentos
+de provento, inclusive na série `AJUSTADO`; (3) corretagem histórica de pessoa
+física como dimensão nova de cenário (bruto × corretagem), com a pesquisa da
+regra por período, botão na interface e a ressalva de não linearidade no
+aporte; (4) universo investível pelo critério do NEFIN (anual, point-in-time)
+no lugar do filtro de liquidez mensal; (5) inferência nova (bootstrap
+estacionário studentizado com H0 imposta, Newey-West, Romano-Wolf em duas
+famílias, aleatorização contra o A, poder). Regras da sessão: cada
+especificação escrita aqui antes de implementar, e o resultado reportado
+depois sem mudar a regra; o usuário roda notebooks e Excel; sem commit. Não
+mudam: o momento de sinal e compra (sinal e compra no fechamento de t; a
+sensibilidade `defasagem_sinal` continua como está), a janela 1997-01 a
+2025-12 (sem subperíodos; os blocos de 1 ano continuam), a deslistagem por
+aquisição como perda total e o setor pelo cadastro atual.
+
+As nº185–nº186 citadas no prompt não estão neste arquivo (a última era a
+nº184); a numeração segue da nº187, como o prompt pede. As nº187–nº193 abaixo
+foram escritas **antes** de qualquer alteração de código. A medição do universo
+NEFIN da nº191 veio antes porque decidia o caminho das extrações (a única
+pergunta da sessão ao usuário); ela usa só COTAHIST e identidade, nenhum
+retorno. A medição do JCP da nº188 usa só cotações e proventos.
+
+### Decisão nº187 — Imposto do motor rotativo no índice de quota (especificação)
+
+- Hoje `valor_antes_aporte` (o numerador do retorno do mês,
+  `metrics.serie_retorno_periodo`) é calculado antes das vendas e do imposto,
+  e o imposto só reduz `valor_carteira`: sai como um saque, e a quota não o vê
+  (nº183).
+- Regra: o imposto é custo do mês em que é pago. Em
+  `simular_carteira_rotativa`, `valor_antes_aporte` passa a ser o valor antes
+  do aporte **menos o imposto pago no mês** (`imposto_pago_periodo`), na
+  rodada e na venda por fim de série fora da rodada; com a nº190, menos também
+  a corretagem do mês. O valor em R$ não muda (já descontava o imposto).
+- Vale para o F e para a régua `ROT_ref` (o mesmo motor). O `A_ref` e os
+  estudos que nunca vendem não pagam imposto.
+- Teste de regressão: uma ação comprada a 10 que dobra e é vendida com 15% de
+  imposto (ganho 100, imposto 15) termina com quota 1,85 — igual a (valor no
+  fim do mês − aporte do mês) ÷ valor do mês anterior —, não 2,0.
+
+### Decisão nº188 — JCP creditado líquido do IR retido na fonte (especificação)
+
+- Fonte: `proventos_estruturados.parquet`, `TIPO_EVENTO == "JCP"` (categorias
+  da nº107/nº108; 11.246 eventos, 97,7% com `FATOR_AJUSTE`). Dividendo,
+  amortização, restituição e rendimento continuam sem retenção.
+- Alíquota pela data do evento (`DATA_EX_1`, a data-com, nº100): 15% até
+  2025-12-31 e 17,5% a partir de 2026-01-01 (LC 224/2025). Na janela
+  1997–2025 só os 15% são usados; a regra fica no código para janelas futuras.
+- `nenhum` e `carteira`: o valor de cada JCP (o conferido pela nº168, com o
+  múltiplo da unit da nº176) é multiplicado por (1 − alíquota). Esse valor
+  líquido é o que entra no caixa (`carteira`), no registro do provento
+  retirado (`nenhum`) e no alvo da guarda de ajuste inconsistente (nº172) do
+  `acao`.
+- `acao`: a série `AJUSTADO` reinveste o JCP bruto. Medido aqui, em 6.349 JCP
+  isolados (único evento do ticker no mês) com fator: o salto
+  `AJUSTADO`/`EX_DIVIDENDO` no mês da data-ex é exatamente 1/fator em 92,3%
+  deles (|log| < 1e-3; mediana −1e-12) — a série reinveste o provento ao preço
+  ex (fator = P_ex ÷ P_com). Dado esse fator, a correção exata é multiplicar a
+  posição, no mês da data-ex, por **c = 1 − alíquota × (1 − fator)**: o
+  acionista recebe a fração (1 − alíquota) do provento e a reinveste ao mesmo
+  preço ex. Entra pelo `fator_continuidade` (o mecanismo da nº50), só nas
+  transições que a guarda da nº172 não reescreveu (ali o alvo já usa o provento
+  líquido). Vários JCP no mês: o produto dos c. Efeito típico por evento: c
+  mediano 0,99879 (p5 0,99355).
+  - **Aproximação** (os 2,3% de JCP sem `FATOR_AJUSTE`): 1 − fator ≈ valor ÷
+    preço bruto do mês anterior à data-ex. Medida nos eventos que têm fator:
+    |log(c aproximado ÷ c exato)| mediana 2,8e-5, p95 6,6e-4, máximo 8,9e-3
+    por evento.
+  - Onde o salto da série não bate com o fator (7,7% dos isolados), a correção
+    usa o fator da Economatica, não o salto observado: o erro é a alíquota ×
+    a discrepância, da ordem de 1e-3 por evento no pior caso.
+- O sinal de DY (`provento_com`: ranking do E/F, buckets do C) continua com o
+  provento **bruto**: é a medida de valuation anunciada, não o caixa do
+  investidor.
+- Teste: carteira de 1 ação, preço 10, JCP de R$ 1,00 com fator 0,9: no
+  `carteira` o caixa recebe 0,85; no `acao` o retorno do mês é
+  (1/0,9) × (1 − 0,15 × 0,1).
+
+### Decisão nº189 — Corretagem histórica de pessoa física: pesquisa e regra por período (especificação)
+
+**Pesquisa** (fonte em cada linha):
+- **Tabela de corretagem da Bovespa** (parte fixa + percentual por faixa do
+  valor): até R$ 135,07, R$ 2,70; de R$ 135,08 a 498,62, 2,0%; de R$ 498,63 a
+  1.514,69, 1,5% + R$ 2,49; de R$ 1.514,70 a 3.029,38, 1,0% + R$ 10,06; acima,
+  0,5% + R$ 25,21 (InfoMoney, "Taxa de corretagem: entenda como funciona a
+  cobrança"; Foco no Investidor e Somas, "Tabela Bovespa"). É contínua nas
+  bordas (2,70 = 2% × 135,07; 9,97; 25,21; 40,35). Foi teto obrigatório até a
+  Resolução CMN nº 2.690, de 28/01/2000 (art. 37: corretagem "livremente
+  pactuada"); depois disso muitas corretoras e bancos continuaram a usá-la,
+  sobretudo nas ordens por telefone. Na prática incidia sobre o total do dia
+  da nota de corretagem; aqui incide por ordem (regra do prompt), o que
+  encarece rodadas com muitas ordens pequenas.
+- **Home broker, taxa fixa por ordem**: Ágora R$ 20,00 ("a mesma cobrada nas
+  negociações on-line", agorainvest.com.br); Ativa R$ 15 (fim de 2007 a fim de
+  2008), Link Trade R$ 9,80 (2009–2011), MyCAP R$ 5 (Valores Reais,
+  23/12/2010; em 2008 a faixa usual era "R$ 5, R$ 10 ou R$ 20"). InfoMoney,
+  11/03/2011: Cruzeiro do Sul R$ 14, Votorantim R$ 15 (ou 50% da tabela),
+  Spinelli R$ 16,90, Codepe R$ 8, Petra R$ 8,90, TOV R$ 5, SLW R$ 14,88, MyCAP
+  R$ 5/10/20, Walpires R$ 10 — mediana R$ 10. Exame/Proteste, 18/04/2018: de
+  R$ 0,99 (Mirae) a R$ 20 (Banco do Brasil); Itaú R$ 10 + 0,3%, Santander
+  R$ 10 + 0,25%, Bradesco 0,1% a 0,25%. XP: R$ 18,90 até setembro de 2020
+  (Seu Dinheiro, 11/09/2020).
+- **ISS** sobre a corretagem: 2% a 5%, conforme o município (LC 116/2003);
+  várias corretoras divulgam a taxa líquida de ISS (Ágora, TOV, Alpes, Ativa).
+- **Corretagem zero**: Clear a partir de 26/09/2018, em toda a renda variável
+  (InfoMoney; Tribuna PR, 15/10/2018); o Inter lança o home broker sem
+  corretagem no fim de 2018; a Rico zera em 14/09/2020, quando a XP cai para
+  R$ 4,90 (Seu Dinheiro, 11/09/2020); a Easynvest zera em 15/04/2021
+  (InvestNews).
+
+**Regra adotada** (pelo mês da rodada, em R$ nominais, ISS de 5% somado — o
+teto da LC 116/2003):
+
+| Rodadas | Corretagem por ordem |
+|---|---|
+| até 1999-12 | tabela Bovespa sobre o valor da ordem, × 1,05 |
+| 2000-01 a 2009-12 | R$ 20,00 × 1,05 = R$ 21,00 |
+| 2010-01 a 2018-08 | R$ 10,00 × 1,05 = R$ 10,50 |
+| 2018-09 em diante | zero |
+
+**Por que esse é o "valor médio de mercado"**: antes de 2000 a tabela era o
+teto obrigatório e a referência de quase todo o mercado. De 2000 a 2009 o
+home broker com taxa fixa toma o lugar da mesa para o pequeno investidor, e
+R$ 20 é o valor dos home brokers grandes da época (Ágora, Banco do Brasil); as
+taxas de R$ 5–10 são de corretoras de desconto que só aparecem no fim da
+década. De 2010 a 2018 a mediana das tabelas levantadas fica em R$ 10 (bancos
+a R$ 10 mais percentual; XP e BB perto de R$ 20; corretoras de desconto de
+R$ 1 a R$ 9). A virada para zero é a da Clear (26/09/2018), a primeira
+corretora grande a zerar a renda variável para qualquer cliente: dali em
+diante pagar zero estava ao alcance de qualquer investidor. A data mais tardia
+(14/09/2020, Rico a zero e XP a R$ 4,90) fica registrada como a alternativa
+conservadora, não usada.
+
+**Não modelados** (ressalva): emolumentos e taxa de liquidação da B3 (da
+ordem de 0,03% do volume), spread, impacto de mercado, taxa de custódia das
+corretoras e a escolha de outra corretora pelo investidor.
+
+### Decisão nº190 — Corretagem como dimensão de cenário no motor e na interface (especificação)
+
+- `custo ∈ {bruto, corretagem}` vira a 3ª dimensão do cenário: 2 frequências
+  × 3 dividendos × 2 custos = **12 cenários** por estudo (`config.Cenario`,
+  `config.CENARIOS`). `bruto` é o comportamento atual e mantém o nome
+  (`Q_carteira`); o cenário com corretagem ganha o sufixo
+  (`Q_carteira_corretagem`), em `results/<estudo>/` e em `results/dados/`. O
+  campo `custo_transacao` do config (booleano sem uso) sai do código e dos
+  `config.yaml`; a decisão de design nº7 é revista: "sem custo" passa a ser o
+  cenário `bruto`.
+- **Ordens**: cada compra e cada venda de um ticker numa rodada é 1 ordem.
+  Compra: a parte do caixa da rodada que cabe a cada ticker (aporte + provento
+  reinvestido no `carteira` + vendas líquidas no F + caixa parado) paga a
+  corretagem, e o resto compra ações; o valor da ordem V resolve
+  V + corretagem(V) = parte do ticker (inversão exata da função por faixa).
+  Se a parte não cobre a corretagem, a ordem não é enviada e o dinheiro fica em
+  caixa, rendendo CDI, até a próxima rodada. Venda: corretagem sobre o valor
+  vendido, limitada a ele. A venda ao último preço por fim de série (tipo b,
+  nº180) é uma ordem de venda; a migração (a) e a perda total (c) não são
+  ordens. No `acao` o reinvestimento do provento está implícito na série
+  ajustada e não gera ordem; no `carteira` o provento entra no caixa da rodada
+  e é aplicado pelas mesmas ordens de compra (sem ordem extra).
+- **Retorno**: a corretagem sai do caixa e é custo do mês, pelo mesmo
+  princípio da nº187 — `valor_antes_aporte` desconta a corretagem do mês (e,
+  no rotativo, o imposto).
+- **F**: a corretagem de compra entra no custo de aquisição (custo-base) e a de
+  venda reduz o valor de venda na apuração do ganho de capital.
+- **Réguas**: `A_ref` e `ROT_ref` pagam a mesma corretagem no cenário
+  `corretagem`; CDI e Ibovespa não pagam.
+- **Não linearidade** (nº26, nº166): com parte fixa, o resultado deixa de ser
+  proporcional ao aporte. O cenário `corretagem` é calculado só no aporte do
+  config (R$ 4.000/ano); a interface desabilita o controle de aporte nesse
+  cenário, com um aviso explicando por quê. Fica como ressalva.
+- **Interface** (`src/engine/interface/`): controle "Resultado bruto / Com
+  corretagem" ao lado de frequência e dividendo, e em cada série do
+  comparador; misturar custos entra no aviso de mistura de cenários. O schema
+  do payload sobe para 3. Medir o tamanho de `results/dados/` e o tempo de
+  exportação: se a grade de N completa no `corretagem` dobrar o custo de forma
+  inviável, esse cenário roda só no N padrão e a interface mostra isso.
+- A tabela de cenários ganha o efeito isolado "corretagem − bruto (Q,
+  carteira)".
+
+### Decisão nº191 — Universo investível pelo critério do NEFIN (substitui o filtro de liquidez mensal): especificação e medição
+
+**Texto oficial** (NEFIN, *Methodology*, seção 3; o endereço do prompt,
+`nefin.com.br/resources/NEFIN_methodology.pdf`, dá 404 — o PDF está em
+`nefin.com.br/nefindata/methodology/nefin_methodology.pdf`, ligado no menu do
+site): "A stock traded on BOVESPA is eligible in year t if it satisfies all
+three of the following criteria: • It is the firm's most actively traded share
+class, measured by total trading volume during the previous year; • It was
+traded on more than 80% of the trading days in year t − 1, with daily trading
+volume above R$ 500,000. If the stock was listed during year t − 1, the
+measurement window runs from its listing date through the final trading day
+of that year; • Its initial listing occurred before December of year t − 1."
+
+**Interpretação nos casos ambíguos**:
+- "traded on more than 80% of the trading days ... with daily trading volume
+  above R$ 500,000" é lido **literalmente**: conta os pregões da janela em que
+  o volume do papel passou de R$ 500 mil e exige mais de 80% dos pregões da
+  janela. A alternativa (negociou em mais de 80% dos pregões **e** o volume
+  médio diário passou de R$ 500 mil, a paráfrase de Bortoluzzo et al.) foi
+  medida e descartada: a literal reproduz o número de ações publicado pelo
+  NEFIN em 2001–2023 (`3_portfolios_sorted_by_size.xls`, janeiro de cada ano:
+  diferença média +3,7 empresas, máxima 8; 41 aqui × 42 em 2001), e a do
+  volume médio fica 35 empresas acima em média (67 × 42 em 2001).
+- Pregões da janela: os dias com negócio no mercado à vista do COTAHIST do ano
+  t−1 (dias distintos, como a A4 da nº118). Ação listada em t−1: a janela
+  começa no 1º pregão dela. Listagem = 1º pregão no COTAHIST (desde 1986) de
+  qualquer linha da B3 que vira o mesmo `TICKER_ECONOMATICA` (o ticker antigo e
+  o renomeado são o mesmo papel). Critério 3: 1º pregão antes de 1º de
+  dezembro de t−1.
+- Volume do dia: a soma do `VOLTOT` de todas as linhas da B3 do papel no dia
+  (lote padrão, regime especial, ao portador), só no mercado à vista (010),
+  como o universo atual. Desigualdades estritas ("more than", "above").
+- Critério 1 (classe mais negociada da empresa): **não** é o do NEFIN —
+  continua a regra de 1 classe por empresa do motor (nº150: volume de 12 meses
+  com histerese), como o prompt manda.
+- Volume em R$ só a partir de 1995 (o 1º ano inteiro do Real): a lista existe
+  de 1996 em diante, e o universo investível começa em 1996-01 (os estudos
+  começam em 1997-01; o D usa métricas desde 1997-01).
+- Point-in-time: a lista do ano t usa só os dados diários de t−1. Dentro do
+  ano, o ticker elegível só é comprado no mês em que tem preço válido nas três
+  séries (como hoje, nº139).
+
+**Medição antes do Excel** (COTAHIST local 1986–2025 lido pelo código da Etapa
+A do notebook do universo; identidade da Etapa B gravada; empresas pelo
+`ID_EMPRESA` do cadastro). Universo atual = o do motor
+(`universe.construir_universo`):
+
+| Ano | Atual: tickers no ano / empresas no ano / empresas por mês | NEFIN nominal: tickers / empresas | NEFIN corrigido pelo IPCA: tickers / empresas | NEFIN publicado (jan) |
+|---|---|---|---|---|
+| 1997 | 408 / 299 / 226 | 14 / 12 | 34 / 30 | — |
+| 1998 | 405 / 289 / 203 | 28 / 23 | 54 / 46 | — |
+| 1999 | 438 / 301 / 214 | 28 / 26 | 52 / 46 | — |
+| 2000 | 434 / 296 / 220 | 31 / 26 | 63 / 53 | — |
+| 2001 | 396 / 279 / 196 | 47 / 41 | 70 / 54 | 42 |
+| 2002 | 362 / 255 / 179 | 51 / 43 | 67 / 52 | 44 |
+| 2003 | 373 / 253 / 185 | 43 / 36 | 60 / 50 | 38 |
+| 2004 | 410 / 273 / 199 | 50 / 43 | 69 / 58 | 43 |
+| 2005 | 405 / 263 / 209 | 71 / 63 | 82 / 69 | 63 |
+| 2006 | 444 / 288 / 222 | 78 / 67 | 91 / 78 | 67 |
+| 2007 | 558 / 364 / 302 | 99 / 89 | 112 / 98 | 90 |
+| 2008 | 535 / 363 / 323 | 156 / 143 | 176 / 162 | 138 |
+| 2009 | 496 / 345 / 306 | 124 / 112 | 161 / 148 | 108 |
+| 2010 | 485 / 341 / 303 | 119 / 108 | 154 / 141 | 102 |
+| 2011 | 477 / 341 / 306 | 145 / 132 | 164 / 148 | 127 |
+| 2012 | 445 / 329 / 292 | 152 / 139 | 167 / 153 | 133 |
+| 2013 | 428 / 320 / 291 | 149 / 137 | 161 / 149 | 129 |
+| 2014 | 417 / 316 / 289 | 156 / 144 | 168 / 155 | 137 |
+| 2015 | 404 / 312 / 275 | 150 / 138 | 160 / 147 | 131 |
+| 2016 | 402 / 304 / 268 | 126 / 118 | 139 / 128 | 111 |
+| 2017 | 420 / 307 / 275 | 123 / 115 | 130 / 121 | 109 |
+| 2018 | 412 / 304 / 278 | 144 / 133 | 154 / 141 | 129 |
+| 2019 | 429 / 307 / 281 | 154 / 145 | 162 / 151 | 139 |
+| 2020 | 454 / 325 / 294 | 164 / 151 | 170 / 157 | 147 |
+| 2021 | 489 / 365 / 338 | 210 / 189 | 222 / 197 | 186 |
+| 2022 | 474 / 360 / 340 | 272 / 245 | 280 / 249 | 239 |
+| 2023 | 441 / 342 / 327 | 242 / 221 | 246 / 224 | 215 |
+| 2024 | 441 / 335 / 318 | 225 / 205 | 227 / 206 | — |
+| 2025 | 420 / 328 / 309 | 217 / 198 | 218 / 199 | — |
+
+- Limiar corrigido pelo IPCA: R$ 500 mil a preços de dez/2025, deflacionado
+  para a média do índice de t−1 (R$ 89 mil para 1996, R$ 110 mil para 2000,
+  R$ 200 mil para 2009, R$ 470 mil para 2024).
+- Anos com menos de 30 empresas: nominal, **4** (1997–2000: 12, 23, 26 e 26
+  pela lista anual; de 11,0 a 26,0 por mês com preço); corrigido pelo IPCA,
+  nenhum pela lista (1997 = 30) e 1997 pela média mensal com preço (29,0). A
+  variante "volume médio" não tem nenhum ano abaixo de 30.
+- **Subconjunto**: nas 4 variantes, nenhum ticker elegível pelo NEFIN fica
+  fora do conjunto de tickers do universo atual. Por ticker-mês com preço, 22
+  de 41.698 (nominal) não têm linha na base final atual: são meses com menos de
+  3 pregões ou menos de R$ 10 mil, que o filtro mensal tirava. 14
+  candidatos-ano elegíveis pelo NEFIN não têm identidade na Etapa B (BELG4,
+  BRDT4, ENGI11) e ficam fora dos dois universos.
+
+**Caminho escolhido pelo usuário** (a única pergunta da sessão): **reaproveitar
+as extrações**. O universo atual (`universo_final.parquet`: 3 dias e R$ 10
+mil no mês, 9 dias e R$ 30 mil no trimestre) continua existindo, mas só como o
+**universo de extração** — o superconjunto de tickers que as 7 extrações
+cobrem —, sem mudar de versão: nenhuma extração é regerada e nenhum Excel é
+recalculado. O **universo investível** passa a ser o do NEFIN:
+- O notebook do universo ganha a Etapa D (só COTAHIST e a identidade da Etapa
+  B, sem Excel): a elegibilidade anual por `TICKER_ECONOMATICA`, gravada em
+  `elegibilidade_nefin.parquet` (1 linha por ticker × ano t: pregões da
+  janela, pregões acima do limiar, listagem, limiar usado, `ELEGIVEL_NEFIN`),
+  com o resumo por ano `elegibilidade_nefin_resumo_por_ano.csv`, a versão do
+  universo de extração em que foi calculada e um hash próprio no
+  `universo_manifest.json` (a chave `versao` não muda). Parâmetros:
+  `NEFIN_LIMIAR_VOLUME_DIA = 500_000`, `NEFIN_FRACAO_PREGOES = 0.80`,
+  `NEFIN_CORRIGIR_IPCA = False` (a variante corrigida fica a uma troca de
+  constante) e `NEFIN_PRIMEIRO_ANO = 1996`. Autoteste sintético da etapa:
+  ticker que passa, que falha por volume, que falha por dias, IPO no meio de
+  t−1 e listagem em dezembro.
+- `_consolidar_dados.ipynb`: as linhas da base final passam a ser os (ticker,
+  mês) dos 12 meses de cada ano t em que o ticker é elegível pelo NEFIN
+  (1996-01 a 2025-12), tudo lido das extrações já feitas; recusa rodar se a
+  elegibilidade não for da versão atual do universo de extração. As colunas
+  `UNIV__` do universo mensal de extração ficam como informação (vazias nos
+  meses fora dele), mais as `UNIV__NEFIN_*`.
+- `src/engine/universe.py`: elegível no mês M = linha na base final (NEFIN)
+  com preço nas três séries; 1 classe por empresa igual. Recusa a base final
+  sem as colunas do NEFIN (anterior a esta decisão), dizendo para rodar o
+  universo e a consolidação.
+- A troca de 2 para 1 partição por ticker nas extrações (item 4.4 do prompt)
+  só valeria no caminho "recarregar"; não se aplica.
+
+### Decisão nº192 — Inferência: bootstrap estacionário studentizado com H0 imposta, Romano-Wolf e aleatorização (especificação)
+
+Substitui as técnicas 1 a 3 da nº49 no relatório dos estudos (IC do CAGR por
+blocos fixos; p = P*(diferença* ≤ 0), não centrado sob H0; Bonferroni só dentro
+do cenário).
+1. **Estatística**: d_t = log(1 + r_estratégia,t) − log(1 + r_referência,t),
+   retornos mensais da quota (a mediana das simulações nas variantes
+   aleatórias; a trajetória única nas determinísticas) e da referência (CDI,
+   Ibovespa, quota mediana do `A_ref` ou da `ROT_ref`); estatística = a média
+   anualizada, 12·d̄. A diferença de CAGR fica como estimativa pontual.
+2. **Teste principal**: bootstrap estacionário (Politis & Romano, 1994), bloco
+   médio de 12 meses (probabilidade 1/12 de abrir bloco novo; circular), B =
+   10.000; H0 imposta por centragem, t* = (d̄* − d̄)/ep*; estatística
+   studentizada pelo erro HAC de Newey-West (12 defasagens, núcleo de
+   Bartlett), recalculado em cada réplica; p unilateral (H1: estratégia >
+   referência) = (1 + #{t* ≥ t})/(1 + B). Vetorizado em numpy.
+3. **Conferência**: t de Newey-West (12 defasagens), p unilateral pela normal.
+4. **IC** de 90% e 95% do excesso anualizado, percentil-t:
+   [d̄ − q*(1−α/2)·ep, d̄ − q*(α/2)·ep] × 12.
+5. **Comparações múltiplas**: Romano-Wolf stepdown (2005), max-t, sobre a
+   distribuição bootstrap conjunta — os mesmos índices de reamostragem para
+   todas as séries do estudo —, em duas famílias por referência: (a) dentro de
+   cada cenário, as variantes da mesma família (setores, buckets, métricas; as
+   réguas `A_ref`/`ROT_ref` contra CDI/Ibovespa formam família à parte); (b)
+   global do estudo: essas variantes × os 12 cenários (inclui o `custo`).
+   Holm sobre os p brutos fica como conferência simples; Bonferroni sai das
+   tabelas. Para a reamostragem ser conjunta, a inferência de um estudo usa a
+   janela comum aos 12 cenários (a do trimestral: retornos a partir do mês
+   seguinte à 1ª rodada, março do 1º ano); os CAGR das tabelas de resumo
+   continuam na janela de cada cenário.
+6. **Aleatorização contra o A** (e do F contra a `ROT_ref`): o runner passa a
+   guardar o CAGR de cada simulação de toda variante (antes, só
+   mediana/p10/p90). Nas variantes determinísticas (E e F): p = (1 +
+   #{simulações da referência com CAGR ≥ CAGR da estratégia})/(1 + n_sims) e
+   o percentil da estratégia na distribuição da referência. B, C e D (também
+   distribuições) usam o teste pareado das medianas (item 2).
+7. **Poder**: o menor excesso anualizado detectável com 80% de poder a 5%
+   unilateral, pela aproximação normal com o erro HAC: (z₀,₉₅ + z₀,₈₀)·ep·12.
+8. **Testes novos**: tamanho (dado sintético sob H0: rejeição a 5% dentro de
+   5% ± 2 pp); poder (um excesso conhecido é detectado); Romano-Wolf (e Holm)
+   nunca menos conservador que o p bruto.
+- As colunas das tabelas `robustez_vs_*.csv`, a interface (p de Romano-Wolf
+  no cenário contra o A; p de aleatorização nas determinísticas) e as células
+  dos notebooks que liam as colunas antigas mudam junto.
+
+### Decisão nº193 — Notebooks, documentação e auditorias para as nº187–nº192 (especificação)
+
+- Os 6 notebooks de `cases/`: as células que descrevem universo, cenários,
+  custo, imposto, JCP e robustez passam a descrever o método novo, no tom
+  afirmativo; as leituras contra a hipótese ficam sem números (saem da próxima
+  execução); as hipóteses registradas (nº170) não mudam.
+- `README.md`: cenários (12), decisões de design nº3 (JCP líquido) e nº7
+  (corretagem como cenário), universo (NEFIN) e ressalvas — saem o imposto
+  fora da quota e o p não centrado; entram a não linearidade da corretagem no
+  aporte, emolumentos e spread não modelados e o critério do NEFIN (universo
+  pequeno em 1997–2000).
+- `auditoria_simulacao.py`: o fundo de 1 ação calculado à mão passa a creditar
+  o JCP líquido (e a corrigir a série ajustada pelo c da nº188), a pagar a
+  corretagem da nº189 no cenário `corretagem` e a ter um caso rotativo com o
+  imposto como custo do mês na quota.
+- `auditoria_point_in_time.py`: item novo — a lista do ano t só usa dados de
+  t−1: confere na base final que todo mês de t traz a medição de t−1 e refaz,
+  numa amostra de anos, a contagem de pregões acima do limiar direto do
+  COTAHIST.
+
+### Decisão nº194 — As nº187–nº193 implementadas: o que mudou no código e o que foi medido (sem rodar os estudos)
+
+**Execução**: as regras foram implementadas como especificadas nas nº187–nº193
+(escritas antes do código). Os notebooks, o Excel e os estudos ficam para o
+usuário; o que deu para rodar aqui rodou com o dado local, com a saída fora de
+`data/` e de `results/` (no scratchpad da sessão), salvo o incidente revertido
+descrito no fim desta entrada.
+
+**Por item**:
+- **nº187 (imposto na quota)**: em `simular_carteira_rotativa`,
+  `valor_antes_aporte` desconta o imposto e a corretagem pagos no mês. Teste
+  novo: a ação que dobra e é vendida com 15% termina com quota 1,85. O teste
+  da venda por fim de série (tipo b) no rotativo, que documentava o valor
+  antes do aporte sem o imposto (120), passou a 117 (= 120 − 3 de imposto).
+- **nº188 (JCP líquido)**: `portfolio.aliquota_ir_jcp`, `retencao_provento` e
+  `fator_ir_jcp_ajustado`; o `Mercado` ganha `provento_ex_bruto` (conferência
+  com a série `AJUSTADO`) e `fator_ir_jcp`; `provento_ex` passa a ser o líquido;
+  o DY continua no bruto (`provento_com`). No `acao`, o `fator_continuidade` é o
+  c da nº188 onde a guarda da nº172 não atuou.
+- **nº189/nº190 (corretagem)**: `src/engine/custos.py` (regimes por período,
+  `alocar` exato por faixa, venda limitada ao valor); os dois motores recebem
+  `corretagem` e gravam `corretagem_periodo`, `ordens_periodo` e
+  `ordens_sem_valor_periodo`; `config.Cenario`, `CUSTOS`, `CENARIOS` (12),
+  `ConfigBacktest.custo` (o `custo_transacao` saiu do código e dos
+  `config.yaml`); o runner aceita `ns_corretagem`; `tabela_cenarios` ganha
+  "corretagem − bruto (Q, carteira)"; `diagnostico_ilustrativa` mostra
+  corretagem e ordens. Interface: schema 3 (cenário com custo e
+  `aporte_reescalavel`, N por cenário, robustez nova), controle "Custo", aporte
+  travado com aviso no cenário com corretagem, custo em cada série do
+  comparador e aviso de mistura de custos; `exportar_estudo.py --custo` e
+  `--grade-corretagem`.
+- **nº191 (universo NEFIN)**: Etapa D no notebook do universo (funções,
+  autoteste sintético e a célula de execução); `_consolidar_dados.ipynb` monta
+  as linhas pela elegibilidade do NEFIN, com trava de versão e o resumo por
+  ano; `universe.py` recusa a base final sem `UNIV__NEFIN_ANO_MEDICAO`;
+  `data_io.colunas_base_final`.
+- **nº192 (inferência)**: `robustez.py` reescrito; `estudo.tabela_robustez`
+  nova (janela comum, Romano-Wolf nas duas famílias, Holm, aleatorização,
+  mínimo detectável; cache no `ResultadoEstudo`); `ResultadoVariante.cagr_sims`.
+- **nº193**: os 6 notebooks de `cases/` (12 cenários, universo, robustez nova,
+  leituras sem números), `README.md`, `CLAUDE.md` (a regra dos 12 cenários e
+  onde ler antes de mexer), `data/README.md` e as duas auditorias.
+
+**Medições**:
+- **Tamanho do teste** (dado sintético sob H0, 1.500 réplicas de Monte Carlo,
+  B = 999, índices de bootstrap novos em cada réplica): com T = 345 (o
+  comprimento da janela), rejeição a 5% de 5,3% com retornos iid, AR(1) 0,2 e
+  AR(1) 0,5, contra 5,5%, 6,0% e 6,7% do t de Newey-West pela normal; com
+  T = 240 iid, 5,6%. Em amostras curtas o teste fica um pouco liberal (6,6–7,7%
+  com T = 120–240 e os índices fixos entre réplicas). O teste da suíte usa T =
+  345, AR(1) 0,2 e 600 réplicas.
+- **Etapa D × medição da nº191**: o código do notebook, rodado em rascunho
+  sobre o mesmo COTAHIST e a mesma identidade, reproduz a contagem da nº191
+  ano a ano (diferença 0 em 1997–2025); o autoteste sintético passa.
+- **Consolidação em rascunho** (o notebook rodado com o dado real e a saída no
+  scratchpad): 42.960 linhas × 376 colunas em 127 s, todas as auditorias da
+  consolidação passam (point-in-time, reconferência por força bruta 40/40).
+  Empresas por mês com preço no universo NEFIN: 9,0 (1996), 11,0 (1997), 21,3
+  (1998), 26,0 (1999), 24,1 (2000), 39,2 (2001) ... 186,9 (2021), 238,8 (2022),
+  193,2 (2025).
+- **Testes**: 134 sem dado (`-m "not dados"`, ~19 s) e os 9 com dado contra a
+  base NEFIN em rascunho; dois limiares de tamanho de amostra ajustados ao
+  universo novo (oráculo do P/L: mais de 30 mil empresa-mês, eram 100 mil;
+  units conferidas: 15, eram 25), sem mudar o que eles conferem.
+- **Auditoria de simulação** (dado real, não depende da base final): 288 de 288
+  casos do fundo de 1 ação (12 cenários × 12 tickers × 2 máscaras) a menos de
+  1e-9 (maior diferença 3,8e-15), com o JCP líquido e a corretagem refeitos à
+  mão; rotação PETR4/ITSA4 à mão com o imposto (e a corretagem) como custo do
+  mês: 0 e 2,9e-15; retenção do JCP conferida em 636 meses, nenhum pulado.
+- **Auditoria point-in-time, item 5** (contra a base NEFIN em rascunho, 4
+  sementes, 12 anos, ~180 ticker-anos recontados do COTAHIST): sem
+  divergência. A primeira versão da recontagem divergiu em dois casos e os dois
+  eram da recontagem, não da lista: ELPL4 em 1998 somava 23 pregões da linha
+  `ELP6` com ISIN de oferta temporária (`A01`), que a Etapa A exclui pelo tipo
+  do papel (nº118); SIMH3 em 2018 não recebia a história de `JSLG3` pelo mapa
+  por período (nº119). A auditoria passou a aplicar as duas regras.
+- **Velocidade**: o motor desta sessão não ficou mais lento que o do commit
+  anterior na mesma condição (≈ 70 ms por simulação nesta máquina, com a CPU
+  dividida; a medida de 11–15 ms da nº168 é de outro ambiente).
+- **Fumaça dos 6 notebooks de `cases/`**: rodados de ponta a ponta contra a
+  base NEFIN em rascunho, com 4 simulações e a saída de `results/` desviada
+  para o scratchpad: as 6 terminam sem erro (inclusive a leitura do E pelo F,
+  a sensibilidade do ranking e as tabelas de robustez novas). Na fumaça do A, o
+  excesso mínimo detectável contra o CDI ficou em torno de 11–12 p.p. ao ano
+  (80% de poder, 5%): a janela de 345 meses só distingue efeitos grandes, e a
+  coluna existe para que um p alto não seja lido como "não há efeito".
+- **Exportação e a grade de N na corretagem** (item 3 da nº190): o mesmo
+  cenário do A (Q, carteira), um por vez, com a CPU dividida: bruto com a
+  grade de N, 167 s e 200 kB; corretagem com a grade, 137 s e 200 kB;
+  corretagem só no N padrão, 69 s e 52 kB. A exportação inteira do A (12
+  cenários, grade no bruto e N padrão na corretagem) levou ~35 min nessa
+  condição. `results/dados/` versionado tem hoje 41,4 MB; com os 6 cenários de
+  corretagem no N padrão a projeção é ~49 MB, e com a grade inteira ~77 MB e o
+  dobro do tempo de exportação. **Decisão**: o cenário com corretagem roda só
+  no N padrão por padrão (`exportar_estudo.py --grade-corretagem` roda a grade
+  inteira quando for preciso); a interface mostra no controle de N "só o N
+  padrão neste cenário". A corretagem é custo fixo por ordem, e a comparação
+  que importa (corretagem − bruto no mesmo N, no mesmo aporte) está no N
+  padrão.
+- **Interface**: a montagem (`--so-interface`), o parse dos 4 scripts e o
+  `test_interface.py` (schema 3, os 12 rótulos, a linha de robustez) passam; a
+  conferência visual no navegador não foi feita aqui (o Edge em modo headless
+  não devolveu a página nesta máquina e não há outro navegador automatizável)
+  e fica para quando o usuário abrir o `interface.html` depois da exportação.
+- **Incidente, revertido**: a 1ª exportação de medição gravou o dado da
+  interface do A em `results/dados/` do repositório, porque o diretório de
+  saída é argumento padrão de `payload.escrever_dados` e trocar a constante do
+  módulo não o desvia. Os 8 arquivos versionados voltaram ao estado do commit
+  (`git checkout`) e os 6 novos (`A_*_corretagem.js`) foram apagados; as
+  medições seguintes passam o diretório explicitamente.
+
+## Sessão 18 (07/10/2026) — filosofia fundamentalista, método por estudo, pesquisa de valor justo e roteiro
+
+**Prompt do usuário (resumo)**: (1) registrar a visão de investimento do
+usuário — fundamentalista, não quant — e o objetivo do projeto (fundamentalista
+sistemático), classificar os estudos existentes e descartar árvore de decisão e
+aprendizado de máquina; (2) um `METODO.md` por estudo, escrito a partir do
+código atual; (3) pesquisar fórmulas de valor justo por ação (registrar, não
+implementar); (4) verificar os insumos de custo de capital e de crescimento
+(registrar, não implementar); (5) avaliar se E e F mantêm as métricas atuais;
+(6) propor o estudo G quant, que muda só a regra de venda (registrar, não
+implementar); (7) o roteiro depois do G; (8) a lista de pontos de decisão; (9)
+alinhar README, CLAUDE e notebooks. Regras da sessão: nenhuma mudança de
+comportamento (`src/engine/`, `src/scripts/` salvo docstrings, `results/`,
+`data/`, `config.yaml`); nos notebooks, só células de markdown; cada decisão
+escrita aqui antes de editar os outros arquivos; sem commit.
+
+A base da distinção entre quant e fundamentalista é a discussão de 06/10/2026
+com o usuário, cuja nota está em `proximo_passo.md` na raiz (não versionado):
+"o estudo está rankeando através de métricas de valuation; o certo seria
+calcular o valor justo através destas métricas, depois a margem de segurança
+e, aplicando um teto máximo para evitar ruínas, rankear essas margens
+selecionando as top N — qual a exata diferença? parecem cenários
+equivalentes". As nº195–nº202 foram escritas antes de editar README, CLAUDE e
+notebooks e de criar os `METODO.md` e o relatório de `references/`; a nº203
+registra a execução.
+
+### Decisão nº195 — Filosofia: o projeto é fundamentalista sistemático; os estudos quant são base de comparação; árvore de decisão e aprendizado de máquina descartados
+
+**A visão de investimento do usuário (decidido)**:
+- cada empresa tem o seu valor justo, estimado individualmente a partir dos
+  fundamentos dela;
+- compra-se quando o preço está abaixo do valor justo, com margem de
+  segurança;
+- entre as candidatas, prefere-se a maior margem, com um teto contra margens
+  exageradas (sinal de distorção, de erro de dado ou de armadilha de valor);
+- vende-se quando a tese se realizou (o preço alcançou o valor justo, ou o
+  valor justo mais um prêmio fixado antes) ou quando a tese quebrou (o
+  fundamento piorou);
+- a tese precisa de tempo para amadurecer.
+
+**A distinção, pela natureza da hipótese — não pelas ferramentas** (múltiplos,
+demonstrativos, regras e backtest são os mesmos nos três casos):
+
+| | Hipótese | Forma da decisão |
+|---|---|---|
+| **Quant/fatorial** | "uma característica prevê o retorno médio de muitas ações" | ranking relativo; sempre há um top N |
+| **Fundamentalista** | "esta empresa vale V > P; o preço converge para o valor" | absoluta, empresa a empresa; pode ficar em caixa |
+| **Fundamentalista sistemático** | a hipótese fundamentalista executada por regras fixas e testáveis | absoluta, por regra escrita antes |
+
+O **fundamentalista sistemático é o objetivo do projeto**.
+
+**Quando valor justo e ranking dão o mesmo resultado** (a pergunta da nota de
+06/10): se o valor justo é só uma métrica × constante (V = c × fundamento, o
+mesmo c para todas as empresas), então P/V = (P/fundamento) ÷ c, a margem
+1 − P/V é função monótona do múltiplo, e o ranking pela margem é o ranking pela
+métrica — o top N é o mesmo, e o estudo continua quant com outro nome. Um teto
+de margem só corta uma cauda (o mesmo que os pisos de múltiplo da nº44/nº179).
+O ranking pela margem só diverge com quatro ingredientes:
+1. **múltiplo justificado por fundamentos da própria empresa** (ROE, payout,
+   crescimento sustentável): V ÷ fundamento muda de empresa para empresa (ex.:
+   P/VPA justo = (ROE − g)/(ke − g));
+2. **fundamento normalizado** (média de vários anos, em R$ constantes), não o
+   dos últimos 12 meses;
+3. **combinação dos métodos aplicáveis** a cada empresa, com a matriz de
+   aplicabilidade fixada antes e a divergência entre os métodos reduzindo a
+   confiança;
+4. **limiar absoluto**: compra só com margem ≥ limiar; quando nada passa, o
+   dinheiro fica em caixa (CDI) — não existe top N obrigatório.
+
+Ressalva registrada (a pesquisa da nº197 a detalha): com ke e g comuns a todas
+as empresas, as formas fechadas de regime estável viram **combinações lineares
+de fundamentos normalizados** — o lucro residual com persistência ω dá
+V = PL + ω/(1 + ke − ω)·(LL − ke·PL), uma média ponderada de VPA/P e E/P, e o
+P/VPA justificado com g = 0 dá V = LL/ke. Os ingredientes 1 e 2, sozinhos,
+produzem um composto quant. O que separa a fase fundamentalista de um composto
+é o conjunto: decisão absoluta empresa a empresa (com caixa quando nada passa),
+matriz de aplicabilidade por tipo de empresa, venda pela tese (P ≥ V·(1 +
+prêmio), ou fundamento piorou) e nunca pelo ranking, e permanência mínima. A
+margem ordena só as que passaram o limiar.
+
+**Classificação dos estudos existentes** (decidido):
+
+| Estudo | Natureza | Abordagem | Mecanismo | Papel |
+|---|---|---|---|---|
+| A | aleatório | régua | nunca vende | o chão de comparação |
+| B | aleatório | régua condicionada (setor) | nunca vende | efeito setorial |
+| C | aleatório | régua condicionada (bucket de DY) | nunca vende | efeito do estilo de dividendo |
+| D | aleatório | condicionamento (timing de mercado agregado) | nunca vende | efeito de esperar o mercado "barato" |
+| E | determinístico | quant/fatorial (fator valor) | nunca vende | "ser barato por uma métrica prevê retorno?" |
+| F | determinístico | quant/fatorial (fator valor) | rotativo | o mesmo, girando a carteira |
+| G (proposto, nº200) | determinístico | quant/fatorial (fator valor) | rotativo, outra regra de venda | o mesmo, dando tempo à tese |
+
+A–D são réguas e condicionamentos; E, F e G são estudos quant de fator valor —
+a base de comparação e o teste de "ser barato prevê retorno?". **Não são o
+caminho final do projeto**.
+
+**Árvore de decisão e aprendizado de máquina: descartados** (decidido).
+Motivo: a hipótese é generalista — aprende do passado padrões comuns a muitas
+ações e não faz avaliação individual de cada empresa, o oposto da hipótese do
+projeto; e, com 29 anos de dado mensal, um universo de 12 a 250 empresas e
+muitos graus de liberdade, o risco de sobreajuste é alto e o teste para frente
+fica fraco. Saem do README (a linha "H+ — árvore de decisão / ML") e da "regra
+de ouro" do CLAUDE.md ("por árvore de decisão"); os notebooks não os citavam.
+Combinar sinais, quando houver, é por regra econômica fixada antes (fase 2b,
+nº201), nunca por ajuste aos retornos.
+
+Reflexo: README (Objetivo e a tabela de etapas), CLAUDE.md (uma regra curta e
+permanente), o rótulo de cada `METODO.md` (nº196) e as introduções dos
+notebooks (E e F passam a se apresentar como estudos quant de comparação).
+
+### Decisão nº196 — Governança: um `METODO.md` por estudo (exceção registrada à regra dos 3 documentos)
+
+- Cada `cases/<estudo>/` passa a ter um `METODO.md`: a especificação do método
+  **atual** do estudo, escrita a partir do código (`estudo.py`,
+  `portfolio.py`, `selection.py`, `universe.py`, `valuation.py`, `timing.py`,
+  `custos.py`, `deslistagem.py`) e do `config.yaml`, não da memória dos
+  documentos.
+- Estrutura fixa, curta, sem números de resultado: (1) rótulo — natureza
+  (aleatório | determinístico), abordagem (régua | quant/fatorial |
+  fundamentalista), mecanismo (nunca vende | rotativo) e a pergunta; (2)
+  universo; (3) sinal ou regra de decisão; (4) regra de compra; (5) regra de
+  venda; (6) dividendos; (7) custos e imposto; (8) réguas e inferência; (9)
+  parâmetros e onde mudar; (10) limitações próprias do estudo; (11) decisões
+  que definem o estudo.
+- Tom afirmativo, como os notebooks (nº18): descreve o estado atual como se
+  fosse a única versão; a narrativa da mudança fica só aqui.
+- **Por que uma exceção**: o README é panorama, o DECISOES.md é cronológico (a
+  regra de um estudo fica espalhada por dezenas de entradas) e o notebook
+  mistura método e execução. Faltava um lugar curto, por estudo, com a regra
+  completa e vigente — o que se lê antes de mexer num estudo ou de comparar
+  dois. É uma exceção registrada à regra dos 3 documentos do CLAUDE.md, com
+  papel fixo: descreve o método atual e muda junto com qualquer mudança de
+  regra do estudo; o histórico da mudança continua só aqui.
+- **Todo estudo novo nasce com `METODO.md`** (o G, o H...). O CLAUDE.md
+  registra a regra; o README, a árvore.
+
+### Decisão nº197 — Pesquisa: métodos de valor justo por ação (REGISTRAR, NÃO IMPLEMENTAR)
+
+Relatório completo — fórmulas, insumos e colunas da `base_final`, tipo,
+aplicabilidade, distorções contábeis, parâmetros livres, uso de mercado e
+fontes — em `references/VALOR_JUSTO_METODOS.md`. Aqui, o resumo e a
+recomendação.
+
+**Achado central**: com ke e g comuns, as fórmulas intrínsecas de regime
+estável são combinações lineares de lucro, patrimônio e dividendo
+normalizados (nº195). Por isso o conjunto recomendado é enxuto, cada método
+entra com um papel, e as formas fechadas equivalentes se fundem — senão a
+mediana da fase 2b contaria o mesmo método duas vezes.
+
+**Conjunto recomendado para a Fase 2** (estudo H, nº201):
+
+| Método | Fórmula (por ação; fundamentos normalizados) | Tipo | Papel |
+|---|---|---|---|
+| Lucro residual com persistência (Ohlson/EBO) | V = VPA + ω/(1 + ke − ω)·(LPA − ke·VPA) | intrínseco | núcleo; inclui o P/VPA justificado (ω = 1, g = 0) |
+| Desconto de dividendos (Gordon) | V = D·(1 + g)/(ke − g), D = proventos médios | intrínseco | núcleo; inclui o P/L justificado (D = payout × LPA) |
+| Earnings Power Value (Greenwald) | V = [EBIT·(1 − t)/WACC − dívida líquida − minoritários] ÷ ações | intrínseco | núcleo, só não financeiras |
+| Preço-teto de Bazin | V = D ÷ 6% | prática de mercado (Gordon com ke nominal fixo e g = 0) | reportado; fora da combinação principal |
+| Número de Graham | V = √(22,5 × LPA × VPA) | prática de mercado (relativo, constantes dos EUA de 1949) | reportado; fora da combinação principal |
+| Comparáveis setoriais | V = [mediana setorial de EV/EBITDA × EBITDA − dívida líquida − minoritários] ÷ ações (financeiras: P/L setorial) | relativo | reportado; fora da combinação principal |
+| NAV / soma das partes | V = [Σ participação × valor de mercado da investida + outros ativos − passivos da holding] ÷ ações | intrínseco (holdings) | condicional: falta o dado de participações |
+
+**Saem**: DCF por FCFE/FCFF (o valor depende de ke − g e de projeção explícita
+sem consenso; FCF na base só a partir de 2007; FCF negativo é a regra em
+empresa que investe); a fórmula revisada de Graham, V = LPA·(8,5 + 2g)·4,4/Y
+(g de analista e constantes calibradas nos EUA de 1962); EV/EBITDA justificado
+intrínseco (depende de reinvestimento e D&A projetados — vira DCF).
+
+**Matriz de aplicabilidade proposta** (método × condição da empresa; fixada
+antes de qualquer backtest; os detalhes ficam pendentes, nº202):
+
+| Condição | Lucro residual | Gordon | EPV | Bazin | Graham | Comparáveis | NAV |
+|---|---|---|---|---|---|---|---|
+| não financeira, lucro e PL > 0, pagadora regular | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — |
+| não pagadora (proventos em menos de 3 dos últimos 5 anos) | ✔ | ✘ | ✔ | ✘ | ✔ | ✔ | — |
+| banco (`DEM__Format` = Banco Bra) | ✔ (preferido) | ✔ | ✘ | ✔ | ⚠ | ⚠ (P/L ou P/VPA setorial) | — |
+| seguradora (Insur Bra) | ✔ | ✔ | ✘ | ✔ | ⚠ | ⚠ (P/L setorial) | — |
+| holding (participações como ativo principal) | ⚠ (lucro = equivalência) | ✔ | ✘ | ✔ | ⚠ | ✘ | ✔ (com dado) |
+| prejuízo normalizado (LPA ≤ 0) | ✔ (V < VPA) | ✘ | só com EBIT > 0 | ✘ | ✘ | ✘ (EV/EBITDA só com EBITDA > 0) | — |
+| PL ≤ 0 | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ |
+| cíclica (Materiais Básicos; Petróleo, Gás e Biocombustíveis) | ✔ normalizado | ✔ normalizado | ✔ normalizado | ✔ | ⚠ | ⚠ | — |
+| menos que a janela mínima de demonstrativos | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ | ✘ |
+
+✔ aplica; ⚠ aplica com ressalva escrita no relatório; ✘ não aplica; — não é o caso.
+
+**Classificação das 10 métricas atuais** (fase fundamentalista):
+
+| Métrica | Classe | Na fase fundamentalista | O que entra no lugar |
+|---|---|---|---|
+| P/L | só com múltiplo justificado | sai como métrica | Gordon (P/L justificado = payout·(1 + g)/(ke − g)) e lucro residual |
+| EV/EBITDA | só com comparáveis ou múltiplo justificado | sai como métrica | comparáveis setoriais (relativo, reportado) e EPV |
+| P/VPA | só com múltiplo justificado | sai como métrica | lucro residual (P/VPA justificado = (ROE − g)/(ke − g)) |
+| Dividend Yield | só com múltiplo justificado | sai como métrica | Gordon e Bazin |
+| EV/Receita | só indicador relativo | sai | — (receita não é do acionista; depende da margem) |
+| FCF Yield | só com múltiplo justificado (FCFE/(ke − g)) | sai | — (vira DCF; o FCF entra na Fase 3 como qualidade do lucro) |
+| PEG | só indicador relativo | sai | — (heurística de crescimento, sem teoria de valor) |
+| Lucro Residual (o do E) | produz valor justo só descontado e somado ao PL | sai na forma atual (fluxo em R$, que favorece empresa grande) | lucro residual com persistência (valor por ação) |
+| DCF | produz valor justo | sai na Fase 2 | — (instável; reavaliar só com FCF de 10+ anos e regra fixa) |
+| NAV | produz valor justo (holdings) | entra só para holdings, condicional ao dado | NAV / soma das partes |
+
+E e F não mudam (nº199): a classificação vale para a fase fundamentalista.
+
+### Decisão nº198 — Insumos de custo de capital e de crescimento: o que existe e o que baixar (REGISTRAR, NÃO IMPLEMENTAR)
+
+Ordem de verificação pedida: `base_final` e as 7 extrações; o catálogo da
+Economatica; fontes externas. Detalhe, cobertura medida e fontes em
+`references/VALOR_JUSTO_METODOS.md`, seção 7.
+
+| Insumo | Na base (coluna) | Na Economatica, não extraído | Externo (cobertura; point-in-time?) |
+|---|---|---|---|
+| taxa livre de risco nominal | — (CDI e Selic em `data/external/`, desde 1986) | — | BCB SGS (Selic, CDI); sim |
+| taxa livre de risco real | — | não está no catálogo | Tesouro Direto, histórico de taxas da NTN-B desde 2002 (data-base da NTN-B: 15/07/2000); ANBIMA (curva de cupom de IPCA); sim, é a taxa do dia. Antes de 2002: Selic − expectativa Focus de IPCA 12 meses (Focus pela API desde ~2001) e, antes disso, Selic − IPCA dos 12 meses anteriores |
+| prêmio de risco de ações | — | não está no catálogo | Damodaran: prêmio implícito dos EUA anual desde 1960 (`histimpl`), prêmio de risco país anual desde 2001 (`ctryprem`); estudos brasileiros: prêmio implícito do Ibovespa ~6% na média de 1998–2024 (Insper). Série anual publicada em janeiro: point-in-time se usada a partir do mês seguinte |
+| risco-país | — | não está no catálogo | Ipeadata, EMBI+ Brasil diário de 1994 a jul/2024 (descontinuado pelo JPMorgan); sim. **Não é somado** ao ke: a taxa local (NTN-B) já contém o risco-país (Sanvicente, 2015) |
+| beta | — | não está no catálogo (os 15 indicadores de mercado capturados não têm beta); procurar na árvore do Add-in antes de pedir extração | calculável aqui: retorno mensal da série `AJUSTADO` (cotações) contra o Ibovespa (`data/external/`), janela móvel passada de 60 meses; point-in-time por construção |
+| crescimento de longo prazo | — | não está no catálogo (sem consenso de analistas) | o Focus traz PIB e IPCA esperados, não crescimento por empresa |
+| alíquota de IR | `DEM__Income Tax__12m`, `DEM__DeInTa__12m`, `DEM__Pretax Income__12m` (alíquota efetiva; ~95% desde 2010) | — | estatutária 34% (IRPJ 25% + CSLL 9%; financeiras com CSLL maior) |
+| payout | `IFIN__Contr. payout__12m` (só a partir de 2011); calculável desde 1997 por proventos (`proventos_estruturados`) ÷ `DEM__Net Income__12m` | — | — |
+| ROE, ROIC | `IFIN__ROE (avg)__12m` (~90% desde 2005), `IFIN__ROIC (avg IC) %__12m`; ou LL ÷ PL médio da base | — | — |
+| custo da dívida (EPV) | `DEM__Financ Exp__12m` ÷ `IFIN__TtDebtGr` (ruidoso) | — | taxa real + spread fixo |
+| minoritários, dívida líquida, EBIT, D&A, capex | `DEM__MinInt`, `IFIN__TtNetDebt`, `DEM__EBIT__12m`, `DEM__DepAmortDepl__12m`, `IFIN__Capex__12m` | — | — |
+
+**Recomendação (a mais simples e defensável; parâmetros fixados antes)**:
+- **ke real** do mês = juro real do mês (a série acima, point-in-time) + **5%
+  de prêmio fixo** (literatura: o prêmio implícito dos EUA de Damodaran foi de
+  ~2% a ~6,5% entre 1997 e 2025; o implícito brasileiro, ~6% na média de
+  1998–2024). Sem beta e sem risco-país somado.
+- **g = 0 real** em todos os métodos intrínsecos (perpetuidade que acompanha a
+  inflação; nenhum crescimento real pago).
+- Fundamentos **normalizados** pela média dos últimos 5 anos em R$ constantes
+  (IPCA), por ação na quantidade vigente — consistente com ke real e g = 0.
+- **Beta só como sensibilidade**, nunca ajustado: ke = juro real + β·5%, β de
+  60 meses contra o Ibovespa, encolhido para 1 (Blume: ⅔·β + ⅓). É a única
+  variante de sensibilidade de ke (nº202, ponto 3).
+- **Consequência registrada, não um parâmetro a ajustar**: em 1997–1999 o juro
+  real de curto prazo ficou entre 15% e 25% a.a.; o ke dessa época deixa quase
+  nenhuma empresa com margem, e a estratégia fica em caixa — o que um investidor
+  da época, exigindo esse retorno, faria.
+- **A baixar**: BCB SGS (Selic e IPCA já existem; conferir a série usada) e a
+  API de Expectativas (Focus: IPCA 12 meses); histórico de taxas do Tesouro
+  Direto (NTN-B, 2002+); Damodaran `histimpl` e `ctryprem` (só para a nota de
+  referência do prêmio, não como série do modelo); EMBI+ do Ipeadata (só
+  conferência). Nada a extrair da Economatica para o caminho recomendado.
+
+### Decisão nº199 — E e F mantêm as 8 métricas atuais (recomendação, confirmando a do prompt)
+
+Avaliado:
+- **Mesmo ranking**: métricas de valor justo com ke e g comuns, ranqueadas,
+  são transformações monótonas das mesmas razões (Bazin = DY; Graham =
+  √(E/P·B/P); lucro residual com ω = 1 = E/P) ou combinações lineares delas
+  (nº195, nº197). Trocar as métricas do E/F por elas mudaria o E/F de "um
+  fator por vez" para compostos, e a leitura isolada por métrica se perderia.
+- **O ranking por margem de segurança pertence à fase fundamentalista** (H em
+  diante), com limiar absoluto, caixa e venda pela tese; no E e no F ele seria
+  só outro ranking.
+- **Custo de refazer**: reescrever o sinal de 2 estudos, reexportar 12
+  cenários de cada, e mudar a família de testes da nº192 e as hipóteses da
+  nº170 depois de os resultados terem sido vistos (garimpo de hipótese,
+  decisão de design nº8).
+
+**Recomendação**: manter E e F como estão — estudos quant de comparação, o
+desenho correto para "ser barato prevê retorno?". Ressalvas registradas e
+levadas aos `METODO.md`: **PEG** e **EV/Receita** não são valuation (PEG é
+heurística de crescimento sem teoria de valor; EV/Receita não mede o que é do
+acionista e depende da margem); o **Lucro Residual** do E é um fluxo em R$,
+não um valor, e o ranking em R$ favorece empresa grande. Continuam no E e no F
+para não mudar a família de testes depois de vista.
+
+### Decisão nº200 — Estudo G (quant): a mesma estratégia do F com outra regra de venda (REGISTRAR, NÃO IMPLEMENTAR)
+
+**Desenho comum**: continuação do E e do F com o mesmo sinal (as 8 métricas),
+o mesmo universo, os mesmos 12 cenários, o mesmo N, o mesmo imposto e a mesma
+corretagem do F; motor rotativo; **muda só a regra de venda**, para dar tempo
+aos fundamentos e aos indicadores. Rótulo: determinístico, quant/fatorial,
+rotativo. Réguas: o F na mesma métrica e cenário (o efeito da regra de venda),
+o E (nunca vende), o `A_ref`, CDI, Ibovespa e uma **rotação sorteada com a
+mesma regra de venda do G** — a `ROT_ref` do F gira mais e pagaria mais
+imposto, e o G pareceria melhor só por girar menos.
+
+**Opções** (cada uma com a hipótese, o que um resultado significa, o viés e os
+parâmetros livres):
+
+- **(a) Banda de permanência**: compra no top N; mantém a posição enquanto ela
+  estiver no top k·N (k = 1,5 ou 2); o alvo é o conjunto mantido mais as
+  melhores do top N que não estão na carteira, até N empresas.
+  - Hipótese: o ranking tem ruído (preço mensal, balanço trimestral); uma
+    empresa que cai um pouco no ranking continua barata, e vendê-la na borda
+    gira por ruído e paga imposto e corretagem.
+  - Positivo (G > F e G > rotação sorteada com a mesma banda): o sinal dura
+    mais que uma rodada e o F perdia no giro. Negativo: sair do top N já era
+    informativo, ou o F ganha justamente com a reversão rápida.
+  - Viés: diferir imposto vira retorno sem ser sinal (por isso a régua tem a
+    mesma banda). Parâmetros livres: 1 (k).
+- **(b) Permanência mínima de 12 meses**: a posição só pode ser vendida por
+  sair do top N depois de 12 meses da 1ª compra (recompra não reinicia o
+  prazo); posição travada fora do top N fica na carteira e não recebe caixa
+  novo, e a carteira pode passar de N empresas.
+  - Hipótese: o preço converge para o fundamento ao longo de um ciclo
+    completo de demonstrativos (4 ITR/DFP), e o prêmio de valor se acumula em
+    1 a 3 anos (V/P prevê retorno por até 3 anos — Frankel & Lee, 1998).
+  - Positivo: o retorno do sinal chega com atraso que o F não esperava.
+    Negativo: o sinal decai rápido, e segurar quem saiu custa retorno.
+  - Viés: carteira maior que N dilui o sinal (a régua tem a mesma trava).
+    Parâmetros livres: 1 (o prazo; 12 meses por argumento econômico, não
+    ajustado).
+- **(c) Venda reavaliada só com balanço novo**: a posição só pode ser vendida
+  na 1ª rodada depois que sai um demonstrativo novo da empresa (a
+  `DEM__DATA_BALANCO` vigente mudou desde a última rodada em que ela entrou ou
+  ficou no alvo); entre dois balanços, a variação de preço não provoca venda.
+  - Hipótese: o sinal só muda de verdade com o fundamento; a variação de
+    preço que tira a empresa do top N entre dois balanços é ruído ou momento
+    de curto prazo.
+  - Positivo: as vendas só por preço destruíam valor. Negativo: preço subir é
+    parte da tese realizada (a empresa ficou menos barata), e segurá-la custa
+    retorno.
+  - Viés: depende da data de divulgação, estimada antes de 2010 (nº143).
+    Parâmetros livres: 0.
+- **(d) Combinação de (a) e (b)**: banda k·N e permanência mínima de 12 meses.
+  Parâmetros livres: 2.
+
+**Medição diagnóstica antes do G** (sobre o F atual, sem rodar estratégia
+nova): classificar cada venda de rodada do F (posição que saiu do top N) em
+**só preço** (o balanço vigente da empresa é o mesmo da última rodada em que
+ela estava no alvo: o fundamento não mudou, o preço mudou), **balanço novo**
+(a `DEM__DATA_BALANCO` mudou desde aquela rodada) e **outra** (a empresa saiu
+do universo NEFIN ou perdeu a métrica). Reportar, por métrica e cenário, a
+fração das vendas em número e em valor. A medição mostra qual opção é
+relevante (se a maioria das vendas é só por preço, a (c) é a hipótese a
+testar); o retorno depois da venda **não** entra na medição, para não escolher
+a opção pelo resultado.
+
+**Regra anti-sobreajuste**: escolher 1 ou 2 opções, com os parâmetros fixados
+e a hipótese registrada antes de rodar (decisão de design nº8); reportar
+todas as que rodarem; testar contra o F e contra a rotação sorteada com a
+mesma regra; as opções rodadas entram juntas na família do Romano-Wolf.
+Recomendação: (c) como principal (0 parâmetro; é a hipótese "dar tempo aos
+fundamentos") e (a) com k = 2 como segunda. Pendente: a escolha do usuário
+(nº202, ponto 14).
+
+### Decisão nº201 — Roteiro do projeto depois do G (REGISTRAR, NÃO IMPLEMENTAR)
+
+| Fase | Estudo | O que testa | Natureza |
+|---|---|---|---|
+| 1 — quant (base de comparação) | A–G | réguas, condicionamentos e o fator valor; concluída como base de comparação quando o G rodar | aleatório e quant |
+| 2 — valor justo por fórmula individual | H | uma variante por método da nº197, aplicado só onde a matriz permite | fundamentalista sistemático |
+| 2b — valor justo combinado | I | os métodos aplicáveis combinados, com penalidade por divergência | fundamentalista sistemático |
+| 3 — qualidade | J | critérios absolutos de qualidade por empresa | fundamentalista sistemático |
+| 4 — qualidade + valor | K | valor justo só entre as aprovadas em qualidade | fundamentalista sistemático |
+
+- **H — valor justo por fórmula individual**: margem = 1 − P/V; compra com
+  margem ≥ limiar e abaixo do teto; caixa no CDI quando nada passa; compra até
+  N, sem obrigação de comprar N; venda quando P ≥ V·(1 + prêmio) ou quando a
+  tese quebra (proposta a fixar: V caiu mais que uma fração fixa desde a
+  compra, ou a empresa deixou de passar na matriz — prejuízo normalizado, PL
+  ≤ 0); permanência mínima; peso máximo por posição. Pede um motor novo (o
+  "motor de tese": compra condicionada, venda pela tese), ao lado dos dois
+  atuais (nº48), e uma régua nova: o aleatório no mesmo universo com a mesma
+  regra de caixa.
+- **I — valor justo combinado**: a mediana dos métodos aplicáveis (principal);
+  a média e a média ponderada (pesos fixados antes, por regra econômica) como
+  variantes; a divergência entre os métodos (coeficiente de variação, ou
+  máximo ÷ mínimo) reduz a confiança: acima de um limite fixado antes, a
+  empresa sai ou perde prioridade. Bazin, Graham e comparáveis ficam fora da
+  combinação principal (nº197).
+- **J — qualidade**: construtos (rentabilidade, qualidade do lucro, solidez,
+  estabilidade), 1 ou 2 indicadores por construto; **critérios absolutos por
+  empresa** sempre que possível (ex.: ROIC acima de ke na maior parte dos
+  últimos 5 anos; prejuízo em no máximo 1 dos últimos 5 anos), não só a
+  posição relativa no mercado; bancos e seguradoras com critérios próprios.
+- **K — qualidade + valor**: só as aprovadas em qualidade (espera-se uma
+  fração pequena do universo) entram na avaliação de valor justo; compra pela
+  maior margem, dentro do teto. Réguas: o aleatório dentro do universo de
+  qualidade, o mesmo valor justo sem o filtro de qualidade, CDI e Ibovespa.
+- Toda fase: cenário principal declarado antes, as variantes como robustez,
+  Romano-Wolf, tudo o que rodar reportado (nº202); E/F/G como comparação quant.
+- **Janela**: com normalização de 5 anos e dado pós-Real desde 1995, a Fase 2
+  só tem a janela de normalização completa a partir de 2000; se a janela de
+  normalização exigir, a Fase 2 começa em 2000-01, exceção técnica registrada
+  como a do D (nº169). Decidir junto com o ponto 3 da nº202.
+
+### Decisão nº202 — Pontos de decisão da fase fundamentalista
+
+| # | Ponto | Status |
+|---|---|---|
+| 1 | **Filosofia** fundamentalista; os estudos quant são só base de comparação (nº195) | decidido |
+| 2 | **Valor justo** individual por fórmula, com a matriz de aplicabilidade fixada antes (nº197) | decidido; a matriz fica pendente — valor a fixar antes do 1º backtest da fase |
+| 3 | **ke, g, prêmio, janelas de normalização**: da literatura ou do mercado, point-in-time; no máximo 1 variante de sensibilidade, reportada; nunca ajustados pelo retorno (nº198) | decidido; os valores ficam pendentes — a fixar antes do 1º backtest da fase (proposta: juro real + 5%, g = 0 real, 5 anos, sensibilidade = beta) |
+| 4 | **Compra**: margem ≥ limiar e ≤ teto, os dois fixos; sem candidata, caixa no CDI; compra até N, sem obrigação de comprar N | decidido; os valores ficam pendentes — a fixar antes do 1º backtest da fase |
+| 5 | **Venda**: P ≥ V·(1 + prêmio) ou tese quebrada; permanência mínima; nunca por ranking | decidido; os valores (prêmio, definição de tese quebrada, permanência) ficam pendentes — a fixar antes do 1º backtest da fase |
+| 6 | **Peso máximo por posição** e sem recompra acima dele | pendente — valor a fixar antes do 1º backtest da fase |
+| 7 | **Combinação**: mediana como principal; média e média ponderada como variantes; penalidade por divergência | decidido; o limite fica pendente — a fixar antes do 1º backtest da fase |
+| 8 | **Qualidade**: construtos fixados antes, critérios absolutos por empresa, pesos iguais entre construtos se houver nota | decidido; os indicadores ficam pendentes — a fixar antes do 1º backtest da fase |
+| 9 | **Réguas**: aleatório no mesmo universo; CDI; Ibovespa | decidido |
+| 10 | **Cenário principal declarado antes** de cada fase; as variantes são robustez; correção para muitos testes (Romano-Wolf); tudo o que rodar é reportado | decidido |
+| 11 | **Teste para frente**: regras congeladas e decisões registradas a partir de 2026 | decidido |
+| 12 | **Sem aprendizado de máquina nem árvore** (nº195) | decidido |
+| 13 | **Universo**: NEFIN nominal (como está) ou corrigido pelo IPCA; em 1997–2000 o nominal tem 12–26 empresas (nº191) | pendente — decidir antes da Fase 2 |
+| 14 | **G**: quais opções da nº200 rodam (1 ou 2) e os parâmetros | pendente — a fixar antes de rodar o G (recomendação: (c) e (a) com k = 2) |
+| 15 | **E e F** mantêm as 8 métricas (nº199) | recomendado; vale até o usuário decidir o contrário |
+
+### Decisão nº203 — Sessão 18 executada: só documentação, nenhuma mudança de comportamento
+
+**O que mudou**:
+- `README.md`: o Objetivo passa a apresentar a visão fundamentalista, a
+  distinção quant × fundamentalista × fundamentalista sistemático e a tabela de
+  etapas por fase (A–D réguas, E–G quant de comparação, H–K propostos), sem a
+  linha "H+ — árvore de decisão / ML"; a árvore ganha os `METODO.md` e o
+  relatório de `references/`; o Status diz onde ficam DCF e NAV; a literatura
+  aponta para o relatório.
+- `CLAUDE.md`: seção curta "Filosofia: fundamentalista sistemático"; a exceção
+  do `METODO.md` na governança dos documentos; "por árvore de decisão" vira
+  "por valor justo" na regra de ouro, e o `METODO.md` entra no que cada
+  `cases/<estudo>/` tem.
+- 6 `cases/<estudo>/METODO.md` novos (nº196), escritos a partir do código.
+- `references/VALOR_JUSTO_METODOS.md` novo (nº197, nº198).
+- Notebooks, só markdown: a célula 0 dos 6 ganha o lugar do estudo no projeto
+  e o ponteiro para o `METODO.md`; E e F se apresentam como estudos quant de
+  comparação; o C explica que "Crescimento" é só um rótulo; o E diz que o
+  ranking recompra quem continua barato e ganha a ressalva (4) na leitura
+  (nº199); o F diz que o caixa vai em partes iguais ao top N inteiro.
+  Conferido por script contra uma cópia anterior: em cada notebook, só células
+  de markdown mudaram (A–D e F: a 0; E: a 0 e a 28); código, saídas e
+  metadados idênticos.
+- Nada em `src/`, `results/`, `data/` ou nos `config.yaml`; nenhum teste rodou
+  (nenhum código mudou).
+
+**Não tocados, de propósito**: o catálogo da Economatica (a seção 6.3 cita
+"G/H+: Piotroski F-Score, Greenblatt/ROIC, qualidade de lucro, alavancagem"
+como critério da seleção de campos da extração — é o motivo histórico da
+extração, e esses campos servem à fase de qualidade, J); `proximo_passo.md`
+(nota do usuário, não versionada, fora da árvore; o conteúdo está registrado
+na abertura desta sessão — o usuário decide se apaga).
+
+**Achados ao escrever os `METODO.md` a partir do código** (nenhum muda
+comportamento; ficam registrados para decidir depois):
+1. O motor que nunca vende (A–E) não cobra imposto de ganho de capital na
+   venda ao último preço por fim de série (tipo b, nº180); o rotativo (F)
+   cobra. A venda (b) é rara, mas a assimetria fica como ressalva nos
+   `METODO.md`.
+2. No `carteira`, "reinvestido na rodada seguinte" (README, notebooks) quer
+   dizer a 1ª rodada a partir do mês da data-ex, **inclusive**: no `M`, o
+   provento é aplicado no próprio mês; no `Q`, se a data-ex cai num mês de
+   rodada, na própria rodada. Os `METODO.md` escrevem assim.
+3. No E e no F o caixa da rodada é dividido igualmente pelo top N inteiro,
+   inclusive as empresas que já estão na carteira: o E concentra o aporte em
+   quem continua barato, e o F não rebalanceia (a posição mantida não é
+   vendida para igualar pesos).
+4. No F, com o alvo vazio (nenhuma empresa com a métrica no mês da rodada),
+   toda posição com negócio é vendida e o caixa espera.
+5. O `descricao` do `config.yaml` do C diz "DY de 12 meses acima da mediana";
+   o código usa DY ≥ mediana (`universe.classificar_crescimento_dividendos`).
+   Não editado (regra da sessão); corrigir quando o config for tocado.
+6. `mecanismo_carteira: rotativa` (config do F) é gravado no
+   `config_usado.json`, mas o motor vem de `tipo: ranking_rotativo`
+   (`estudo.variantes_do_estudo`): a chave não decide nada.
+7. `dedupe_empresa` não tem efeito nas variantes aleatórias (A–D e as
+   réguas): o sorteio usa sempre as classes escolhidas.
+8. O DY de 12 meses usa a janela parcial (`rolling(min_periods=1)`): empresa
+   listada há menos de 12 meses soma os proventos desde a listagem e tende a
+   cair em "Crescimento" no C.
+9. O Lucro Residual do E/F não tem gate de PL: PL ≤ 0 aumenta o lucro
+   residual em R$ (−Ke × PL > 0), além de o ranking em R$ favorecer empresa
+   grande (nº199).
+
+**Commits**: nenhum (regra da sessão). `README.md`, `CLAUDE.md`,
+`DECISOES.md` e os 6 notebooks já tinham as alterações não commitadas da
+sessão 17; as desta sessão foram somadas por cima, sem mexer nelas.
+
+## Sessão 19 (08/10/2026) — premissas de valuation, cenários, DCF por value drivers e mapa das séries macro na Economatica
+
+**Prompt do usuário (resumo)**: seis decisões, só de decisão e documentação:
+(D1) classificar e regrar as premissas dos métodos do núcleo; (D2) trazer o DCF
+por value drivers de volta à Fase 2; (D3) três cenários (conservador, base,
+otimista) por método, como deslocamento conjunto das premissas; (D4) mapear, a
+partir das telas de screening da Economatica vistas pelo usuário em
+08/10/2026, as séries macro, de juros e de índices; (D5) escolher o que coletar
+e as regras de point-in-time; (D6) o plano de extração e de troca das séries
+externas (registrar, não implementar). Regras: nada muda em `src/`,
+`results/`, `data/` nem nos estudos A–F; nenhum código nem notebook novo;
+decisões escritas aqui antes de editar os outros arquivos; valores marcados
+"proposta" ficam pendentes; sem commit. As nº204–nº209 abaixo foram escritas
+antes de editar `references/`, o catálogo, README, CLAUDE e `data/README.md`;
+a nº210 registra a execução.
+
+O `DECISOES.md` é só acréscimo: a nº201 e a nº202 não são reescritas; a nº206
+registra o que muda nelas, e a nº210 traz a lista de pendências atualizada, que
+passa a valer no lugar da tabela da nº202.
+
+### Decisão nº204 — Premissas de valuation: classificação, regras e tabela (revisa o g da nº198)
+
+**Três tipos** (toda premissa de todo método do núcleo é de um deles):
+- **de mercado**: comum a todas as empresas na data, varia no tempo;
+- **da empresa**: regra fixa, escrita antes, aplicada ao histórico da própria
+  empresa;
+- **de método**: valor fixo, da literatura.
+
+**Regras** (decididas; também no CLAUDE.md, curtas):
+- (a) Premissa de mercado é igual para todas as empresas na mesma data e varia
+  no tempo onde há série point-in-time.
+- (b) Premissa da empresa nunca é um valor único para todas; vem do histórico
+  dela, por regra escrita antes:
+  - g do estágio 1 = CAGR real da receita em 5 anos, com piso 0 e teto
+    (proposta: 10%);
+  - RONIC = ROIC médio de 5 anos, com ROIC = NOPAT ÷ (PL + dívida líquida +
+    minoritários);
+  - kd = despesa financeira ÷ dívida bruta média da empresa (em termos reais),
+    com piso no juro real livre de risco e teto (proposta: juro real + 8 pp);
+  - alíquota de IR = efetiva da empresa, média de 5 anos, entre 0 e 40%, 34% na
+    falta;
+  - payout = proventos ÷ lucro;
+  - pesos do WACC contábeis (PL e dívida bruta).
+- (c) Nenhuma premissa é escolhida pelo retorno do backtest.
+- (d) **g de longo prazo** = a expectativa de crescimento real do PIB do Focus,
+  point-in-time (o ano mais distante disponível, até t+4), com teto de 3%; 0%
+  antes de existir o Focus. **Revisa a nº198**, que propunha g = 0 real em
+  todos os métodos: o 0% passa a ser o cenário conservador (nº206).
+- (e) **Premissas macro são nacionais**, nunca setoriais: a perpetuidade de
+  nenhum setor cresce acima da economia para sempre; os setores do IBGE não
+  coincidem com os 10 setores macro do projeto; PIB e IPCA setoriais
+  realizados são revisados (não point-in-time); cada série a mais é mais um
+  parâmetro.
+- (f) **Juro real livre de risco**: NTN-B de ~10 anos; antes dela, Selic menos
+  o IPCA esperado (Focus); antes do Focus, Selic menos o IPCA de 12 meses já
+  divulgado. Prêmio de risco fixo (proposta: 5%); risco-país não se soma
+  (nº198).
+
+**Tabela de premissas** (detalhe, séries e colunas em
+`references/VALOR_JUSTO_METODOS.md`, seção 8):
+
+| Premissa | Tipo | Fonte ou regra | Base |
+|---|---|---|---|
+| juro real livre de risco | de mercado | NTN-B ~10 anos (Anbima, via Economatica); antes, Selic − IPCA esperado (Focus); antes, Selic − IPCA de 12 meses divulgado | a série do mês |
+| prêmio de risco de ações | de método | literatura (Damodaran; prêmio implícito brasileiro) | 5% (proposta) |
+| ke real | de mercado (derivada) | juro real + prêmio | juro real + 5% |
+| g de longo prazo | de mercado | Focus, PIB Total do ano mais distante até t+4, teto 3%; 0% antes do Focus | Focus (≤ 3%) |
+| IPCA realizado (deflator) | de mercado | número-índice divulgado | a série do mês |
+| beta (só sensibilidade) | da empresa | 60 meses contra o Ibovespa, só com dados até t | fora do base |
+| g do estágio 1 | da empresa | CAGR real da receita em 5 anos, piso 0, teto | histórico (teto 10%, proposta) |
+| RONIC | da empresa | ROIC médio de 5 anos | histórico |
+| kd | da empresa | despesa financeira ÷ dívida bruta média, real, entre o juro real e o teto | histórico (teto proposto) |
+| alíquota de IR | da empresa | efetiva, média de 5 anos, [0; 40%], 34% na falta | histórico |
+| payout | da empresa | proventos ÷ lucro, 5 anos | histórico |
+| pesos do WACC | da empresa | contábeis: PL e dívida bruta | balanço vigente |
+| fundamentos normalizados (lucro, margem EBIT, EBIT, dividendo) | da empresa | média de 5 anos em R$ constantes (mínimo 3 anos) | média de 5 anos |
+| ω (lucro residual) | de método | Dechow, Hutton & Sloan (1999) | 0,6 (conferir na fonte) |
+| horizonte do estágio 1 (DCF) | de método | Koller, Goedhart & Wessels | 10 anos |
+| convergência do RONIC para o WACC | de método | Koller et al. | 10 anos |
+| RONIC no estágio 2 | de método | Koller et al. | = WACC |
+| constantes de Bazin e de Graham | de método | os livros | 6%; 22,5 |
+
+### Decisão nº205 — DCF por value drivers volta à Fase 2 (revisa a nº197 e a seção 3.8 do relatório)
+
+**Fundamento**: DDM, DCF e lucro residual dão o mesmo valor sob premissas
+consistentes (Penman; Lundholm & O'Keefe, 2001); a diferença é o que se projeta
+e quão robusto é projetá-lo a partir do dado histórico. A nº197 tirou o DCF
+pelo que ele projeta (FCF explícito da DFC, só desde 2007, negativo em quem
+investe); o DCF por value drivers projeta lucro operacional, retorno sobre o
+capital novo e crescimento — insumos que a base tem desde 1997. O EPV é o DCF
+da firma com g = 0.
+
+**Método** (Koller, Goedhart & Wessels, *Valuation*), em termos reais:
+- Fórmula de regime estável: valor da firma = NOPAT₁ × (1 − g/RONIC)/(WACC −
+  g), com NOPAT = EBIT normalizado × (1 − t).
+- **Dois estágios**:
+  - estágio 1, 10 anos: g e RONIC partem dos valores da empresa (nº204) e
+    convergem linearmente para o g de longo prazo e para o WACC; a cada ano,
+    NOPATₜ₊₁ = NOPATₜ·(1 + gₜ) e FCFₜ = NOPATₜ·(1 − gₜ/RONICₜ);
+  - estágio 2: RONIC = WACC, e o valor terminal = NOPAT₁₁ ÷ WACC (crescer com
+    retorno igual ao custo não cria valor: o terminal não depende de g).
+- Valor por ação = (valor da firma − dívida líquida − minoritários) ÷ ações.
+- Crescer com RONIC abaixo do WACC reduz o valor (o FCF cai mais que o NOPAT
+  sobe) — a leitura econômica certa, não um defeito.
+- **Insumos**, todos na `base_final`: EBIT, receita, IR, PL, dívida bruta e
+  líquida, minoritários, despesa financeira (`DEM__EBIT__12m`,
+  `DEM__Revenues__12m`, `DEM__Income Tax__12m`, `DEM__Pretax Income__12m`,
+  `DEM__Stock Eq Par`, `IFIN__TtDebtGr`, `IFIN__TtNetDebt`, `DEM__MinInt`,
+  `DEM__Financ Exp__12m`); não usa a DFC. A cobertura em 1997 é a das
+  colunas (EBIT 49% das linhas; ~90% a partir de 2005).
+- **Aplicabilidade**: não financeiras com EBIT normalizado > 0 e capital
+  investido (PL + dívida líquida + minoritários) > 0; não se aplica a bancos,
+  seguradoras e holdings.
+- **Papel**: núcleo, ao lado do lucro residual e do Gordon.
+- **EPV** (decidido): **sai da combinação e vira referência reportada** — é o
+  mesmo modelo com g = 0, e contá-lo junto com o DCF contaria o mesmo método
+  duas vezes; fica como o valor "sem crescimento" de cada empresa.
+- O DCF com FCF explícito da DFC continua fora.
+
+### Decisão nº206 — Cenários conservador, base e otimista (atualiza as nº201 e nº202)
+
+- **Três cenários por método com premissa**: DCF por value drivers, lucro
+  residual, Gordon e EPV. Cada cenário é um **deslocamento conjunto** das
+  premissas, nunca uma grade combinatória.
+- Tabela (**proposta**, pendente):
+
+| Premissa | Conservador | Base | Otimista |
+|---|---|---|---|
+| Prêmio de risco | 6% | 5% | 4% |
+| g de longo prazo | 0% | Focus PIB de longo prazo (teto 3%) | Focus + 0,5 pp (teto 3%) |
+| g do estágio 1 | metade do histórico (com teto) | histórico (com teto) | histórico, teto 1,5× |
+| Convergência do RONIC para o WACC | 5 anos | 10 anos | 15 anos |
+| Lucro, margem e EBIT normalizados | percentil 25 dos 5 anos | média dos 5 anos | mediana do melhor triênio |
+| ω (lucro residual) | 0,4 | 0,6 (conferir na fonte) | 0,8 |
+| Dividendo (Gordon) | mínimo dos 5 anos | média dos 5 anos | média dos 5 anos |
+
+- Bazin e Graham: valor único (constantes do livro), só variantes reportadas.
+- **Usos**:
+  - compra: P < V_conservador, com margem sobre V_conservador acima de um
+    limiar mínimo pequeno e fixo (pendente); o teto contra margem exagerada
+    continua;
+  - venda pela tese realizada: P ≥ V_base (variante 1) ou P ≥ V_otimista
+    (variante 2), declaradas antes;
+  - confiança: largura = (V_otimista − V_conservador) ÷ V_base; acima de um
+    limite fixo, a empresa sai ou perde prioridade (soma-se à divergência entre
+    métodos).
+- **O que muda na nº201**:
+  - H: cada método em 3 cenários; compra abaixo do V_conservador; venda no
+    V_base ou no V_otimista (as duas variantes declaradas antes); o "P ≥
+    V·(1 + prêmio)" da nº201 passa a ser essa escolha de cenário.
+  - I: a combinação é feita por cenário (V_conservador combinado = mediana dos
+    V_conservador dos métodos aplicáveis; o mesmo para base e otimista); a
+    confiança junta a divergência entre métodos e a largura entre cenários.
+- **O que muda na nº202**: o ponto 3 (g = 0 real) é revisto pela nº204; o
+  ponto 5 (prêmio de venda) vira a escolha V_base × V_otimista; entram a tabela
+  de cenários, o limiar sobre V_conservador e o limite de largura. A lista
+  atualizada está na nº210.
+- Matriz de aplicabilidade: ganha a coluna do DCF por value drivers, e o EPV
+  passa a coluna de referência (relatório, seção 5).
+
+### Decisão nº207 — Mapa das séries macro, de juros e de índices na Economatica (telas de screening de 08/10/2026)
+
+Registrado na seção 9 do catálogo da Economatica, a partir do que o usuário viu
+nas telas de screening em 08/10/2026 (não foi capturado no Add-in: os termos
+exatos de fórmula ficam pendentes). Resumo:
+- **Focus** (Macroeconômicos → Relatório Focus Expectativas): famílias de
+  inflação, PIB, Selic, câmbio, fiscais, externas, emprego e produção; código
+  `<SÉRIE><ALVO><BASE>` (alvo: ano, mês, trimestre, reunião do Copom, 12 ou 24
+  meses; base D30 = últimos 30 dias úteis, a oficial); campos `ExpMédia`,
+  `ExpMínima`, `ExpMáxima`, `ExpMediana`, `ExpDesvPad`; a tela só lista alvos
+  ativos (2025–2030).
+- **Títulos públicos** (TP → Básico e Relatório de monitoramento): LFT, LTN,
+  NTN-B, NTN-B Principal, NTN-C e NTN-F por vencimento; Anbima ou Tesouro
+  Direto; `Taxa (YTM)` e PU; NTN-B Anbima desde ~2004; vencidos só por sonda.
+- **IPEA** (cerca de 690 séries): inclui Selic over mensal (`PAN12TJOVER12`) e
+  IPCA (`PAN12IPCAG12`); não inclui CDI, Ibovespa nem EMBI+.
+- **Índices**: renda fixa (`CDI`, `LFT Acumulado`, `PoupAcum`, `OTNBTN`, IMA,
+  IMA-B, IDKA, IRF-M, IDA, IHFA) e ações (`IBOV` e família, setoriais,
+  governança, `IFIX`), com beta de 60 meses contra o IBOV.
+- **Ações**: beta alavancado e desalavancado de 60 meses, D/(D+E), valor de
+  mercado, EV, múltiplos e medianas de 5 anos. **Empresas**: modelo de análise
+  de crédito.
+- **Não está na Economatica**: EMBI+ / risco-país; prêmio de risco de ações
+  (Damodaran). **Não existe em fonte nenhuma**: expectativa de inflação antes
+  do Focus (~2001) e juro real de mercado antes da NTN-B (~2004).
+
+Isto **corrige a nº198 e a seção 7.2 do relatório**, que diziam que a
+Economatica não tinha beta, juro real nem expectativas: o catálogo só cobria o
+que tinha sido capturado (seções 6–8).
+
+### Decisão nº208 — Séries a coletar e regras de point-in-time
+
+**Coletar pela Economatica** (termo exato de cada fórmula: "pendente — a
+capturar no Add-in"):
+
+| # | Série | Código / ativo | Campo | Uso |
+|---|---|---|---|---|
+| 1 | IPCA esperado 12 meses | `IPCA12MD30S` | `ExpMediana` | juro real antes da NTN-B; conferência |
+| 2 | PIB Total esperado por ano | `PIBT<AAAA>D30`, de 2001 a 2031, os que existirem | `ExpMediana` | g de longo prazo |
+| 3 | Juro real | toda NTN-B 760199, fonte Anbima, inclusive as vencidas | `Taxa (YTM)` | juro real ~10 anos, interpolado |
+| 4 | CDI | `CDI` (Índices RF) | fechamento | benchmark e caixa (substitui o CSV do BCB) |
+| 5 | Selic | `LFT Acumulado` (Índices RF); `PAN12TJOVER12` como conferência | fechamento / taxa | juro real 1997–2003 (substitui o CSV do BCB) |
+| 6 | Ibovespa | `IBOV` | fechamento | benchmark e beta (substitui o yfinance) |
+| 7 | Beta | por ticker do universo de extração | beta alavancado de 60 meses contra o IBOV | sensibilidade do ke |
+| 8 | IPCA realizado | a confirmar no Add-in (número-índice; senão `PAN12IPCAG12` convertido) | — | deflator, normalização em R$ constantes, juro real antes do Focus; se nenhuma servir, fica o CSV do BCB |
+
+**Não coletar**, e por quê:
+- Focus Top 5 (C/M/L), DU5, média, mínimo, máximo e desvio: a mediana D30 é a
+  estatística oficial; o resto é mais parâmetro sem uso.
+- PIB e IPCA setoriais ou por componente: premissas macro são nacionais
+  (nº204, regra (e)).
+- PIB realizado: é revisado (não point-in-time), e o g usa a expectativa.
+- LFT, LTN, NTN-F, NTN-C e NTN-B Principal: o juro real vem da NTN-B com
+  cupom; a inflação implícita NTN-F − NTN-B fica registrada como alternativa
+  não usada ao IPCA esperado do Focus.
+- Índices de retorno de renda fixa (IMA, IDKA, IRF-M, IDA): são retornos de
+  carteira, não taxas.
+- Índices de ações além do IBOV: o projeto não usa outro benchmark de ações.
+- Beta desalavancado: o ke usa o beta da ação (alavancado).
+- D/(D+E) e medianas de múltiplos: calculáveis na base, com controle
+  point-in-time.
+- O resto do IPEA: sem uso nas premissas.
+
+**Crédito** (modelo de análise de crédito × catálogo): as candidatas já estão
+na base — cobertura (`IFIN__EBIT/GrossIntExp__12m`, `IFIN__EBIT/NetIntExp__12m`,
+`IFIN__Ebitda/IntExp__12m`), dívida de curto prazo % (`IFIN__DebtST/DebtTt`),
+capex ÷ depreciação (`IFIN__Capex(+inv)/Dep__12m`) e dívida em moeda
+estrangeira (`DEM__Debt For Cur`, ÷ `IFIN__TtDebtGr`); debêntures em
+`DEM__ST Debent` e `DEM__LT Total Bonds`. Nenhuma falta: ficam como candidatas
+à fase de qualidade (J), sem extração.
+
+**Fora da Economatica**: só o IPCA realizado, se o item 8 não se confirmar
+(continua o CSV do BCB que já existe). EMBI+ e Damodaran: só referência
+bibliográfica, sem série no modelo.
+
+**Point-in-time**:
+- **Focus**: o valor vale a partir de 3 dias úteis depois da data da pesquisa;
+  no mês, o último valor válido antes da decisão.
+- **g de longo prazo**: em cada data, o `PIBT` do ano mais distante com valor
+  (até t+4); o horizonte usado é registrado por mês.
+- **NTN-B**: taxa do último dia útil do mês; vértice de 10 anos por
+  interpolação linear entre o vencimento logo abaixo e o logo acima; sem os
+  dois, o mais próximo, marcado.
+- **IPCA realizado**: só a partir da divulgação (proposta: dia 15 do mês
+  seguinte, ou a data de divulgação, se o Add-in a tiver).
+- **Beta**: o da Economatica só vale se o da data t usar apenas os 60 meses até
+  t (conferir contra o beta calculado internamente); senão, vale o interno.
+- **Juro real**: cada mês leva a coluna de origem (NTN-B, Selic − Focus, Selic
+  − IPCA passado).
+
+### Decisão nº209 — Plano de extração e de troca das séries externas (REGISTRAR, NÃO IMPLEMENTAR — aguarda os termos do Add-in)
+
+- **Notebook futuro** `src/scripts/_extrair_series_macro_economatica.ipynb`, no
+  padrão de `_extrair_quantidade_acoes_economatica.ipynb`:
+  - **sonda** dos códigos históricos: `PIBT1999D30` a `PIBT2031D30`; NTN-B com
+    vencimento em 15/02, 15/05, 15/08 e 15/11 de 2000 a 2060; o IPCA;
+  - **gate** de termo não confirmado (nº97);
+  - uma partição por grupo;
+  - leitura sequencial (nº89);
+  - erro do Excel como ausente (nº114/nº120);
+  - autoteste sintético: interpolação, regra de 3 dias úteis, ano mais distante
+    do PIB, emenda do juro real.
+- **Saída**: `data/series_macro_economatica/` com
+  `series_macro_longo.parquet`, `premissas_mercado_mensal.parquet` (juro real e
+  origem, IPCA esperado, g e horizonte, Selic, CDI, IPCA, Ibovespa),
+  `beta_mensal.parquet`, `manifest.json` e `historico.jsonl`.
+- **Troca**:
+  - conferência Economatica × `data/external/` (CDI, Selic e IPCA: diferença
+    de retorno mensal < 1e-4; Ibovespa: fechamento mensal com diferença
+    < 0,5%);
+  - se passar, `data_io` lê a série nova, e `_baixar_ibovespa.py` e os CSV
+    substituídos saem, com sha256 no `data/README.md` (como na nº174);
+  - se não passar, nada é trocado;
+  - trocar o CDI ou o Ibovespa muda os benchmarks de todos os estudos: os 6
+    notebooks de `cases/` rodam de novo.
+
+### Decisão nº210 — Sessão 19 executada; pontos de decisão atualizados (substitui a tabela da nº202)
+
+**O que mudou** (só documentação; nada em `src/`, `results/`, `data/` além do
+`data/README.md`, nem nos estudos A–F; nenhum teste rodou):
+- `references/VALOR_JUSTO_METODOS.md`: 3.7 (EPV vira referência), 3.8 (DCF por
+  value drivers entra; o FCF explícito continua fora), 4 e 4.1 (conjunto e
+  cenários), 5 (matriz com as colunas do DCF e do EPV de referência e a
+  condição de capital investido), 7 reescrita (dado já no projeto, a coletar
+  na Economatica, fora dela, calculado internamente, premissa decidida), 8
+  "Premissas" nova, fontes renumeradas para 9 (Koller et al.; Lundholm &
+  O'Keefe); as convenções e o Gordon passam a usar o g de longo prazo do Focus
+  no base.
+- Catálogo da Economatica: seção 9 nova (e a linha 9 no índice). As tabelas
+  entre marcadores lidas pelos notebooks de extração não mudaram.
+- `README.md` (roteiro do H e do I, premissas nos Meios, item 10 "a
+  implementar" na ordem de execução), `CLAUDE.md` (regras de premissas),
+  `data/README.md` (plano de troca).
+
+**Achados**:
+- Os grupos das cerca de 690 séries do IPEA não estavam no que foi passado da
+  tela: a seção 9.3 do catálogo os marca como pendentes de transcrição.
+- O teto do kd não tinha valor no prompt; ficou proposto como juro real + 8 pp.
+- Todas as colunas candidatas do modelo de crédito já estão na base (nº208).
+
+**Pontos de decisão** (a tabela da nº202 com as mudanças das nº204–nº206):
+
+| # | Ponto | Status |
+|---|---|---|
+| 1 | Filosofia fundamentalista; quant só como base de comparação | decidido |
+| 2 | Valor justo individual por fórmula; matriz de aplicabilidade (relatório, seção 5, agora com DCF e EPV de referência) | decidido; a matriz fica pendente |
+| 3 | Premissas: tipos e regras (a)–(f) da nº204; juro real point-in-time; g de longo prazo = Focus PIB com teto de 3% | decidido; pendentes: prêmio 5%, teto do g do estágio 1 (10%), teto do kd (juro real + 8 pp), janela de 5 anos com mínimo de 3 |
+| 4 | Compra: P < V_conservador com margem acima de um limiar pequeno e fixo, abaixo do teto; caixa no CDI; até N | decidido; pendentes: o limiar e o teto |
+| 5 | Venda: tese realizada em P ≥ V_base (variante 1) ou P ≥ V_otimista (variante 2), declaradas antes; tese quebrada; permanência mínima; nunca por ranking | decidido; pendentes: definição de tese quebrada e permanência mínima |
+| 6 | Peso máximo por posição, sem recompra acima dele | pendente |
+| 7 | Combinação por cenário: mediana principal, média e média ponderada como variantes; penalidade por divergência entre métodos | decidido; pendente: o limite |
+| 8 | Qualidade: construtos fixados antes, critérios absolutos por empresa | decidido; pendentes: os indicadores |
+| 9 | Réguas: aleatório no mesmo universo, CDI, Ibovespa | decidido |
+| 10 | Cenário principal declarado antes; Romano-Wolf; tudo reportado | decidido |
+| 11 | Teste para frente a partir de 2026 | decidido |
+| 12 | Sem aprendizado de máquina nem árvore | decidido |
+| 13 | Universo NEFIN nominal ou corrigido pelo IPCA | pendente — antes da Fase 2 |
+| 14 | G: quais opções e parâmetros | pendente (recomendação: (c) e (a) com k = 2) |
+| 15 | E e F mantêm as 8 métricas | recomendado |
+| 16 | Núcleo: lucro residual, Gordon e DCF por value drivers; EPV como referência (nº205) | decidido |
+| 17 | Tabela de cenários (nº206) | pendente — proposta na nº206 |
+| 18 | Largura de confiança: limite de (V_otim − V_cons)/V_base | pendente |
+| 19 | ω = 0,6 | pendente — conferir em Dechow, Hutton & Sloan (1999) |
+| 20 | Termos exatos das 8 séries no Add-in, e qual série serve de IPCA realizado | pendente — captura no Add-in |
+| 21 | Data de validade do IPCA realizado (proposta: dia 15 do mês seguinte) | pendente |
+
+## Sessão 20 (08–09/10/2026) — termos das séries macro capturados no Add-in, com o Excel do usuário
+
+**Prompt do usuário (resumo)**: a busca "Search list of attributes" do Add-in
+não mostrava todos os termos vistos nas telas de screening; pedido para
+controlar o computador, testar no Excel o que dá para extrair, ler os guias
+do Add-in (Quick Guide: Add-in para Excel, DataFeed, Séries do usuário,
+Fórmulas dos indicadores) e atualizar os markdowns para que o próximo prompt
+só implemente o notebook de extração. Testes feitos pelo Claude (app) no
+Excel do usuário, com fórmulas digitadas em pastas de trabalho temporárias
+(não salvas); a sessão caiu duas vezes (computador desconectado e interrupção),
+e a sonda completa ficou gravada para rodar pelo notebook (nº212).
+
+### Decisão nº211 — Termos e fórmulas das séries macro confirmados no Add-in (resolve o ponto 20 da nº210)
+
+**Regras gerais descobertas** (valem para todo o grupo; também na seção 9.10
+do catálogo):
+- A lista "Search list of attributes" mostra o **nome de exibição**
+  ("Expectation median", "Yield to Maturity (YTM)"), que **não** é o termo da
+  fórmula. O termo é o cabeçalho da coluna do Screening em inglês, sem os
+  parâmetros (regra do Quick Guide): `ExpMedian`, `YTM`, `Maturity date`,
+  `Beta`, `Close`, `Name`. Atributos cadastrais aceitam também o nome em
+  português (`"Expectativa suavizada"` devolveu "Sim").
+- Erro **15324 "Parameters not supported"** é genérico: sai tanto para
+  atributo inexistente (`"Foo bar"`) quanto para combinação sem dado. Erro
+  **15513 "Ticker not found"**: o código não existe (ex.: `PIBT2016D30`).
+- **Códigos de ativo** se descobrem com `ECOSECURITIES(tipo, situação, ,
+  "bra")` — tipos confirmados: `"expectation"` (Focus, sufixo `<BCB>`),
+  `"governmentbond"` (títulos: ISIN + `<BraANB>` Anbima ou `<BraTD>` Tesouro
+  Direto), `"inflation"` (`<IBGE>`, `<IPEA>`), `"fixedincomeindex"`
+  (`<BraNa>`, `<BraANB>`, `<XBMF>`); situação `"active"` ou `"canceled"`.
+- **Data isolada sem dado devolve erro, não vazio** (Focus em `"D-0"`, em
+  30/12/2015 e em 28/12/2001 deram 15324). Por isso as séries são pedidas
+  sempre em intervalo (`data_inicio` + periodicidade), com fim em `"latest"`
+  (Focus) ou `"D-0"`; a série vem na grade completa de datas desde
+  `data_inicio`, com célula vazia onde não há valor.
+- A série mensal (`"m"`) traz **o mês corrente incompleto** (linha
+  31/10/2026 com o último valor disponível em 09/10/2026): a leitura descarta
+  o mês que ainda não fechou.
+- Cabeçalho do spill: linha 1 = rótulo do atributo em português ("Taxa
+  (YTM)", "ExpMediana Em moeda orig", "Beta 60 meses Em moeda orig",
+  "Fechamento ajust p/ prov"), linha 2 = código; com `mostrar_datas` e
+  `mostrar_cabecalho` = `"FALSE"` (args 9 e 10) a fórmula devolve só a coluna
+  de valores, alinhada à grade de datas — testado e aprovado na NTN-B.
+- Separador: o notebook grava com vírgula (nº78); no Excel do usuário a
+  fórmula aparece com `;`.
+
+**Termos confirmados** (fórmula no formato do notebook, com vírgula):
+
+| # | Série | Fórmula | Conferência feita |
+|---|---|---|---|
+| 1 | IPCA esperado 12 meses (Focus, suavizado, D30) | `=ECONOMATICA("IPCA12MD30S<BCB>","ExpMedian",,"latest","<início>","d")` | 02/10/2026 = 4,5905 = coluna ExpMediana do screening |
+| 2 | PIB Total esperado do ano AAAA (Focus, D30) | `=ECONOMATICA("PIBT<AAAA>D30<BCB>","ExpMedian",,"latest","<início>","d")` | PIBT2026D30 em 02/10/2026 = 1,8549 |
+| 3 | NTN-B: taxa | `=ECONOMATICA("<ISIN><BraANB>","YTM",,"D-0","<início>","m")` | NTN-B 2030-08-15 (`BRSTNCNTB3B8`) em 30/12/2015 = 7,306% a.a. |
+| 3a | NTN-B: vencimento | `=ECONOMATICA("<ISIN><BraANB>","Maturity date")` | 15/08/2030; nome = "NTN-B 760199" |
+| 4 | CDI (índice acumulado) | `=ECONOMATICA("CDI Acumulado<BraNa>","Close",,"D-0","<início>","d")` | 2015: +13,23% (CDI do ano: 13,24%) |
+| 5 | Selic (LFT acumulado) | `=ECONOMATICA("LFT Acumulado<BraNa>","Close",,"D-0","<início>","d")` | 2015: +13,26% |
+| 5a | Selic over, IPEA (só conferência) | `=ECONOMATICA("PAN12TJOVER12","Close",,"D-0","<início>","m")` | dez/2015 = 14,84 = taxa do mês anualizada |
+| 6 | Ibovespa | `=ECONOMATICA("IBOV","Close",,"D-0","<início>","d")` | 30/12/2015 = 43.349 |
+| 7 | Beta 60 meses contra o IBOV | `=ECONOMATICA("<ticker>","Beta","60m","D-0","<início>","m")` | PETR4 em 31/12/2015 = 1,7043 |
+| 8 | IPCA realizado, número-índice | `=ECONOMATICA("IPCAIBGE<IBGE>","Close",,"D-0","<início>","m")` | jan/2015 ÷ dez/2014 − 1 = 1,24% (IPCA de jan/2015) |
+| 8a | IPCA do mês, em % (conferência) | `=ECONOMATICA("IPCATXMES<IBGE>","Close",,"D-0","<início>","m")` | jan/2015 = 1,24 |
+
+- **Item 8 resolvido**: o IPCA realizado vem do número-índice `IPCAIBGE<IBGE>`
+  (série desde dez/1979, encadeada nas trocas de moeda — valores da ordem de
+  1e-15 no início; usar só razões). `PAN12IPCAG12` é a taxa do mês
+  **anualizada** (dez/2015 = 12,15 ↔ 0,96% a.m.) e não é usada. O CSV do BCB
+  pode sair depois da conferência (nº209).
+- **Item 5**: a Selic é o `LFT Acumulado`; `PAN12TJOVER12` fica só como
+  conferência (taxa mensal anualizada).
+- `"CDI"` sozinho dá erro: o código é `"CDI Acumulado<BraNa>"`. Para o
+  Ibovespa, `"IBOV"` funciona (a forma `IBOV<XBSP>` fica testada na sonda).
+
+**Achados de cobertura** (observados; a sonda da nº212 confirma):
+- **Focus**: `IPCA12MD30S` mensal desde 1999 só tem valor a partir de
+  **jan/2020**; `PIBT2026D30` desde mar/2022 (horizonte de ~4 anos);
+  `PIBT2016D30` não existe; a lista `"expectation","canceled"` começa em
+  alvos de 2020. **Indício forte de que o Focus na Economatica só começa em
+  2020** — se confirmado, o IPCA esperado e o PIB esperado de 2001–2019 não
+  vêm da Economatica (decisão pendente, nº213).
+- **NTN-B Anbima**: 15 ativas (vencimentos de 15/08/2026 a 15/08/2060) e 18
+  vencidas (de 15/11/2011 a 15/05/2025, mais `B054` 15/03/2023 e `B047`
+  15/11/2033, a conferir); nenhuma vencida antes de 2011 aparece. A NTN-B
+  2030 tem taxa desde fev/2010; pelo screening, a 2045 começa em 16/09/2004.
+  Há também a série `TX-<ISIN><BraNa>` ("Close" = a mesma taxa) para algumas
+  NTN-B — não usada.
+- **Beta**: série mensal histórica (não o valor atual repetido): PETR4 desde
+  jan/2000. Os saltos caem exatamente quando um mês extremo sai da janela de
+  60 meses (ago/1998 sai em ago/2003: 1,067 → 0,871; mar/2020 sai em
+  mar/2025: 1,334 → 1,034), o que indica janela de 60 retornos mensais
+  terminando na data — **point-in-time a confirmar numericamente** (beta
+  interno × Economatica) na sonda.
+- Outros códigos achados e não usados: `CDI 252 dias`, `LFT 252 dias`
+  (taxa anualizada), `CDI Efetiva Mes`, `LFT Efetiva Mes`, `Indice DI Cetip`,
+  `PoupAcum`, `OTNBTN`, `TR taxa mensal`, `IMA-B`, `IDKA IPCA 10A` etc.
+
+**Guias da Economatica (Quick Guide)**: só 4 páginas por idioma; nenhuma
+cita Focus, IPEA, NTN-B, CDI ou Selic. O que vale para o projeto: a sintaxe
+de 12 argumentos (já na nº75), a regra do termo (cabeçalho do Screening em
+inglês), `ECOSECURITIES` para listar códigos, "Export to Excel add in" (botão
+direito numa tela de Screening/Matrixx gera as fórmulas exatas — rota para
+qualquer atributo que a busca não mostre), e a fórmula do Beta =
+Covar(osc. ação, osc. índice) ÷ Var(osc. índice) sobre "n intervalos" (sem
+dizer a frequência). O DataFeed exporta telas salvas (CSV por FTP/HTTPS) e
+não traz nada que o Add-in não traga para este uso.
+
+### Decisão nº212 — Sonda gravada e plano do notebook ajustado (atualiza a nº209)
+
+- A sonda foi gravada em
+  `data/series_macro_economatica/sonda/sonda_series_macro_economatica.xlsx`
+  (8 abas: listas `ECOSECURITIES`; Focus mensal de `IPCA12MD30S/N`,
+  `IPCA12MDU5S/N`, `IPCA24MD30S`, `PIBT1999D30`–`PIBT2031D30` e
+  `IPCA1999D30`–`IPCA2031D30`; Focus diário; as 33 NTN-B com vencimento,
+  nome e taxa mensal; detalhes de NTN-B; índices mensais e diários; beta de 5
+  tickers e preços mensais, semanais e diários de PETR4 e IBOV). Ela não foi
+  calculada nesta sessão. O notebook a usa como etapa 0: calcula pelo
+  `_calcular_excels_economatica.py --pasta data/series_macro_economatica/sonda`
+  e lê a cobertura real antes de gerar os arquivos de extração.
+- Mudanças no plano da nº209:
+  - Focus em série **diária** (`"d"`), para ter a data de cada pesquisa e
+    aplicar a regra dos 3 dias úteis; o resto em mensal, menos CDI, Selic e
+    Ibovespa, que vêm diários (como os CSV de `external/` que substituem).
+  - NTN-B pelos ISIN das listas `"active"` e `"canceled"` (não pela sonda de
+    datas de vencimento da nº209, que não serve: o código é o ISIN).
+  - Beta: só a sensibilidade; o notebook confere o beta da Economatica contra
+    o beta calculado com os fechamentos mensais (60 retornos até t) e grava o
+    resultado no manifest; se a diferença mediana passar de 0,05, vale o
+    interno.
+  - O resto da nº209 (saída, gate, conferência e troca de `external/`) fica
+    como está.
+
+### Decisão nº213 — PENDENTE: Focus antes de 2020
+
+Se a sonda confirmar que o Focus na Economatica começa em 2020, há duas
+saídas (decisão do usuário):
+- (a) buscar o Focus de 2001–2019 fora da Economatica (API de expectativas
+  do BCB, a fonte original, com a data de cada pesquisa) e emendar em 2020
+  depois de conferir a sobreposição;
+- (b) não usar Focus antes de 2020: juro real antes da NTN-B = Selic − IPCA
+  de 12 meses divulgado (regra (f) da nº204, último degrau) e g de longo
+  prazo = 0% antes de 2020 (o cenário conservador vira o base nesse trecho).
+A nº204 assumiu o Focus desde 2001; com (b), a premissa de mercado muda de
+fonte em 2020, e essa quebra precisa ser registrada por mês (coluna de
+origem). Recomendação: (a), porque mantém a mesma regra na janela inteira.
+
+## Sessão 21 (09/10/2026) — notebook de extração das séries macro (etapas 0–3)
+
+**Prompt do usuário (resumo)**: implementar
+`src/scripts/_extrair_series_macro_economatica.ipynb` conforme as nº209,
+nº211 e nº212 e as seções 9.9 e 9.10 do catálogo, no padrão dos `_extrair_*`
+(modelos: quantidade de ações e indicadores de mercado): etapa 0 (ler a sonda
+já gravada, `relatorio_sonda.csv`, conferência do beta, parar se o Focus não
+tiver valor antes de 2020 — nº213), etapa 1 (gerar os `.xlsx` só com os
+termos da 9.9), etapa 2 (ler e montar `series_macro_longo`,
+`premissas_mercado_mensal`, `beta_mensal`, manifest e histórico, sem o mês
+incompleto), etapa 3 (conferir com `data/external/` sem trocar nada) e
+autoteste sintético sem Excel; registrar aqui, atualizar `data/README.md` e
+o item 10 do README; não mexer em `src/engine`, `cases/` nem `results/`; sem
+commit.
+
+### Decisão nº214 — Notebook das séries macro implementado; a sonda ainda não foi calculada
+
+**O que foi implementado**
+(`src/scripts/_extrair_series_macro_economatica.ipynb`, 29 células; uma
+célula por etapa no fim, autotestes antes delas):
+- **Famílias de arquivo** (1 termo × periodicidade × período por arquivo,
+  nº90), em `data/series_macro_economatica/atributos/`:
+
+| Família | Pasta | Códigos | Fórmula |
+|---|---|---|---|
+| Focus | `01_focus` | `IPCA12MD30S<BCB>` + os `PIBT<AAAA>D30<BCB>` com valor na sonda | `ExpMedian`, fim `"latest"`, `"d"`, desde o 1º ano com Focus na sonda |
+| NTN-B | `02_ntnb` | ISIN `<BraANB>` das listas ativa e vencida | `YTM` mensal desde 1999-12; `Maturity date` e `Name` estáticos |
+| índices diários | `03_indices_diarios` | `CDI Acumulado<BraNa>`, `LFT Acumulado<BraNa>`, `IBOV` | `Close`, `"d"`, desde 1986 |
+| índices mensais | `04_indices_mensais` | `IPCAIBGE<IBGE>`, `IPCATXMES<IBGE>`, `PAN12TJOVER12` | `Close`, `"m"`, desde 1979 |
+| beta | `05_beta` | universo de extração (1.083 tickers, 2 partições) | `Beta`, `"60m"`, `"m"`, desde 1986 |
+
+- **Gate (nº97)**: a tabela da 9.9 ganhou os marcadores
+  `catalogo:series_macro` e o `<ticker>` da linha 7 entre crases; o notebook
+  trava se um par ativo × termo × período que ele pede (ou cada código de
+  cada arquivo, pelo padrão) não estiver "confirmado" ali.
+- **Etapa 0**: lê a sonda pelas próprias fórmulas (linhas 1–3 de cada aba;
+  232 fórmulas reconhecidas na sonda real) numa passada sequencial por aba;
+  grava `relatorio_sonda.csv` (1 linha por fórmula: estado, erro, 1ª e última
+  data com valor, última linha da grade, `mes_incompleto`, dias da semana com
+  valor, vencimento e nome das NTN-B), `sonda_listas.csv`, `sonda_ntnb.csv` e
+  `conferencia_beta_sonda.csv`; imprime o resumo; se faltar valor em alguma
+  fórmula de série ou lista, imprime o comando de cálculo e para.
+- **Etapa 2**: `premissas_mercado_mensal` (coluna a coluna no notebook, seção
+  8) com `juro_real_10a` + `origem_juro_real` e as 3 candidatas, o detalhe da
+  NTN-B (método, vencimentos e prazos, `ntnb_marcado`),
+  `ipca_esperado_12m` + `ipca_esperado_data_pesquisa` +
+  `ipca_esperado_data_validade`, `g_longo_prazo` + `g_ano_usado` + valor sem
+  teto + `origem_g`, `selic`, `cdi`, `ipca_indice`, `ipca_var_mes`,
+  `ipca_data_divulgacao`, `ipca_12m_divulgado`, `ibovespa`; `beta_mensal`
+  com `ticker`, `data`, `beta_economatica`, `beta_interno`, `usa_qual` e
+  `beta` (o valor escolhido).
+- **Etapa 3**: `conferencia_external.csv` e o bloco `conferencia_external`
+  do manifest; `data_io` e `external/` intocados.
+
+**Decisões de implementação** (o que as nº208, nº209 e nº212 não fixavam):
+1. Calendário de dias úteis = dias em que o índice `CDI Acumulado` anda (a
+   taxa é sempre positiva): o feriado nacional vem do próprio dado, sem
+   tabela de feriados; depois do último dia observado, dias da semana.
+2. Data da decisão de cada mês = último dia útil do mês. O Focus vale no mês
+   se data da pesquisa + 3 dias úteis ≤ decisão (pesquisa de sexta vale na
+   quarta).
+3. "Selic − IPCA" na forma exata, (1 + i)/(1 + π) − 1 — a mesma em que a
+   taxa da NTN-B já é real. Com Selic de 20% e IPCA de 5%, a subtração
+   simples daria 15% e a forma exata 14,3%.
+4. Selic e CDI do mês = retorno do índice acumulado no mês, anualizado base
+   252 pelos dias úteis do mês (a taxa média do mês, conhecida no fim dele;
+   não a taxa do último dia, sensível à precisão do índice).
+5. Prazo da NTN-B = (vencimento − decisão)/365,25; título com prazo ≤ 0 ou
+   sem taxa no mês fica fora do vértice; vértice exato de 10 anos usa a
+   própria taxa.
+6. Mês incompleto: sai toda linha mensal cujo mês ainda não tinha fechado na
+   data de gravação do `.xlsx` (o dia do cálculo no Excel; `DATA_CALCULO` fixa
+   outra). Calculado no último dia do mês, o mês também sai (conservador). As
+   premissas vão até o mês anterior ao do cálculo mais antigo. Série diária
+   fica inteira.
+7. NTN-B: candidatas = ISIN com prefixo `BRSTNCNTB` nas listas
+   `governmentbond` ativa e vencida, mais as 33 da aba `ntnb` da sonda; com
+   nome conhecido na sonda, só fica `NTN-B 760199`; nome desconhecido (só na
+   lista) é gerado e filtrado pelo arquivo do atributo `Name` na leitura.
+8. g de longo prazo: sem piso (PIB esperado negativo entra como está) e sem
+   limite de idade da pesquisa (a data fica registrada por mês).
+9. Unidades: `series_macro_longo` como a Economatica entrega (coluna
+   `unidade`); `premissas_mercado_mensal` em decimal (0,05 = 5% a.a.).
+10. Beta: `usa_qual` é uma escolha única para a base inteira — mediana de
+    |Economatica − interno| sobre todos os ticker × mês com os dois — e não
+    por ticker; sem comparação possível, o interno. O interno usa o
+    `PRECO_FECHAMENTO_AJUSTADO` de `cotacoes_mensais.parquet` e o Ibovespa da
+    própria extração, com exatamente 60 retornos mensais válidos até t.
+11. Partição: séries diárias até 5 fórmulas por arquivo (o Focus sai em 2
+    arquivos), mensais até 600.
+12. Sonda: o beta é conferido em 4 variantes (60 retornos mensais até t; até
+    t−1; semanal e diária nos 60 meses até t, só PETR4 em 2010–2016);
+    "reproduz" = a melhor variante com mediana ≤ 0,01. A regra de uso
+    (diferença mediana > 0,05 → interno) é a da nº212, aplicada na etapa 2
+    ao universo inteiro.
+13. A etapa 0 para se o IPCA esperado **ou** o PIB esperado não tiverem
+    valor antes de 2020 e `DECISAO_NO213` for `None`; `"b"` segue (antes do
+    Focus, juro real = Selic − IPCA 12m divulgado e g = 0%, origem por mês);
+    `"a"` bloqueia (Focus de fora da Economatica não implementado; exige
+    aprovação).
+14. Conferência: CDI e Selic em 2 alinhamentos do índice diário (fim do mês;
+    1º dia do mês seguinte), só meses completos dos dois lados (o CSV do BCB
+    termina em 08/09/2026: setembro fica fora), resultado na janela inteira e
+    desde 1997; a Selic anualizada também contra `PAN12TJOVER12`
+    (informativo).
+
+**Resultados desta sessão**:
+- **Sonda: não calculada.** O `.xlsx` não tem nenhum valor salvo (e havia o
+  arquivo de trava `~$` — o Excel pode estar com ela aberta). A etapa 0
+  imprime o comando e para; por isso **não há ainda** resultado de cobertura
+  do Focus, das NTN-B, do beta nem da conferência com `external/` — a
+  primeira execução real registra esses números numa entrada nova.
+- Autotestes (sem Excel, ~15 s): vértice de 10 anos, 3 dias úteis com
+  feriado, ano mais distante do PIB com teto, emenda do juro real, mês
+  incompleto, IPCA divulgado, beta (igual ao `np.polyfit`; regra `usa_qual`
+  nos 2 sentidos), sonda sintética (não calculada; parada da nº213; `"b"` e
+  `"a"`; erro 15513; NTN-B pelo nome; dias da semana; variante do beta),
+  gate nos 2 sentidos, extração ponta a ponta (o script de cálculo reconhece
+  os arquivos; recusas; leitura de bloco com `15324`, `"-"`, `#N/A`, vazio e
+  zero), conferência (e, com os CSV de `external/`, índices montados deles
+  passam com diferença ~1e-15 e um CDI perturbado reprova), desempenho (600
+  códigos × 163 meses em ~3 s). O notebook inteiro rodou (nbclient) sem erro
+  e sem gravar nada em `data/`.
+
+**Bugs encontrados e corrigidos durante a implementação**:
+- pandas 3: `pd.Series(None, dtype="object")` sai com `NaN`, não `None` — a
+  origem do juro real ficava `NaN` onde nenhuma fonte existia; trocado por
+  uma lista de `None` (o autoteste da emenda pega).
+- Um teste de fumaça da conferência rodado fora do notebook gravou um evento
+  "conferencia_external" aprovado no `historico.jsonl` real (o `runpy`
+  devolve uma cópia dos globais, e a troca do caminho do histórico não
+  valeu). O arquivo tinha sido criado por esse teste, só com essa linha, e
+  foi apagado; `conferir_external(dir_saida)` passou a só registrar no
+  histórico real quando grava na pasta real, e o autoteste confere que nada
+  é escrito fora da pasta temporária.
+
+**Riscos e pendências**:
+- O `_calcular_excels_economatica.py` decide "pronto" pela 1ª aba (na sonda,
+  a `listas`, olhando a célula `A6`) e lê âncoras na linha 6 (as da sonda
+  estão na 3): a sonda pode ser salva antes de as outras 7 abas terminarem.
+  Por isso o comando usa `--espera 180 --refazer`, e a etapa 0 confere
+  fórmula por fórmula e pede novo cálculo se faltar alguma; a alternativa é
+  calcular a sonda à mão. Os arquivos da extração seguem o layout que o
+  script lê.
+- NTN-B vencidas pedidas com fim `"D-0"` (fórmula 3 da 9.9): a aba `ntnb`
+  da sonda testa isso; se as vencidas vierem com erro em `"D-0"` e com valor
+  em `"latest"` (`ntnb_det`, B096), o fim da família `ntnb_taxa` muda.
+- nº213 continua pendente (decisão do usuário).
+- `references/VALOR_JUSTO_METODOS.md`, seção 7.2, ainda diz "termo pendente"
+  (anterior à nº211); não mexido nesta sessão.
+
+**Ordem de execução**: calcular a sonda
+(`python src/scripts/_calcular_excels_economatica.py --pasta "data/series_macro_economatica/sonda" --espera 180 --refazer`)
+→ etapa 0 → (se parar, `DECISAO_NO213`) → etapa 1 → calcular
+(`python src/scripts/_calcular_excels_economatica.py --pasta "data/series_macro_economatica/atributos"`)
+→ etapa 2 → etapa 3.
+
+**Arquivos**: o notebook novo; o catálogo (marcadores e `<ticker>` na 9.9,
+status da linha 9 do índice e o parágrafo do notebook); `README.md` (item
+10 e a árvore); `data/README.md`; esta entrada. Nada em `src/engine/`,
+`cases/`, `results/` nem `data/` (fora o arquivo de teste apagado).
+
+## Sessão 22 (09/10/2026) — resultado da sonda; Focus do BCB; NTN-B 760100; beta da Economatica
+
+**Prompt do usuário (resumo)**: ajustar
+`src/scripts/_extrair_series_macro_economatica.ipynb` e a documentação a
+regras novas, que substituem a opção (a)/(b) da nº213:
+- remover `DECISAO_NO213` e todo o código e o texto de "opção a/b";
+- tirar o Focus do plano de extração (fica do BCB, por download manual de 2
+  CSV, sem código de API no notebook; o da Economatica só confere);
+- testar uma vez as 2 URLs OData e gravar os CSV, um `LEIA-ME.md` e o
+  registro no manifest;
+- nova ordem de etapas: 0 (só leitura), 1 (não recria nem apaga `.xlsx`
+  calculados), 2, 2b (Focus do BCB, com a conferência), 2c (premissas), 3;
+- novas regras: Focus pela semana seguinte, horizonte do g, juro real desde
+  2004 pela NTN-B, NTN-B 760100 e o filtro de menos de 1 ano, beta da
+  Economatica;
+- autotestes sem Excel e sem internet;
+- registrar o resultado da sonda.
+Não mexer em `src/engine`, `cases/` nem `results/`; sem commit.
+
+### Decisão nº215 — Focus do BCB, resultado da sonda, NTN-B 760100 e beta da Economatica (encerra a nº213)
+
+**(1) Regra de fonte (encerra a nº213):**
+- O IPCA esperado 12 meses e o PIB esperado por ano (Focus) vêm inteiros do
+  Banco Central: Sistema Expectativas de Mercado, dados abertos, licença
+  ODbL, de 1999/2001 até hoje.
+- Vêm por download manual de 2 CSV em
+  `data/series_macro_economatica/bcb_focus/`, sem código de API no notebook.
+- Todas as outras séries continuam pelo Add-in da Economatica, como nos
+  outros `_extrair_*`: CDI, Selic, Ibovespa, IPCA realizado, NTN-B, beta e
+  `PAN12TJOVER12` (conferência).
+- Os `.xlsx` de Focus saíram do plano de extração. O Focus da Economatica
+  (2020+) fica só como conferência, com os valores que já estão na sonda
+  calculada.
+- A nº213 não é mais pendência: vale uma terceira saída, o Focus da fonte
+  original desde o início, que mantém a mesma regra na janela inteira.
+
+**(2) Resultado da sonda de 09/10/2026** (calculada pelo usuário; a etapa 0
+leu 232 fórmulas: 105 séries, 73 valores, 47 erros, 7 listas):
+
+| Série | Termo | Primeiro dado na Economatica | Existe desde | Suficiente? |
+|---|---|---|---|---|
+| CDI | `CDI Acumulado<BraNa>` / Close | 1986-03-06 (diário) | 1986 | sim |
+| Selic | `LFT Acumulado<BraNa>` / Close | 1986-06-04 (diário) | 1986 | sim |
+| Ibovespa | `IBOV` / Close (= `IBOV<XBSP>`) | 1968-01 (mensal), 1986-01-02 (diário) | 1968 | sim, melhor que o yfinance (1993) |
+| IPCA realizado | `IPCAIBGE<IBGE>` / Close | 1979-12 | 1979-12 | sim |
+| NTN-B | ISIN + `<BraANB>` / YTM | 2004-01 (Anbima; Tesouro Direto desde 2003-10, não usado) | 2000 | sim; antes de 2004 vale a regra (f) |
+| Beta 60m | ticker / Beta / "60m" | 1995 (inclui empresas canceladas: OGXP3, AMBV4) | — | sim, point-in-time conferido |
+| IPCA esperado 12m (Focus) | `IPCA12MD30S<BCB>` / ExpMedian | 2020-01 | ~2001 | não → BCB |
+| PIB esperado anual (Focus) | `PIBT<AAAA>D30<BCB>` / ExpMedian | 2020-01 (PIBT1999–2018 dão erro) | ~2001 | não → BCB |
+
+**(3) Outros achados da sonda:**
+- O Focus da Economatica tem valor em todo dia útil (série diária).
+- `ExpAverage`, `ExpMean`, `ExpRespondents` e `Base da calculo...` dão
+  `#VALUE!`: não são termos.
+- "Data alvo da expectativa" funciona (atributo cadastral).
+- Beta `"52w"` dá erro; `"5y"` = `"60m"`.
+- `PAN12IPCAG12` é a taxa do mês anualizada (não usada).
+- `LFT 252 dias` só existe desde 1998.
+- `IPCAIBGE` começa em ~1e-15 (encadeado nas trocas de moeda): usar só
+  razões.
+- As listas do `ECOSECURITIES` têm 1.860 expectativas ativas, 2.755
+  canceladas, 62 títulos públicos ativos e 124 cancelados.
+- 33 NTN-B com prefixo `BRSTNCNTB` nas listas, todas com nome na sonda: 30
+  `NTN-B 760199` e 3 `NTN-B 760100` (BRSTNCNTB039, BRSTNCNTB047,
+  BRSTNCNTB054, com taxa de 2004-01 a 2010-12 ou 2023-03).
+- A grade mensal traz o mês corrente incompleto (74 séries) — a leitura o
+  descarta.
+
+**(4) Point-in-time do Focus (substitui os "+3 dias úteis" da nº208):**
+- O BCB calcula a estatística todo dia, mas só publica no 1º dia útil da
+  semana.
+- O valor da data D vale a partir do 1º dia útil da semana seguinte a D
+  (segunda; com feriado na segunda, terça). Os dias úteis vêm do CDI, como
+  já estava.
+- Em cada mês vale o valor da data mais recente já publicada no último dia
+  útil do mês. `ipca_esperado_data_validade` passa a ser essa data de
+  publicação.
+- g de longo prazo: PIB Total do ano de referência mais distante com valor,
+  até t+4, teto de 3%. Por mês ficam gravados o ano usado (`g_ano_usado`) e
+  o horizonte disponível (`g_horizonte_anos` = ano usado − ano de t).
+- Antes do 1º dado do Focus, g = 0% com origem `sem Focus`.
+- Nos CSV baixados, o horizonte é de 1 a 3 anos de 1999-07 a 2001-10 e chega
+  a 4 a partir de 2001-11. Depois disso, 46 meses (sobretudo jan–fev) têm
+  horizonte 3: o ano t+4 só entra na pesquisa por volta de março.
+- Juro real (nº204 (f)), na forma exata (1 + i)/(1 + π) − 1, com a origem
+  por mês:
+  - `NTN-B`, desde 2004-01;
+  - antes, `Selic - Focus BCB`, desde o 1º dado (IPCA 12m em 12/12/2001);
+  - antes, `Selic - IPCA 12m divulgado`.
+
+**(5) NTN-B:**
+- Entram também os títulos de nome `NTN-B 760100`, além dos `NTN-B 760199`.
+  O nome fica gravado por título em `ntnb_cadastro.csv`.
+- Cada nome é um "lote" com arquivos próprios: `760199` sem sufixo e
+  `760100` com o sufixo `_760100`. Um nome novo não muda os `.xlsx` já
+  calculados.
+- Na interpolação do vértice de 10 anos, os títulos com menos de 1 ano até o
+  vencimento ficam fora: nos últimos meses a taxa vira ruído (23,4%, −1,75%,
+  10,0% na sonda).
+- Continua a regra "sem os dois lados, o mais próximo, marcado".
+- A base mensal grava os 2 títulos usados (`ntnb_titulo_abaixo`,
+  `ntnb_titulo_acima`).
+
+**(6) Beta:**
+- A sonda aprovou o beta da Economatica como point-in-time: ele reproduz o
+  MQO de 60 retornos mensais até t, com diferença mediana de 0,025 e máxima
+  de 0,12 (PETR4, VALE3, ITUB4; 1.002 meses).
+- A janela até t−1 dá 0,030 e 0,48; a semanal e a diária não reproduzem
+  (0,29 e 0,26).
+- Vale o beta da Economatica para a base inteira (`usa_qual` = `economatica`;
+  sai a regra de troca pela diferença da nº212). A conferência com o interno
+  fica no manifest.
+- `TOL_REPRODUZ_BETA` da sonda passou de 0,01 para 0,05, o limite da nº212.
+
+**Download do Focus (09/10/2026):**
+- As URLs OData responderam do computador.
+- **O servidor do BCB recusa (HTTP 403) qualquer URL com `$select`**, mesmo
+  com cabeçalho de navegador, em qualquer campo. Por isso os links ficaram
+  sem `$select`, e o CSV vem com todas as colunas do recurso. Os nomes dos
+  campos conferem com o `$metadata`, e `baseCalculo` existe nos 2 recursos.
+- Formato: separador `,`, decimal com vírgula entre aspas (inteiro sem
+  aspas), vazio = `null`, `Data` em `AAAA-MM-DD`.
+- `focus_ipca12m_suavizado.csv`: 6.227 linhas, de 2001-12-12 a 2026-10-02,
+  só IPCA/S/base 0, sem duplicata. sha256 `732c005d…ef19e7`.
+- `focus_pib_total_anual.csv`: 32.715 linhas, de 1999-07-01 a 2026-10-02,
+  anos de referência 1999–2030, sem duplicata. sha256 `1a24be5e…905e16`.
+- Nenhum dos 2 foi cortado pelo `$top=100000`.
+- Links, data e instruções em `bcb_focus/LEIA-ME.md` e em `data/README.md`.
+
+**Conferência Focus BCB × Economatica** (rodada numa pasta temporária, com a
+sonda e os CSV reais; fim de mês, 2020-01 a 2026-09):
+- IPCA 12m: 81 meses, diferença mediana e máxima de 0,0 p.p.
+- PIB: 411 pares ano × mês (anos 2019–2030), diferença mediana e máxima de
+  0,0 p.p.
+- Os 2 passam (critério: mediana < 0,01 p.p., máxima < 0,05 p.p.). A
+  Economatica repassa o Focus do BCB sem alteração.
+
+**O que mudou no notebook:**
+- **Saiu**: `DECISAO_NO213`, `decidir_no213`, `pode_seguir`, a família
+  `focus` (`01_focus`), os itens 1 e 2 em `TERMOS_DO_NOTEBOOK`,
+  `DIAS_UTEIS_VALIDADE_FOCUS` e `LIMITE_DIF_BETA`.
+- **Etapa 0**: só lê. Seleciona as NTN-B por `NOMES_NTNB` com o lote e
+  relata o Focus da Economatica como conferência.
+- **Etapa 1**:
+  - deixa intocado o `.xlsx` do plano com os mesmos códigos e fórmula,
+    calculado ou não;
+  - apaga o que saiu do plano (o `01_focus`) e cria só o que falta;
+  - o manifest regravado mantém os blocos `bcb_focus`,
+    `conferencia_focus_bcb` e `conferencia_external`.
+- **Etapa 2b nova** (`etapa2b_focus_bcb`, Seção 8):
+  - sem os CSV, para com os 2 links e os nomes;
+  - lê `,` ou `;`, decimal com vírgula ou ponto, `null`, data ISO ou
+    DD/MM/AAAA;
+  - valida colunas, `$top`, datas ilegíveis ou futuras e duplicatas (igual
+    sai; mediana conflitante trava);
+  - confere com a sonda e grava `conferencia_focus_bcb.csv`; reprovada,
+    avisa e segue;
+  - grava sha256, linhas, primeira e última data no manifest e o evento
+    `focus_bcb_lido` no histórico.
+- **Etapa 2c**: o Focus do BCB entra em `series_macro_longo` (origem
+  `bcb_focus/<arquivo>`). Avisa se o CSV termina mais de 14 dias antes da
+  última decisão. Grava `ntnb_cadastro.csv`.
+- **Autotestes** (sem Excel e sem internet; o notebook inteiro roda em
+  ~22 s):
+  - leitura dos 2 CSV nos formatos BCB e Excel;
+  - filtros, duplicatas, coluna faltando e data ilegível;
+  - regra da semana seguinte com feriado na segunda;
+  - g com teto e horizonte (1 ano quando só há t+1);
+  - NTN-B só desde 2004-01;
+  - filtro de menos de 1 ano e inclusão da 760100 no vértice;
+  - etapa 2b parando sem CSV;
+  - conferência que passa e que reprova sem parar;
+  - etapa 1 com um plano novo: os 6 `.xlsx` calculados ficam com o mesmo
+    sha256 e a mesma data, o Focus antigo sai e só os 3 do lote 760100
+    nascem.
+
+**Execução de verificação** (cópia do notebook com a saída numa pasta
+temporária):
+- Etapa 0 com a sonda real: 33 NTN-B selecionadas (30 sem sufixo e 3
+  `760100`), nenhuma descartada.
+- Etapa 1: 10 arquivos (6 de NTN-B, 1 de índices diários, 1 de mensais e 2
+  de beta, com 1.083 tickers).
+- Etapa 2 recusa sem cálculo.
+- Etapa 2b como acima.
+- Nada em `data/` mudou fora de `bcb_focus/` (os 2 CSV e o `LEIA-ME.md`).
+
+**Documentação**:
+- catálogo, 9.9 (fonte e cobertura reais, tabela da sonda) e 9.10 (termos
+  que não existem, point-in-time, listas);
+- `references/VALOR_JUSTO_METODOS.md`: 7.2 reescrita (fonte e termo de cada
+  série), 7.3, 7.4 e a tabela da seção 8 sem os "+3 du";
+- `data/README.md`: pasta `bcb_focus/`, links e como baixar de novo; a troca
+  de `external/` continua condicionada à conferência;
+- `README.md`: item 10 e a árvore.
+
+**Pendente**:
+- Gerar e calcular os `.xlsx` da extração.
+- Rodar as etapas 2, 2b, 2c e 3 com os dados reais. A conferência com
+  `external/` e a primeira série de premissas ficam para a próxima entrada.
+- O dia 15 da divulgação do IPCA continua proposta (nº208).
+
+**Ordem de execução**:
+1. A sonda já está calculada.
+2. Etapa 0.
+3. Etapa 1.
+4. Calcular:
+   `python src/scripts/_calcular_excels_economatica.py --pasta "data/series_macro_economatica/atributos"`.
+5. Etapa 2.
+6. Baixar os 2 CSV, se faltarem ou para atualizar.
+7. Etapa 2b.
+8. Etapa 2c.
+9. Etapa 3.
+
+## Sessão 23 (09/10/2026) — `data/external/` trocado pela Economatica; dado da fase fundamentalista verificado
+
+**Prompt do usuário (resumo)**: "remova dados externos agora que são
+redundantes no projeto" (a extração das séries macro rodou inteira, etapas 0 a
+3, às 13:25) e "verifique se temos todo dado necessário para aplicar os
+métodos de valuation/qualidade e demais que definimos de maneira
+fundamentalista sistemática, evitando generalizações quant".
+
+### Decisão nº216 — CDI, Selic, IPCA e Ibovespa passam a vir da Economatica; `data/external/` apagado
+
+**Conferência da etapa 3** (`conferencia_external.csv`, 09/10/2026), pelo
+critério da nº209:
+- **Selic**: passa na janela inteira (dif. máx. 3e-6).
+- **CDI**: passa desde 1997 (dif. máx. 1,9e-5). Reprova só em 1987–1996: são
+  17 meses da hiperinflação, o maior em 1993-12 (0,044).
+- **IPCA**: passa desde 1997 (3e-6). Reprova em 2 meses, 1993-08 e 1994-07.
+  O número-índice `IPCAIBGE` não encadeia as trocas de moeda do cruzeiro
+  real (÷1.000) e do Real (÷2.750). Com essa correção, 1993-08 dá 32,96% e
+  1994-07 dá 6,84%, iguais ao BCB, e todos os meses desde 1980 batem.
+- **Ibovespa**: reprova desde 1997 por um único dia. Em 29/01/2021 o yfinance
+  tem 116.007 e a Economatica 115.067,55, o fechamento oficial da B3 (o mês
+  fechou em −3,32%). O resto bate (mediana 2e-6). O erro estava no
+  `external/`, não na Economatica.
+
+**Decisão**:
+- `src/engine/data_io.py` lê as 4 séries de
+  `data/series_macro_economatica/series_macro_longo.parquet`, com as mesmas
+  funções, assinaturas e unidades:
+  - `load_cdi_diario` e `load_selic_diaria`: % a.a. base 252 por dia útil,
+    calculados de `CDI Acumulado` e `LFT Acumulado` (taxa da data t = a que
+    leva o índice de t−1 a t, o alinhamento que reproduziu o BCB);
+  - `load_ipca_mensal`: % no mês, do `IPCAIBGE`, com
+    `QUEBRAS_MOEDA_IPCAIBGE = {"1993-08": 1000, "1994-07": 2750}`; trava se
+    aparecer outra razão mensal acima de 2;
+  - `load_ibovespa_diario`: `IBOV`, desde 1986 em vez de 1993.
+- `benchmarks.py` não mudou.
+- Efeito nos benchmarks de 1997–2025:
+  - CDI acumulado de 3.807,9% para 3.807,7% (dif. mensal máx. 1,9e-5);
+  - Selic e IPCA com diferença mensal de até 3e-6;
+  - Ibovespa: só jan e fev/2021 mudam (0,77%, a correção do yfinance), e o
+    acumulado fica igual.
+- Também mudaram:
+  - `_construir_universo_investivel_cotahist.ipynb`: o IPCA do
+    `NEFIN_CORRIGIR_IPCA` (a sensibilidade, desligada por padrão) vem do
+    `data_io`; só o código-fonte das 2 células mudou, e o universo atual não
+    muda;
+  - `auditoria_simulacao.py`: o CDI "à mão" vem do índice `CDI Acumulado`
+    lido direto do parquet, sem passar por `data_io` (função
+    `cdi_do_indice`);
+  - `_extrair_series_macro_economatica.ipynb`: sem a etapa 3 e os 2
+    autotestes dela, que comparariam a série com ela mesma; o resultado fica
+    em `conferencia_external.csv` e no manifest.
+- **Apagados**: `src/scripts/_baixar_ibovespa.py` e os 4 CSV de
+  `data/external/`. Bytes e sha256 de cada um estão em `data/README.md`:
+  CDI `fe502a84…`, Selic `90107ab4…`, Ibovespa `9457caa2…`, IPCA `8d1b10e5…`.
+- **Teste novo**: `src/tests/test_series_mercado.py`:
+  - a taxa diária refaz o índice;
+  - as 2 trocas de moeda são corrigidas;
+  - uma troca de moeda não tratada trava;
+  - valores reais: IPCA de 1994-07 e 1993-08, Ibovespa de 29/01/2021, CDI de
+    2015 = 13,23%, 348 meses em 1997–2025.
+  O teste pegou um defeito: a correção falhava com uma série sem o mês da
+  quebra (`KeyError`). Corrigido.
+- **Resultados**: `python -m pytest -q`: 143 passaram antes do teste novo, e
+  os 4 do teste novo passaram. Os autotestes do notebook das séries macro
+  passaram.
+- **Não refeito**: `results/` e `interface.html` continuam com os benchmarks
+  antigos. A diferença está na 5ª casa do CDI e no Ibovespa de jan e
+  fev/2021; regerar é
+  `python src/scripts/exportar_estudo.py --estudo X` por estudo.
+
+### Verificação: o dado cobre os métodos fundamentalistas definidos?
+
+Insumos de cada método (`references/VALOR_JUSTO_METODOS.md`, seções 3, 5 e 8;
+nº201, nº202, nº204–nº206, nº210), medidos na `base_final` (linhas do universo
+NEFIN) e no histórico de demonstrativos.
+
+**1. Premissas de mercado (igual para todas as empresas na data)**: completas
+de 1997-01 a 2025-12, sem mês vazio.
+- Juro real: Selic − IPCA 12m (1997-01 a 2001-11), Selic − Focus BCB
+  (2001-12 a 2003-12), NTN-B ~10 anos (2004-01 a 2025-12, sem mês marcado).
+- g: "sem Focus" até 1999-06 e Focus BCB depois. Horizonte de 4 anos em 242
+  meses, 3 em 49 e de 0 a 2 em 27 (1999–2001).
+- Beta: 62% a 86% do universo; só sensibilidade.
+
+**2. Insumos por empresa** (histórico próprio, sem nada transversal):
+
+| Método / uso | Insumos | Situação |
+|---|---|---|
+| Lucro residual (núcleo) | LL e PL anuais, PL de abertura | ok. 3 anos de LL já divulgados: 50% das empresas em 1997, 39–52% em 1998–2000, 74% em 2001, 91% em 2003, ≥ 94% desde 2010 |
+| Gordon (núcleo) e Bazin | proventos em dinheiro por ação (desde 1986), JCP líquido (nº188), Q | ok |
+| DCF por value drivers (núcleo) e EPV | EBIT, receita, IR, LAIR, dívida bruta, DL, MI, despesa financeira, PL | ok. 3 anos de EBIT: 36% em 1997, 66% em 2001, 86% em 2003, 87–92% desde 2010 |
+| Graham | LPA, VPA | ok |
+| Comparáveis setoriais (variante) | EBITDA | EBITDA, D&A e capex com 13–28% em 2001–2005, 57% em 2007, ≥ 81% desde 2011: só a partir de ~2008 |
+| NAV (holdings) | participação em cada investida, por data | **ausente**. `DEM__Investm` (valor contábil) só desde 2011, e valor contábil não é NAV. A condição da nº197 não se cumpre: o NAV fica fora |
+| Matriz de aplicabilidade | `DEM__Format`, setor NAICS, provento em 3 de 5 anos, LL e PL normalizados | ok. Holding pelo NAICS; participações ÷ PL só desde 2011 |
+| Premissas da empresa | g do estágio 1 (CAGR real da receita), RONIC, kd, alíquota efetiva, pesos contábeis | ok, com a mesma cobertura do EBIT |
+
+**3. Qualidade (Fase 3, J; construtos da nº201):**
+- **Rentabilidade**: ROE e ROIC (contra o ke) saem de LL, PL, EBIT, DL e MI.
+  Ok desde 1997.
+- **Qualidade do lucro**:
+  - CFO, FCF e dividendos pagos da DFC: 53% em 2007, 70% em 2009, ≥ 90%
+    desde 2011.
+  - Accruals de balanço desde 1997 com ativo e passivo circulantes e dívida
+    de curto prazo. Mas o caixa (`Cash&EqCa`) só existe desde ~2011, e
+    dívida bruta − dívida líquida dá caixa + aplicações (difere do caixa em
+    21% na mediana). D&A tem < 30% antes de 2007.
+  - O construto muda de fonte por volta de 2008: decisão a fixar antes da
+    Fase 3.
+- **Solidez**: DL/EBIT, EBIT/despesa financeira, liquidez corrente e DL/PL
+  desde 1997. DL/EBITDA só desde ~2008.
+- **Estabilidade**: prejuízo em no máximo 1 de 5 anos, variação da margem.
+  Ok.
+- **Bancos** (2 a 14 no universo):
+  - ROE, estabilidade e payout ok;
+  - carteira de crédito (`CredOper`) e provisão de 12 meses (`ProvLoanLoss`)
+    nunca vêm;
+  - PDD em estoque (`PrLoLo`) e depósitos (`TotDeps`) somem em 2025;
+  - índice de Basileia não foi extraído.
+  Critério próprio de banco fica restrito a rentabilidade e estabilidade, a
+  menos que se extraiam esses termos.
+- **Seguradoras**: 1 ou 2, só desde 2015.
+
+**4. Point-in-time**:
+- `DATA_DISPONIVEL` é a data real de entrega (`FiAODa`) desde ~2011.
+- Antes, é a regra conservadora de 90 dias (ITR) ou 140 dias (DFP): 100% das
+  linhas em 1997–2010.
+
+**5. Limites da fonte em 1997–2000**:
+- O universo tem de 14 a 31 empresas.
+- Cemig só tem balanço desde 2000, CSN e Usiminas desde 1996.
+- Telebrás (só 2014–2017) e CESP (só desde 2020) não têm balanço nos anos em
+  que estão no universo. ARND3 e ERIC4 também não têm (6 tickers sem nenhum
+  demonstrativo, de 412).
+- Com 3 anos mínimos de normalização, menos de 55% das empresas são
+  avaliáveis até 2000, 74% em 2001 e ≥ 86% desde 2003. Isso apoia a exceção
+  técnica da nº201 (Fase 2 a partir de 2000-01, ou 2001-01); decisão do
+  usuário.
+
+**6. Lacunas de código** (não de dado), para a implementação da Fase 2:
+- `data_io` não tem carregador de `premissas_mercado_mensal` nem de
+  `beta_mensal`.
+- O lucro de 12 meses trimestral tem um buraco em 1998T3–1999T2 (40–46%):
+  empresas que entraram na base em 1998 sem os trimestres anteriores. O
+  exercício anual (4º trimestre) tem 97–99% em todos os anos, então a
+  normalização deve usar o exercício anual.
+- O motor de tese (compra condicionada, venda pela tese) não existe.
+
+**Conclusão**: para os 3 métodos do núcleo (lucro residual, Gordon, DCF por
+value drivers), para EPV, Bazin e Graham, para as premissas de mercado e para
+a matriz, o dado está completo e é por empresa e point-in-time, com a ressalva
+da janela de 1997–2000.
+
+Faltam 4 coisas, e nenhuma pede dado de fora da Economatica para o núcleo:
+- o NAV das holdings (participação por investida, sem fonte identificada);
+- os indicadores de qualidade de banco (carteira, PDD, Basileia; termos a
+  procurar no Add-in);
+- o caixa antes de 2011 (para os accruals de balanço);
+- o EBITDA antes de ~2008 (só para a variante de comparáveis).
+
+Pendências de parâmetro (não de dado) continuam as da nº210: prêmio, ω,
+limiar, teto, tese quebrada, permanência, peso máximo, cenários, universo.
+
+**Auditoria da simulação depois da troca** (`python src/scripts/auditoria_simulacao.py`):
+- Passam: (a), 288 de 288 casos, com diferença máxima de 3e-15; a carteira em
+  caixa × CDI (1e-15); a rotação (d); o JCP (e).
+- Falham os 6 casos do (c): comparam os benchmarks **publicados** em
+  `results/` (calculados com o CDI antigo) com o CDI novo. A diferença
+  relativa na quota é de 5e-5 a 6,5e-5 em 29 anos.
+- Passa a valer de novo quando `results/` for regerado com
+  `exportar_estudo.py`.
+
+## Sessão 24 (09/10/2026) — auditoria da interface e da corretagem, aporte como dimensão de cenário, Estudo G
+
+**Prompt do usuário (resumo)**: em blocos, com testes rápidos ao fim de cada
+um e sem commit:
+- (0) registrar o estado dos resultados;
+- (1) auditar o caminho do dado até a interface, a corretagem e a invariância
+  de escala do bruto, antes de mudar algo;
+- (2) tornar o aporte anual uma dimensão de cenário (4.000, 12.000, 36.000 e
+  60.000);
+- (3) implementar o Estudo G — o F com uma única regra de venda: banda de 2N
+  e permanência mínima de 12 meses, a opção (d) da nº200;
+- (4) levar tudo à interface.
+
+Regra anti-sobreajuste do prompt: tudo o que roda é fixado aqui antes de
+rodar; o G testa uma regra só; o aporte é característica do investidor, não
+da estratégia; nenhum estudo A–F muda de regra.
+
+**Respostas do usuário ao plano** (antes de qualquer código):
+- **Cenário principal**: N = 10 e aporte de R$ 12.000 por ano, para o F e o G;
+  as outras decisões necessárias para fechar um único cenário principal ficam
+  com o Claude.
+- **Exibir** cada combinação (N, aporte) quando isso não prejudicar análise,
+  inferência ou interface.
+- **Tamanho**: pode gravar a interface inteira; nenhum arquivo do projeto (fora
+  `data/`) pode passar de 100 MB, por causa do GitHub — se passar, fragmentar.
+- **Pesquisa pedida**: verificar se investir em renda fixa (Selic, CDI) e no
+  Ibovespa tinha corretagem ou outro custo para a pessoa física (registro e
+  decisão na nº218).
+
+### Decisão nº217 — Estado dos resultados antes desta sessão
+
+- Os 72 `config_usado.json` de `results/` (6 estudos × 12 cenários) foram
+  gravados em **07/10/2026**, de 11:35 (A) a 16:19 UTC (F), sobre a mesma base
+  final (`sha256_12_base_final = d42b6fb45bf6`, gerada em 06/10/2026 10:18).
+- O motor (`src/engine/`) não mudou desde 05/10/2026, quando as nº187–nº193
+  foram implementadas (nº194), salvo o `data_io.py` da nº216 (09/10/2026).
+  Logo, os resultados de 07/10 já são os do motor das nº187–nº194, e **a única
+  diferença pendente é a troca de benchmarks da nº216** (CDI, Selic, IPCA e
+  Ibovespa da Economatica).
+- A implementação das nº187–nº194 e os resultados de 07/10 estão no índice do
+  git, ainda sem commit (o último commit é de 05/10, `5c30d13`).
+- `auditoria_simulacao.py` (rodada de novo nesta sessão, item 0.2): o fundo de
+  1 ação à mão (288 casos), a carteira em caixa × CDI, a rotação à mão e o JCP
+  líquido passam; falham só os 6 casos (c), que comparam os benchmarks
+  publicados em `results/` (calculados com o CDI antigo) com o CDI novo — a
+  diferença relativa na quota é de 5e-5 a 6,5e-5 em 29 anos. Passa a valer
+  quando `results/` for regerado.
+
+### Decisão nº218 — Auditoria da interface e da corretagem (Bloco 1, antes de mudar o motor)
+
+**1.1 Caminho do dado até a interface**: o motor (`estudo.rodar_estudo`, uma
+`ResultadoVariante` por variante × cenário × N) grava `results/<estudo>/<cenário>/`
+(`exportar_resultados`) e `results/dados/<L>_<cenário>.js`
+(`payload.escrever_dados`, schema 3). A interface só lê o payload. Contas do
+navegador: rebase, razão entre quotas e, no custo bruto, a escala do R$ pelo
+aporte; o comparador faz CAGR, volatilidade e drawdown na janela comum.
+
+| O que aparece | De onde vem |
+|---|---|
+| Gráfico de quota (mediana e faixa p10–p90) | `por_n[N].quota`, rebaseada no 1º mês de rodada; vem de `quota` do `ResultadoVariante` (`metrics.indice_quota_monte_carlo`) |
+| Quota de CDI e Ibovespa | `benchmarks.<b>.quota` = `_quota_benchmark` do retorno mensal |
+| Excesso sobre o A | razão entre `quota.p50` da variante e do `A_ref` no mesmo N (navegador) |
+| Valor em R$ (mediana e faixa) | `por_n[N].valor` (mediana do `valor_carteira` das simulações) × fator do aporte no bruto |
+| Valor em R$ de CDI e Ibovespa | `benchmarks.<b>.valor` = `metrics.valor_com_aportes` com os mesmos aportes, × fator no bruto |
+| Blocos de 1 ano | `por_n[N].blocos` = `estudo.blocos_12m` da quota mediana |
+| Tabela: CAGR, vol., drawdown, Sharpe, Sortino, Calmar, excesso sobre A, rotação e CDI | `por_n[N].resumo` = `estudo.tabela_resumo`; nas linhas de CDI e Ibovespa, o excesso sobre A e rotação é a diferença dos CAGR (navegador) |
+| Valor final, aporte total corrigido | `resumo.valor_final`, `aporte_total_real` (× fator no bruto) |
+| p ajustado e p de aleatorização | `robustez.vs_a` (`estudo.tabela_robustez`), só no N padrão |
+| Cartão "rodadas de R$ X" | `aporte_por_rodada` × fator |
+| Composição e compras da rodada | `composicao`, `selecionados` da ilustrativa no N padrão |
+| Comparador | `quota.p50` de cada arquivo, rebaseada; referência do próprio arquivo |
+
+**1.2 Conferência motor → `results/` → payload** (`src/tests/test_interface_dados.py`,
+marcado `dados`, 72 cenários, 432 variante × cenário):
+- patrimônio(t) = patrimônio(t−1)·(1 + r_quota(t)) + aporte(t), com imposto
+  e corretagem dentro de r, **exato** (< 1e-9) na trajetória ilustrativa de
+  toda variante e na trajetória das determinísticas;
+- benchmarks em R$ com o mesmo calendário e os mesmos aportes, exatos;
+- CAGR exibido = CAGR da quota = `metrics_resumo`; valor final = último
+  valor; total aportado = soma dos aportes; excesso sobre o CDI = diferença
+  dos CAGR; blocos de 1 ano = os do motor; payload = `results/` dentro dos 5
+  algarismos significativos;
+- a interface só reescala o R$ no bruto (`aporte_reescalavel`).
+- **Nenhuma divergência real.** Três diferenças conhecidas, não bugs:
+  - `aporte_por_rodada` do mensal no payload é 333,33 (5 algarismos), contra
+    333,333…; só aparece no texto do cartão;
+  - CAGR perto de zero (B, Comunicações, 0,088%) difere 1e-6 do recalculado
+    pela quota arredondada;
+  - nas variantes aleatórias, a curva em R$ e a quota são medianas de
+    simulações diferentes, e patrimônio(t) ≠ patrimônio(t−1)·(1 + r_med) +
+    aporte nelas (mediana do desvio 0,5%, máximo 4,9% na `ROT_ref` do F). A
+    legenda do gráfico de valor já diz que o R$ mediano não é o implícito
+    pela quota mediana.
+
+**1.3 Corretagem** (nº189/nº190):
+- (a) e (b) **1 ordem = 1 ticker com valor > 0 na rodada, e o aporte numa
+  posição que já está na carteira também é 1 ordem** (nos dois motores, toda
+  empresa do alvo recebe a sua parte e paga a sua corretagem; no F, uma rodada
+  tem até 2N ordens). Teste novo: venda de T0 e compras de T1 (já na carteira)
+  e T2 = 3 ordens.
+- (c) tabela da Bovespa por faixa com ISS até 1999, R$ 21 em 2000–2009,
+  R$ 10,50 em 2010–2018/08, zero depois: conferida no dado real
+  (`results/`, E e F, 4 cenários com corretagem). A tabela da Bovespa refeita
+  à mão no E bate com diferença máxima de 3,6e-15; depois de 2018/08 a
+  corretagem é 0; na taxa fixa, corretagem = taxa × ordens, salvo as vendas
+  de posição menor que a taxa (R$ 5,46 a R$ 18,16), em que a corretagem fica
+  limitada ao valor vendido — a regra da nº190.
+- (d) compra no custo de aquisição e venda no ganho: testes da nº194.
+- (e) **nenhuma cobrança dupla**: teste novo (preço constante, os dois
+  motores) — patrimônio final = aportes − corretagem − imposto, e a quota cai
+  exatamente o custo do mês sobre o valor anterior.
+- **Peso do custo fixo** (corretagem ÷ aporte do ano, mediana das 8 métricas,
+  R$ 4.000/ano, cenários `*_carteira_corretagem`):
+
+| Anos | E · Q | E · M | F · Q | F · M |
+|---|---|---|---|---|
+| 1997–1999 (tabela Bovespa) | 2,2–2,8% | 5,7–8,4% | 2,7–9,7% | 5,9–15,9% |
+| 2000–2009 (R$ 21) | 21,0–21,5% | 63,0–63,5% | 23–28% | 67–76% |
+| 2010–2017 (R$ 10,50) | 10,5–11,3% | 31,5–32,3% | 13,3–14,0% | 35,8–37,4% |
+| 2018 | 5,2% | 21,0% | 7,0% | 25,9% |
+| 2019–2025 | 0 | 0 | 0 | 0 |
+
+  Ordens por ano: E 40 (Q) e 120 (M); F cerca de 50 (Q) e 140 (M). Com
+  R$ 4.000/ano e N = 10, a parte de cada ordem do trimestral é R$ 100 e a
+  corretagem fixa leva 21% dela — o custo fixo domina o cenário com
+  corretagem, como o prompt supunha.
+
+**1.4 Invariância de escala no bruto** (teste novo com dado real em
+`test_linearidade_aporte.py`): com R$ 4.000 e R$ 60.000, a quota é a mesma e o
+valor em R$ é 15× maior (tolerância relativa 1e-9) no `A_ref`, na `ROT_ref` e
+no ranking pelos dois motores (E e F, P/L), nos cenários `Q_carteira`,
+`M_acao` e `Q_nenhum`. No bruto não há isenção, arredondamento nem mínimo que
+dependa do aporte: o imposto de 15% e a compensação de prejuízo são lineares.
+Os cenários brutos podem ser calculados num aporte só e reescalados.
+
+### Decisão nº219 — Aporte anual como dimensão de cenário, custos das alternativas (CDI e Ibovespa investíveis) e o cenário principal (especificação, antes do código)
+
+**Grade de aporte**:
+- O aporte anual vira dimensão de cenário com **4 valores: R$ 4.000, 12.000,
+  36.000 e 60.000**, fixados antes de qualquer resultado com eles. N continua
+  10.
+- **Motivo**: a corretagem tem parte fixa por ordem, e com R$ 4.000/ano ela
+  consome 21% (trimestral) a 63% (mensal) do aporte em 2000–2009 (nº218); o
+  custo fixo domina o cenário com corretagem, e o resultado dele não vale para
+  outro aporte.
+- O aporte é característica do investidor, não da estratégia: nenhuma regra
+  de estudo muda, nenhum aporte é escolhido pelo resultado, todos são
+  reportados.
+- **O que roda**:
+  - no **bruto**, o aporte não muda a quota (nº218, item 1.4: rentabilidade
+    igual e R$ proporcional, testado com o dado real). Os 6 cenários brutos
+    rodam só no aporte do config (R$ 4.000) e a interface reescala o R$ para
+    qualquer aporte;
+  - no **corretagem**, os 6 cenários rodam nos 4 aportes, com a grade de N
+    inteira. O usuário pediu cada combinação (N, aporte) quando isso não
+    prejudicar a análise, e o tamanho não preocupa; a nº194 tinha limitado o
+    corretagem ao N padrão só pelo tempo de exportação.
+- **Nome do cenário**: o aporte do config (R$ 4.000) mantém o nome atual
+  (`Q_carteira_corretagem`), por compatibilidade com `results/` e a
+  interface; os outros ganham o sufixo `_a<aporte>` (ex.:
+  `Q_carteira_corretagem_a12000`). O aporte entra no `config_usado.json`
+  (`aporte_anual`, já gravado) e no nome.
+- **Réguas**: `A_ref` e `ROT_ref` com o mesmo aporte, a mesma corretagem e o
+  mesmo N do cenário.
+
+**Custos de investir em renda fixa e no Ibovespa** (pesquisa pedida pelo
+usuário; muda a nº190, que deixava CDI e Ibovespa sem custo no cenário com
+corretagem):
+- **Renda fixa (o CDI)**: não havia corretagem por ordem, mas havia custo de
+  carregamento:
+  - até 2001, a pessoa física aplicava pelo fundo DI ou de renda fixa do
+    banco, com taxa de administração média de 3,01% a.a. no varejo em 2001,
+    caindo a 2,22% em 2007 (Anbid; InfoMoney, 25/04/2008);
+  - de 07/01/2002 em diante, o Tesouro Direto (Tesouro Selic) com a taxa de
+    custódia da CBLC/B3: 0,5% a.a. no início do programa (Tesouro Nacional);
+    0,4% a.a. no fim de 2008 (livro do Tesouro, parte 3, cap. 7); depois
+    0,3% a.a. mais 0,10% de negociação no 1º ano (mesma fonte); 0,25% a
+    partir de 01/2019 (Tesouro Nacional, 27/12/2018); 0,20% a partir de
+    01/2022 (Agência Brasil, 12/2021);
+  - Tesouro Selic isento até R$ 10 mil desde 08/2020;
+  - os agentes de custódia cobravam de 0% a 4% a.a., e existiam instituições
+    sem taxa (livro do Tesouro).
+- **Ibovespa**: não havia como comprar o índice inteiro por uma ordem antes do
+  ETF:
+  - até 11/2008, o fundo de ações indexado do banco: taxa média de 1,5% a.a.
+    nos fundos de ações dos 5 maiores bancos em 2002–2006 (PUC-Rio,
+    dissertação 12159, com dado da Anbid; 2,02% nos independentes); a média
+    de todos os fundos de ações foi 2,06–2,17% em 2005–2011 (Anbima, 2011);
+  - de 11/2008 em diante, o BOVA11 (lançado em 19 ou 28/11/2008): 0,54% a.a.
+    até 21/06/2019, 0,30% até 08/2021, 0,10% depois (Seu Dinheiro,
+    19/06/2019; InvestNews, 30/08/2021). Comprar o ETF é uma ordem na bolsa:
+    paga a mesma corretagem de pessoa física da nº189.
+- **Regra adotada** (só no custo `corretagem`; no `bruto`, CDI e Ibovespa
+  continuam sem custo). As duas réguas passam a ser o **CDI investível** e o
+  **Ibovespa investível**: o valor em R$ evolui como V(t) = V(t−1)·(1 + r(t))
+  − custo(t) + aporte(t) − corretagem da compra(t), e a quota sai desse valor
+  como a das estratégias (o custo é custo do mês). Quando o valor de um
+  documento é conhecido só numa data, ele vale até a data do valor seguinte
+  e, sem data de troca, a partir do 1º mês do período seguinte. Na dúvida,
+  vale o custo menor (a régua mais difícil de bater).
+
+| Período | CDI investível | Ibovespa investível |
+|---|---|---|
+| 1997-01 a 2001-12 | fundo DI de varejo, 3,0% a.a. | fundo indexado de banco, 1,5% a.a. |
+| 2002-01 a 2008-11 | Tesouro Selic, custódia 0,5% a.a. | fundo indexado, 1,5% a.a. |
+| 2008-12 | custódia 0,4% a.a. | BOVA11, 0,54% a.a. + corretagem de 1 ordem por aporte |
+| 2009-01 a 2018-12 | custódia 0,3% a.a. | BOVA11, 0,54% a.a. (até 2019-06) + corretagem |
+| 2019-01 a 2021-12 | custódia 0,25% a.a. (Selic isento até R$ 10 mil desde 2020-08) | BOVA11, 0,30% a.a. de 2019-07 a 2021-08; 0,10% de 2021-09 + corretagem (zero desde 2018-09) |
+| 2022-01 em diante | custódia 0,20% a.a. (isenção até R$ 10 mil) | BOVA11, 0,10% a.a. |
+
+- Custo anual cobrado por mês (taxa/12 sobre o saldo do início do mês). No
+  Tesouro Selic com isenção, a taxa incide só sobre o saldo acima de
+  R$ 10 mil. Agente de custódia: zero. A taxa de negociação de 0,10% no 1º
+  ano (sem data de fim encontrada) e o IR da renda fixa ficam de fora — o IR
+  também fica de fora das estratégias que nunca vendem; ressalva.
+- **O caixa parado das estratégias continua rendendo o CDI sem custo**
+  (nº160), como nos resultados publicados: muda só a régua. A assimetria
+  favorece de leve a estratégia que fica em caixa (D, e o FCF Yield até
+  2006); fica registrada como ressalva.
+- Com isso, o aporte de R$ 4.000 reproduz os resultados atuais de todas as
+  estratégias e réguas aleatórias, a menos da nº216. Mudam só a curva e as
+  tabelas do CDI e do Ibovespa nos cenários com corretagem.
+
+**Cenário principal** (resposta do usuário: N = 10 e R$ 12.000/ano; o resto
+fica com o Claude): **`Q_carteira_corretagem_a12000`**, com N = 10 —
+trimestral, dividendo na carteira, com corretagem, R$ 12.000 por ano.
+- **Por quê**: trimestral e dividendo na carteira é o desenho original dos
+  estudos (README) e o cenário das sensibilidades do E/F (nº172); o custo com
+  corretagem porque o aporte só muda o resultado quando há custo, e é o
+  investidor real.
+- Os outros cenários, aportes e N são robustez, todos reportados.
+- **Transparência**: para A–F, a declaração vem depois de os resultados de
+  R$ 4.000 terem sido vistos (o cenário principal não existia); para o G, ela
+  vem antes de qualquer resultado.
+
+**Inferência** (nº192):
+- Uma família de Romano-Wolf **por aporte** (dentro do cenário, e a global
+  sobre os 12 cenários daquele aporte, com os brutos comuns aos 4).
+- O aporte de R$ 4.000 reproduz os p-valores publicados (a menos da nº216 e
+  da régua investível); o principal é reportado no R$ 12.000.
+- A inferência continua só no N padrão.
+
+**Tabela nova**: `results/<estudo>/perda_corretagem_por_aporte.csv` — por
+variante, cenário (6 pares bruto × corretagem) e aporte: CAGR bruto, CAGR com
+corretagem, a perda (bruto − corretagem), a corretagem total paga, o mesmo
+para o A_ref e para o CDI investível.
+
+**Hipóteses registradas antes de rodar**:
+- **(H1)** A perda da corretagem (CAGR bruto − CAGR com corretagem) **cai à
+  medida que o aporte sobe, em todos os estudos e em todas as variantes**
+  (monotonicidade nos 4 aportes), e é maior no mensal que no trimestral e
+  maior no F (e no G) que no E, pelo número de ordens.
+- **(H2)** No bruto, o aporte não muda a rentabilidade (já verificado na
+  nº218).
+- **(H3)** O CDI e o Ibovespa investíveis ficam abaixo dos índices: o CDI
+  perde perto de 0,5 pp ao ano no período inteiro (3 pp em 1997–2001, 0,2–0,5
+  pp depois); o Ibovespa perde de 0,1 a 1,5 pp ao ano, mais nos anos do fundo
+  indexado. Com isso, o excesso das estratégias sobre o CDI e o Ibovespa, no
+  cenário com corretagem, sobe nessa medida.
+
+### Decisão nº220 — Estudo G: o F com uma única regra de venda (especificação e hipóteses, antes do código; fecha o ponto 14 da nº210)
+
+**Opção**: a (d) da nº200 — banda k = 2 e permanência mínima de 12 meses —,
+registrada antes de qualquer resultado com ela. As opções (a), (b) e (c) da
+nº200 não rodam. Uma regra de venda nova depois de ver o resultado exige uma
+decisão nova, declarada como hipótese posterior aos resultados.
+
+**O G é o F sem nenhuma outra diferença**: as mesmas 8 métricas, o universo
+NEFIN, N = 10, os 12 cenários e a grade de aporte, imposto, corretagem, JCP,
+fim de série (nº180) e venda que espera o negócio (nº167). **Muda só a regra
+de venda**:
+- **(V1)** Na rodada, uma posição só é vendida por regra quando as **duas**
+  condições valem: (1) a empresa está fora do top 2N (= 20) do ranking do
+  mês; e (2) já se passaram pelo menos 12 meses desde a 1ª compra da posição
+  atual — t − t_compra ≥ 12 meses (no trimestral, comprada em março, vende a
+  partir de março do ano seguinte).
+- **(V2)** Aporte adicional ou recompra com a posição aberta **não** reinicia
+  o prazo. Depois de uma venda por inteiro (por regra, ou ao último preço por
+  fim de série) ou de uma perda total, uma nova compra reinicia. A migração do
+  mesmo papel renomeado (nº180 (a)) não é venda: o prazo segue com o
+  sucessor.
+- **(V3)** Alvo da rodada = as posições mantidas que estão no top 2N + as
+  melhores do top N que não estão na carteira, até o alvo ter N empresas; o
+  caixa vai em partes iguais para o alvo, como no F. Se as mantidas no top 2N
+  já forem N ou mais (possível quando uma posição travada volta ao top 2N), o
+  alvo são todas elas e nenhuma nova entra.
+- **(V4)** Posição fora do top 2N ainda travada (menos de 12 meses) continua
+  na carteira, **não recebe caixa** e não conta no alvo; a carteira pode
+  passar de N por causa dela. Ela é vendida na 1ª rodada em que as duas
+  condições valerem e houver negócio no mês (nº167).
+- **(V5)** Fim de série (nº180) e saída forçada ignoram a trava. Com o
+  ranking vazio (nenhuma empresa com a métrica), toda posição está fora do
+  top 2N: vendem-se as destravadas com negócio; as travadas esperam.
+- **(V6)** Com a regra padrão (banda 1 e permanência 0), o motor é
+  exatamente o do F, bit a bit — a regra de venda vira parâmetro do motor
+  rotativo, e o F não muda.
+
+**Efeito esperado em 1997–2000**: o universo tem 14–31 empresas por mês (12 a
+26 por ano, nº191), menos ainda com a métrica; o top 20 cobre quase todas, e
+quase não há venda por regra nesse período. O G ali é quase um "nunca vende"
+(E) com o caixa só no alvo.
+
+**Réguas do G**:
+- o **F na mesma métrica, cenário e aporte**, rodado dentro do próprio estudo
+  G (as 8 métricas do F como variantes de referência, fora da família de
+  testes do G), para G − F pareado no mesmo dado;
+- o **E** (lido de `results/E_ranking_valuation/resumo_cenarios.csv`, como o F
+  lê);
+- `A_ref`, o CDI e o Ibovespa (investíveis no cenário com corretagem, nº219);
+- uma **`ROT_ref` com a mesma regra de venda do G**: o top 2N de uma ordem
+  sorteada a cada rodada (500 simulações). Sem ela, o G pareceria melhor só
+  por girar menos (nº200).
+
+**Inferência**:
+- As 8 métricas do G no Romano-Wolf, como no F (família de valuation, dentro
+  do cenário e global por aporte), contra o A_ref, a `ROT_ref` do G, o CDI, o
+  Ibovespa e, nova, contra o F na mesma métrica (família: as 8 diferenças G −
+  F); aleatorização contra as réguas aleatórias.
+- **Cenário principal**: o mesmo do F, `Q_carteira_corretagem_a12000` com
+  N = 10 (nº219); o resto é robustez.
+
+**Métricas próprias** (G e F, para comparar):
+- giro anual = valor vendido por regra no ano ÷ valor médio da carteira;
+- ordens;
+- corretagem paga;
+- imposto pago;
+- prazo médio de permanência (meses entre a 1ª compra e a venda, ou o fim da
+  janela);
+- número médio de posições.
+Na trajetória única das determinísticas e na mediana das simulações das
+réguas (o prazo de permanência, na ilustrativa).
+
+**Hipóteses registradas antes de rodar** (sinal esperado):
+- **(G1)** O G **gira menos** que o F na mesma métrica, cenário e aporte (giro
+  anual e ordens menores), **paga menos imposto e menos corretagem em R$** e
+  tem prazo médio de permanência maior e número médio de posições ≥ N — em
+  todas as 8 métricas e todos os cenários.
+- **(G2)** A pergunta principal: **G − F** na mesma métrica, no cenário
+  principal.
+  - No **bruto**, o sinal esperado é **negativo ou nulo** na maioria das
+    métricas: parte do excesso do F vem de girar rápido para a mais barata
+    (o F fica 3 a 5 vezes acima do prêmio de valor da literatura, nº183), e a
+    banda adia essa troca.
+  - No **corretagem**, G − F **sobe** em relação ao bruto em todas as métricas
+    (o G economiza imposto e corretagem), e mais nos aportes pequenos; o sinal
+    no cenário principal fica indefinido antes de rodar.
+- **(G3)** **G − ROT_ref(regra do G)** positivo e significativo nas métricas
+  que já batiam a rotação sorteada no F (P/L e PEG em todos os cenários;
+  EV/EBITDA e DY em parte, nº183); não significativo em P/VPA, EV/Receita,
+  Lucro Residual e FCF Yield.
+- **(G4)** Em 1997–2000, G e E quase coincidem (quase não há venda).
+- **Medição diagnóstica da nº200 sobre o F** (descritiva, não muda a regra
+  já fixada): cada venda por regra do F classificada em "só preço",
+  "balanço novo" e "outra", em número e em valor, sem retorno depois da
+  venda, em `results/F_rotacao_valuation/diagnostico_vendas.csv`.
+
+### Decisão nº221 — As nº218–nº220 implementadas: o que mudou, o que foi verificado e o comando da exportação (sem rodar a exportação completa)
+
+As nº219 e nº220 foram escritas antes de qualquer código. A exportação
+completa não rodou: `results/` e `results/dados/` estão como em 07/10/2026; só
+o `interface.html` da raiz foi remontado (`--so-interface`).
+
+**Bloco 2 — aporte como dimensão de cenário** (nº219):
+- **`config.py`**:
+  - `Cenario` ganha `aporte`;
+  - `nome_cenario` e `ler_cenario` tratam o sufixo `_a<aporte>`; o aporte do
+    config (R$ 4.000) fica sem sufixo;
+  - novos `APORTES`, `APORTE_PRINCIPAL`, `CENARIO_PRINCIPAL`,
+    `cenarios_da_grade()` (os 12 + os 6 com corretagem em cada outro aporte =
+    30) e `aporte_do_cenario`;
+  - `com_cenario(..., aporte)`.
+- **`custos.py`**: `CustoAlternativa`, `CDI_INVESTIVEL` e
+  `IBOVESPA_INVESTIVEL`, com a tabela da nº219.
+- **`benchmarks.py`**: `valor_investivel` (carregamento sobre o saldo, isenção
+  e a corretagem da ordem do ETF, como custo do mês).
+- **`estudo.py`**:
+  - o runner roda cada cenário no seu aporte;
+  - no cenário com corretagem, o CDI e o Ibovespa saem de
+    `_benchmarks_do_cenario`, como réguas investíveis, com a coluna
+    `custo_<régua>`;
+  - `tabela_robustez(..., aporte=)` faz uma família por aporte;
+  - novas `tabela_perda_corretagem` e `tabela_cenarios` com o efeito
+    "corretagem − bruto" por aporte;
+  - `sensibilidade_ranking` no aporte do cenário.
+- **Exportação e interface**:
+  - `exportar_resultados` grava `robustez_vs_*[_a<aporte>].csv` e
+    `perda_corretagem_por_aporte.csv`;
+  - `viz.rotulo_cenario` mostra o aporte; o gráfico "a variante nos cenários"
+    usa os 12 do aporte do config;
+  - payload: o cenário traz `aporte`, `principal` e a robustez da família do
+    seu aporte, e o índice traz `aportes`, `aporte_base` e
+    `cenario_principal`;
+  - `exportar_estudo.py`: `--aporte`, `--sem-grade-aporte`, `--saida RAIZ`
+    (desvia `results/`, `results/dados/` e o `interface.html` — o incidente
+    da nº194), `--metricas` (fumaça) e `--so-n-padrao-corretagem`. A grade de
+    N inteira passa a ser o padrão também no custo com corretagem (pedido do
+    usuário: cada combinação N × aporte).
+
+**Bloco 3 — Estudo G** (nº220):
+- **`portfolio.py`**:
+  - `RegraVenda(banda, permanencia_meses)` e o parâmetro `regra_venda` de
+    `simular_carteira_rotativa`. Com a regra padrão, o caminho de código é o
+    de antes, intocado;
+  - com outra regra, o seletor devolve o top banda·N, os N primeiros são o
+    top N, vende-se só o destravado fora da banda, e o alvo são as mantidas
+    na banda + as novas do top N até N;
+  - o mês da 1ª compra é registrado por posição: zera em toda venda total,
+    passa ao sucessor na migração e não muda com recompra;
+  - colunas novas no histórico: `valor_vendido_regra_periodo`,
+    `negocios_periodo`, `posicoes_travadas_periodo`;
+  - na ilustrativa, o registro de vendas (`vendas`) e a data de compra das
+    posições abertas no fim.
+- **`estudo.py`**:
+  - `Variante.regra_venda` e `regra_venda_da_variante`; a `ROT_ref` usa a
+    regra do estudo e, no G, o rótulo "Rotação sorteada (mesma regra de
+    venda)";
+  - `variante_f_na_metrica` (as 8 do F dentro do G, família
+    `referencia_F`) e `eh_referencia`;
+  - excesso sobre o F na mesma métrica no resumo, e a referência de robustez
+    "F (mesma métrica)", pareada por métrica;
+  - `ResultadoVariante.operacional` (mediana das simulações),
+    `operacional_da_trajetoria`, `prazo_medio_permanencia`,
+    `tabela_operacional` e `diagnostico_vendas` (a medição da nº200), gravados
+    em `operacional.csv` e `diagnostico_vendas.csv` nos estudos rotativos —
+    no F, o `diagnostico_vendas.csv` pedido.
+- **`cases/G_rotacao_venda_lenta/`**: `config.yaml` (o do F + `regra_venda` e
+  `regua_f`), `METODO.md` e `G_backtests.ipynb` (escrito à mão: monta o
+  config, roda o runner na grade e lê as tabelas — réguas, G − F, G − E,
+  operacional, perda da corretagem, robustez, diagnóstico).
+
+**Bloco 4 — interface**:
+- **Template**:
+  - o controle de aporte vira um segmentado com os 4 valores (★ no do
+    principal);
+  - painel novo "Custo × aporte anual": CAGR bruto × com corretagem nos 4
+    aportes, ao lado do aleatório A e do CDI investível, com a perda da
+    corretagem e o principal destacado;
+  - painel novo "G × F × rotação sorteada": CAGR, G − F, p de Romano-Wolf
+    contra o F e contra a rotação, giro, imposto, corretagem, permanência e
+    posições médias.
+- **`estudo.js`**:
+  - estudos lidos do índice (A–G);
+  - a 1ª abertura mostra o cenário principal;
+  - no bruto, o aporte só escala o R$; com corretagem, troca o arquivo;
+  - o F na mesma métrica aparece no gráfico do G.
+- **`comparador.js`**: o aporte em cada série; avisos de mistura de aporte e
+  de régua investível.
+- **`nucleo.js`**: nome e rótulo do cenário com aporte.
+- **`app.js`**: `#aporte=` no link direto.
+- Tudo offline; nenhuma dependência nova no HTML.
+
+**Documentação**: os 7 `METODO.md` (os 6 ganham a dimensão de aporte, as
+réguas investíveis e o cenário principal; o F, a regra de venda padrão); os
+notebooks de A–F rodam a grade (só o código de 2 células e o texto da seção
+de cenários mudam; as saídas ficam); `README.md` (o G deixa de ser proposto,
+os cenários, a árvore, as tabelas e as ressalvas 1 e 9); `CLAUDE.md` (a regra
+dos cenários com o aporte e o principal).
+
+**Verificações**:
+- **F bit a bit** (3.1): fotografia antes e depois da regra de venda
+  parametrizada — as 8 métricas e a `ROT_ref` (3 simulações) nos 12
+  cenários, 108 combinações, 37.584 linhas: todas as colunas antigas do
+  histórico, a quota (mediana, p10), o valor e o alvo de cada rodada
+  idênticos (`DataFrame.equals`); 0 posições travadas.
+- **Aporte de R$ 4.000 reproduz o publicado**: E e F, P/L, em `Q_carteira`,
+  `Q_carteira_corretagem` e `M_carteira_corretagem` — a quota difere no
+  máximo 2,7e-7 (o CDI da nº216 remunerando o caixa parado) e o CAGR é igual
+  na 6ª casa.
+- **Testes novos**:
+  - `test_interface_dados.py` (1.2; aceita `B3_RESULTS` para outra raiz);
+  - em `test_custos_jcp_imposto.py`, 2 da corretagem (1.3: ordem com aporte
+    em posição existente; sem cobrança dupla);
+  - em `test_linearidade_aporte.py`, 1 com dado real (1.4);
+  - `test_aporte_cenario.py` (6: nome e grade, custos por período, régua
+    investível à mão, isenção e ETF);
+  - `test_regra_venda_g.py` (9: F com a regra padrão; dentro da banda não
+    vende; travada não vende nem recebe caixa e libera no prazo; recompra não
+    reinicia; venda total reinicia; fim de série ignora a trava; mantidas na
+    banda ≥ N não abrem novas; a `ROT_ref` usa a regra do estudo; a rotação
+    sorteada com banda vende menos).
+  `pytest -q -m "not dados"`: 155 passam. Suíte inteira: 238 passam.
+- **Fumaça do G** (`exportar_estudo.py --estudo G --metricas P_L --freq Q
+  --dividendo carteira --n-sims 20 --n-sims-grade 5 --saida <scratchpad>`):
+  5 cenários (`Q_carteira`, `Q_carteira_corretagem` e os 3 aportes), 62 s,
+  37 arquivos, maior `.js` 0,80 MB. O teste do 1.2 passa sobre esses payloads
+  (5 de 5, inclusive a identidade do patrimônio do CDI investível).
+- **Fumaça do A com a grade inteira** (30 cenários, N da grade inteira, 50/10
+  simulações): 158 s, 6,5 MB, maior `.js` 0,23 MB.
+- **Notebooks**: cópias reduzidas do G e do F (2 métricas, 4 cenários, 8
+  simulações, exportação no scratchpad) rodam sem erro (30 s e 28 s).
+- **Interface no navegador** (Chrome headless sobre a fumaça e sobre o
+  `results/` atual): sem erro de JavaScript; abre no cenário principal com
+  "★ principal"; os painéis novos preenchidos; o bruto escala o R$ (R$ 9.000
+  por rodada com R$ 36.000/ano); o comparador mistura aportes e avisa. A
+  sintaxe dos 6 módulos foi conferida com `esprima`, instalado só para isso.
+  Nº194 dizia que não havia navegador automatizável: o Chrome headless
+  funciona.
+- **Auditoria da simulação**: o caso (c) passa a refazer à mão o CDI
+  investível nos cenários com corretagem (a tabela da nº219 escrita no
+  próprio script) e cobre o principal e o G. Sobre os resultados das
+  fumaças, ele bate com diferença de 8e-15.
+
+**Achados e correções durante a implementação**:
+- Dois testes do G tinham a expectativa errada, não o motor:
+  - com N = 1 e a posição mantida na banda, o alvo já tem N empresas e
+    nenhuma nova entra (V3);
+  - o caso "mantidas acima de N" precisava de N = 2 e banda 4.
+- Uma regressão minha, pega antes de rodar: a robustez contra as réguas
+  deixava de pular a variante "A" do próprio Estudo A. Restaurada.
+- A `ROT_ref` do G aparecia como "motor do F": rótulo trocado.
+- A auditoria (c) compararia o CDI investível com o índice e falharia depois
+  da exportação: corrigida (acima).
+- Na interface, com o dado sem a grade, o cenário reserva caía no 1º do mesmo
+  custo: passou a preferir a mesma frequência e o mesmo dividendo.
+
+**Transparência**: a fumaça do G mostrou números do P/L (1 de 8 métricas, 20
+simulações) antes da exportação completa — G 15,20% e F 16,83% no
+`Q_carteira`; 14,61% e 16,15% no principal. As hipóteses da nº220 foram
+registradas antes de qualquer código e não mudaram.
+
+**Estimativa da exportação completa** (base: a fumaça do A, com as
+simulações escaladas para 500 no N padrão e 100 na grade):
+
+| Estudo | Tempo | `results/dados/` |
+|---|---|---|
+| A | ~20 min | ~6,5 MB |
+| B | ~3 h | ~60 MB |
+| C | ~50 min | ~18 MB |
+| D | ~35 min | ~11 MB |
+| E | ~30 min | ~52 MB |
+| F | ~65 min | ~56 MB |
+| G | ~80 min | ~100 MB |
+
+- Total: ~7–9 h e ~300 MB, contra 49 MB hoje. O maior arquivo deve ficar em
+  ~3,5 MB, muito abaixo do limite de 100 MB do GitHub.
+- `--so-n-padrao-corretagem` limita a grade de N ao bruto: ~3 h e ~120 MB.
+- A estimativa é de uma máquina sem outra carga; o B domina (11 réguas
+  aleatórias).
