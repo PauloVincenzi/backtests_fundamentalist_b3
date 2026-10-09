@@ -18,6 +18,12 @@ O QUE PROVA (cada item falha a auditoria se der errado):
      deles).
   4. Seleção dentro da vida do ticker: nenhuma linha do universo fica fora da
      vida de preço nem tem preço de compra <= 0.
+  5. Universo investível pelo critério do NEFIN (nº191, nº193): toda linha da
+     base final traz a medição do ano anterior (a lista do ano t só usa t−1);
+     todo (ticker, ano) da base está na lista; e, numa amostra de anos (os
+     tickers mais perto do corte de 80% e alguns sorteados), os pregões com
+     volume acima do limiar são recontados direto do COTAHIST de t−1, somando
+     as linhas da B3 que a identidade liga ao ticker.
 Só informa (não falha): uso do fallback de disponibilidade (+90/+140 dias)
 por era e, em 2010+, quantos balanços saíram depois do fallback — a limitação
 documentada da nº176 (antes de 2010 a data é estimada).
@@ -26,16 +32,17 @@ O QUE NÃO PROVA: que o fallback de 1997–2010 seja conservador (não há data
 real de entrega antes de 2010) nem que os valores sejam os "como entregues"
 (a Economatica reprocessa balanços antigos).
 
-COMO RODAR (precisa de data/; ~3 min):
+COMO RODAR (precisa de data/, inclusive o COTAHIST; ~5 min):
     python src/scripts/auditoria_point_in_time.py
-    python src/scripts/auditoria_point_in_time.py --amostra 100 --semente 7
-Saída: o relatório no terminal; código de saída 1 se algum item 1–4 falhar.
+    python src/scripts/auditoria_point_in_time.py --amostra 100 --semente 7 --anos-nefin 5
+Saída: o relatório no terminal; código de saída 1 se algum item 1–5 falhar.
 Rodar depois de qualquer mudança em data_io, universe, valuation, no
-pipeline de dado (_consolidar_dados) ou na base final.
+pipeline de dado (universo, _consolidar_dados) ou na base final.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
@@ -197,10 +204,98 @@ def presenca(ctx) -> dict:
     return {"ok": fora == 0 and sem_preco == 0}
 
 
+BDI_NEGOCIACAO_ACAO = {2, 5, 6, 7, 8, 9, 11, 58, 61}  # os mesmos do notebook do universo (nº118)
+TIPOS_ISIN_ACAO = {"ACN", "UNT", "CDA"}  # tipo do papel pelo ISIN da B3, posições 7–9 (nº118)
+
+
+def _isin_de_acao(isin: str) -> bool:
+    """Ação ou unit pelo ISIN da B3 (o código de 12 caracteres; antes de 1995, o código curto com AC nas posições 5–6).
+    Fica de fora o código temporário de oferta/subscrição (A01...), que usa o mesmo ticker por algumas semanas."""
+    isin = isin.strip()
+    return isin[6:9] in TIPOS_ISIN_ACAO if len(isin) == 12 else isin[4:6] == "AC"
+
+
+def _cotahist_do_ano(ano: int, linhas_b3: set[str]) -> tuple[pd.DataFrame, np.ndarray]:
+    """Leitura mínima e independente do COTAHIST de um ano: volume do dia das linhas da B3 pedidas (mercado à vista,
+    BDIs de negociação de ação, ISIN de ação) e os pregões do mercado à vista."""
+    registros, dias = [], set()
+    with open(DATA / "B3_COTAHIST" / f"COTAHIST_A{ano}.TXT", encoding="latin1") as f:
+        for linha in f:
+            if linha[:2] != "01" or linha[24:27] != "010":
+                continue
+            data = int(linha[2:10])
+            dias.add(data)
+            ticker = linha[12:24].replace(" ", "")
+            if ticker in linhas_b3 and int(linha[10:12]) in BDI_NEGOCIACAO_ACAO and _isin_de_acao(linha[230:242]):
+                registros.append((ticker, data, int(linha[170:188]) / 100.0))
+    return pd.DataFrame(registros, columns=["TICKER_B3", "DATA", "VOLUME"]), np.array(sorted(dias))
+
+
+def elegibilidade_anual(painel: pd.DataFrame, n_anos: int, semente: int) -> dict:
+    """
+    5. Universo investível (NEFIN, nº191): (a) toda linha da base final traz a medição do ano anterior; (b) todo
+    (ticker, ano) da base é elegível na lista; (c) numa amostra de anos, os pregões acima de R$ 500 mil de cada ticker
+    são recontados direto do COTAHIST de t−1, somando as linhas da B3 que a identidade (Etapa B) liga ao ticker.
+    """
+    base = data_io.load_base_final(["UNIV__NEFIN_ANO_MEDICAO"])
+    viol_t1 = int((base["UNIV__NEFIN_ANO_MEDICAO"] != base["MES"].str[:4].astype(int) - 1).sum())
+    e = pd.read_parquet(DATA / "universo_investivel" / "elegibilidade_nefin.parquet")
+    elegiveis = set(zip(e.loc[e["ELEGIVEL_NEFIN"], "TICKER_ECONOMATICA"], e.loc[e["ELEGIVEL_NEFIN"], "ANO"]))
+    chaves = set(zip(base["TICKER_ECONOMATICA"], base["MES"].str[:4].astype(int)))
+    fora_da_lista = len(chaves - elegiveis)
+    print(f"5. universo NEFIN: {len(base):,} linhas da base | medição fora de t-1: {viol_t1} | (ticker, ano) fora da lista: {fora_da_lista}")
+    ident = pd.read_parquet(DATA / "universo_investivel" / "universo_etapa_B_identidade.parquet").dropna(subset=["TICKER_ECONOMATICA"])
+    linhas_do_candidato = {c: set(s.split(",")) for c, s in zip(ident["ID_CANDIDATO"], ident["TICKERS_B3"])}
+    padrao = dict(zip(ident["ID_CANDIDATO"], ident["TICKER_ECONOMATICA"]))
+    # mapa por período da Etapa B (nº119): dentro da janela verificada, o candidato vira outro TICKER_ECONOMATICA
+    manifest = json.loads((DATA / "universo_investivel" / "universo_manifest.json").read_text(encoding="utf-8"))
+    por_periodo = [r for r in manifest.get("mapa_por_periodo") or [] if r.get("RESULTADO") == "VERIFICADO_PRECO"]
+
+    def linhas_por_ticker(t: str, ano: int) -> set[str] | None:
+        """Linhas da B3 do ticker no ano; None se uma janela do mapa por período corta o ano (não recontado)."""
+        dono = dict(padrao)
+        for r in por_periodo:
+            ini, fim = (r["DATA_INICIO"] or "0000-01"), (r["DATA_FIM"] or "9999-12")
+            if ini <= f"{ano}-01" and f"{ano}-12" <= fim:
+                dono[r["ID_CANDIDATO"]] = r["TICKER_ECONOMATICA"]
+            elif ini <= f"{ano}-12" and f"{ano}-01" <= fim and t in (r["TICKER_ECONOMATICA"], padrao.get(r["ID_CANDIDATO"])):
+                return None
+        return set().union(*[linhas_do_candidato[c] for c, d in dono.items() if d == t])
+
+    rng = np.random.default_rng(semente)
+    anos = sorted(rng.choice(sorted(e["ANO"].unique()), n_anos, replace=False))
+    divergencias = []
+    for ano in anos:
+        x = e[e["ANO"] == ano]
+        limite = pd.Timestamp(f"{ano - 1}-01-01")
+        perto = x.assign(dist=(x["PREGOES_ACIMA_LIMIAR"] / x["PREGOES_JANELA"] - 0.8).abs()).sort_values("dist")
+        amostra_t = pd.concat([perto.head(8), x[x["ELEGIVEL_NEFIN"]].sample(min(4, int(x["ELEGIVEL_NEFIN"].sum())), random_state=semente),
+                               x[~x["ELEGIVEL_NEFIN"]].sample(min(4, int((~x["ELEGIVEL_NEFIN"]).sum())), random_state=semente)]).drop_duplicates("TICKER_ECONOMATICA")
+        linhas = {t: linhas_por_ticker(t, ano - 1) for t in amostra_t["TICKER_ECONOMATICA"]}
+        amostra_t = amostra_t[[linhas[t] is not None for t in amostra_t["TICKER_ECONOMATICA"]]]
+        diario, dias = _cotahist_do_ano(ano - 1, set().union(*[l for l in linhas.values() if l]))
+        lim = float(amostra_t["LIMIAR_VOLUME_DIA"].iloc[0])
+        for r in amostra_t.itertuples():
+            d = diario[diario["TICKER_B3"].isin(linhas[r.TICKER_ECONOMATICA])].groupby("DATA")["VOLUME"].sum()
+            acima = int((d > lim).sum())
+            janela_cheia = r.LISTAGEM < limite
+            ok = acima == r.PREGOES_ACIMA_LIMIAR and (not janela_cheia or len(dias) == r.PREGOES_JANELA)
+            ok = ok and (r.ELEGIVEL_NEFIN == ((acima > 0.8 * r.PREGOES_JANELA) and r.LISTADA_ANTES_DE_DEZEMBRO))
+            if not ok:
+                divergencias.append({"ANO": ano, "TICKER": r.TICKER_ECONOMATICA, "acima_cotahist": acima,
+                                     "acima_lista": r.PREGOES_ACIMA_LIMIAR, "pregoes_cotahist": len(dias),
+                                     "pregoes_lista": r.PREGOES_JANELA, "elegivel": r.ELEGIVEL_NEFIN})
+        print(f"   {ano} (medido em {ano - 1}): {len(amostra_t)} tickers recontados do COTAHIST, {len(dias)} pregões")
+    if divergencias:
+        print("   DIVERGÊNCIAS:\n" + pd.DataFrame(divergencias).to_string(index=False))
+    return {"ok": viol_t1 == 0 and fora_da_lista == 0 and not divergencias}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--amostra", type=int, default=44)
     ap.add_argument("--semente", type=int, default=20261002)
+    ap.add_argument("--anos-nefin", type=int, default=3, help="anos recontados do COTAHIST no item 5 (padrão: 3)")
     args = ap.parse_args(argv)
     cfg = config.ConfigBacktest.carregar_yaml(REPO_ROOT / "cases" / "E_ranking_valuation" / "config.yaml")
     ctx = estudo.preparar_contexto(cfg)
@@ -214,6 +309,7 @@ def main(argv=None) -> int:
         "PEG": peg_ano_anterior(ins, dem),
         "amostra": amostra(ctx, met, ins, dem, args.amostra, args.semente),
         "presença": presenca(ctx),
+        "universo NEFIN": elegibilidade_anual(painel, args.anos_nefin, args.semente),
     }
     fallback_2010(dem)
     falhou = [k for k, v in resultados.items() if not v["ok"]]
