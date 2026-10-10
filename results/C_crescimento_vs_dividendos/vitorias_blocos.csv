@@ -23,27 +23,99 @@ M_carteira,Crescimento,28.0,11.0,17.0,13.0
 M_carteira,Dividendos,28.0,13.0,17.0,16.0
 M_carteira,Aleatório A x CDI,28.0,11.0,,
 M_carteira,Aleatório A x Ibovespa,28.0,,16.0,
-Q_nenhum_corretagem,Crescimento,28.0,10.0,11.0,11.0
-Q_nenhum_corretagem,Dividendos,28.0,12.0,9.0,17.0
+Q_nenhum_corretagem,Crescimento,28.0,11.0,11.0,11.0
+Q_nenhum_corretagem,Dividendos,28.0,12.0,10.0,17.0
 Q_nenhum_corretagem,Aleatório A x CDI,28.0,12.0,,
-Q_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,11.0,
-Q_acao_corretagem,Crescimento,28.0,12.0,16.0,13.0
-Q_acao_corretagem,Dividendos,28.0,12.0,15.0,15.0
+Q_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem,Crescimento,28.0,12.0,17.0,13.0
+Q_acao_corretagem,Dividendos,28.0,13.0,15.0,15.0
 Q_acao_corretagem,Aleatório A x CDI,28.0,12.0,,
-Q_acao_corretagem,Aleatório A x Ibovespa,28.0,,18.0,
-Q_carteira_corretagem,Crescimento,28.0,12.0,15.0,10.0
-Q_carteira_corretagem,Dividendos,28.0,12.0,17.0,19.0
+Q_acao_corretagem,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem,Crescimento,28.0,12.0,16.0,10.0
+Q_carteira_corretagem,Dividendos,28.0,13.0,18.0,19.0
 Q_carteira_corretagem,Aleatório A x CDI,28.0,12.0,,
 Q_carteira_corretagem,Aleatório A x Ibovespa,28.0,,16.0,
-M_nenhum_corretagem,Crescimento,28.0,9.0,9.0,17.0
+M_nenhum_corretagem,Crescimento,28.0,9.0,10.0,17.0
 M_nenhum_corretagem,Dividendos,28.0,10.0,5.0,14.0
 M_nenhum_corretagem,Aleatório A x CDI,28.0,9.0,,
-M_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,8.0,
-M_acao_corretagem,Crescimento,28.0,12.0,14.0,14.0
-M_acao_corretagem,Dividendos,28.0,13.0,15.0,15.0
+M_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,9.0,
+M_acao_corretagem,Crescimento,28.0,12.0,15.0,14.0
+M_acao_corretagem,Dividendos,28.0,13.0,17.0,15.0
 M_acao_corretagem,Aleatório A x CDI,28.0,12.0,,
-M_acao_corretagem,Aleatório A x Ibovespa,28.0,,16.0,
-M_carteira_corretagem,Crescimento,28.0,11.0,11.0,15.0
-M_carteira_corretagem,Dividendos,28.0,11.0,17.0,16.0
+M_acao_corretagem,Aleatório A x Ibovespa,28.0,,18.0,
+M_carteira_corretagem,Crescimento,28.0,11.0,12.0,15.0
+M_carteira_corretagem,Dividendos,28.0,12.0,17.0,16.0
 M_carteira_corretagem,Aleatório A x CDI,28.0,11.0,,
-M_carteira_corretagem,Aleatório A x Ibovespa,28.0,,13.0,
+M_carteira_corretagem,Aleatório A x Ibovespa,28.0,,14.0,
+Q_nenhum_corretagem_a12000,Crescimento,28.0,11.0,11.0,11.0
+Q_nenhum_corretagem_a12000,Dividendos,28.0,12.0,10.0,17.0
+Q_nenhum_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+Q_nenhum_corretagem_a12000,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem_a12000,Crescimento,28.0,12.0,17.0,13.0
+Q_acao_corretagem_a12000,Dividendos,28.0,13.0,16.0,15.0
+Q_acao_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+Q_acao_corretagem_a12000,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem_a12000,Crescimento,28.0,12.0,16.0,10.0
+Q_carteira_corretagem_a12000,Dividendos,28.0,13.0,19.0,19.0
+Q_carteira_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,28.0,,16.0,
+M_nenhum_corretagem_a12000,Crescimento,28.0,10.0,12.0,16.0
+M_nenhum_corretagem_a12000,Dividendos,28.0,10.0,11.0,15.0
+M_nenhum_corretagem_a12000,Aleatório A x CDI,28.0,10.0,,
+M_nenhum_corretagem_a12000,Aleatório A x Ibovespa,28.0,,12.0,
+M_acao_corretagem_a12000,Crescimento,28.0,12.0,19.0,14.0
+M_acao_corretagem_a12000,Dividendos,28.0,14.0,17.0,15.0
+M_acao_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+M_acao_corretagem_a12000,Aleatório A x Ibovespa,28.0,,19.0,
+M_carteira_corretagem_a12000,Crescimento,28.0,11.0,16.0,14.0
+M_carteira_corretagem_a12000,Dividendos,28.0,13.0,18.0,16.0
+M_carteira_corretagem_a12000,Aleatório A x CDI,28.0,11.0,,
+M_carteira_corretagem_a12000,Aleatório A x Ibovespa,28.0,,17.0,
+Q_nenhum_corretagem_a36000,Crescimento,28.0,11.0,12.0,11.0
+Q_nenhum_corretagem_a36000,Dividendos,28.0,12.0,10.0,17.0
+Q_nenhum_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+Q_nenhum_corretagem_a36000,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem_a36000,Crescimento,28.0,12.0,17.0,13.0
+Q_acao_corretagem_a36000,Dividendos,28.0,13.0,16.0,15.0
+Q_acao_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+Q_acao_corretagem_a36000,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem_a36000,Crescimento,28.0,12.0,16.0,10.0
+Q_carteira_corretagem_a36000,Dividendos,28.0,13.0,19.0,19.0
+Q_carteira_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+Q_carteira_corretagem_a36000,Aleatório A x Ibovespa,28.0,,16.0,
+M_nenhum_corretagem_a36000,Crescimento,28.0,10.0,13.0,13.0
+M_nenhum_corretagem_a36000,Dividendos,28.0,11.0,12.0,15.0
+M_nenhum_corretagem_a36000,Aleatório A x CDI,28.0,10.0,,
+M_nenhum_corretagem_a36000,Aleatório A x Ibovespa,28.0,,12.0,
+M_acao_corretagem_a36000,Crescimento,28.0,12.0,19.0,13.0
+M_acao_corretagem_a36000,Dividendos,28.0,14.0,17.0,15.0
+M_acao_corretagem_a36000,Aleatório A x CDI,28.0,13.0,,
+M_acao_corretagem_a36000,Aleatório A x Ibovespa,28.0,,19.0,
+M_carteira_corretagem_a36000,Crescimento,28.0,11.0,17.0,13.0
+M_carteira_corretagem_a36000,Dividendos,28.0,13.0,18.0,16.0
+M_carteira_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+M_carteira_corretagem_a36000,Aleatório A x Ibovespa,28.0,,17.0,
+Q_nenhum_corretagem_a60000,Crescimento,28.0,11.0,12.0,11.0
+Q_nenhum_corretagem_a60000,Dividendos,28.0,12.0,10.0,17.0
+Q_nenhum_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+Q_nenhum_corretagem_a60000,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem_a60000,Crescimento,28.0,12.0,17.0,13.0
+Q_acao_corretagem_a60000,Dividendos,28.0,13.0,16.0,15.0
+Q_acao_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+Q_acao_corretagem_a60000,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem_a60000,Crescimento,28.0,12.0,16.0,10.0
+Q_carteira_corretagem_a60000,Dividendos,28.0,13.0,19.0,19.0
+Q_carteira_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+Q_carteira_corretagem_a60000,Aleatório A x Ibovespa,28.0,,16.0,
+M_nenhum_corretagem_a60000,Crescimento,28.0,10.0,13.0,14.0
+M_nenhum_corretagem_a60000,Dividendos,28.0,11.0,12.0,15.0
+M_nenhum_corretagem_a60000,Aleatório A x CDI,28.0,10.0,,
+M_nenhum_corretagem_a60000,Aleatório A x Ibovespa,28.0,,12.0,
+M_acao_corretagem_a60000,Crescimento,28.0,12.0,19.0,13.0
+M_acao_corretagem_a60000,Dividendos,28.0,14.0,17.0,15.0
+M_acao_corretagem_a60000,Aleatório A x CDI,28.0,13.0,,
+M_acao_corretagem_a60000,Aleatório A x Ibovespa,28.0,,19.0,
+M_carteira_corretagem_a60000,Crescimento,28.0,11.0,17.0,13.0
+M_carteira_corretagem_a60000,Dividendos,28.0,13.0,18.0,16.0
+M_carteira_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+M_carteira_corretagem_a60000,Aleatório A x Ibovespa,28.0,,17.0,
