@@ -1,6 +1,6 @@
 """
-Métricas de valuation dos estudos E/F (oito das dez pedidas; DCF e NAV
-pendentes) sobre a base final da Economatica (decisões nº42, nº159 e nº167).
+Métricas de valuation dos estudos E/F/G (as oito; DCF e NAV fora do estudo,
+nº222) sobre a base final da Economatica (decisões nº42, nº159 e nº167).
 
 Insumos (decisão nº159, provados contra os Indicadores de Mercado da
 Economatica):
@@ -59,18 +59,6 @@ METADADOS_METRICA = {
     "FCF_YIELD": {"rotulo": "FCF Yield", "forma_ranking": "FCF/VM"},
     "PEG": {"rotulo": "PEG", "forma_ranking": "100·g·E/P"},
     "LUCRO_RESIDUAL": {"rotulo": "Lucro Residual", "forma_ranking": "LR (R$)"},
-}
-
-# Métricas pedidas que ficam de fora -- ver decisão nº42 (a Economatica não
-# muda o motivo: não traz custo de capital por empresa nem consenso de
-# crescimento, nem valor justo dos ativos).
-METRICAS_PENDENTES = {
-    "DCF": "Falta taxa de desconto (WACC) específica por empresa e uma estimativa explícita de crescimento "
-    "futuro (consenso de analistas ou plano de negócio); extrapolar o crescimento histórico para uma "
-    "perpetuidade sem esses dois insumos é instável (r-g perto de zero explode o valor).",
-    "NAV": "Falta valor justo dos ativos (imóveis, participações não consolidadas, concessões). A única "
-    "aproximação disponível é o patrimônio líquido contábil, o mesmo dado do P/VPA -- seria testar o P/VPA "
-    "com outro nome.",
 }
 
 # Colunas da base final usadas aqui.
