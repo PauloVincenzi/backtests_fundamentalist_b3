@@ -195,7 +195,7 @@ class Variante:
     selecionar: Callable[[Contexto], Callable] | None = None
     mecanismo: str = "nunca_vende"  # ou "rotativa" (decisão nº48)
     deterministico: bool = False  # 1 simulação basta (nº167)
-    pendente: str | None = None  # motivo, sem simulação (DCF/NAV, nº42)
+    pendente: str | None = None  # motivo, sem simulação (mecanismo genérico; sem uso desde a nº222)
     familia: str = ""  # família de testes do Romano-Wolf (nº192)
     regra_venda: dict | None = None  # motor rotativo (nº220): None = a do estudo (`regra_venda` do config.yaml)
 
@@ -299,7 +299,6 @@ def variantes_do_estudo(cfg: config_mod.ConfigBacktest) -> list[Variante]:
         mecanismo = "rotativa" if tipo == "ranking_rotativo" else "nunca_vende"
         metricas = cfg.extra.get("metricas", valuation.METRICAS_COMPUTAVEIS)
         vs = [variante_ranking(m, mecanismo) for m in metricas]
-        vs += [variante_pendente(k, k, motivo) for k, motivo in valuation.METRICAS_PENDENTES.items()]
         if mecanismo == "rotativa" and cfg.extra.get("regua_f"):
             vs += [variante_f_na_metrica(m) for m in metricas]
         return vs
