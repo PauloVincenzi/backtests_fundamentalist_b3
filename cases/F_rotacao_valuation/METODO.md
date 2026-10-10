@@ -28,7 +28,8 @@
 O mesmo do E, sem nenhuma diferença: as 8 métricas na forma de rendimento,
 com as mesmas colunas, cascatas, gates, pisos e tetos (ver o `METODO.md` do E,
 seção 3); top N do ranking do mês, empate pela ordem do ticker; DCF e NAV
-pendentes. A única diferença para o E é o mecanismo da carteira (seções 4–5).
+fora do estudo (o DCF está no H; o NAV não tem dado — nº222). A única
+diferença para o E é o mecanismo da carteira (seções 4–5).
 
 ## 4. Regra de compra
 
