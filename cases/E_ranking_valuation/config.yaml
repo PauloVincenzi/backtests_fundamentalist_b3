@@ -4,8 +4,8 @@ tipo: ranking
 descricao: >
   Uma variante por métrica de valuation: a cada rodada compra as N empresas
   mais baratas pela métrica (ranking determinístico, 1 simulação), nunca
-  vende. DCF e NAV ficam pendentes (dado externo -- nº42). Referência: o
-  aleatório A na mesma janela.
+  vende. DCF e NAV ficam fora do estudo (o DCF está no H; o NAV não tem dado
+  -- nº222). Referência: o aleatório A na mesma janela.
 periodo_inicio: "1997-01"
 periodo_fim: "2025-12"
 n: 10                     # 1 <= n <= 40 -- empresas compradas por rodada
