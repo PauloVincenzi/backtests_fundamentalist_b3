@@ -363,11 +363,11 @@ recusa arquivo de outro universo. Detalhes nas decisões nº118 e nº119 de
 ## Status
 
 O motor lê a base Economatica (`data/base_final/`), roda os 12 cenários por
-estudo e tem suíte de testes em `src/tests/`. Os Estudos A–F rodam ponta a
+estudo e tem suíte de testes em `src/tests/`. Os Estudos A–G rodam ponta a
 ponta na janela 1997-01 a 2025-12, com resultado em `results/` e na
-interface única da raiz; o G está implementado e entra no resultado na
-próxima exportação. DCF e NAV ficam fora do E e do F (nº42); na fase
-fundamentalista, o DCF sai e o NAV depende do dado de participações (nº197).
+interface única da raiz. DCF e NAV ficam fora do E, do F e do G (nº222): o
+DCF por value drivers é um método de valor justo do H (nº205), e o NAV não tem
+dado de participações (nº216).
 Para o estado exato de cada módulo, cada estudo e cada decisão — e
 para os resultados — ver `DECISOES.md`, que é o único lugar deste projeto
 onde esse histórico é mantido.
