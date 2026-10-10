@@ -1,145 +1,361 @@
 cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
-Q_nenhum,Bens Industriais,28.0,8.0,13.0,15.0
+Q_nenhum,Bens Industriais,28.0,7.0,13.0,15.0
 Q_nenhum,Comunicações,28.0,8.0,6.0,7.0
 Q_nenhum,Consumo Cíclico,28.0,12.0,11.0,14.0
 Q_nenhum,Consumo não Cíclico,28.0,18.0,16.0,15.0
 Q_nenhum,Financeiro,28.0,13.0,16.0,19.0
 Q_nenhum,Materiais Básicos,28.0,11.0,13.0,13.0
 Q_nenhum,"Petróleo, Gás e Biocombustíveis",28.0,14.0,14.0,14.0
-Q_nenhum,Saúde,28.0,11.0,14.0,15.0
+Q_nenhum,Saúde,28.0,10.0,14.0,15.0
 Q_nenhum,Tecnologia da Informação,28.0,10.0,15.0,16.0
 Q_nenhum,Utilidade Pública,28.0,11.0,13.0,14.0
 Q_nenhum,Aleatório A x CDI,28.0,12.0,,
 Q_nenhum,Aleatório A x Ibovespa,28.0,,13.0,
-Q_acao,Bens Industriais,28.0,9.0,14.0,13.0
+Q_acao,Bens Industriais,28.0,8.0,14.0,13.0
 Q_acao,Comunicações,28.0,10.0,9.0,8.0
 Q_acao,Consumo Cíclico,28.0,13.0,11.0,12.0
 Q_acao,Consumo não Cíclico,28.0,20.0,17.0,14.0
 Q_acao,Financeiro,28.0,15.0,21.0,19.0
 Q_acao,Materiais Básicos,28.0,13.0,14.0,13.0
 Q_acao,"Petróleo, Gás e Biocombustíveis",28.0,17.0,17.0,15.0
-Q_acao,Saúde,28.0,11.0,14.0,15.0
+Q_acao,Saúde,28.0,10.0,14.0,15.0
 Q_acao,Tecnologia da Informação,28.0,10.0,15.0,16.0
 Q_acao,Utilidade Pública,28.0,14.0,17.0,13.0
 Q_acao,Aleatório A x CDI,28.0,12.0,,
 Q_acao,Aleatório A x Ibovespa,28.0,,18.0,
-Q_carteira,Bens Industriais,28.0,10.0,15.0,14.0
+Q_carteira,Bens Industriais,28.0,9.0,15.0,14.0
 Q_carteira,Comunicações,28.0,10.0,8.0,7.0
 Q_carteira,Consumo Cíclico,28.0,13.0,13.0,13.0
 Q_carteira,Consumo não Cíclico,28.0,20.0,17.0,14.0
 Q_carteira,Financeiro,28.0,14.0,19.0,19.0
 Q_carteira,Materiais Básicos,28.0,11.0,13.0,14.0
 Q_carteira,"Petróleo, Gás e Biocombustíveis",28.0,15.0,19.0,16.0
-Q_carteira,Saúde,28.0,11.0,15.0,14.0
+Q_carteira,Saúde,28.0,10.0,15.0,14.0
 Q_carteira,Tecnologia da Informação,28.0,11.0,16.0,16.0
 Q_carteira,Utilidade Pública,28.0,13.0,18.0,15.0
 Q_carteira,Aleatório A x CDI,28.0,12.0,,
 Q_carteira,Aleatório A x Ibovespa,28.0,,16.0,
-M_nenhum,Bens Industriais,28.0,9.0,11.0,15.0
+M_nenhum,Bens Industriais,28.0,8.0,10.0,15.0
 M_nenhum,Comunicações,28.0,11.0,7.0,7.0
-M_nenhum,Consumo Cíclico,28.0,11.0,12.0,12.0
+M_nenhum,Consumo Cíclico,28.0,10.0,12.0,12.0
 M_nenhum,Consumo não Cíclico,28.0,15.0,16.0,17.0
 M_nenhum,Financeiro,28.0,11.0,19.0,19.0
 M_nenhum,Materiais Básicos,28.0,11.0,13.0,13.0
 M_nenhum,"Petróleo, Gás e Biocombustíveis",28.0,13.0,14.0,16.0
-M_nenhum,Saúde,28.0,10.0,16.0,15.0
-M_nenhum,Tecnologia da Informação,28.0,9.0,17.0,17.0
+M_nenhum,Saúde,28.0,8.0,16.0,15.0
+M_nenhum,Tecnologia da Informação,28.0,6.0,17.0,17.0
 M_nenhum,Utilidade Pública,28.0,8.0,13.0,17.0
 M_nenhum,Aleatório A x CDI,28.0,10.0,,
 M_nenhum,Aleatório A x Ibovespa,28.0,,12.0,
-M_acao,Bens Industriais,28.0,9.0,13.0,12.0
+M_acao,Bens Industriais,28.0,8.0,13.0,12.0
 M_acao,Comunicações,28.0,11.0,8.0,7.0
-M_acao,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_acao,Consumo Cíclico,28.0,11.0,13.0,12.0
 M_acao,Consumo não Cíclico,28.0,16.0,17.0,16.0
 M_acao,Financeiro,28.0,13.0,21.0,20.0
 M_acao,Materiais Básicos,28.0,14.0,14.0,14.0
 M_acao,"Petróleo, Gás e Biocombustíveis",28.0,15.0,18.0,16.0
-M_acao,Saúde,28.0,10.0,16.0,14.0
-M_acao,Tecnologia da Informação,28.0,9.0,18.0,16.0
+M_acao,Saúde,28.0,8.0,16.0,14.0
+M_acao,Tecnologia da Informação,28.0,6.0,18.0,16.0
 M_acao,Utilidade Pública,28.0,11.0,18.0,16.0
 M_acao,Aleatório A x CDI,28.0,13.0,,
 M_acao,Aleatório A x Ibovespa,28.0,,19.0,
-M_carteira,Bens Industriais,28.0,10.0,14.0,13.0
+M_carteira,Bens Industriais,28.0,9.0,14.0,13.0
 M_carteira,Comunicações,28.0,11.0,8.0,5.0
-M_carteira,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_carteira,Consumo Cíclico,28.0,11.0,13.0,12.0
 M_carteira,Consumo não Cíclico,28.0,16.0,17.0,16.0
 M_carteira,Financeiro,28.0,12.0,21.0,19.0
 M_carteira,Materiais Básicos,28.0,13.0,14.0,16.0
 M_carteira,"Petróleo, Gás e Biocombustíveis",28.0,14.0,17.0,15.0
-M_carteira,Saúde,28.0,10.0,16.0,15.0
-M_carteira,Tecnologia da Informação,28.0,10.0,17.0,18.0
+M_carteira,Saúde,28.0,8.0,16.0,15.0
+M_carteira,Tecnologia da Informação,28.0,7.0,17.0,18.0
 M_carteira,Utilidade Pública,28.0,11.0,16.0,16.0
 M_carteira,Aleatório A x CDI,28.0,11.0,,
 M_carteira,Aleatório A x Ibovespa,28.0,,16.0,
-Q_nenhum_corretagem,Bens Industriais,28.0,8.0,12.0,15.0
+Q_nenhum_corretagem,Bens Industriais,28.0,11.0,13.0,15.0
 Q_nenhum_corretagem,Comunicações,28.0,8.0,5.0,7.0
-Q_nenhum_corretagem,Consumo Cíclico,28.0,12.0,11.0,14.0
-Q_nenhum_corretagem,Consumo não Cíclico,28.0,17.0,16.0,15.0
+Q_nenhum_corretagem,Consumo Cíclico,28.0,13.0,11.0,14.0
+Q_nenhum_corretagem,Consumo não Cíclico,28.0,18.0,17.0,15.0
 Q_nenhum_corretagem,Financeiro,28.0,13.0,15.0,19.0
 Q_nenhum_corretagem,Materiais Básicos,28.0,11.0,13.0,13.0
-Q_nenhum_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,13.0,13.0,14.0
-Q_nenhum_corretagem,Saúde,28.0,11.0,14.0,15.0
-Q_nenhum_corretagem,Tecnologia da Informação,28.0,10.0,15.0,16.0
+Q_nenhum_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,14.0,13.0,14.0
+Q_nenhum_corretagem,Saúde,28.0,17.0,14.0,15.0
+Q_nenhum_corretagem,Tecnologia da Informação,28.0,18.0,15.0,16.0
 Q_nenhum_corretagem,Utilidade Pública,28.0,11.0,13.0,14.0
 Q_nenhum_corretagem,Aleatório A x CDI,28.0,12.0,,
-Q_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,11.0,
-Q_acao_corretagem,Bens Industriais,28.0,9.0,14.0,13.0
+Q_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem,Bens Industriais,28.0,12.0,14.0,13.0
 Q_acao_corretagem,Comunicações,28.0,9.0,9.0,8.0
-Q_acao_corretagem,Consumo Cíclico,28.0,13.0,11.0,12.0
-Q_acao_corretagem,Consumo não Cíclico,28.0,19.0,17.0,14.0
+Q_acao_corretagem,Consumo Cíclico,28.0,14.0,12.0,12.0
+Q_acao_corretagem,Consumo não Cíclico,28.0,20.0,17.0,14.0
 Q_acao_corretagem,Financeiro,28.0,15.0,21.0,19.0
 Q_acao_corretagem,Materiais Básicos,28.0,13.0,14.0,13.0
-Q_acao_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,17.0,16.0,16.0
-Q_acao_corretagem,Saúde,28.0,11.0,14.0,15.0
-Q_acao_corretagem,Tecnologia da Informação,28.0,10.0,15.0,16.0
-Q_acao_corretagem,Utilidade Pública,28.0,13.0,17.0,13.0
+Q_acao_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,17.0,17.0,16.0
+Q_acao_corretagem,Saúde,28.0,17.0,15.0,15.0
+Q_acao_corretagem,Tecnologia da Informação,28.0,18.0,16.0,16.0
+Q_acao_corretagem,Utilidade Pública,28.0,14.0,17.0,13.0
 Q_acao_corretagem,Aleatório A x CDI,28.0,12.0,,
-Q_acao_corretagem,Aleatório A x Ibovespa,28.0,,18.0,
-Q_carteira_corretagem,Bens Industriais,28.0,10.0,15.0,14.0
+Q_acao_corretagem,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem,Bens Industriais,28.0,13.0,15.0,14.0
 Q_carteira_corretagem,Comunicações,28.0,8.0,8.0,7.0
-Q_carteira_corretagem,Consumo Cíclico,28.0,13.0,12.0,13.0
-Q_carteira_corretagem,Consumo não Cíclico,28.0,19.0,17.0,14.0
-Q_carteira_corretagem,Financeiro,28.0,14.0,19.0,19.0
+Q_carteira_corretagem,Consumo Cíclico,28.0,14.0,13.0,13.0
+Q_carteira_corretagem,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_carteira_corretagem,Financeiro,28.0,15.0,20.0,19.0
 Q_carteira_corretagem,Materiais Básicos,28.0,11.0,13.0,14.0
-Q_carteira_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,15.0,18.0,16.0
-Q_carteira_corretagem,Saúde,28.0,11.0,15.0,14.0
-Q_carteira_corretagem,Tecnologia da Informação,28.0,11.0,16.0,16.0
+Q_carteira_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,15.0,19.0,16.0
+Q_carteira_corretagem,Saúde,28.0,17.0,15.0,14.0
+Q_carteira_corretagem,Tecnologia da Informação,28.0,19.0,16.0,16.0
 Q_carteira_corretagem,Utilidade Pública,28.0,13.0,18.0,14.0
 Q_carteira_corretagem,Aleatório A x CDI,28.0,12.0,,
 Q_carteira_corretagem,Aleatório A x Ibovespa,28.0,,16.0,
-M_nenhum_corretagem,Bens Industriais,28.0,9.0,11.0,13.0
-M_nenhum_corretagem,Comunicações,28.0,7.0,6.0,7.0
-M_nenhum_corretagem,Consumo Cíclico,28.0,10.0,12.0,13.0
+M_nenhum_corretagem,Bens Industriais,28.0,12.0,11.0,13.0
+M_nenhum_corretagem,Comunicações,28.0,8.0,6.0,7.0
+M_nenhum_corretagem,Consumo Cíclico,28.0,12.0,12.0,13.0
 M_nenhum_corretagem,Consumo não Cíclico,28.0,15.0,16.0,17.0
-M_nenhum_corretagem,Financeiro,28.0,11.0,17.0,19.0
+M_nenhum_corretagem,Financeiro,28.0,11.0,19.0,19.0
 M_nenhum_corretagem,Materiais Básicos,28.0,11.0,12.0,14.0
 M_nenhum_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,13.0,13.0,16.0
-M_nenhum_corretagem,Saúde,28.0,10.0,16.0,16.0
-M_nenhum_corretagem,Tecnologia da Informação,28.0,8.0,17.0,19.0
+M_nenhum_corretagem,Saúde,28.0,16.0,16.0,16.0
+M_nenhum_corretagem,Tecnologia da Informação,28.0,16.0,18.0,19.0
 M_nenhum_corretagem,Utilidade Pública,28.0,8.0,13.0,18.0
 M_nenhum_corretagem,Aleatório A x CDI,28.0,9.0,,
-M_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,8.0,
-M_acao_corretagem,Bens Industriais,28.0,9.0,12.0,13.0
+M_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,9.0,
+M_acao_corretagem,Bens Industriais,28.0,12.0,13.0,13.0
 M_acao_corretagem,Comunicações,28.0,9.0,7.0,8.0
-M_acao_corretagem,Consumo Cíclico,28.0,11.0,12.0,13.0
+M_acao_corretagem,Consumo Cíclico,28.0,12.0,12.0,13.0
 M_acao_corretagem,Consumo não Cíclico,28.0,16.0,16.0,16.0
 M_acao_corretagem,Financeiro,28.0,13.0,20.0,19.0
-M_acao_corretagem,Materiais Básicos,28.0,13.0,14.0,15.0
+M_acao_corretagem,Materiais Básicos,28.0,14.0,15.0,15.0
 M_acao_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,15.0,17.0,17.0
-M_acao_corretagem,Saúde,28.0,10.0,16.0,15.0
-M_acao_corretagem,Tecnologia da Informação,28.0,8.0,18.0,19.0
+M_acao_corretagem,Saúde,28.0,16.0,16.0,15.0
+M_acao_corretagem,Tecnologia da Informação,28.0,16.0,19.0,19.0
 M_acao_corretagem,Utilidade Pública,28.0,11.0,17.0,15.0
 M_acao_corretagem,Aleatório A x CDI,28.0,12.0,,
-M_acao_corretagem,Aleatório A x Ibovespa,28.0,,16.0,
-M_carteira_corretagem,Bens Industriais,28.0,10.0,12.0,13.0
+M_acao_corretagem,Aleatório A x Ibovespa,28.0,,18.0,
+M_carteira_corretagem,Bens Industriais,28.0,13.0,13.0,13.0
 M_carteira_corretagem,Comunicações,28.0,11.0,7.0,6.0
-M_carteira_corretagem,Consumo Cíclico,28.0,11.0,12.0,13.0
+M_carteira_corretagem,Consumo Cíclico,28.0,12.0,12.0,13.0
 M_carteira_corretagem,Consumo não Cíclico,28.0,16.0,16.0,16.0
 M_carteira_corretagem,Financeiro,28.0,12.0,20.0,19.0
-M_carteira_corretagem,Materiais Básicos,28.0,12.0,14.0,16.0
+M_carteira_corretagem,Materiais Básicos,28.0,13.0,14.0,16.0
 M_carteira_corretagem,"Petróleo, Gás e Biocombustíveis",28.0,14.0,16.0,15.0
-M_carteira_corretagem,Saúde,28.0,10.0,16.0,15.0
-M_carteira_corretagem,Tecnologia da Informação,28.0,8.0,18.0,18.0
+M_carteira_corretagem,Saúde,28.0,16.0,16.0,15.0
+M_carteira_corretagem,Tecnologia da Informação,28.0,17.0,18.0,18.0
 M_carteira_corretagem,Utilidade Pública,28.0,10.0,16.0,18.0
 M_carteira_corretagem,Aleatório A x CDI,28.0,11.0,,
-M_carteira_corretagem,Aleatório A x Ibovespa,28.0,,13.0,
+M_carteira_corretagem,Aleatório A x Ibovespa,28.0,,14.0,
+Q_nenhum_corretagem_a12000,Bens Industriais,28.0,11.0,13.0,15.0
+Q_nenhum_corretagem_a12000,Comunicações,28.0,8.0,6.0,7.0
+Q_nenhum_corretagem_a12000,Consumo Cíclico,28.0,13.0,11.0,14.0
+Q_nenhum_corretagem_a12000,Consumo não Cíclico,28.0,18.0,17.0,15.0
+Q_nenhum_corretagem_a12000,Financeiro,28.0,13.0,16.0,19.0
+Q_nenhum_corretagem_a12000,Materiais Básicos,28.0,11.0,13.0,13.0
+Q_nenhum_corretagem_a12000,"Petróleo, Gás e Biocombustíveis",28.0,14.0,14.0,14.0
+Q_nenhum_corretagem_a12000,Saúde,28.0,17.0,14.0,15.0
+Q_nenhum_corretagem_a12000,Tecnologia da Informação,28.0,18.0,15.0,16.0
+Q_nenhum_corretagem_a12000,Utilidade Pública,28.0,11.0,13.0,14.0
+Q_nenhum_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+Q_nenhum_corretagem_a12000,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem_a12000,Bens Industriais,28.0,12.0,14.0,13.0
+Q_acao_corretagem_a12000,Comunicações,28.0,10.0,9.0,8.0
+Q_acao_corretagem_a12000,Consumo Cíclico,28.0,14.0,12.0,12.0
+Q_acao_corretagem_a12000,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_acao_corretagem_a12000,Financeiro,28.0,16.0,21.0,19.0
+Q_acao_corretagem_a12000,Materiais Básicos,28.0,13.0,14.0,13.0
+Q_acao_corretagem_a12000,"Petróleo, Gás e Biocombustíveis",28.0,17.0,17.0,16.0
+Q_acao_corretagem_a12000,Saúde,28.0,17.0,15.0,15.0
+Q_acao_corretagem_a12000,Tecnologia da Informação,28.0,18.0,16.0,16.0
+Q_acao_corretagem_a12000,Utilidade Pública,28.0,14.0,17.0,13.0
+Q_acao_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+Q_acao_corretagem_a12000,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem_a12000,Bens Industriais,28.0,13.0,15.0,14.0
+Q_carteira_corretagem_a12000,Comunicações,28.0,10.0,8.0,7.0
+Q_carteira_corretagem_a12000,Consumo Cíclico,28.0,14.0,13.0,13.0
+Q_carteira_corretagem_a12000,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_carteira_corretagem_a12000,Financeiro,28.0,15.0,20.0,19.0
+Q_carteira_corretagem_a12000,Materiais Básicos,28.0,11.0,13.0,14.0
+Q_carteira_corretagem_a12000,"Petróleo, Gás e Biocombustíveis",28.0,15.0,19.0,16.0
+Q_carteira_corretagem_a12000,Saúde,28.0,17.0,15.0,14.0
+Q_carteira_corretagem_a12000,Tecnologia da Informação,28.0,19.0,16.0,16.0
+Q_carteira_corretagem_a12000,Utilidade Pública,28.0,14.0,18.0,14.0
+Q_carteira_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,28.0,,16.0,
+M_nenhum_corretagem_a12000,Bens Industriais,28.0,12.0,11.0,13.0
+M_nenhum_corretagem_a12000,Comunicações,28.0,10.0,6.0,7.0
+M_nenhum_corretagem_a12000,Consumo Cíclico,28.0,12.0,12.0,13.0
+M_nenhum_corretagem_a12000,Consumo não Cíclico,28.0,15.0,16.0,17.0
+M_nenhum_corretagem_a12000,Financeiro,28.0,11.0,19.0,18.0
+M_nenhum_corretagem_a12000,Materiais Básicos,28.0,11.0,12.0,13.0
+M_nenhum_corretagem_a12000,"Petróleo, Gás e Biocombustíveis",28.0,13.0,13.0,16.0
+M_nenhum_corretagem_a12000,Saúde,28.0,16.0,16.0,15.0
+M_nenhum_corretagem_a12000,Tecnologia da Informação,28.0,16.0,18.0,18.0
+M_nenhum_corretagem_a12000,Utilidade Pública,28.0,8.0,13.0,17.0
+M_nenhum_corretagem_a12000,Aleatório A x CDI,28.0,10.0,,
+M_nenhum_corretagem_a12000,Aleatório A x Ibovespa,28.0,,12.0,
+M_acao_corretagem_a12000,Bens Industriais,28.0,12.0,13.0,13.0
+M_acao_corretagem_a12000,Comunicações,28.0,12.0,8.0,7.0
+M_acao_corretagem_a12000,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_acao_corretagem_a12000,Consumo não Cíclico,28.0,16.0,16.0,16.0
+M_acao_corretagem_a12000,Financeiro,28.0,13.0,20.0,19.0
+M_acao_corretagem_a12000,Materiais Básicos,28.0,14.0,14.0,15.0
+M_acao_corretagem_a12000,"Petróleo, Gás e Biocombustíveis",28.0,15.0,17.0,17.0
+M_acao_corretagem_a12000,Saúde,28.0,16.0,16.0,15.0
+M_acao_corretagem_a12000,Tecnologia da Informação,28.0,16.0,19.0,18.0
+M_acao_corretagem_a12000,Utilidade Pública,28.0,11.0,17.0,16.0
+M_acao_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
+M_acao_corretagem_a12000,Aleatório A x Ibovespa,28.0,,19.0,
+M_carteira_corretagem_a12000,Bens Industriais,28.0,13.0,14.0,13.0
+M_carteira_corretagem_a12000,Comunicações,28.0,11.0,8.0,5.0
+M_carteira_corretagem_a12000,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_carteira_corretagem_a12000,Consumo não Cíclico,28.0,16.0,16.0,16.0
+M_carteira_corretagem_a12000,Financeiro,28.0,12.0,20.0,19.0
+M_carteira_corretagem_a12000,Materiais Básicos,28.0,13.0,14.0,15.0
+M_carteira_corretagem_a12000,"Petróleo, Gás e Biocombustíveis",28.0,14.0,16.0,15.0
+M_carteira_corretagem_a12000,Saúde,28.0,16.0,16.0,15.0
+M_carteira_corretagem_a12000,Tecnologia da Informação,28.0,17.0,18.0,18.0
+M_carteira_corretagem_a12000,Utilidade Pública,28.0,11.0,17.0,17.0
+M_carteira_corretagem_a12000,Aleatório A x CDI,28.0,11.0,,
+M_carteira_corretagem_a12000,Aleatório A x Ibovespa,28.0,,17.0,
+Q_nenhum_corretagem_a36000,Bens Industriais,28.0,11.0,13.0,15.0
+Q_nenhum_corretagem_a36000,Comunicações,28.0,8.0,6.0,7.0
+Q_nenhum_corretagem_a36000,Consumo Cíclico,28.0,13.0,12.0,14.0
+Q_nenhum_corretagem_a36000,Consumo não Cíclico,28.0,18.0,17.0,15.0
+Q_nenhum_corretagem_a36000,Financeiro,28.0,13.0,16.0,19.0
+Q_nenhum_corretagem_a36000,Materiais Básicos,28.0,11.0,13.0,13.0
+Q_nenhum_corretagem_a36000,"Petróleo, Gás e Biocombustíveis",28.0,14.0,14.0,14.0
+Q_nenhum_corretagem_a36000,Saúde,28.0,17.0,14.0,15.0
+Q_nenhum_corretagem_a36000,Tecnologia da Informação,28.0,18.0,15.0,16.0
+Q_nenhum_corretagem_a36000,Utilidade Pública,28.0,11.0,13.0,14.0
+Q_nenhum_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+Q_nenhum_corretagem_a36000,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem_a36000,Bens Industriais,28.0,12.0,14.0,13.0
+Q_acao_corretagem_a36000,Comunicações,28.0,10.0,9.0,8.0
+Q_acao_corretagem_a36000,Consumo Cíclico,28.0,14.0,12.0,12.0
+Q_acao_corretagem_a36000,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_acao_corretagem_a36000,Financeiro,28.0,16.0,21.0,19.0
+Q_acao_corretagem_a36000,Materiais Básicos,28.0,13.0,14.0,13.0
+Q_acao_corretagem_a36000,"Petróleo, Gás e Biocombustíveis",28.0,17.0,17.0,15.0
+Q_acao_corretagem_a36000,Saúde,28.0,17.0,15.0,15.0
+Q_acao_corretagem_a36000,Tecnologia da Informação,28.0,18.0,16.0,16.0
+Q_acao_corretagem_a36000,Utilidade Pública,28.0,14.0,17.0,13.0
+Q_acao_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+Q_acao_corretagem_a36000,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem_a36000,Bens Industriais,28.0,13.0,15.0,14.0
+Q_carteira_corretagem_a36000,Comunicações,28.0,10.0,8.0,7.0
+Q_carteira_corretagem_a36000,Consumo Cíclico,28.0,14.0,13.0,13.0
+Q_carteira_corretagem_a36000,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_carteira_corretagem_a36000,Financeiro,28.0,15.0,20.0,19.0
+Q_carteira_corretagem_a36000,Materiais Básicos,28.0,11.0,14.0,14.0
+Q_carteira_corretagem_a36000,"Petróleo, Gás e Biocombustíveis",28.0,15.0,19.0,16.0
+Q_carteira_corretagem_a36000,Saúde,28.0,17.0,15.0,14.0
+Q_carteira_corretagem_a36000,Tecnologia da Informação,28.0,19.0,16.0,16.0
+Q_carteira_corretagem_a36000,Utilidade Pública,28.0,14.0,18.0,15.0
+Q_carteira_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+Q_carteira_corretagem_a36000,Aleatório A x Ibovespa,28.0,,16.0,
+M_nenhum_corretagem_a36000,Bens Industriais,28.0,12.0,11.0,13.0
+M_nenhum_corretagem_a36000,Comunicações,28.0,11.0,7.0,7.0
+M_nenhum_corretagem_a36000,Consumo Cíclico,28.0,12.0,12.0,13.0
+M_nenhum_corretagem_a36000,Consumo não Cíclico,28.0,15.0,16.0,17.0
+M_nenhum_corretagem_a36000,Financeiro,28.0,11.0,19.0,18.0
+M_nenhum_corretagem_a36000,Materiais Básicos,28.0,11.0,13.0,13.0
+M_nenhum_corretagem_a36000,"Petróleo, Gás e Biocombustíveis",28.0,13.0,14.0,16.0
+M_nenhum_corretagem_a36000,Saúde,28.0,16.0,16.0,15.0
+M_nenhum_corretagem_a36000,Tecnologia da Informação,28.0,16.0,18.0,17.0
+M_nenhum_corretagem_a36000,Utilidade Pública,28.0,8.0,13.0,17.0
+M_nenhum_corretagem_a36000,Aleatório A x CDI,28.0,10.0,,
+M_nenhum_corretagem_a36000,Aleatório A x Ibovespa,28.0,,12.0,
+M_acao_corretagem_a36000,Bens Industriais,28.0,12.0,13.0,13.0
+M_acao_corretagem_a36000,Comunicações,28.0,12.0,8.0,7.0
+M_acao_corretagem_a36000,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_acao_corretagem_a36000,Consumo não Cíclico,28.0,16.0,16.0,16.0
+M_acao_corretagem_a36000,Financeiro,28.0,13.0,20.0,19.0
+M_acao_corretagem_a36000,Materiais Básicos,28.0,14.0,14.0,15.0
+M_acao_corretagem_a36000,"Petróleo, Gás e Biocombustíveis",28.0,15.0,17.0,17.0
+M_acao_corretagem_a36000,Saúde,28.0,16.0,16.0,15.0
+M_acao_corretagem_a36000,Tecnologia da Informação,28.0,16.0,19.0,17.0
+M_acao_corretagem_a36000,Utilidade Pública,28.0,11.0,18.0,16.0
+M_acao_corretagem_a36000,Aleatório A x CDI,28.0,13.0,,
+M_acao_corretagem_a36000,Aleatório A x Ibovespa,28.0,,19.0,
+M_carteira_corretagem_a36000,Bens Industriais,28.0,13.0,14.0,13.0
+M_carteira_corretagem_a36000,Comunicações,28.0,11.0,8.0,5.0
+M_carteira_corretagem_a36000,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_carteira_corretagem_a36000,Consumo não Cíclico,28.0,16.0,16.0,16.0
+M_carteira_corretagem_a36000,Financeiro,28.0,12.0,20.0,19.0
+M_carteira_corretagem_a36000,Materiais Básicos,28.0,13.0,14.0,15.0
+M_carteira_corretagem_a36000,"Petróleo, Gás e Biocombustíveis",28.0,14.0,16.0,15.0
+M_carteira_corretagem_a36000,Saúde,28.0,16.0,16.0,15.0
+M_carteira_corretagem_a36000,Tecnologia da Informação,28.0,17.0,18.0,18.0
+M_carteira_corretagem_a36000,Utilidade Pública,28.0,11.0,17.0,16.0
+M_carteira_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
+M_carteira_corretagem_a36000,Aleatório A x Ibovespa,28.0,,17.0,
+Q_nenhum_corretagem_a60000,Bens Industriais,28.0,11.0,13.0,15.0
+Q_nenhum_corretagem_a60000,Comunicações,28.0,8.0,6.0,7.0
+Q_nenhum_corretagem_a60000,Consumo Cíclico,28.0,13.0,12.0,14.0
+Q_nenhum_corretagem_a60000,Consumo não Cíclico,28.0,18.0,17.0,15.0
+Q_nenhum_corretagem_a60000,Financeiro,28.0,13.0,16.0,19.0
+Q_nenhum_corretagem_a60000,Materiais Básicos,28.0,11.0,13.0,13.0
+Q_nenhum_corretagem_a60000,"Petróleo, Gás e Biocombustíveis",28.0,14.0,14.0,14.0
+Q_nenhum_corretagem_a60000,Saúde,28.0,17.0,14.0,15.0
+Q_nenhum_corretagem_a60000,Tecnologia da Informação,28.0,18.0,15.0,16.0
+Q_nenhum_corretagem_a60000,Utilidade Pública,28.0,11.0,13.0,14.0
+Q_nenhum_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+Q_nenhum_corretagem_a60000,Aleatório A x Ibovespa,28.0,,14.0,
+Q_acao_corretagem_a60000,Bens Industriais,28.0,12.0,14.0,13.0
+Q_acao_corretagem_a60000,Comunicações,28.0,10.0,9.0,8.0
+Q_acao_corretagem_a60000,Consumo Cíclico,28.0,14.0,12.0,12.0
+Q_acao_corretagem_a60000,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_acao_corretagem_a60000,Financeiro,28.0,16.0,21.0,19.0
+Q_acao_corretagem_a60000,Materiais Básicos,28.0,13.0,14.0,13.0
+Q_acao_corretagem_a60000,"Petróleo, Gás e Biocombustíveis",28.0,17.0,17.0,15.0
+Q_acao_corretagem_a60000,Saúde,28.0,17.0,15.0,15.0
+Q_acao_corretagem_a60000,Tecnologia da Informação,28.0,18.0,16.0,16.0
+Q_acao_corretagem_a60000,Utilidade Pública,28.0,14.0,17.0,13.0
+Q_acao_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+Q_acao_corretagem_a60000,Aleatório A x Ibovespa,28.0,,19.0,
+Q_carteira_corretagem_a60000,Bens Industriais,28.0,13.0,15.0,14.0
+Q_carteira_corretagem_a60000,Comunicações,28.0,10.0,8.0,7.0
+Q_carteira_corretagem_a60000,Consumo Cíclico,28.0,14.0,13.0,13.0
+Q_carteira_corretagem_a60000,Consumo não Cíclico,28.0,20.0,17.0,14.0
+Q_carteira_corretagem_a60000,Financeiro,28.0,15.0,20.0,19.0
+Q_carteira_corretagem_a60000,Materiais Básicos,28.0,12.0,14.0,14.0
+Q_carteira_corretagem_a60000,"Petróleo, Gás e Biocombustíveis",28.0,15.0,19.0,16.0
+Q_carteira_corretagem_a60000,Saúde,28.0,17.0,15.0,14.0
+Q_carteira_corretagem_a60000,Tecnologia da Informação,28.0,19.0,16.0,16.0
+Q_carteira_corretagem_a60000,Utilidade Pública,28.0,14.0,18.0,15.0
+Q_carteira_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+Q_carteira_corretagem_a60000,Aleatório A x Ibovespa,28.0,,16.0,
+M_nenhum_corretagem_a60000,Bens Industriais,28.0,12.0,11.0,13.0
+M_nenhum_corretagem_a60000,Comunicações,28.0,11.0,7.0,7.0
+M_nenhum_corretagem_a60000,Consumo Cíclico,28.0,12.0,12.0,13.0
+M_nenhum_corretagem_a60000,Consumo não Cíclico,28.0,15.0,16.0,17.0
+M_nenhum_corretagem_a60000,Financeiro,28.0,11.0,19.0,19.0
+M_nenhum_corretagem_a60000,Materiais Básicos,28.0,11.0,13.0,13.0
+M_nenhum_corretagem_a60000,"Petróleo, Gás e Biocombustíveis",28.0,13.0,14.0,16.0
+M_nenhum_corretagem_a60000,Saúde,28.0,16.0,16.0,15.0
+M_nenhum_corretagem_a60000,Tecnologia da Informação,28.0,16.0,18.0,17.0
+M_nenhum_corretagem_a60000,Utilidade Pública,28.0,8.0,13.0,17.0
+M_nenhum_corretagem_a60000,Aleatório A x CDI,28.0,10.0,,
+M_nenhum_corretagem_a60000,Aleatório A x Ibovespa,28.0,,12.0,
+M_acao_corretagem_a60000,Bens Industriais,28.0,12.0,13.0,13.0
+M_acao_corretagem_a60000,Comunicações,28.0,12.0,8.0,7.0
+M_acao_corretagem_a60000,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_acao_corretagem_a60000,Consumo não Cíclico,28.0,16.0,16.0,16.0
+M_acao_corretagem_a60000,Financeiro,28.0,13.0,20.0,19.0
+M_acao_corretagem_a60000,Materiais Básicos,28.0,14.0,14.0,15.0
+M_acao_corretagem_a60000,"Petróleo, Gás e Biocombustíveis",28.0,15.0,17.0,16.0
+M_acao_corretagem_a60000,Saúde,28.0,16.0,16.0,15.0
+M_acao_corretagem_a60000,Tecnologia da Informação,28.0,16.0,19.0,17.0
+M_acao_corretagem_a60000,Utilidade Pública,28.0,11.0,18.0,16.0
+M_acao_corretagem_a60000,Aleatório A x CDI,28.0,13.0,,
+M_acao_corretagem_a60000,Aleatório A x Ibovespa,28.0,,19.0,
+M_carteira_corretagem_a60000,Bens Industriais,28.0,13.0,14.0,13.0
+M_carteira_corretagem_a60000,Comunicações,28.0,11.0,8.0,5.0
+M_carteira_corretagem_a60000,Consumo Cíclico,28.0,12.0,13.0,12.0
+M_carteira_corretagem_a60000,Consumo não Cíclico,28.0,16.0,16.0,16.0
+M_carteira_corretagem_a60000,Financeiro,28.0,12.0,20.0,19.0
+M_carteira_corretagem_a60000,Materiais Básicos,28.0,13.0,14.0,15.0
+M_carteira_corretagem_a60000,"Petróleo, Gás e Biocombustíveis",28.0,14.0,16.0,15.0
+M_carteira_corretagem_a60000,Saúde,28.0,16.0,16.0,15.0
+M_carteira_corretagem_a60000,Tecnologia da Informação,28.0,17.0,18.0,18.0
+M_carteira_corretagem_a60000,Utilidade Pública,28.0,11.0,17.0,16.0
+M_carteira_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
+M_carteira_corretagem_a60000,Aleatório A x Ibovespa,28.0,,17.0,
