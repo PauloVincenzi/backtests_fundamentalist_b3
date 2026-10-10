@@ -17473,3 +17473,102 @@ simulações escaladas para 500 no N padrão e 100 na grade):
 - `--so-n-padrao-corretagem` limita a grade de N ao bruto: ~3 h e ~120 MB.
 - A estimativa é de uma máquina sem outra carga; o B domina (11 réguas
   aleatórias).
+
+## Sessão 25 (10/10/2026) — DCF e NAV fora do E/F/G, commits da exportação e especificação do H
+
+**Prompt do usuário (resumo)**: com a exportação de A–G terminada, em fases e
+na ordem:
+- (0) tirar DCF e NAV da lista do E, do F e do G, sem implementar e sem mudar
+  resultado;
+- (1) propor os commits (um por estudo em `results/`, um para
+  `results/dados/`, um para o `interface.html`, um por arquivo de código, teste
+  e documentação) e commitar só depois da confirmação, sem push;
+- (2) só documentação: registrar a exportação (só fatos) e especificar o
+  estudo H antes de qualquer resultado, parando para o usuário confirmar a
+  tabela de parâmetros e as hipóteses;
+- (3) depois da confirmação, implementar o H, sem rodar a exportação completa.
+
+Regras do prompt:
+- **R1**: em toda escolha, o caminho que mais evita sobreajuste — parâmetro
+  fixado antes, da literatura, do mercado ou de proposta já registrada; o
+  menor número de parâmetros livres; no máximo 1 variante de sensibilidade;
+  nada escolhido por resultado.
+- **R2 (anti-contaminação)**: até o H congelado e confirmado, nenhum resultado
+  de A–G é aberto, lido ou resumido; só metadados (`config_usado.json`, sha,
+  datas, contagens).
+- **R3**: o tamanho de `results/dados/` não é preocupação agora.
+
+### Decisão nº222 — DCF e NAV saem da lista do E, do F e do G, sem implementar
+
+**Decisão**: DCF e NAV deixam de ser variantes (pendentes) do E, do F e do G.
+As 8 métricas dos três estudos não mudam.
+
+**Motivos**:
+- **Família de testes**: acrescentar métricas ao E e ao F depois de os
+  resultados terem sido vistos amplia a família de testes post hoc (garimpo de
+  hipótese, decisão de design nº8; o mesmo argumento da nº199).
+- **DCF**: é método de valor justo e pertence à Fase 2 — o DCF por value
+  drivers está no núcleo do H (nº205). No ranking do quant, com ke e g comuns
+  a todas as empresas, seria uma transformação das razões já usadas (nº199).
+- **NAV**: não tem dado — falta a participação por investida e os ativos a
+  valor de mercado (nº216) —, e o substituto contábil é o P/VPA com outro nome
+  (nº42).
+
+**Conferência**: nada no `DECISOES.md` contradiz a remoção. A nº42 deixou os
+dois de fora por falta de insumo; a nº197 classificou o DCF como "sai na Fase
+2" e o NAV como condicional ao dado; a nº199 manteve as 8 métricas do E/F; a
+nº205 trouxe o DCF por value drivers para o H; a nº216 confirmou que o dado
+do NAV não existe; a nº220 define o G com "as 8 métricas".
+
+**O que mudou**:
+- `src/engine/valuation.py`: sai `METRICAS_PENDENTES` (os dois motivos); a
+  docstring diz "as oito; DCF e NAV fora do estudo".
+- `src/engine/estudo.py`: `variantes_do_estudo` deixa de acrescentar as
+  variantes pendentes aos estudos de ranking.
+- **Mecanismo genérico de aba pendente mantido, agora sem uso**:
+  `Variante.pendente`, `variante_pendente`, o salto do runner, o campo
+  `pendente` do payload e o painel da interface (`#painel-pendente`) ficam.
+  Nenhum estudo o usa depois desta decisão; ele serve a um estudo futuro com
+  um sub-caso ainda sem dado, como previsto na nº43.
+- `cases/E_ranking_valuation/config.yaml` (descrição), os `METODO.md` do E, do
+  F e do G ("DCF e NAV fora do estudo; o DCF está no H; o NAV não tem dado") e
+  o markdown da 1ª célula do notebook do E.
+- Notebooks do E e do F: a saída guardada da célula que lista as variantes foi
+  refeita executando só essa célula (ela monta o config e lista as variantes;
+  não lê resultado). As outras saídas não mudaram.
+- `README.md` (Status): o G já está no resultado (A–G), e a frase do DCF e do
+  NAV segue esta decisão.
+
+**Nenhum resultado muda**: DCF e NAV nunca foram simulados. Nos 90
+`config_usado.json` do E, do F e do G (30 cenários cada), os dois aparecem em
+`extra.variantes` e nunca em `extra.n_sims_por_variante`; o runner pula a
+variante pendente (`estudo.py`, `if v.pendente is not None: continue`).
+
+**`results/` e a interface, sem re-simular**:
+- O `interface.html` só monta o casco; as abas vêm dos payloads de
+  `results/dados/`, lidos pelo navegador. `--so-interface` não muda nada (o
+  arquivo saiu idêntico) e `--sem-resultados` re-simula. Nenhum caminho do
+  exportador regrava os payloads sem simular.
+- Por isso, um script descartável (fora do repositório) tirou as entradas com
+  `pendente` da lista `variantes` dos 90 payloads de cenário do E, do F e do G
+  (2 por arquivo, 180 no total) e das 3 entradas do `indice.js` (2 por
+  estudo), e trocou a `descricao` do E no índice pela do `config.yaml` novo
+  (a mesma normalização do `exportar_estudo.py`). Antes de gravar, cada
+  arquivo foi relido e reescrito pelo `_envolver` do exportador, com
+  igualdade exata ao original; nada mais no arquivo mudou. Nenhum valor de
+  resultado foi lido ou impresso.
+- **Ficam como foram gerados, registrados aqui em vez de reescritos**: os 90
+  `config_usado.json` (DCF e NAV em `extra.variantes`), os
+  `results/<estudo>/variantes.json` do E, do F e do G (as 2 entradas
+  pendentes) e o bloco `config` dentro dos payloads de cenário (a descrição
+  antiga do E). A próxima exportação de cada estudo os regrava sem DCF e NAV.
+
+**Teste novo**: `test_validacao_metodologica.py::test_e_f_g_sem_dcf_nem_nav`
+(E, F e G pelos `config.yaml` reais: nenhuma chave DCF/NAV, nenhuma variante
+pendente, as 8 métricas presentes). Falha sem a mudança do `estudo.py`. O
+`test_runner_matriz_de_cenarios_e_exportacao` passa a exigir nenhuma variante
+pendente.
+
+**Testes**: `pytest -q -m "not dados"`: 158 passam. Suíte inteira:
+379 passam (376 antes + os 3 casos do teste novo), inclusive o
+`test_interface_dados.py` sobre os payloads editados.
