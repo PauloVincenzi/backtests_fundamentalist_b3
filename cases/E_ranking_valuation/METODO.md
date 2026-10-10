@@ -56,8 +56,11 @@ anterior **falta**:
   ticker (ordenação estável). `NaN` nunca é selecionável nem substituído.
 - **Dedupe** `depois` (opção, nº161): ranqueia todas as classes, pula a
   empresa que já entrou e desempata pelo volume de 12 meses.
-- **DCF e NAV**: listados como variantes pendentes, sem simulação (dado
-  externo, nº42; `valuation.METRICAS_PENDENTES`).
+- **DCF e NAV**: fora do estudo (nº222). O DCF por value drivers é método de
+  valor justo e está no H (nº205); no ranking, com ke e g comuns, seria uma
+  transformação das razões já usadas (nº199). O NAV não tem dado
+  (participação por investida e ativos a valor de mercado, nº216), e o
+  substituto contábil seria o P/VPA com outro nome.
 - **Momento**: a métrica é a do mês da rodada (preço e balanço vigentes no
   fechamento), e a compra é ao fechamento do mesmo mês; o sinal defasado 1 mês
   é uma sensibilidade (seção 8).
