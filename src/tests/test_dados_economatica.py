@@ -93,7 +93,7 @@ def test_runner_matriz_de_cenarios_e_exportacao(tmp_path):
     assert len(res.cenarios) == 12
     chaves = {v.chave for v in res.simuladas()}
     assert chaves == {"P_L", "DIVIDEND_YIELD", estudo.CHAVE_REFERENCIA}
-    assert {v.chave for v in res.variantes if v.pendente} == {"DCF", "NAV"}
+    assert not any(v.pendente for v in res.variantes)  # DCF e NAV fora do E/F/G (nº222)
     r = res.r("P_L", "M_carteira")
     assert r.n_sims == 1 and res.r(estudo.CHAVE_REFERENCIA, "M_carteira").n_sims == 5
     assert res.inicio_efetivo["Q_acao"] == "2019-03" and res.inicio_efetivo["M_acao"] == "2019-01"
