@@ -26,7 +26,8 @@ calculável no mês (ver o `METODO.md` do E, seção 2).
 ## 3. Sinal / regra de decisão
 
 O mesmo do E e do F, sem nenhuma diferença: as 8 métricas na forma de
-rendimento (ver o `METODO.md` do E, seção 3). Do ranking do mês saem dois
+rendimento (ver o `METODO.md` do E, seção 3); DCF e NAV fora do estudo (o DCF
+está no H; o NAV não tem dado — nº222). Do ranking do mês saem dois
 conjuntos: o **top N** (N = 10) e a **banda**, o top 2N (= 20); o top N são os
 N primeiros da banda. A única diferença para o F é a regra de venda (seção 5).
 
