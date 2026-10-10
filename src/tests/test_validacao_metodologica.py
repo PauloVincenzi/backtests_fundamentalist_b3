@@ -102,3 +102,16 @@ def test_valor_do_benchmark_com_aporte_bate_com_carteira_em_caixa():
     cdi = pd.Series({"P0": 0.01, "P1": 0.01, "P2": 0.01})
     v = metrics.valor_com_aportes(cdi, 0.0, ["P0", "P1", "P2"], aportes=pd.Series({"P0": 100.0, "P1": 0.0, "P2": 100.0}))
     assert v.tolist() == pytest.approx([100.0, 101.0, 102.01 + 100.0])
+
+
+@pytest.mark.parametrize("pasta", ["E_ranking_valuation", "F_rotacao_valuation", "G_rotacao_venda_lenta"])
+def test_e_f_g_sem_dcf_nem_nav(pasta):
+    # nº222: DCF e NAV saem da lista do E, do F e do G (o DCF está no H; o NAV não tem dado); as 8 métricas não mudam
+    from pathlib import Path
+
+    cfg = config.ConfigBacktest.carregar_yaml(Path(__file__).resolve().parents[2] / "cases" / pasta / "config.yaml")
+    variantes = estudo.variantes_do_estudo(cfg)
+    chaves = {v.chave for v in variantes}
+    assert not chaves & {"DCF", "NAV"}
+    assert not any(v.pendente for v in variantes)
+    assert set(valuation.METRICAS_COMPUTAVEIS) <= chaves
