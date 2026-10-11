@@ -70,3 +70,35 @@ def test_valores_reais_das_series_de_mercado():
     for ret in (benchmarks.retorno_cdi("M"), benchmarks.retorno_selic("M"), benchmarks.retorno_ipca("M"),
                 benchmarks.retorno_ibovespa("M")):
         assert ret.loc["1997-01":"2025-12"].notna().all() and len(ret.loc["1997-01":"2025-12"]) == 348
+
+
+# ---------------------------------------------------------------------------
+# Premissas de mercado e beta do Estudo H (nº215, nº224) — valores reais
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.dados
+def test_premissas_de_mercado_point_in_time():
+    p = data_io.load_premissas_mercado()
+    janela = p.loc["1997-01":"2025-12"]
+    assert janela["juro_real_10a"].notna().all()
+    # a origem do juro real muda nas datas da nº215: Selic − IPCA 12m, Selic − Focus (2001-12), NTN-B (2004-01)
+    assert p.loc["2001-11", "origem_juro_real"] == "Selic - IPCA 12m divulgado"
+    assert p.loc["2001-12", "origem_juro_real"] == "Selic - Focus BCB"
+    assert (p.loc["2004-01":"2025-12", "origem_juro_real"] == "NTN-B").all()
+    # g de longo prazo: 0 antes do Focus, teto de 3%, e a pesquisa já publicada na decisão
+    assert (p.loc[:"1999-06", "g_longo_prazo"] == 0).all()
+    assert (janela["g_longo_prazo"] <= 0.03 + 1e-12).all()
+    com_focus = janela.dropna(subset=["g_data_validade"])
+    assert (pd.to_datetime(com_focus["g_data_validade"]) <= pd.to_datetime(com_focus["data_decisao"])).all()
+    # o IPCA de referência é sempre de um mês anterior ao da decisão (divulgado no dia 15 do mês seguinte)
+    assert (janela["ipca_mes_ref_divulgado"].astype(str) < janela.index.to_series()).all()
+
+
+@pytest.mark.dados
+def test_beta_mensal_um_valor_por_ticker_e_mes():
+    b = data_io.load_beta_mensal()
+    assert list(b.columns) == ["TICKER", "MES", "BETA"]
+    assert not b.duplicated(["TICKER", "MES"]).any()
+    assert b["MES"].str.match(r"^\d{4}-\d{2}$").all()
+    assert b["BETA"].between(-5, 5).mean() > 0.99
