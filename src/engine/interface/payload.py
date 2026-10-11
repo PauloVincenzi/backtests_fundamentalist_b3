@@ -48,6 +48,7 @@ _CHAVES_RESUMO = {
     "Excesso de CAGR sobre o aleatório A": "exc_a",
     "Excesso de CAGR sobre a rotação sorteada": "exc_rot",
     "Excesso de CAGR sobre o F (mesma métrica)": "exc_f",
+    "Excesso de CAGR sobre o " + estudo.REFERENCIA_CX.lower(): "exc_cx",
     "Valor final mediano (R$)": "valor_final",
     "Aporte total (R$)": "aporte_total",
 }
@@ -134,7 +135,11 @@ def _fins_blocos(serie: pd.Series) -> list[str]:
 
 
 def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos: list[str], indice_ticker: dict) -> dict:
-    """Compras de cada rodada e composição nos checkpoints, da simulação ilustrativa no N padrão."""
+    """
+    Compras de cada rodada e composição nos checkpoints, da simulação ilustrativa no N padrão. Em cada checkpoint, além
+    das maiores posições: a carteira inteira, as posições novas desde o checkpoint anterior e as que saíram nesse
+    intervalo (venda por regra, venda ao último preço ou perda total) — índices dos tickers do estudo.
+    """
     r = res.resultados.get((chave, cenario, res.cfg.n))
     if r is None:
         return {}
@@ -150,8 +155,17 @@ def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos
         checkpoints = [p for p in periodos if p.endswith("-12")]
         if periodos[-1] not in checkpoints:
             checkpoints.append(periodos[-1])
+        meses_com_posicao = [q for q in dados.periodos if q in il.holdings_por_periodo]
+        anterior = None
         for p in checkpoints:
             hold = il.holdings_por_periodo.get(p, {})
+            # entre o checkpoint anterior (inclusive) e este: o que entrou, o que ficou e o que saiu (vendido por
+            # regra, ao último preço por fim de série ou perdido), para a grade da interface
+            antes = set(il.holdings_por_periodo.get(anterior, {})) if anterior else set()
+            no_periodo = {t for q in meses_com_posicao if (anterior is None or q >= anterior) and q < p
+                          for t in il.holdings_por_periodo[q]}
+            idx = lambda ts: sorted(indice_ticker[t] for t in ts if t in indice_ticker)  # noqa: E731
+            anterior = p
             precos = dados.preco[idx_periodo[p]]
             valores = sorted(((t, u * float(precos[col[t]])) for t, u in hold.items()
                               if np.isfinite(precos[col[t]]) and precos[col[t]] > 0), key=lambda x: -x[1])
@@ -161,6 +175,7 @@ def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos
             composicao.append({
                 "periodo": p, "total": _num(total), "caixa": _num(caixa), "n_ativos": len(valores),
                 "itens": itens, "outros": _num(sum(v for _, v in valores[TOP_COMPOSICAO:])),
+                "carteira": idx(hold), "novas": idx(set(hold) - antes), "vendidas": idx(no_periodo - set(hold)),
             })
     return {"selecionados": selecionados, "composicao": composicao}
 
@@ -203,6 +218,8 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
         item = {"chave": v.chave, "rotulo": v.rotulo, "familia": v.familia, "mecanismo": v.mecanismo,
                 "deterministico": v.deterministico, "pendente": v.pendente,
                 "referencia": estudo.eh_referencia(v)}
+        if v.metodo:  # H (nº224): o método e a variante de venda, para o seletor da interface
+            item.update({"metodo": v.metodo, "venda": v.venda, "espelho_de": v.espelho_de})
         if v.pendente is None:
             por_n = {}
             for n in ns:
@@ -276,7 +293,8 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
     robustez_por_aporte = {a: {"vs_a": estudo.tabela_robustez(res, "Aleatório A", aporte=a),
                                "vs_cdi": estudo.tabela_robustez(res, "CDI", aporte=a),
                                "vs_rot": estudo.tabela_robustez(res, "Rotação sorteada", aporte=a),
-                               "vs_f": estudo.tabela_robustez(res, "F (mesma métrica)", aporte=a)}
+                               "vs_f": estudo.tabela_robustez(res, "F (mesma métrica)", aporte=a),
+                               "vs_cx": estudo.tabela_robustez(res, estudo.REFERENCIA_CX, aporte=a)}
                            for a in res.aportes()}
 
     de = dados_estudo(res)
@@ -307,7 +325,8 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
         # N exportados por cenário (nº190: o cenário com corretagem pode ter só o N padrão)
         "ns_por_cenario": {cen: sorted({n for (_, c, n) in res.resultados if c == cen}) for cen in cenarios},
         "variantes": [{"chave": v.chave, "rotulo": v.rotulo, "pendente": v.pendente,
-                       "referencia": estudo.eh_referencia(v)} for v in res.variantes],
+                       "referencia": estudo.eh_referencia(v), **({"metodo": v.metodo, "venda": v.venda} if v.metodo else {})}
+                      for v in res.variantes],
         "regra_venda": res.cfg.extra.get("regra_venda"),
         "n_padrao": res.cfg.n, "ns": ns, "n_sims": res.cfg.n_sims, "aporte_anual": res.cfg.aporte_anual,
         "gerado_em": gerado_em, "versao_base_final": versao,
