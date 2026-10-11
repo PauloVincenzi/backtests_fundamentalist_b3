@@ -1,0 +1,39 @@
+estudo: H
+nome: "Valor justo por método (motor de tese)"
+tipo: valor_justo
+descricao: >
+  Fundamentalista sistemático (nº224): valor justo empresa a empresa por um
+  método de cada vez (lucro residual, Gordon e DCF por value drivers no
+  núcleo; EPV, Bazin e Graham reportados), em 3 cenários. Compra com P abaixo
+  do valor conservador (margem até 90%), pela maior margem, até N empresas,
+  com peso máximo de 1/N; caixa no CDI quando nada passa; vende quando P
+  alcança o valor base (ou o otimista, na variante 2) ou quando a tese quebra,
+  esta só depois de 12 meses. Réguas: o aleatório com a mesma regra de caixa,
+  o aleatório A, CDI, Ibovespa e o E, o F e o G na mesma janela.
+periodo_inicio: "2001-01"   # exceção técnica (nº224): < 55% das empresas avaliáveis até 2000, 74% em 2001
+periodo_fim: "2025-12"
+mecanismo_carteira: tese
+aliquota_ganho_capital: 0.15
+n: 10                     # máximo de empresas na carteira; peso máximo de 1/N por posição
+aporte_anual: 4000.0      # R$/ano do nome sem sufixo; a grade de aporte (nº219) roda também 12.000 (o principal), 36.000 e 60.000
+seed_base: 42
+n_sims: 500               # simulações das réguas aleatórias (o H roda 1 por variante)
+dedupe_empresa: antes     # 1 classe por empresa (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
+deslistagem: sucessao     # nº180
+metodos:                  # uma aba por método (nº224)
+  - LR
+  - GORDON
+  - DCF
+  - EPV
+  - BAZIN
+  - GRAHAM
+vendas:                   # tese realizada: P >= V_base (principal) ou P >= V_otim (variante 2); Bazin e Graham, só a 1ª
+  - base
+  - otimista
+sensibilidade_beta: true  # a sensibilidade única: ke com o beta de Blume, no núcleo, só no cenário principal
+referencias_quant:        # E, F e G rodados na janela do H, como comparação (fora da família de testes)
+  - E
+  - F
+  - G
