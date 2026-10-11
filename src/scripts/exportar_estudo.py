@@ -55,7 +55,7 @@ def pasta_do_estudo(letra: str) -> Path:
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--estudo", help="letra do estudo (A..F)")
+    p.add_argument("--estudo", help="letra do estudo (A..H)")
     p.add_argument("--freq", choices=config.FREQUENCIAS, help="só esta frequência (padrão: as duas)")
     p.add_argument("--dividendo", choices=config.TRATAMENTOS_DIVIDENDO, help="só este tratamento (padrão: os três)")
     p.add_argument("--custo", choices=config.CUSTOS, help="só este custo (padrão: os dois, nº190)")
@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> None:
                    help="só os cenários deste aporte anual (o do config: os 12; outro: os 6 com corretagem nele, nº219)")
     p.add_argument("--sem-grade-aporte", action="store_true", help="só os 12 cenários do aporte do config (nº219)")
     p.add_argument("--saida", type=Path, help="raiz alternativa de results/ e do interface.html (padrão: o repositório)")
-    p.add_argument("--metricas", nargs="+", help="só estas métricas (E/F/G; fumaça) em vez das do config.yaml")
+    p.add_argument("--metricas", nargs="+", help="só estas métricas (E/F/G) ou métodos (H: LR, GORDON, DCF, EPV, BAZIN, GRAHAM); fumaça")
     p.add_argument("--n-sims", type=int, help="simulações por variante aleatória no N padrão (padrão: o config.yaml)")
     p.add_argument("--n-sims-grade", type=int, default=100, help="simulações nos outros N da grade da interface (padrão: 100)")
     p.add_argument("--sem-graficos", action="store_true")
@@ -88,8 +88,8 @@ def main(argv: list[str] | None = None) -> None:
     pasta = pasta_do_estudo(args.estudo)
     overrides = {"n_sims": args.n_sims} if args.n_sims else {}
     cfg = config.ConfigBacktest.carregar_yaml(pasta / "config.yaml", **overrides)
-    if args.metricas:
-        cfg.extra["metricas"] = list(args.metricas)
+    if args.metricas:  # no H (nº224), os métodos de valor justo
+        cfg.extra["metodos" if cfg.extra.get("tipo") == "valor_justo" else "metricas"] = list(args.metricas)
     descricao = " ".join(str(yaml.safe_load((pasta / "config.yaml").read_text(encoding="utf-8")).get("descricao", "")).split())
     grade = config.CENARIOS if args.sem_grade_aporte else config.cenarios_da_grade(base=cfg.aporte_anual)
     if args.aporte is not None:
