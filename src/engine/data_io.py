@@ -11,7 +11,8 @@ Camada de leitura de dados (decisões nº147 e nº167):
   o PEG — nº167);
 - as séries de mercado (CDI, Selic, IPCA, Ibovespa), da extração da
   Economatica em `data/series_macro_economatica/` (nº216; antes, CSV de
-  `data/external/`).
+  `data/external/`), e, da mesma pasta, as premissas de mercado mensais e o
+  beta de 60 meses do Estudo H (nº215, nº224).
 
 Só leitura: nenhuma regra de seleção nem de simulação aqui.
 """
@@ -38,6 +39,9 @@ QUANTIDADE_PATH = DATA_DIR / "quantidade_acoes_economatica" / "quantidade_acoes.
 
 # CDI, Selic, IPCA e Ibovespa: saída de src/scripts/_extrair_series_macro_economatica.ipynb (nº215, nº216).
 SERIES_MACRO_PATH = DATA_DIR / "series_macro_economatica" / "series_macro_longo.parquet"
+# Premissas de mercado mensais (juro real, g de longo prazo, IPCA) e o beta de 60 meses, do mesmo notebook (nº215).
+PREMISSAS_MERCADO_PATH = DATA_DIR / "series_macro_economatica" / "premissas_mercado_mensal.parquet"
+BETA_MENSAL_PATH = DATA_DIR / "series_macro_economatica" / "beta_mensal.parquet"
 
 # Trocas de moeda que o número-índice IPCAIBGE da Economatica não encadeia (nº216): no mês da troca, a razão
 # índice(m) / índice(m-1) sai multiplicada pelo fator da conversão. Fora desses meses, nenhuma razão passa de 2.
@@ -202,3 +206,32 @@ def load_ipca_mensal() -> pd.Series:
 def load_ibovespa_diario() -> pd.Series:
     """Fechamento diário do Ibovespa em pontos (desde 1986-01-02), de `IBOV` (Economatica)."""
     return _serie_macro("ibovespa").rename("ibovespa_fechamento")
+
+
+# ---------------------------------------------------------------------------
+# Premissas de mercado e beta (Estudo H, nº215, nº224)
+# ---------------------------------------------------------------------------
+
+COLUNAS_PREMISSAS = ["data_decisao", "juro_real_10a", "origem_juro_real", "g_longo_prazo", "origem_g", "g_data_validade",
+                     "ipca_indice", "ipca_mes_ref_divulgado", "ipca_data_divulgacao"]
+
+
+def load_premissas_mercado() -> pd.DataFrame:
+    """
+    As premissas de mercado do mês (nº204, nº215), indexadas por `mes` ("AAAA-MM"), já point-in-time na extração: o
+    valor de cada mês só usa o que era público no último dia útil dele (`data_decisao`). Colunas, em decimal:
+    `juro_real_10a` (NTN-B ~10 anos desde 2004-01; antes, Selic − Focus; antes, Selic − IPCA de 12 meses divulgado;
+    `origem_juro_real` diz qual), `g_longo_prazo` (Focus PIB do ano mais distante até t+4, teto de 3%; 0 antes do
+    Focus), `ipca_indice` (número-índice do mês) e `ipca_mes_ref_divulgado` (o último mês de IPCA já divulgado na
+    decisão: o IPCA de m vale a partir do dia 15 de m+1).
+    """
+    df = pd.read_parquet(_exigir(PREMISSAS_MERCADO_PATH), columns=["mes"] + COLUNAS_PREMISSAS)
+    df["mes"] = df["mes"].astype(str)
+    return df.set_index("mes").sort_index()
+
+
+def load_beta_mensal() -> pd.DataFrame:
+    """Beta de 60 meses contra o Ibovespa por ticker e mês (`TICKER`, `MES`, `BETA`), o escolhido na extração (nº215)."""
+    df = pd.read_parquet(_exigir(BETA_MENSAL_PATH), columns=["ticker", "data", "beta"])
+    return pd.DataFrame({"TICKER": df["ticker"].astype(str), "MES": _mes_texto(df["data"]),
+                         "BETA": df["beta"].to_numpy(dtype=float)})
