@@ -17572,3 +17572,556 @@ pendente.
 **Testes**: `pytest -q -m "not dados"`: 158 passam. Suíte inteira:
 379 passam (376 antes + os 3 casos do teste novo), inclusive o
 `test_interface_dados.py` sobre os payloads editados.
+
+### Decisão nº223 — Exportação de A–G de 09–10/10/2026 (só fatos)
+
+A exportação completa da nº221 rodou de 09 a 10/10/2026, com o comando de lá
+(`exportar_estudo.py --estudo X` de A a G, depois `auditoria_simulacao.py`).
+Esta entrada registra só fatos e metadados. Nenhum resultado foi lido ou
+interpretado nesta sessão (regra R2 do prompt). A leitura das hipóteses das
+nº170, nº219 e nº220 fica para depois do H congelado.
+
+**Metadados** (dos `config_usado.json` e do `indice.js`):
+- **7 estudos × 30 cenários** (os 12 do aporte do config mais os 6 com
+  corretagem em cada um dos outros 3 aportes, nº219): 210 `config_usado.json`.
+- **Horário de gravação** (`gerado_em_utc`, 10/10/2026):
+
+| Estudo | Gravado (UTC) | Arquivos | Tamanho |
+|---|---|---|---|
+| A | 01:59 | 219 | 10 MB |
+| B | 04:04 | 262 | 50 MB |
+| C | 04:42 | 254 | 19 MB |
+| D | 05:05 | 253 | 15 MB |
+| E | 05:20 | 260 | 41 MB |
+| F | 06:04–06:05 | 266 | 51 MB |
+| G | 06:50 | 278 | 83 MB |
+| `results/dados/` | último 06:52 | 218 | 301 MB |
+
+- `results/` inteiro: 566 MB. Maior arquivo:
+  `results/dados/G_M_carteira_corretagem_a60000.js`, 3,7 MB.
+- **Uma só base** em todos os 210 cenários: `sha256_12_base_final =
+  d42b6fb45bf6` (gerada em 06/10/2026 10:18) e `versao_universo =
+  58d161d190aa`.
+
+**Informado pelo usuário** (não refeito nesta sessão):
+- auditoria da simulação OK, inclusive os 6 casos (c), que falhavam desde a
+  nº216 porque comparavam os benchmarks publicados com o CDI novo e passam com
+  `results/` regerado;
+- 376 testes passando;
+- interface verificada.
+
+**Depois da exportação**:
+- DCF e NAV saíram dos payloads do E, do F e do G (nº222).
+- Commits de 10/10/2026, um por arquivo ou por estudo, de `ef050f8` a
+  `e20df49` (19 commits, sem push): código e testes da nº222, os `METODO.md`,
+  `results/<estudo>/` de A a G, `results/dados/`, README e DECISOES. O
+  `interface.html` não mudou desde `a7c5318`.
+- `proximo_passo.md` continua fora do repositório.
+
+### Decisão nº224 — Especificação do estudo H (Fase 2), congelada antes de qualquer resultado
+
+**Confirmada pelo usuário em 10/10/2026, sem ajuste**, antes de qualquer código
+e de qualquer resultado do H. Montada a partir das nº197, nº201, nº204–nº206,
+nº210, nº215, nº216, nº219 e nº220. Nenhum valor abaixo foi escolhido por resultado: o H nunca rodou, e as
+coberturas citadas são medições de dado (nº216). A regra R1 do prompt decide
+cada ponto: parâmetro da literatura, do mercado ou de proposta já registrada;
+o menor número de parâmetros livres; no máximo 1 variante de sensibilidade.
+Uma mudança depois de qualquer resultado do H vira decisão nova, marcada como
+posterior aos resultados.
+
+O método completo, escrito para a implementação, está em
+`cases/H_valor_justo/METODO.md`. Aqui ficam as escolhas e o porquê.
+
+**Rótulo**: determinístico (1 trajetória por variante), fundamentalista
+sistemático, motor de tese (compra condicionada à margem, caixa no CDI, venda
+pela tese). Pergunta: comprar abaixo do valor justo conservador de **um**
+método por vez, ficar em caixa quando nada passa e vender pela tese bate o
+aleatório com a mesma regra de caixa, o CDI e os estudos quant?
+
+**Métodos** (uma aba por método; fórmulas no `METODO.md`, seção 3):
+
+| Método | Papel no H | Cenários | Família de testes |
+|---|---|---|---|
+| Lucro residual com persistência (Ohlson) | núcleo | 3 | núcleo |
+| Gordon sobre proventos normalizados | núcleo | 3 | núcleo |
+| DCF por value drivers (2 estágios) | núcleo | 3 | núcleo |
+| EPV (Greenwald; = DCF com g = 0) | referência reportada (nº205) | 3 | fora |
+| Bazin (D ÷ 6%) | variante reportada (nº197; relatório, seção 4) | 1 (V único) | fora |
+| Número de Graham (√(22,5·LPA·VPA)) | variante reportada (idem) | 1 (V único) | fora |
+
+- **Comparáveis setoriais ficam fora do H**. O relatório os listava como
+  variante reportada, mas o valor é relativo (anda com o preço do setor, não é
+  valor pelos fundamentos da empresa), o EBITDA só tem cobertura a partir de
+  ~2008 (nº216) e o método traz 2 parâmetros próprios (mínimo de pares e
+  estatística do setor). Fora, a família não cresce. Ficam como candidatos ao I.
+- **NAV fora** (nº216, nº222). **DCF com FCF explícito da DFC, Graham revisado
+  e EV/EBITDA justificado**: fora (nº197).
+- Com valor único (Bazin, Graham), V_cons = V_base = V_otim = V; as duas
+  variantes de venda coincidem.
+
+**Tabela de parâmetros congelados** (R = valor já registrado antes e mantido;
+os outros foram propostos nesta entrada e confirmados):
+
+| # | Ponto | Valor | Fonte | Alternativa | Por que evita sobreajuste |
+|---|---|---|---|---|---|
+| 1 | Juro real livre de risco | `premissas_mercado_mensal.juro_real_10a`: NTN-B ~10 anos desde 2004-01; Selic − Focus de 2001-12 a 2003-12; antes, Selic − IPCA 12m divulgado (R) | nº204 (f), nº215 | — | série de mercado, point-in-time, a mesma para todas as empresas |
+| 2 | Prêmio de risco | 5% no base (R) | Damodaran (EUA ~2–6,5% em 1997–2025); implícito brasileiro ~6% (Insper) | 6% (o implícito brasileiro) | constante de literatura, fixa na janela inteira; 5% fica dentro das duas faixas |
+| 3 | ke real | juro real + prêmio (R) | nº198, nº204 | ke = juro real + β·prêmio (só a sensibilidade, ponto 10) | sem beta no base: beta é o insumo mais ruidoso |
+| 4 | g de longo prazo | `g_longo_prazo`: Focus PIB Total do ano mais distante até t+4, teto 3%, sem piso; 0% antes do Focus (1999-07) (R) | nº204 (d), nº215 | — | expectativa de mercado point-in-time, nacional |
+| 5 | g do estágio 1 (DCF) | CAGR real da receita anual em até 5 exercícios (mínimo 3), piso 0, **teto 10%** | nº204, proposta mantida | teto 8% ou 12% | teto fixo já proposto; o g de cada empresa vem do histórico dela |
+| 6 | Teto do kd | **juro real + 8 pp**; piso o juro real; kd = \|despesa financeira\| ÷ dívida bruta média, real, média de 5 exercícios; sem dado, o teto | nº204, nº210 | juro real + 5 pp | valor já proposto; a falta de dado cai no teto (o lado conservador), sem imputação |
+| 7 | Alíquota de IR | efetiva média de 5 exercícios com LAIR > 0, em [0; 40%]; 34% na falta (R) | nº204 | estatutária 34% para todas | regra da empresa já registrada |
+| 8 | ω (lucro residual) | **0,62** (base); 0,42 e 0,82 nos outros cenários | Dechow, Hutton & Sloan (1999): persistência média do lucro residual de 0,62 (citado em Dechow & Schrand, CFA Research Foundation, 2004) | 0,6 (o arredondamento da nº204) | valor da fonte, não arredondado; o deslocamento de ±0,2 da nº206 é mantido |
+| 9 | Normalização | exercício **anual** (balanço de dezembro, 12 meses), até 5 exercícios já divulgados, **mínimo 3**, cada um em R$ do mês pelo IPCA; lido da extração de demonstrativos (`load_demonstrativos`), não da `base_final` | nº204, nº216 (o trimestral tem buraco em 1998T3–1999T2) | 3 anos | a janela registrada; o anual tem 97–99% de cobertura |
+| 10 | Sensibilidade única | **beta**: ke = juro real + β_Blume·prêmio, β_Blume = ⅔·β + ⅓, β de 60 meses da Economatica (`beta_mensal`); sem beta, β = 1. Só nos 3 métodos do núcleo, só no cenário principal, venda no V_base, reportada fora da família | nº198, nº215 | nenhuma sensibilidade | é a única variante permitida (R1), num só cenário |
+| 11 | Cenários de valuation | a tabela da nº206 com ω da linha 8 (abaixo) | nº206 | — | deslocamento conjunto, nunca grade |
+| 12 | Compra (limiar) | P < V_cons, **sem limiar adicional** (margem sobre V_cons > 0) | nº206 ("limiar pequeno") | limiar de 10% sobre V_cons | o V_cons já é a premissa conservadora (prêmio 6%, g = 0, P25 do lucro): a margem de segurança fica no cenário, e nenhum número novo entra |
+| 13 | Teto da margem | margem sobre V_cons **≤ 90%** (P ≥ 0,1·V_cons) | o piso de 10× já registrado no E (P/VPA ≤ 0,1 e P/L ≤ 1 fora; nº44, nº179) | 80% | reaproveita a convenção de erro de dado do projeto |
+| 14 | N e prioridade | até **N = 10** empresas na carteira ao mesmo tempo, sem obrigação de completar; entre as candidatas, a maior margem sobre V_cons (R) | nº201, nº219 | — | o N de todos os estudos |
+| 15 | Peso máximo | **1/N = 10%** do patrimônio (posições + caixa) na rodada; posição no teto não recebe compra; a que passa do teto pelo preço não é vendida por isso | nº201 (ponto 6) | 15% | derivado do N já fixado: nenhum número novo |
+| 16 | Venda: tese realizada | **principal: P ≥ V_base**; variante 2: P ≥ V_otim — as duas declaradas antes (R) | nº206 | — | escolha de cenário, sem prêmio livre |
+| 17 | Venda: tese quebrada | (a) o método deixa de se aplicar à empresa (matriz, `METODO.md` seção 3.7); ou (b) **V_base atual < V_cons da 1ª compra** da posição aberta | nº201 (as duas famílias de proposta) | (b) com fração fixa (V caiu 30%) | zero parâmetro: compara o valor de hoje com o conservador que justificou a compra |
+| 18 | Permanência mínima | **12 meses** desde a 1ª compra, **só para a tese quebrada**; a tese realizada vende quando acontece; fim de série ignora | nº220 (o prazo do G: ciclo de 4 demonstrativos; Frankel & Lee, 1998) | 12 meses também para a realizada | o mesmo prazo do G, sem número novo; "a tese precisa de tempo" é não desistir dela antes do ciclo |
+| 19 | Largura de confiança | **sem limite no H**: (V_otim − V_cons)/V_base reportada por empresa e mês; o limite entra no I, junto com a divergência entre métodos (nº206) | nº206 | limite 1,0 (largura ≤ V_base) | nenhum parâmetro livre a mais no H |
+| 20 | Universo (ponto 13) | **NEFIN nominal**, o de A–G | nº191 | NEFIN corrigido pelo IPCA | a comparação com E, F e G (Hh1, Hh3) pede o mesmo universo |
+| 21 | Início da janela | **2001-01** a 2025-12 (exceção técnica, como a do D) | nº216: com mínimo de 3 exercícios, < 55% das empresas avaliáveis até 2000, 74% em 2001, ≥ 86% desde 2003 | 2000-01 | medição de dado; em 2000 metade do universo ficaria fora por falta de dado, e o H ficaria em caixa por isso, não por decisão |
+| 22 | IPCA realizado (ponto 21) | vale a partir do **dia 15** do mês seguinte (o que o notebook já usa) | nº208, nº214 | data real de divulgação do IBGE | a decisão é no último dia útil do mês, quando o IPCA de m−1 já saiu: o dia 15 não muda nenhuma decisão do H |
+| 23 | Cenários de simulação | os mesmos 30 de A–G (frequência × dividendo × custo × aporte 4.000/12.000/36.000/60.000); grade de N como nos outros | nº190, nº219 | — | a mesma grade de todos |
+| 24 | Cenário principal | `Q_carteira_corretagem_a12000`, N = 10, venda no V_base | nº219 | — | o principal do projeto |
+
+**Cenários de valuation** (deslocamento conjunto; nunca grade):
+
+| Premissa | Conservador | Base | Otimista |
+|---|---|---|---|
+| Prêmio de risco | 6% | 5% | 4% |
+| g de longo prazo | 0% | Focus (teto 3%) | Focus + 0,5 pp (teto 3%) |
+| g do estágio 1 (DCF) | metade do histórico (com teto de 10%) | histórico, teto 10% | histórico, teto 15% |
+| Convergência do RONIC para o WACC (DCF) | 5 anos | 10 anos | 15 anos |
+| Lucro anormal (LR), margem EBIT (DCF, EPV) | percentil 25 dos exercícios | média | 2º maior (a mediana dos 3 melhores) |
+| ω (LR) | 0,42 | 0,62 | 0,82 |
+| Dividendo (Gordon) | mínimo dos 5 blocos de 12 meses | média | média |
+
+"Mediana do melhor triênio" (nº206) vira "a mediana dos 3 maiores exercícios"
+(= o 2º maior): sem a escolha de qual triênio contíguo, e igual com 3, 4 ou 5
+exercícios.
+
+**Réguas**:
+- **`CX_ref` — aleatório com a mesma regra de caixa** (régua nova), uma por
+  variante do H, 500 simulações (100 na grade de N):
+  - em cada rodada, a régua lê da trajetória do H, na mesma variante, cenário
+    e N: o número de vendas por regra s_t, o número de posições depois da
+    rodada n_t e a fração f_t do caixa disponível que o H investiu;
+  - vende s_t posições sorteadas entre as suas (as que têm negócio no mês), e
+    compra empresas sorteadas, sem reposição, entre as **avaliáveis pelo mesmo
+    método no mês** e fora da carteira, até ter n_t posições;
+  - investe f_t do seu caixa disponível em partes iguais entre as suas
+    posições, com o mesmo teto de 1/N; o resto fica no CDI;
+  - mesmos custos, imposto, JCP, dividendo e fim de série do H.
+  Ela tem a mesma exposição a caixa, o mesmo número de posições e o mesmo giro
+  do H. A diferença H − `CX_ref` é o valor da escolha pela margem.
+- `A_ref` (500 simulações), CDI e Ibovespa (investíveis com corretagem,
+  nº219).
+- **E, F e G como comparação quant**: as 8 métricas de cada um rodadas dentro
+  do H, na mesma janela (2001-01) e nos mesmos cenários, como variantes de
+  referência, fora da família de testes (como o F dentro do G, nº220). Os
+  resultados publicados de E/F/G começam em 1997 e não são comparáveis com
+  uma janela que começa em 2001.
+
+**Inferência** (nº192, nº219):
+- **Família principal**: os 3 métodos do núcleo com venda no V_base, dentro do
+  cenário e global por aporte, contra `CX_ref` (pareado por método), CDI,
+  Ibovespa e `A_ref`. Bootstrap estacionário studentizado, Romano-Wolf,
+  aleatorização contra as 500 simulações da `CX_ref` e do `A_ref`.
+- **Família secundária**: os 3 do núcleo com venda no V_otim.
+- EPV, Bazin e Graham, as réguas e a sensibilidade de beta: reportados, com p
+  bruto, fora das famílias.
+
+**Hipóteses registradas antes de rodar** (decisão de design nº8):
+- **Hh1 (do usuário)**: o H supera, em média, os estudos quant.
+  - Operacional: no cenário principal, a mediana dos CAGR dos 3 métodos do
+    núcleo (venda no V_base) é maior que a média dos CAGR das 8 métricas do E,
+    e também do F e do G, comparando com cada um em separado, na janela do H.
+  - Confirma: maior que os três. Refuta: menor que os três. Os casos
+    intermediários são reportados como estão.
+  - Robustez: a fração dos 30 cenários em que a desigualdade vale, contra
+    cada um dos três.
+  - É uma comparação de estimativas pontuais, sem teste. A inferência está
+    na Hh2.
+- **Hh2**: cada método do núcleo supera a `CX_ref` e o CDI.
+  - Operacional: no cenário principal, excesso anualizado > 0 sobre os dois,
+    com p de Romano-Wolf < 5% (unilateral) na família principal.
+  - Confirma: os 3 métodos contra as 2 réguas. Refuta: nenhum. O resto é
+    reportado por método.
+- **Hh3**: o H tem drawdown máximo menor que o E, o F e o G (efeito do caixa).
+  - Operacional: no cenário principal, o drawdown máximo de cada método do
+    núcleo é menor que a mediana dos drawdowns máximos das 8 métricas do E, e
+    também do F e do G, na janela do H.
+  - Confirma: os 3 métodos contra os três estudos. Refuta: nenhum.
+- **Transparência**: os resultados de A–G foram exportados antes desta entrada
+  e o usuário pode tê-los visto; o Claude não os leu nesta sessão (regra R2).
+  O H nunca rodou.
+- Nenhum parâmetro será ajustado pelo resultado. Qualquer mudança posterior
+  vira decisão nova, marcada como posterior aos resultados.
+
+### Decisão nº225 — Estudo H implementado (Fase 3) e a grade da carteira ilustrativa com vendas (sem rodar a exportação completa)
+
+**Prompt do usuário (resumo)**: "Confirmo. Implemente o estudo H com todas
+estas considerações." Mais um pedido para a interface: na grade "Carteira
+ilustrativa e universo", que só mostrava as compras e os tickers elegíveis,
+ver também o que foi vendido de um período para outro, com a legenda
+vendido, mantido, compra, elegível (outra classe da empresa é a usada) e
+elegível (classe usada).
+
+A nº224 foi gravada como congelada antes de qualquer código. A exportação
+completa do H não rodou; `results/` não foi tocado.
+
+**O que mudou**:
+- **`src/engine/data_io.py`**: `load_premissas_mercado` (juro real, g de longo
+  prazo, IPCA e o mês de IPCA já divulgado, por mês) e `load_beta_mensal`
+  (`TICKER`, `MES`, `BETA`), lidos de `data/series_macro_economatica/`.
+- **`src/engine/valor_justo.py`** (novo):
+  - as fórmulas puras (lucro residual, Gordon, Bazin, Graham, WACC, DCF em 2
+    estágios, EPV);
+  - os 3 cenários (`CENARIOS`, a tabela da nº224);
+  - os insumos point-in-time (`preparar_insumos`): janela anual, balanço
+    vigente, proventos em blocos, Q, premissas e beta;
+  - `calcular` (os 6 métodos × 3 cenários com a matriz de aplicabilidade) e
+    `ValoresJustos` (margem, candidata, largura).
+- **`src/engine/tese.py`** (novo): `DecisorTese` (a regra do H) e
+  `DecisorEspelho` com `Agenda` (a régua com a mesma regra de caixa).
+- **`src/engine/portfolio.py`**: o motor de tese `simular_carteira_tese`, ao
+  lado dos dois de antes; `DecisaoRodada`; `alocar_com_teto` (partes iguais
+  com o peso máximo de 1/N e a sobra redividida). O motor rotativo e o que
+  nunca vende não mudaram.
+- **`src/engine/estudo.py`**:
+  - `Contexto.valor_justo(beta)` em cache;
+  - `Variante` ganha `metodo`, `venda`, `espelho_de`, `so_n_padrao` e
+    `so_cenarios`;
+  - `variante_tese`, `variante_espelho` e `variante_quant`; o tipo
+    `valor_justo` em `variantes_do_estudo`;
+  - `rodar_variante`: o motor de tese, e a trajetória do H guardada como a
+    agenda da `CX_`;
+  - `rodar_estudo` respeita `so_n_padrao`/`so_cenarios`, e a `ROT_ref` não é
+    acrescentada por réguas rotativas (as do E/F/G dentro do H);
+  - excesso sobre o caixa espelhado no resumo; a referência pareada
+    `REFERENCIA_CX` na robustez, com o p de aleatorização;
+  - métricas operacionais do motor de tese;
+  - `cobertura_valor_justo` e `tabela_comparacao_quant`, gravadas em
+    `cobertura.csv` e `comparacao_quant.csv`; `robustez_vs_cx*.csv`.
+- **`src/engine/viz.py`**: o caixa espelhado e o E/F/G dentro do H ficam fora
+  dos gráficos PNG (estão nas tabelas). Nos outros estudos nada muda.
+- **Interface** (`payload.py`, `estudo.js`, `templates/interface.html`,
+  `css/base.css`; `interface.html` remontado com `--so-interface`):
+  - no H, o seletor lista os métodos (uma aba por método) e um controle
+    "Venda" escolhe V_base (★) ou V_otimista; Bazin e Graham, de valor único,
+    ficam na do V_base;
+  - o caixa espelhado entra nos gráficos e na tabela-resumo ("− caixa
+    espelhado");
+  - painel novo "Valor justo × réguas × estudos quant": por método, CAGR, o
+    caixa espelhado, p contra ele e contra o CDI, drawdown, fração em caixa,
+    posições, margem na compra, giro, imposto, corretagem, vendas por tipo e
+    permanência; abaixo, a mediana do núcleo contra a média do E, do F e do G
+    na mesma janela, CDI, Ibovespa e o aleatório A;
+  - **a grade da carteira ilustrativa, em todos os estudos** (o pedido): o
+    payload ganha, por checkpoint, a carteira inteira (`carteira`), as
+    posições novas desde o checkpoint anterior (`novas`) e as que saíram
+    nesse intervalo (`vendidas`: por regra, ao último preço por fim de série
+    ou perdidas). A legenda é vendido, mantido, compra, elegível (outra classe
+    da empresa é a usada) e elegível (classe usada). O vendido ou mantido que
+    saiu do universo também aparece. Os payloads de A–G exportados antes
+    mostram só as compras da rodada, até a próxima exportação de cada um.
+- **`src/scripts/exportar_estudo.py`**: `--metricas` escolhe os métodos no H.
+- **`cases/H_valor_justo/`**: `config.yaml`, `METODO.md` (do código) e
+  `H_backtests.ipynb`, escrito à mão, sem saídas (monta o config, roda o
+  runner, lê as tabelas e exporta).
+- **Documentação**:
+  - `README.md`: a linha do H, os parâmetros na nº224, a janela do H, a árvore
+    e o Status;
+  - `references/VALOR_JUSTO_METODOS.md`: os "proposta"/"conferir" viram os
+    valores da nº224; comparáveis fora do H; NAV fora;
+  - `CLAUDE.md`: a exceção de janela do H e a leitura da nº224 antes da fase
+    fundamentalista.
+
+**Escolhas de implementação dentro da nº224** (nenhuma por resultado):
+- **Termos reais com contabilidade nominal**:
+  - o lucro anormal de cada exercício usa o custo nominal do PL de abertura,
+    (1 + ke)(1 + π_y) − 1;
+  - o ROIC e o kd de cada exercício são trazidos a termos reais pela
+    inflação do ano.
+  Com o ke real direto sobre o lucro nominal, o lucro anormal sairia
+  inflado em π·PL a cada ano.
+- **IR efetivo** = (`Income Tax` + `DeInTa`) ÷ LAIR: a soma é igual,
+  exatamente, ao total de IR e contribuição social da Economatica
+  (`InTx&SoCo`), o que resolve o sinal do diferido.
+- **Minoritário ausente = 0** no capital investido. Despesa financeira pelo
+  valor absoluto, como na nº224.
+- **Q fora do universo** (posição aberta numa empresa que saiu do universo):
+  a última quantidade da base final, levada pelos eventos estruturais.
+- **Proventos** deflacionados pelo IPCA do mês anterior ao da data-ex (o
+  último divulgado no fim do mês do evento).
+- **Tese realizada** só com o método aplicável no mês; posição vendida na
+  rodada não é recomprada na mesma rodada; a migração do papel renomeado
+  leva o prazo e o V_cons da compra.
+- **Bazin e Graham** rodam só a venda no V_base (as duas coincidem).
+- **Onde cada variante roda**:
+  - `CX_` em toda a grade de N (500 simulações no N padrão, 100 nos outros);
+  - o E, o F e o G (`QE_`, `QF_`, `QG_`, as 8 métricas) só no N padrão;
+  - a sensibilidade de beta só no cenário principal e no N padrão;
+  - famílias de Romano-Wolf `nucleo_base` (a principal), `nucleo_otimista`,
+    `reportado_base`, `reportado_otimista` e `sensibilidade_beta`.
+
+**Bug achado e corrigido durante a implementação** (antes de qualquer
+resultado):
+- **Defeito**: a 1ª versão da janela de normalização exigia que a janela
+  inteira de 5 exercícios estivesse divulgada.
+- **Efeito**: um exercício reapresentado depois (data de divulgação
+  posterior à do exercício seguinte) atrasava a janela. Na LOGN3, em 2019-09,
+  a janela terminava em 2016, com o de 2018 já público.
+- **Correção**: a janela termina no último exercício já divulgado, e cada
+  exercício (e o anterior, de onde vem o PL de abertura) só entra se já era
+  público na decisão.
+- **Testes**: `test_valor_justo_dados.py::test_nenhum_exercicio_antes_de_divulgado`
+  pegou o caso e falhava com a regra antiga. Junto entrou um teste
+  sintético (`test_janela_termina_no_ultimo_exercicio_divulgado...`).
+
+**Verificações**:
+- **Testes novos**:
+  - `test_valor_justo.py` (23): cada fórmula contra um caso de livro-texto
+    calculado à mão (Ohlson; Gordon; Bazin; Graham; WACC; EPV; DCF com
+    RONIC = WACC = NOPAT/WACC; DCF com g = 0 = EPV; DCF de 2 anos à mão;
+    crescer com RONIC < WACC destrói valor), as estatísticas dos cenários, os
+    valores congelados, a matriz (banco, seguradora, holding, não pagadora,
+    prejuízo, PL ≤ 0, menos de 3 exercícios), a regra de compra, a
+    sensibilidade de beta e a janela;
+  - `test_motor_tese.py` (15): uma regra por teste — compra só abaixo do
+    V_cons, caixa sem candidata, teto de 90%, prioridade pela margem, N sem
+    obrigação, peso máximo de 1/N, posição no teto sem compra nem venda, a
+    alocação com teto, tese realizada antes de 12 meses, a variante
+    otimista, tese quebrada pela matriz e pelo valor só depois de 12 meses,
+    venda que espera o negócio, imposto de 15%, fim de série ignorando o
+    prazo, sem rodada sem negócio, e a régua com a mesma regra de caixa;
+  - `test_valor_justo_dados.py` (2, `dados`): o balanço vigente é o da base
+    final (PL e dívida líquida iguais em 100% de 40.400 e 37.460
+    ticker-mês) e nenhum exercício entra antes de divulgado;
+  - `test_series_mercado.py` (+2, `dados`): premissas point-in-time
+    (origem do juro real nas datas da nº215; g = 0 antes do Focus e ≤ 3%;
+    Focus publicado antes da decisão; IPCA de referência anterior ao mês) e
+    o beta (1 por ticker e mês);
+  - `test_interface_dados.py`, estendido ao H: as identidades de antes; no
+    motor de tese, caixa ≥ 0, posições ≤ N, a fração em caixa e a margem
+    média do payload iguais às da trajetória, margem da compra em (0; 90%];
+    em todo estudo, carteira do checkpoint = posições, compras ⊆ carteira e
+    vendidas fora dela.
+- **Fumaça** (`exportar_estudo.py --estudo H --metricas LR BAZIN --freq Q
+  --dividendo carteira --n-sims 20 --n-sims-grade 5 --saida <scratchpad>`):
+  5 cenários (`Q_carteira`, `Q_carteira_corretagem` e os 3 aportes), 126 s,
+  41 arquivos, `results/H_valor_justo/` com 19 MB, `results/dados/` com
+  9,6 MB, maior `.js` 1,96 MB. O `test_interface_dados.py` passa nos 5. Em
+  toda trajetória, V(t) − V_antes(t) = aporte(t) (diferença ≤ 5e-10), caixa
+  nunca negativo, posições ≤ N.
+- **Notebook**: cópia reduzida (2 métodos, 2 cenários, 6 simulações,
+  exportação no scratchpad) roda as 12 células de código sem erro (44 s).
+- **Interface no Chrome headless**, com uma sonda injetada numa cópia da
+  página:
+  - sobre a fumaça do H: sem erro de JavaScript; painel do H e controle
+    "Venda" funcionam (com V_otim, Bazin cai na do V_base); a grade marca
+    compra, mantido e vendido;
+  - sobre uma fumaça do G (P/L, `Q_carteira`): a grade marca 10 compras, 2
+    mantidos e 11 vendidos no último checkpoint;
+  - sobre o `results/` de A–G: sem erro; os payloads antigos caem nas
+    compras da rodada.
+- **Medição do dado (sem retorno)**, depois da correção da janela, fração
+  das empresas do universo:
+
+| Ano | avaliáveis LR | Gordon | DCF | EPV | Bazin | Graham |
+|---|---|---|---|---|---|---|
+| 2001 | 52% | 34% | 15% | 15% | 57% | 51% |
+| 2005 | 82% | 51% | 51% | 52% | 68% | 72% |
+| 2015 | 87% | 62% | 62% | 63% | 75% | 78% |
+| 2025 | 92% | 48% | 62% | 63% | 73% | 74% |
+
+**Achados** (registrados, nenhum muda regra):
+- **Gordon quase nunca passa na regra de compra**: menos de 3% das empresas
+  em qualquer ano. O V_cons usa o mínimo dos 5 blocos de proventos, g = 0 e
+  prêmio de 6%. É a regra congelada (nº224) e não muda; o `cobertura.csv`
+  mostra isso por mês.
+- **Idade da janela**: em 0,39% dos empresa-mês avaliáveis (0,15% das
+  candidatas) o último exercício da janela tem 3 anos ou mais. São empresas
+  que pararam de divulgar o anual e continuam no universo. A base não corta
+  balanço velho (nº147). A nº224 não fixou limite de idade; **pendente:
+  decisão do usuário** (sem limite, como está; ou um limite, que seria
+  decisão nova, posterior à especificação e anterior a qualquer resultado).
+- **N = 1** (na grade de N da interface): a carteira é uma empresa só. Uma
+  deslistagem sem sucessor zera o patrimônio, a quota fica em 0, o CAGR em
+  −100% e o bloco de 1 ano seguinte sai sem valor (o `RuntimeWarning` do
+  `metrics.retornos_por_bloco` na exportação). É a regra de perda total
+  (decisão de design nº2), não defeito do motor.
+- A auditoria da simulação (`auditoria_simulacao.py`) não cobre o motor de
+  tese; os testes acima cobrem.
+
+**Transparência**: a 1ª sonda da interface sobre a fumaça do H mostrou o
+patrimônio final da trajetória ilustrativa no cenário principal: lucro
+residual com venda no V_base, ~R$ 1,13 milhão (caixa ~R$ 0,23 milhão); com
+venda no V_otim, ~R$ 1,06 milhão; Bazin, ~R$ 2,60 milhões. As variantes do H
+são determinísticas, então esses são os valores daquele cenário. A sonda foi
+trocada para não mostrar números. A nº224 foi congelada antes, e nada mudou
+depois disso.
+
+**Testes**: `pytest -q -m "not dados"`: 196 passam. Suíte inteira: 421
+passam (379 antes + 42 novos).
+
+**Comando da exportação do H** (não rodado):
+`python src/scripts/exportar_estudo.py --estudo H`, depois
+`python -m pytest -q src/tests/test_interface_dados.py`.
+
+**Estimativa**, pelo tempo de cada peça num cenário (medido com outra carga
+na máquina: ~58 ms por simulação do H, ~35 ms da `CX_`, ~17 ms do aleatório
+A; contexto e valor justo, ~27 s) e pela fumaça:
+- **Por cenário**:
+  - 10 variantes do H em 10 N;
+  - 10 `CX_` com 500 simulações no N padrão e 100 nos outros 9 N (14.000
+    simulações, quase todo o tempo);
+  - o aleatório A;
+  - as 24 métricas do E/F/G no N padrão.
+  Total de ~9 min por cenário.
+- **30 cenários**: ~4,5–5,5 h com a robustez e a gravação. `results/H_valor_justo/`
+  com ~165 MB e `results/dados/H_*.js` com ~140 MB; maior arquivo ~5 MB.
+- **Com `--so-n-padrao-corretagem`**: a grade de N só no bruto, ~2–2,5 h e
+  ~65 MB em `results/dados/`.
+- A grade nova da carteira ilustrativa (vendidos e mantidos) chega a A–G só
+  quando cada um for exportado de novo.
+
+### Decisão nº226 — Exportação do H: CAGR complexo e quota abaixo de −100% com corretagem fixa no começo da janela (achado; parte pendente)
+
+**Contexto**: o usuário rodou `python src/scripts/exportar_estudo.py --estudo H`
+(`results/dados/` ficou com 443,5 MB, maior arquivo 4,64 MB) e depois
+`pytest src/tests/test_interface_dados.py`. Passaram os 112 cenários de A–G e
+falharam os 30 do H, todos na mesma linha: o CAGR do CDI no
+`metrics_resumo.csv` foi lido como texto.
+
+**Causa**:
+- **Quota abaixo de −100% num mês**:
+  - acontece só nos 3 cenários mensais com corretagem e R$ 4.000/ano
+    (`M_acao_corretagem`, `M_carteira_corretagem`, `M_nenhum_corretagem`), em
+    17 séries de cada: Graham, o caixa espelhado de Graham, 14 métricas do
+    E/F/G rodados na janela do H e o aleatório A;
+  - a janela do H começa em 2001-01, já com a corretagem fixa de R$ 20 por
+    ordem (+ ISS, nº189). Com R$ 333 por mês e até 10 ordens, a corretagem da
+    rodada (R$ 210) passa do valor da carteira no mês anterior;
+  - pela nº187 a corretagem é custo do mês na quota, r(t) =
+    V_antes(t)/V(t−1) − 1, e o retorno do mês fica abaixo de −100% (no
+    aleatório A em `M_acao_corretagem`: 2001-02, R$ 210 de corretagem sobre
+    uma carteira de R$ 123, r = −180%). A quota fica negativa; os meses
+    seguintes também ficam distorcidos (−90%, −60%).
+  - A–G não têm o caso: começam em 1997, sob a tabela percentual da Bovespa,
+    e a carteira já tinha crescido quando a taxa fixa chegou (nenhum
+    `metrics_resumo.csv` de A–G tem número complexo).
+- **CAGR complexo**:
+  - `metrics.cagr` e `estudo._cagr_quota` elevavam a razão negativa ao
+    expoente fracionário, e o Python devolve um número complexo;
+  - um valor complexo tornou complexa a coluna inteira da tabela de resumo
+    do estudo (todos os cenários), e os 30 `metrics_resumo.csv` foram gravados
+    como `(x+0j)`;
+  - no payload, a conversão para float descartou a parte imaginária: nas 51
+    séries afetadas o número exibido não tem sentido; nas outras, o valor real
+    está certo.
+
+**Corrigido** (sem mudar regra): `metrics.cagr` e `estudo._cagr_quota`
+devolvem NaN (taxa composta inexistente) quando a razão é negativa, nunca um
+número complexo. Teste novo em `test_metrics_robustez.py`, que falha sem a
+correção. Em A–G nada muda (nenhuma razão negativa).
+
+**Pendente — decisão do usuário** (o tratamento da corretagem na quota, nº187):
+- **(A)** Medir o custo da rodada contra o capital no instante do custo, como
+  o retorno ponderado pelo tempo com fluxo naquele instante:
+  r(t) = [V_mercado(t)/V(t−1)] × [(V_mercado(t) + aporte(t) − custos(t)) ÷
+  (V_mercado(t) + aporte(t))] − 1.
+  - Nunca passa de −100%; em carteira grande, a diferença para a regra atual
+    é desprezível.
+  - Muda a nº187 (regra nova) e os cenários com corretagem de todos os
+    estudos: exportar de novo A–G e o H.
+- **(B)** Manter a nº187. As 51 séries ficam com o CAGR indefinido (NaN)
+  nesses 3 cenários, registradas como limitação; o resto delas (volatilidade,
+  drawdown) continua sem sentido ali.
+- Nos dois casos, o H precisa ser exportado de novo: os 30
+  `metrics_resumo.csv` atuais estão gravados como texto complexo.
+
+**Transparência**: ao diagnosticar, o Claude imprimiu a coluna de CAGR do
+`metrics_resumo.csv` do H em `M_acao` (todas as séries do cenário). A
+especificação e as hipóteses do H (nº224) são anteriores; nada foi mudado por
+causa disso.
+
+### Decisão nº227 — Custo da rodada medido contra o capital do instante na quota (opção (A) da nº226; revisa a nº187)
+
+**Decisão do usuário**: "faça a)". A pendência da nº226 fica resolvida.
+
+**Regra nova**:
+- O mês tem dois sub-períodos: o mercado sobre o capital anterior e, na
+  rodada, o custo pago no instante do fluxo, medido contra o capital
+  daquele instante (a carteira a mercado + o aporte):
+
+      r(t) = [V_mercado(t) / V(t−1)] × [V(t) / (V(t) + custos(t))] − 1,
+      V_mercado(t) = valor_antes_aporte(t) + custos(t),  V(t) = valor_carteira(t)
+
+- **Custos do instante**: a corretagem das ordens do mês e o imposto de ganho
+  de capital (`metrics.custos_da_rodada`). O carregamento da régua investível
+  (taxa sobre o saldo, nº219) continua no retorno de mercado, porque é cobrado
+  ao longo do mês.
+- **Efeitos**:
+  - sem custo, a fórmula é a de antes, bit a bit: nada muda nos cenários
+    brutos de A–E;
+  - com custo, o retorno nunca passa de −100%, porque o custo não excede o
+    capital do instante;
+  - em carteira grande, a diferença é desprezível.
+- O patrimônio em R$ não muda: a regra mexe só na quota (a rentabilidade).
+
+**Por quê**: pela nº187, o custo saía só do capital anterior. Com a corretagem
+fixa e a carteira ainda pequena, o retorno do mês passava de −100% e a quota
+ficava negativa (nº226: 51 séries do H em 3 cenários). O custo da rodada é
+pago no instante do aporte, então o capital daquele instante é a base certa —
+o retorno ponderado pelo tempo com o fluxo naquele instante. A mudança corrige
+a medida e não escolhe parâmetro.
+
+**Transparência**: a regra é posterior aos resultados de A–G (exportados em
+09–10/10, nº223) e à exportação do H. A motivação é o defeito da nº226, não o
+retorno de alguma estratégia. As hipóteses (nº170, nº219, nº220, nº224) não
+mudam.
+
+**O que mudou**:
+- `src/engine/metrics.py`: `custos_da_rodada` e a fórmula nova em
+  `serie_retorno_periodo` (usada por `indice_quota` em toda estratégia, régua
+  e benchmark investível).
+- `src/engine/estudo.py`: o benchmark do cenário com corretagem grava também
+  `corretagem_<régua>` (a corretagem da ordem do ETF, separada do
+  carregamento), para a conferência da identidade.
+- `src/scripts/auditoria_simulacao.py`: o fundo de 1 ação e a rotação à mão
+  aplicam a regra nova num laço independente. Resultado: OK, 288 de 288 casos
+  (diferença máxima 3,5e-15); rotação à mão contra o motor, 1,2e-15.
+- Testes:
+  - `test_custos_jcp_imposto.py`: os 5 valores esperados refeitos à mão pela
+    regra nova (o imposto do rotativo: 2 × 285/300; a corretagem no motor que
+    nunca vende: 160/180; no rotativo: 2 × 249,5/280; nenhum custo duplicado:
+    Π V/(V + custo));
+  - 1 teste novo: com custo maior que a carteira, a quota não fica negativa
+    (falha pela regra antiga);
+  - `test_interface_dados.py`: a identidade da quota da trajetória e a dos
+    benchmarks investíveis pela regra nova.
+- Documentos:
+  - `README.md`, decisão de design nº7;
+  - os 8 `METODO.md`, na seção de custos: "medido contra o capital do
+    instante da rodada, carteira + aporte (nº227)".
+
+**Estado**:
+- `pytest -m "not dados"`: 198 passam.
+- Suíte inteira sem `test_interface_dados.py`: 213 passam.
+- `test_interface_dados.py` sobre o `results/` atual: 126 passam e 114
+  falham, como esperado. Falham E com corretagem e F, G e H em todos os
+  cenários: o imposto do rotativo e do motor de tese também é custo da
+  rodada, e esses resultados foram exportados pela regra antiga. As
+  estratégias aleatórias não têm essa identidade testada, mas a quota delas
+  com corretagem também muda.
+- **Precisa exportar de novo**: A–H. Os brutos de A–D e do E não mudam, mas
+  o exportador regrava o estudo inteiro, e a régua A_ref e os benchmarks
+  investíveis com corretagem mudam em todos. Até lá, `results/` de A–G é o da
+  regra antiga, e o `results/` do H (que tem os CSV corrompidos da nº226) não
+  vai para o repositório.
