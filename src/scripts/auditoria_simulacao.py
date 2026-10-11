@@ -29,7 +29,9 @@ O QUE PROVA:
   (d) Rotação à mão (nº187): duas ações (PETR4 e ITSA4) alternadas a cada
       rodada trimestral pelo motor rotativo, com imposto de 15% sobre o ganho e
       compensação de prejuízo, contra um laço independente em que o imposto (e,
-      no cenário `corretagem`, a corretagem) é custo do mês na quota.
+      no cenário `corretagem`, a corretagem) é custo do mês na quota, medido
+      contra o capital do instante da rodada, V(t) + custo (nº227; o mesmo no
+      fundo de 1 ação).
   (e) JCP líquido (nº188): nos meses em que o provento do motor é o texto da
       Economatica (sem a troca pelo fator da nº168), a diferença entre o
       provento bruto e o creditado é exatamente a alíquota × o JCP dos eventos
@@ -206,19 +208,24 @@ def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np
         div = u * d_ex[i] if trat != "acao" else 0.0
         v_antes = u * preco[i] + c + (div if trat == "carteira" else 0.0)
         caixa = (APORTE[freq] if rod[i] else 0.0) + c + (div if trat == "carteira" else 0.0)
+        custo = taxa_venda
         if rod[i] and preco[i] > 0 and (vivo[i] if mascara == "vida" else negociado[i]):
             valor, taxa = alocar_a_mao(caixa, meses[i]) if corretagem else (caixa, 0.0)
             if valor > 0:
                 u += valor / preco[i]
                 c = 0.0
                 v_antes -= taxa  # a corretagem é custo do mês (nº190)
+                custo += taxa
             else:
                 c = caixa
         else:
             c = caixa
+        v_fim = u * preco[i] + c
         if i > 0:
-            quota.append(quota[-1] * (v_antes / v_ant if v_ant > 0 else 1.0))
-        v_ant = u * preco[i] + c
+            # nº227: o mercado sobre o capital anterior e o custo do instante sobre o capital daquele instante
+            fator = v_fim / (v_fim + custo) if custo and v_fim + custo > 0 else 1.0
+            quota.append(quota[-1] * ((v_antes + custo) / v_ant * fator if v_ant > 0 else 1.0))
+        v_ant = v_fim
     return np.array(quota)
 
 
@@ -363,12 +370,17 @@ def rotacao_a_mao(d, ks: tuple[int, int], cdi: np.ndarray, aliquota: float, corr
                 c = 0.0
             else:
                 c, taxa_c = caixa, 0.0
-            v_antes -= imposto + taxa_v + taxa_c  # custo do mês, não saque (nº187, nº190)
+            custo = imposto + taxa_v + taxa_c
+            v_antes -= custo  # custo do mês, não saque (nº187, nº190)
         else:
             c += div
+            custo = 0.0
+        v_fim = sum(u[k] * p[k] for k in ks) + c
         if i > 0:
-            quota.append(quota[-1] * (v_antes / v_ant if v_ant > 0 else 1.0))
-        v_ant = sum(u[k] * p[k] for k in ks) + c
+            # nº227: o custo da rodada medido contra o capital do instante dela, V(t) + custo
+            fator = v_fim / (v_fim + custo) if custo and v_fim + custo > 0 else 1.0
+            quota.append(quota[-1] * ((v_antes + custo) / v_ant * fator if v_ant > 0 else 1.0))
+        v_ant = v_fim
     return np.array(quota)
 
 
