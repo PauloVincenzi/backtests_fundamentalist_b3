@@ -193,3 +193,17 @@ def test_cagr_de_retornos_e_metades():
     assert robustez._cagr_de_retornos(np.array([0.1, 0.1, 0.1, 0.1]), periodos_por_ano=4) == pytest.approx(1.1 ** 4 - 1)
     assert robustez._cagr_de_retornos(np.array([-1.0, 0.5])) == -1.0
     assert robustez.dividir_periodos_meio(["a", "b", "c", "d", "e"]) == (["a", "b"], ["c", "d", "e"])
+
+
+def test_cagr_de_razao_negativa_e_nan_e_nao_complexo():
+    # nº226: uma quota negativa (mês com custo maior que a carteira) daria (−x)^(1/anos), um número complexo, que
+    # contaminava a coluna inteira da tabela de resumo
+    import pandas as pd
+
+    from engine import estudo, metrics
+
+    assert np.isnan(metrics.cagr(1.0, -0.5, 24, periodos_por_ano=12))
+    assert not isinstance(metrics.cagr(1.0, 2.0, 24, periodos_por_ano=12), complex)
+    assert np.isnan(estudo._cagr_quota(pd.Series([1.0, -0.3, -0.4])))
+    linha = estudo._linha_metricas(pd.Series([1.0, -0.8, -0.9, -1.0]), pd.Series([0.0, 0.01, 0.01, 0.01]))
+    assert np.isnan(linha["CAGR"]) and not any(isinstance(v, complex) for v in linha.values())
