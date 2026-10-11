@@ -20,15 +20,16 @@ FIXA_10 = custos.Corretagem(regimes=(custos.Regime("9999-12", custos.taxa_fixa(1
 
 
 def test_imposto_do_rotativo_entra_na_quota():
-    # compra T0 a 10 (10 un.); T0 dobra e é vendido: ganho 100, imposto 15. A quota termina em 1,85 (não 2,0),
-    # igual à variação do valor em R$ sem o aporte do mês: (285 − 100) ÷ 100.
+    # compra T0 a 10 (10 un.); T0 dobra e é vendido: ganho 100, imposto 15. A quota não é 2,0: o mercado dobra o
+    # capital (200 ÷ 100) e o imposto, pago na rodada, sai do capital daquele instante (carteira 200 + aporte 100):
+    # 2 × (285 ÷ 300) = 1,9 (nº227)
     d = dados([[10.0, 10.0], [20.0, 10.0]])
     r = portfolio.simular_carteira_rotativa(d, TODOS(2, 2), selecionar_por_periodo({"P0": [0], "P1": [1]}), n=1, m=100.0, seed=0)
     h = r.historico
     assert h["imposto_pago_periodo"].iloc[1] == pytest.approx(15.0)
+    assert h["valor_carteira"].iloc[1] == pytest.approx(285.0)
     q = metrics.indice_quota(h)
-    assert q.iloc[-1] == pytest.approx(1.85)
-    assert q.iloc[-1] == pytest.approx((h["valor_carteira"].iloc[1] - h["aporte_periodo"].iloc[1]) / h["valor_carteira"].iloc[0])
+    assert q.iloc[-1] == pytest.approx(2.0 * 285.0 / 300.0)
 
 
 # ---------------------------------------------------------------------------
@@ -144,9 +145,10 @@ def test_corretagem_no_motor_que_nunca_vende_e_custo_do_mes():
     h = r.historico
     assert h["valor_carteira"].tolist() == pytest.approx([80.0, 160.0])
     assert h["corretagem_periodo"].tolist() == pytest.approx([20.0, 20.0]) and h["ordens_periodo"].tolist() == [2, 2]
-    # a corretagem das compras do mês sai do valor antes do aporte: (80 − 20) ÷ 80
+    # a corretagem das compras do mês sai do valor antes do aporte; na quota, ela é medida contra o capital do
+    # instante da compra, a carteira 80 + o aporte 100 (nº227): 1 − 20 ÷ 180, e não 1 − 20 ÷ 80
     assert h["valor_antes_aporte"].iloc[1] == pytest.approx(60.0)
-    assert metrics.indice_quota(h).iloc[1] == pytest.approx(0.75)
+    assert metrics.indice_quota(h).iloc[1] == pytest.approx(160.0 / 180.0)
     # sem corretagem nada muda
     bruto = portfolio.simular_carteira(d, TODOS(2, 2), selecionar_primeiros, n=2, m=100.0, seed=0)
     assert bruto.historico["corretagem_periodo"].sum() == 0 and bruto.historico["valor_carteira"].iloc[-1] == 200.0
@@ -172,8 +174,9 @@ def test_corretagem_no_rotativo_entra_no_custo_base_e_no_ganho():
     assert h["imposto_pago_periodo"].iloc[1] == pytest.approx(10.5)
     assert h["corretagem_periodo"].tolist() == pytest.approx([10.0, 20.0])
     assert r.holdings_por_periodo["P1"] == pytest.approx({"T1": 24.95})
-    # imposto e corretagem são custo do mês: (249,5 − 100) ÷ 90
-    assert metrics.indice_quota(h).iloc[1] == pytest.approx(149.5 / 90.0)
+    # imposto e corretagem são custo do mês, medidos contra o capital da rodada (nº227): o mercado leva 90 a 180, e os
+    # 30,5 de custo saem de 180 + 100: 2 × 249,5 ÷ 280
+    assert metrics.indice_quota(h).iloc[1] == pytest.approx(2.0 * 249.5 / 280.0)
 
 
 @pytest.mark.parametrize("motor", [portfolio.simular_carteira, portfolio.simular_carteira_rotativa])
@@ -203,7 +206,8 @@ def test_ordem_e_cada_ticker_com_valor_na_rodada_inclusive_o_aporte_em_posicao_e
 @pytest.mark.parametrize("motor", [portfolio.simular_carteira, portfolio.simular_carteira_rotativa])
 def test_corretagem_cobrada_uma_vez_no_valor_e_na_quota(motor):
     # preço constante, sem CDI: o patrimônio final é a soma dos aportes menos a corretagem (e o imposto) pagos, e a
-    # quota de cada mês cai exatamente o custo do mês sobre o valor anterior -- nenhum custo entra duas vezes
+    # quota de cada mês cai exatamente o custo do mês sobre o capital do instante dele, V(t) + custo (nº227) --
+    # nenhum custo entra duas vezes
     T, K = 6, 4
     d = dados(np.full((T, K), 10.0))
     alvos = {f"P{t}": [t % K, (t + 1) % K] for t in range(T)}
@@ -213,5 +217,16 @@ def test_corretagem_cobrada_uma_vez_no_valor_e_na_quota(motor):
     assert h["valor_carteira"].iloc[-1] == pytest.approx(h["aporte_periodo"].sum() - custo.sum())
     anterior = h["valor_carteira"].shift(1).iloc[1:]
     assert (h["valor_antes_aporte"].iloc[1:] - anterior).to_numpy() == pytest.approx(-custo.iloc[1:].to_numpy())
-    assert metrics.indice_quota(h).iloc[1:].to_numpy() == pytest.approx(
-        np.cumprod(1 - custo.iloc[1:].to_numpy() / anterior.to_numpy()))
+    v = h["valor_carteira"].iloc[1:].to_numpy()
+    assert metrics.indice_quota(h).iloc[1:].to_numpy() == pytest.approx(np.cumprod(v / (v + custo.iloc[1:].to_numpy())))
+
+
+def test_quota_nunca_passa_de_menos_100_por_cento_com_custo_maior_que_a_carteira():
+    # nº226/nº227: carteira de 13 e uma rodada com 20 de corretagem (aporte 100). Pela regra antiga, (13 − 20) ÷ 13 − 1
+    # = −154%: a quota ficava negativa. Medido contra o capital do instante (13 + 100), o mês perde 20 ÷ 113.
+    h = pd.DataFrame({"valor_carteira": [13.0, 93.0], "valor_antes_aporte": [0.0, -7.0], "aporte_periodo": [13.0, 100.0],
+                      "corretagem_periodo": [0.0, 20.0]})
+    q = metrics.indice_quota(h)
+    assert q.iloc[1] == pytest.approx(93.0 / 113.0)
+    assert (q > 0).all()
+
