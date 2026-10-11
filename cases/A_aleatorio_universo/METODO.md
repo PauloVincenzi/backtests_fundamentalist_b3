@@ -102,7 +102,7 @@ auditoria), a `seed_base`.
   compra, a parte do ticker paga a corretagem e o resto compra ações
   (V + corretagem(V) = parte); parte que não cobre a corretagem não vira ordem,
   e o dinheiro espera em caixa. Com a parte fixa, o resultado depende do aporte: o cenário com
-  corretagem roda nos 4 aportes da grade (nº219).
+  corretagem roda nos 4 aportes da grade (nº219). Na quota, a corretagem é custo do mês, medido contra o capital do instante da rodada, carteira + aporte (nº227).
 - **Imposto**: nenhum. O A não vende por regra, e a venda ao último preço por
   fim de série (b) não paga imposto de ganho de capital no motor que nunca
   vende.
