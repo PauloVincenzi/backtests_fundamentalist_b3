@@ -84,15 +84,22 @@ def test_motor_results_e_payload_contam_a_mesma_historia(dir_cenario, js):
     # benchmarks em R$ com os mesmos aportes da estratégia
     for b, rot in (("cdi", "CDI"), ("ibovespa", "Ibovespa")):
         q, v = eq[f"quota_{b}"], eq[f"valor_{b}"]
-        esperado = v.shift(1) * (q / q.shift(1)) + aporte
-        confere(f"{b}: V(t) = V(t−1)(1 + r) + aporte", _rel(v.iloc[1:], esperado.iloc[1:]), TOL_EXATO)
+        if f"corretagem_{b}" in eq:
+            # nº227: r = [V_mercado/V(t−1)] × [V(t)/(V(t) + corretagem)], V_mercado = V(t) + corretagem − aporte
+            c = eq[f"corretagem_{b}"].fillna(0.0)
+            fator = (v / (v + c)).where(c != 0, 1.0)
+            esperado = ((v + c - aporte) / v.shift(1) * fator).where(v.shift(1) > 0, 1.0)
+            confere(f"{b}: quota = V e corretagem do instante", _rel((q / q.shift(1)).iloc[1:], esperado.iloc[1:]), TOL_EXATO)
+        else:
+            esperado = v.shift(1) * (q / q.shift(1)) + aporte
+            confere(f"{b}: V(t) = V(t−1)(1 + r) + aporte", _rel(v.iloc[1:], esperado.iloc[1:]), TOL_EXATO)
         confere(f"{b}: quota no payload", _rel(p["benchmarks"][b]["quota"], q.loc[per] / q.loc[per[0]]), TOL_PAYLOAD)
         confere(f"{b}: valor no payload", _rel(p["benchmarks"][b]["valor"], v.loc[per]), TOL_PAYLOAD)
         confere(f"{b}: CAGR no payload", abs(p["benchmarks"][b]["resumo"]["cagr"] - res.loc[rot, "CAGR"]), 1e-5)
 
     for var in p["variantes"]:
-        if var.get("pendente"):
-            continue
+        if var.get("pendente") or str(cfg["n"]) not in var.get("por_n", {}):
+            continue  # a variante que só roda em alguns cenários (a sensibilidade de beta do H, nº224)
         k, rot = var["chave"], var["rotulo"]
         h = aud[aud["variante"] == k].set_index("periodo")
         # patrimônio(t) = patrimônio(t−1)·(1 + r) + aporte, na trajetória ilustrativa
@@ -101,7 +108,10 @@ def test_motor_results_e_payload_contam_a_mesma_historia(dir_cenario, js):
         q_med, v_med = eq[f"quota_{k}_mediana"], eq[f"valor_{k}_mediana"]
         if var["deterministico"]:
             vc, va = h["valor_carteira"], h["valor_antes_aporte"]
-            q_traj = (1 + (va / vc.shift(1) - 1).where(vc.shift(1) > 0, 0.0).fillna(0.0)).cumprod()
+            # nº227: o custo da rodada (corretagem e imposto) medido contra o capital do instante, V(t) + custo
+            custo = h["corretagem_periodo"].fillna(0.0) + (h["imposto_pago_periodo"].fillna(0.0) if "imposto_pago_periodo" in h else 0.0)
+            fator = (vc / (vc + custo)).where((custo != 0) & (vc + custo > 0), 1.0)
+            q_traj = (1 + ((va + custo) / vc.shift(1) * fator - 1).where(vc.shift(1) > 0, 0.0).fillna(0.0)).cumprod()
             confere(f"{k}: quota = a da trajetória", _rel(q_med.loc[per] / q_med.loc[per[0]], q_traj.loc[per] / q_traj.loc[per[0]]), TOL_EXATO)
             confere(f"{k}: valor = o da trajetória", _rel(v_med.loc[per], vc.loc[per]), TOL_EXATO)
         pn = var["por_n"][str(cfg["n"])]
@@ -117,6 +127,26 @@ def test_motor_results_e_payload_contam_a_mesma_historia(dir_cenario, js):
         blocos = estudo.blocos_12m(q_med.loc[per] / q_med.loc[per[0]])["retorno_periodo"].to_numpy()
         confere(f"{k}: blocos de 1 ano",
                 max(abs(a - b) / max(abs(b), 0.1) for a, b in zip(pn["blocos"], blocos)) if len(blocos) else 0.0, TOL_PAYLOAD)
+        for ck in var.get("composicao", []):
+            if "carteira" not in ck:
+                continue  # payload exportado antes da grade de vendas
+            carteira = set(ck["carteira"])
+            confere(f"{k} {ck['periodo']}: carteira inteira = posições", float(abs(len(carteira) - ck["n_ativos"]) > 0), 0)
+            confere(f"{k} {ck['periodo']}: compras ⊆ carteira", float(not set(ck["novas"]) <= carteira), 0)
+            confere(f"{k} {ck['periodo']}: vendidas fora da carteira", float(bool(set(ck["vendidas"]) & carteira)), 0)
+        if var.get("mecanismo") == "tese" and var["deterministico"]:
+            # H (nº224): patrimônio = posições + caixa, caixa nunca negativo, no máximo N posições, a fração em caixa
+            # exibida é a da trajetória e a margem média é a das compras novas
+            hh = h.loc[per[0]:]
+            confere(f"{k}: caixa ≥ 0", float(max(0.0, -hh["caixa_ocioso_fim_periodo"].min())), TOL_EXATO)
+            confere(f"{k}: posições ≤ N", float(max(0, hh["n_ativos_carteira"].max() - cfg["n"])), 0)
+            frac = (hh["caixa_ocioso_fim_periodo"] / hh["valor_carteira"].where(hh["valor_carteira"] > 0)).mean()
+            confere(f"{k}: fração em caixa do payload", _rel([var["operacional"]["fracao_caixa"]], [frac]), TOL_PAYLOAD)
+            compras = hh["compras_novas_periodo"].sum()
+            if compras:
+                margem = hh["margem_compra_soma_periodo"].sum() / compras
+                confere(f"{k}: margem média na compra", _rel([var["operacional"]["margem_media_compra"]], [margem]), TOL_PAYLOAD)
+                confere(f"{k}: margem da compra entre 0 e 90%", float(not 0 < margem <= 0.9), 0)
 
     # a interface só reescala o R$ onde o resultado é proporcional ao aporte (o bruto, nº190)
     assert p["cenario"]["aporte_reescalavel"] == (p["cenario"]["custo"] == "bruto")
