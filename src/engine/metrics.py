@@ -58,16 +58,35 @@ TRIMESTRES_POR_ANO = 4
 # ---------------------------------------------------------------------------
 
 
+def custos_da_rodada(historico: pd.DataFrame) -> pd.Series:
+    """
+    Os custos pagos no instante do fluxo (nº227): corretagem das ordens do mês e imposto de ganho de capital. O custo
+    de carregar a régua investível sobre o saldo (`carregamento_periodo`) não entra: é custo ao longo do mês, já no
+    retorno de mercado. Sem as colunas (cenário bruto, dado sintético), zero.
+    """
+    zero = pd.Series(0.0, index=historico.index)
+    return historico.get("corretagem_periodo", zero).fillna(0.0) + historico.get("imposto_pago_periodo", zero).fillna(0.0)
+
+
 def serie_retorno_periodo(historico: pd.DataFrame) -> pd.Series:
     """
-    Retorno de performance pura por período (time-weighted), isolado do
-    efeito do aporte: `valor_antes_aporte[t] / valor_carteira[t-1] - 1`.
-    O primeiro período é 0 por convenção (a carteira está vazia antes do
-    1º aporte -- não existe "desempenho" a medir ainda).
+    Retorno de performance pura por período (time-weighted), isolado do efeito do aporte. Sem custo de transação,
+    `valor_antes_aporte[t] / valor_carteira[t-1] - 1`. Com custo (nº187, nº190, nº227), o mês tem dois
+    sub-períodos: o mercado sobre o capital anterior e, na rodada, o custo pago no instante do fluxo, medido contra o
+    capital daquele instante (a carteira a mercado + o aporte):
+
+        r(t) = [V_mercado(t) / V(t−1)] × [V(t) / (V(t) + custos(t))] − 1,   V_mercado = valor_antes_aporte + custos
+
+    em que V(t) = `valor_carteira[t]`. Nunca passa de −100% (o custo não excede o capital do instante); sem custo,
+    é a fórmula de cima. O primeiro período é 0 por convenção (a carteira está vazia antes do 1º aporte).
     """
-    valor_antes = historico["valor_antes_aporte"]
-    valor_fim_anterior = historico["valor_carteira"].shift(1)
-    retorno = valor_antes / valor_fim_anterior - 1
+    custos = custos_da_rodada(historico)
+    valor_fim = historico["valor_carteira"]
+    valor_mercado = historico["valor_antes_aporte"] + custos
+    valor_fim_anterior = valor_fim.shift(1)
+    com_custo = (custos != 0) & ((valor_fim + custos) > 0)
+    fator_custo = (valor_fim / (valor_fim + custos)).where(com_custo, 1.0)
+    retorno = valor_mercado / valor_fim_anterior * fator_custo - 1
     # sem capital no período anterior (ex.: os meses antes da 1ª rodada
     # trimestral) não há desempenho a medir: retorno 0, não 0/0 (decisão nº168)
     retorno[valor_fim_anterior == 0] = 0.0
@@ -159,7 +178,9 @@ def cagr(valor_inicial: float, valor_final: float, n_trimestres: int, periodos_p
     casos use `taxa_retorno_anualizada_aportes`. `n_trimestres` é o nº de
     períodos da grade (`periodos_por_ano`: 4 trimestral, 12 mensal).
     """
-    if valor_inicial <= 0 or n_trimestres == 0:
+    if valor_inicial <= 0 or n_trimestres == 0 or valor_final < 0:
+        # razão negativa (quota que passou de −100% num mês, nº226): a taxa composta não existe; um float negativo
+        # elevado a expoente fracionário daria um número complexo, que contaminaria a tabela inteira
         return np.nan
     anos = n_trimestres / periodos_por_ano
     return (valor_final / valor_inicial) ** (1 / anos) - 1
