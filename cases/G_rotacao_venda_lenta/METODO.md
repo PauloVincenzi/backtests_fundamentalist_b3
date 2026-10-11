@@ -85,7 +85,7 @@ retido na fonte (nº188).
 
 - **Imposto de ganho de capital**, como no F (nº48, nº187): 15% sobre o
   resultado líquido das vendas do mês, depois de abater o prejuízo acumulado;
-  custo do mês na quota.
+  custo do mês na quota, medido contra o capital do instante da rodada, carteira + aporte (nº227), como a corretagem.
 - **`bruto`**: sem custo de transação; **`corretagem`** (nº189/nº190): cada
   venda e cada compra de um ticker na rodada é 1 ordem, inclusive o aporte numa
   posição que já está na carteira; tabela da Bovespa até 1999, R$ 20 em
