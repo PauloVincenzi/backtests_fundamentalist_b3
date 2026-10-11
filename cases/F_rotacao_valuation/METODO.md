@@ -84,7 +84,7 @@ fonte (nº188), sem efeito no imposto de ganho de capital.
   acumula o prejuízo. Ganho de cada venda = valor vendido − corretagem da
   venda − custo de aquisição. Sem a isenção de R$ 20 mil por mês e sem
   day-trade. O imposto é **custo do mês** na quota (sai do valor antes do
-  aporte), não um saque.
+  aporte), não um saque; ele e a corretagem são medido contra o capital do instante da rodada, carteira + aporte (nº227).
 - **`bruto`**: sem custo de transação; **`corretagem`** (nº189/nº190): cada
   venda e cada compra de um ticker na rodada é 1 ordem (até 2N ordens por
   rodada); a corretagem de compra entra no custo de aquisição, a de venda
