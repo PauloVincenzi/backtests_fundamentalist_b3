@@ -2,8 +2,10 @@
 
 > Relatório de 07/10/2026 (`DECISOES.md`, nº197 e nº198), revisto em
 > 08/10/2026 (nº204–nº209: premissas, cenários, DCF por value drivers, séries
-> da Economatica). **Pesquisa; nada aqui está implementado.** As escolhas de parâmetros são pontos pendentes da
-> nº202 e só valem depois de fixadas lá, antes do 1º backtest da fase.
+> da Economatica) e em 10/10/2026 (nº224, nº225: o Estudo H implementa os
+> métodos da seção 4 com os parâmetros congelados na nº224, antes de qualquer
+> resultado). O método do H, como está no código, fica em
+> `cases/H_valor_justo/METODO.md`.
 
 ## 1. Objetivo e convenções
 
@@ -99,7 +101,8 @@ e evidência; veredito.
   PL de 1995–1996 não é comparável ao seguinte.
 - **Parâmetros livres**: ke, ω, janela de normalização (3). ω vem da
   literatura: Dechow, Hutton & Sloan (1999) estimam a persistência do lucro
-  anormal em torno de 0,6 nos EUA (valor a conferir no texto antes de fixar).
+  anormal em 0,62 nos EUA (a persistência média do lucro residual; conferida na
+  nº224, citada em Dechow & Schrand, CFA Research Foundation, 2004).
   ω = 1 é a forma estável com g = 0 (V = LL/ke); ω = 0 é V = PL.
 - **Uso e evidência**: base da avaliação contábil (Ohlson, 1995; Penman); erros
   de avaliação menores que DCF e DDM em horizonte finito (Penman & Sougiannis,
@@ -128,7 +131,7 @@ e evidência; veredito.
 - **Fórmula**: V = D₁/(ke − g) = D₀·(1 + g)/(ke − g). Com g = 0 real (cenário
   conservador) e D em R$ do mês: V = D/ke; no base, g = PIB esperado (≤ 3%).
 - **Insumos**: D normalizado (média de 5 anos dos proventos em dinheiro por
-  ação, em R$ constantes; proposta: líquido do IR do JCP, o que o acionista
+  ação, em R$ constantes, líquido do IR do JCP (nº188, nº224), o que o acionista
   pessoa física recebe, nº188); ke, g. Proventos cobrem toda a janela
   (`proventos_estruturados`).
 - **Tipo**: intrínseco.
@@ -191,7 +194,8 @@ e evidência; veredito.
 - **Revisada (1974)**: V = LPA·(8,5 + 2g)·4,4/Y, com g = crescimento esperado
   de 7 a 10 anos e Y = taxa dos títulos corporativos AAA (4,4% era a taxa de
   1962).
-- **Insumos**: LPA (proposta: média de 3 anos, como no critério do investidor
+- **Insumos**: LPA (média de 3 anos, como no critério do investidor
+
   defensivo), VPA.
 - **Tipo**: prática de mercado; relativo (as constantes fixam um múltiplo-alvo).
 - **Aplica**: lucro e PL > 0. **Não aplica**: prejuízo ou PL ≤ 0 (raiz de
@@ -301,9 +305,10 @@ e evidência; veredito.
   IR; setor pelo cadastro atual (nº153).
 - **Parâmetros livres**: mínimo de pares, estatística do setor (mediana).
 - **Uso**: o múltiplo mais usado no sell-side brasileiro.
-- **Veredito**: comparáveis **entram como variante reportada**, fora da
-  combinação principal (não é valor individual pelos fundamentos da empresa);
-  o justificado **sai** (vira DCF).
+- **Veredito**: comparáveis **ficam fora do H** (nº224): não é valor individual
+  pelos fundamentos da empresa, o EBITDA só tem cobertura a partir de ~2008 e o
+  método traz 2 parâmetros próprios; ficam como candidatos ao I. O justificado
+  **sai** (vira DCF).
 
 ### 3.10 NAV / soma das partes
 
@@ -317,8 +322,8 @@ e evidência; veredito.
   não identificada na Economatica); `DEM__Investm` (participações a valor
   contábil) só desde 2011, e valor contábil não é NAV (nº42).
 - **Tipo**: intrínseco, para holdings com investidas listadas.
-- **Veredito**: **condicional**: entra só para holdings, e só se o dado de
-  participações for obtido de forma point-in-time; pendente.
+- **Veredito**: **fora** (nº216, nº222): a participação por investida, por
+  data, não existe na base nem tem fonte identificada.
 
 ## 4. Conjunto recomendado (Fase 2)
 
@@ -330,8 +335,8 @@ e evidência; veredito.
 | EPV (3.7) | referência reportada, fora da combinação (= DCF com g = 0) | 3 | não financeiras com EBIT > 0 |
 | Bazin (3.4) | variante reportada, fora da combinação | valor único | pagadoras regulares |
 | Número de Graham (3.6) | variante reportada, fora da combinação | valor único | lucro e PL > 0 |
-| Comparáveis setoriais (3.9) | variante reportada, fora da combinação | valor único | não financeiras com pares |
-| NAV (3.10) | condicional ao dado | — | holdings |
+| Comparáveis setoriais (3.9) | fora do H (nº224); candidato ao I | — | não financeiras com pares |
+| NAV (3.10) | fora: sem dado (nº216) | — | holdings |
 
 Saem: DCF com FCF explícito da DFC (3.8), Graham revisado (3.6), EV/EBITDA
 justificado (3.9). Na combinação (fase 2b), uma empresa não financeira
@@ -339,7 +344,7 @@ pagadora tem 3 métodos do núcleo; um banco pagador, 2 (lucro residual e
 Gordon); uma não pagadora, 1 ou 2 — e a divergência só se mede com pelo menos 2.
 A combinação é feita por cenário (nº206).
 
-### 4.1 Cenários (nº206; valores: proposta)
+### 4.1 Cenários (nº206; congelados na nº224)
 
 Cada cenário é um deslocamento conjunto das premissas, nunca uma grade
 combinatória:
@@ -350,17 +355,17 @@ combinatória:
 | g de longo prazo | 0% | Focus PIB de longo prazo (teto 3%) | Focus + 0,5 pp (teto 3%) |
 | g do estágio 1 | metade do histórico (com teto) | histórico (com teto) | histórico, teto 1,5× |
 | Convergência do RONIC para o WACC | 5 anos | 10 anos | 15 anos |
-| Lucro, margem e EBIT normalizados | percentil 25 dos 5 anos | média dos 5 anos | mediana do melhor triênio |
-| ω (lucro residual) | 0,4 | 0,6 (conferir na fonte) | 0,8 |
+| Lucro, margem e EBIT normalizados | percentil 25 dos 5 anos | média dos 5 anos | 2º maior (mediana dos 3 maiores) |
+| ω (lucro residual) | 0,42 | 0,62 | 0,82 |
 | Dividendo (Gordon) | mínimo dos 5 anos | média dos 5 anos | média dos 5 anos |
 
-Usos: compra com P < V_conservador e margem sobre ele acima de um limiar
-pequeno e fixo; venda pela tese realizada em P ≥ V_base (variante 1) ou P ≥
-V_otimista (variante 2), declaradas antes; confiança pela largura (V_otimista −
-V_conservador) ÷ V_base, que, acima de um limite fixo, tira a empresa ou lhe
-tira prioridade, somada à divergência entre métodos.
+Usos (nº224): compra com P < V_conservador, sem limiar adicional (o cenário
+conservador já é a margem), e margem até 90%; venda pela tese realizada em
+P ≥ V_base (variante 1) ou P ≥ V_otimista (variante 2), declaradas antes; a
+largura (V_otimista − V_conservador) ÷ V_base é reportada, sem limite no H — o
+limite, somado à divergência entre métodos, fica para o I.
 
-## 5. Matriz de aplicabilidade (proposta; fixar antes de qualquer backtest)
+## 5. Matriz de aplicabilidade (congelada na nº224)
 
 | Condição | Lucro residual | Gordon | DCF value drivers | EPV (ref.) | Bazin | Graham | Comparáveis | NAV |
 |---|---|---|---|---|---|---|---|---|
@@ -377,11 +382,14 @@ tira prioridade, somada à divergência entre métodos.
 
 ✔ aplica; ⚠ aplica com a ressalva da seção 3; ✘ não aplica; — não é o caso.
 
-Como cada condição sai da base (proposta):
+No H (nº224), ⚠ aplica com a ressalva; a linha do capital investido tira só o
+DCF e o EPV; cíclicas não têm regra própria (todo método já normaliza). Como
+cada condição sai da base:
 - **banco / seguradora**: `DEM__Format` = `Banco Bra` / `Insur Bra`;
 - **holding**: setor NAICS "Administração de empresas e empreendimentos"
-  (o "Não Classificado" do `setores.py`), ou participações ÷ PL acima de um
-  limite (só desde 2011 — pendente);
+  (o "Não Classificado" do `setores.py`); o critério por participações ÷ PL
+  (só desde 2011) não é usado;
+
 - **pagadora regular**: provento em dinheiro em pelo menos 3 dos últimos 5
   anos;
 - **prejuízo normalizado**: média de 5 anos do LL ≤ 0; **PL ≤ 0**:
@@ -405,9 +413,10 @@ Como cada condição sai da base (proposta):
 | PEG | só indicador relativo | sai | — |
 | Lucro Residual (o do E: fluxo em R$) | só descontado e somado ao PL | sai na forma atual | lucro residual com persistência |
 | DCF | sim | o FCF explícito sai; entra o DCF por value drivers (nº205) | DCF por value drivers |
-| NAV | sim (holdings) | condicional ao dado | NAV / soma das partes |
+| NAV | sim (holdings) | fora: sem dado (nº216) | — |
 
-Nos estudos E e F as 8 métricas continuam como estão (nº199).
+Nos estudos E, F e G as 8 métricas continuam como estão (nº199); DCF e NAV
+saíram da lista deles (nº222).
 
 ## 7. Insumos de custo de capital e de crescimento
 
@@ -505,19 +514,19 @@ Regras (nº204, também no `CLAUDE.md`):
 | Premissa | Tipo | Fonte ou regra | Série ou coluna | Point-in-time | Base |
 |---|---|---|---|---|---|
 | juro real livre de risco | de mercado | NTN-B ~10 anos; antes, Selic − IPCA esperado; antes, Selic − IPCA 12m divulgado | itens 3, 1, 5 e 8 da 7.2 | último dia útil do mês; Focus no 1º dia útil da semana seguinte; IPCA após divulgação; coluna de origem por mês | a série do mês |
-| prêmio de risco | de método | Damodaran (EUA, ~2% a ~6,5% em 1997–2025); implícito brasileiro ~6% (Insper) | constante | fixo | 5% (proposta) |
+| prêmio de risco | de método | Damodaran (EUA, ~2% a ~6,5% em 1997–2025); implícito brasileiro ~6% (Insper) | constante | fixo | 5% |
 | ke real | de mercado | juro real + prêmio | — | herda | juro real + 5% |
 | g de longo prazo | de mercado | Focus PIB Total (BCB), ano mais distante até t+4, teto 3%; 0% antes do Focus | item 2 da 7.2 | 1º dia útil da semana seguinte; último valor antes da decisão; ano e horizonte registrados | Focus (≤ 3%) |
-| IPCA realizado | de mercado | número-índice | item 8 da 7.2 (ou CSV do BCB) | a partir da divulgação (proposta: dia 15 do mês seguinte) | — |
+| IPCA realizado | de mercado | número-índice | item 8 da 7.2 (ou CSV do BCB) | a partir da divulgação (dia 15 do mês seguinte) | — |
 | beta | da empresa (só sensibilidade) | 60 meses × Ibovespa; encolhido para 1 (Blume) | item 7 da 7.2 | 60 retornos mensais até t (conferido na sonda, nº215) | fora do base |
-| g do estágio 1 | da empresa | CAGR real da receita em 5 anos, piso 0, teto | `DEM__Revenues__12m` ÷ IPCA | balanços divulgados | histórico, teto 10% (proposta) |
+| g do estágio 1 | da empresa | CAGR real da receita em 5 anos, piso 0, teto | `DEM__Revenues__12m` ÷ IPCA | balanços divulgados | histórico, teto 10% |
 | RONIC | da empresa | ROIC médio de 5 anos; ROIC = NOPAT ÷ (PL + DL + MI) | `DEM__EBIT__12m`, t, `DEM__Stock Eq Par`, `IFIN__TtNetDebt`, `DEM__MinInt` | balanços divulgados | histórico |
-| kd | da empresa | despesa financeira ÷ dívida bruta média, real, entre o juro real e o teto | `DEM__Financ Exp__12m`, `IFIN__TtDebtGr` | balanços divulgados | histórico, teto juro real + 8 pp (proposta) |
+| kd | da empresa | despesa financeira ÷ dívida bruta média, real, entre o juro real e o teto | `DEM__Financ Exp__12m`, `IFIN__TtDebtGr` | balanços divulgados | histórico, teto juro real + 8 pp |
 | alíquota de IR | da empresa | efetiva, média de 5 anos, [0; 40%], 34% na falta | `DEM__Income Tax__12m` (+ `DEM__DeInTa__12m`) ÷ `DEM__Pretax Income__12m` | balanços divulgados | histórico |
 | payout | da empresa | proventos ÷ lucro, 5 anos | `proventos_estruturados`, `DEM__Net Income__12m` | data-com e balanços divulgados | histórico |
 | pesos do WACC | da empresa | contábeis: PL e dívida bruta | `DEM__Stock Eq Par`, `IFIN__TtDebtGr` | balanço vigente | balanço vigente |
 | fundamentos normalizados | da empresa | lucro, margem EBIT, EBIT e dividendo de 5 anos em R$ constantes (mínimo 3 anos) | colunas da 7.1 | balanços divulgados | média de 5 anos |
-| ω | de método | Dechow, Hutton & Sloan (1999) | constante | fixo | 0,6 (conferir na fonte) |
+| ω | de método | Dechow, Hutton & Sloan (1999) | constante | fixo | 0,62 |
 | horizonte do estágio 1 | de método | Koller et al. | constante | fixo | 10 anos |
 | convergência do RONIC → WACC | de método | Koller et al. | constante | fixo | 10 anos |
 | RONIC no estágio 2 | de método | Koller et al. | — | — | = WACC |
