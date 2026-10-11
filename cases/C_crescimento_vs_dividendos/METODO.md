@@ -84,7 +84,7 @@ define.
 ## 7. Custos e imposto
 
 - **`bruto`**: sem custo; **`corretagem`**: a corretagem histórica por ordem,
-  custo do mês na quota, em cada um dos 4 aportes da grade (nº219) (nº189/nº190).
+  custo do mês na quota (medido contra o capital do instante da rodada, carteira + aporte (nº227)), em cada um dos 4 aportes da grade (nº219) (nº189/nº190).
 - **Imposto**: nenhum (não vende por regra).
 - Fora do modelo: emolumentos, spread, impacto e custódia.
 
