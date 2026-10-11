@@ -5,6 +5,10 @@
  * volta à 1ª do estudo novo se a escolhida não existir nele). O aporte é
  * dimensão de cenário: no bruto, a rentabilidade não depende dele e o R$ é
  * reescalado; com corretagem, cada aporte da grade é um cenário pré-calculado.
+ * No H (nº224), o seletor lista os métodos (uma aba por método) e o controle
+ * "Venda" escolhe a variante da tese realizada (V_base, a principal, ou V_otim);
+ * o caixa espelhado da variante entra nos gráficos e o painel do H a compara
+ * com as réguas e com o E, o F e o G rodados na mesma janela.
  */
 (function () {
   "use strict";
@@ -20,9 +24,15 @@
     n: B3.lerPreferencia("n", 10),
     aporte: B3.lerPreferencia("aporte", 12000),
     escala: B3.lerPreferencia("escala", "log"),
+    venda: B3.lerPreferencia("venda", "base"),  // H (nº224): tese realizada no V_base (principal) ou no V_otim
     variante: {},
     checkpoint: null,
   };
+  var SUFIXO_OTIM = "_OTIM";
+  var ROTULO_VENDA = { base: "V_base", otimista: "V_otimista" };
+  function temVenda(dado) { return dado.variantes.some(function (v) { return !!v.venda && !v.referencia; }); }
+  function existe(dado, chave) { return dado.variantes.some(function (v) { return v.chave === chave; }); }
+  function rotuloMetodo(v) { return v.rotulo.replace(" · venda no V_base", ""); }
 
   function infoEstudo(letra) {
     return (B3.indice.estudos || []).filter(function (e) { return e.letra === letra; })[0];
@@ -34,7 +44,7 @@
   function corVariante(dado, chave) {
     if (chave === "A") return B3.corEstudo("A");
     if (chave === "A_ref") return B3.css("--cor-ref-a");
-    if (chave === "ROT_ref") return B3.css("--cor-ref-rot");
+    if (chave === "ROT_ref" || chave.indexOf("CX_") === 0) return B3.css("--cor-ref-rot");
     var simuladas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia && v.chave !== "A"; });
     var i = simuladas.map(function (v) { return v.chave; }).indexOf(chave);
     return simuladas.length === 1 ? B3.corEstudo(dado.estudo) : B3.corPaleta(Math.max(i, 0));
@@ -54,6 +64,7 @@
   function rotuloVariante(v, curto) {
     if (v.chave === "A_ref") return curto ? "Aleatório A" : "Aleatório A (mesma janela)";
     if (v.chave === "ROT_ref") return curto ? "Rotação sorteada" : v.rotulo;
+    if (curto && v.chave.indexOf("CX_") === 0) return "Caixa espelhado";
     return v.rotulo;
   }
   function ehReguaF(v) { return v.familia === "referencia_F"; }
@@ -95,15 +106,28 @@
     }), estado.custo, function (c) { estado.custo = c; B3.gravarPreferencia("custo", c); atualizar(); });
 
     var opcoes = [];
-    var simuladas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; });  // as réguas (A, rotação, F) ficam fora
+    var simuladas = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; });  // as réguas (A, rotação, F, CX) ficam fora
     if (simuladas.length > 1) opcoes.push({ valor: TODAS, rotulo: "Todas as variantes (medianas)" });
+    var h = temVenda(dado);
     dado.variantes.forEach(function (v) {
       if (v.referencia) return;
-      opcoes.push({ valor: v.chave, rotulo: v.rotulo + (v.pendente ? " (pendente)" : ""), grupo: v.pendente ? "Pendentes" : null });
+      if (h && v.venda === "otimista") return;  // H: um método por aba; a venda no V_otim vem do controle "Venda"
+      var grupo = v.pendente ? "Pendentes" : (h && v.familia === "sensibilidade_beta" ? "Sensibilidade (cenário principal)" : null);
+      opcoes.push({ valor: v.chave, rotulo: (h ? rotuloMetodo(v) : v.rotulo) + (v.pendente ? " (pendente)" : ""), grupo: grupo });
     });
-    C.seletor(document.getElementById("sel-variante"), opcoes, varianteAtual(dado), function (v) {
+    C.seletor(document.getElementById("sel-variante"), opcoes, varianteSelecionada(dado), function (v) {
       estado.variante[estado.estudo] = v; estado.checkpoint = null; desenhar();
     });
+    document.getElementById("campo-venda").hidden = !h;
+    if (h) {
+      var sel = varianteSelecionada(dado);
+      C.segmentado(document.getElementById("seg-venda"), ["base", "otimista"].map(function (venda) {
+        return { valor: venda, rotulo: ROTULO_VENDA[venda] + (venda === "base" ? " ★" : ""),
+                 desabilitado: venda === "otimista" && sel !== TODAS && !existe(dado, sel + SUFIXO_OTIM),
+                 titulo: venda === "base" ? "Variante principal: vende quando P ≥ V_base (nº224)" :
+                   "Variante 2: vende quando P ≥ V_otimista; Bazin e Graham têm valor único (as duas coincidem)" };
+      }), estado.venda, function (venda) { estado.venda = venda; B3.gravarPreferencia("venda", venda); estado.checkpoint = null; desenhar(); });
+    }
 
     var ns = nsDisponiveis(dado);
     var slider = document.getElementById("ctl-n");
@@ -145,12 +169,20 @@
       estado.escala, function (e) { estado.escala = e; B3.gravarPreferencia("escala", e); desenharControles(dado); desenharGraficos(dado); });
   }
 
-  function varianteAtual(dado) {
+  // a opção do seletor (no H, o método com a venda no V_base)
+  function varianteSelecionada(dado) {
     var escolhida = estado.variante[estado.estudo];
-    var existe = escolhida === TODAS || dado.variantes.some(function (v) { return v.chave === escolhida; });
-    if (escolhida && existe) return escolhida;
+    if (escolhida && escolhida.slice(-SUFIXO_OTIM.length) === SUFIXO_OTIM) escolhida = escolhida.slice(0, -SUFIXO_OTIM.length);
+    var ok = escolhida === TODAS || existe(dado, escolhida);
+    if (escolhida && ok) return escolhida;
     var primeira = dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; })[0];
     return primeira ? primeira.chave : dado.variantes[0].chave;
+  }
+  // a variante desenhada: no H, a do método na venda escolhida (Bazin e Graham só têm a do V_base)
+  function varianteAtual(dado) {
+    var c = varianteSelecionada(dado);
+    if (c !== TODAS && estado.venda === "otimista" && existe(dado, c + SUFIXO_OTIM)) return c + SUFIXO_OTIM;
+    return c;
   }
 
   function simulacoes(dado, v) {
@@ -210,11 +242,17 @@
     var atual = varianteAtual(dado);
     var ref = referenciaA(dado);
     if (atual === TODAS) {
-      return dado.variantes.filter(function (v) { return !v.pendente && !ehReguaF(v); }).map(function (v) { return v.chave; });
+      return dado.variantes.filter(function (v) {
+        if (v.pendente || ehReguaF(v) || v.familia === "referencia_quant" || v.chave.indexOf("CX_") === 0) return false;
+        if (!v.venda || v.venda === estado.venda) return true;
+        // H com a venda no V_otim: Bazin e Graham têm valor único, a variante do V_base vale pelas duas
+        return estado.venda === "otimista" && !existe(dado, v.chave + SUFIXO_OTIM) && v.familia !== "sensibilidade_beta";
+      }).map(function (v) { return v.chave; });
     }
     var out = [atual];
     var f = dado.variantes.filter(function (v) { return v.chave === "F_" + atual; })[0];
     if (f) out.push(f.chave);  // no G (nº220): o F na mesma métrica, a régua da regra de venda
+    if (existe(dado, "CX_" + atual)) out.push("CX_" + atual);  // no H (nº224): o aleatório com a mesma regra de caixa
     if (ref && ref.chave !== atual) out.push(ref.chave);
     var rot = referenciaRotacao(dado);
     if (rot && rot.chave !== atual) out.push(rot.chave);
@@ -295,7 +333,7 @@
     var rot = porN(referenciaRotacao(dado), n);
     var cagrRot = rot && rot.resumo ? rot.resumo.cagr : null;
     document.getElementById("resumo-cenario").textContent = "· " + dado.cenario.rotulo + " · N = " + n;
-    var linhas = [], temAleat = false;
+    var linhas = [], temAleat = false, temCx = false;
     dado.variantes.forEach(function (v) {
       var d = porN(v, n);
       if (!d) return;
@@ -303,9 +341,10 @@
       var rob = (v.robustez || {}).vs_a || {};
       if (fmt.ok(rob.p_aleat)) temAleat = true;
       var ehA = v.chave === "A" || v.chave === "A_ref";
+      if (r.exc_cx !== undefined && r.exc_cx !== null) temCx = true;
       linhas.push({
         serie: rotuloVariante(v), _marca: corVariante(dado, v.chave), _classe: v.referencia || v.chave === "A" ? "destaque" : "",
-        cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
+        cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cx: r.exc_cx, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
         sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null,
         p: n === dado.n_padrao ? rob.p_rw : null,
         p_aleat: n === dado.n_padrao ? rob.p_aleat : null,
@@ -329,6 +368,9 @@
     ];
     if (fmt.ok(cagrRot)) {
       colunas.push({ chave: "exc_rot", rotulo: "− rotação sorteada", titulo: "Excesso de CAGR sobre a rotação sorteada: o mesmo motor rotativo, N e imposto, com o ranking sorteado a cada rodada (nº181)", formato: fmt.pctSinal, classe: C.sinal });
+    }
+    if (temCx) {
+      colunas.push({ chave: "exc_cx", rotulo: "− caixa espelhado", titulo: "Excesso de CAGR sobre o aleatório com a mesma regra de caixa da variante: as mesmas vendas, posições e fração investida, com empresas sorteadas entre as avaliáveis pelo método (nº224)", formato: fmt.pctSinal, classe: C.sinal });
     }
     C.tabela(document.getElementById("tabela-resumo"), colunas.concat([
       { chave: "exc_cdi", rotulo: "− CDI", titulo: "Excesso de CAGR sobre o CDI", formato: fmt.pctSinal, classe: C.sinal },
@@ -496,6 +538,88 @@
     ], linhas, { chave: "g_f", dir: "desc" });
   }
 
+  // ---- H: valor justo × réguas × estudos quant (nº224) ----------------------
+  function desenharH(dado) {
+    var painel = document.getElementById("painel-h");
+    painel.hidden = !temVenda(dado);
+    if (painel.hidden) return;
+    document.getElementById("h-cenario").textContent = "· " + dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "") +
+      " · venda no " + ROTULO_VENDA[estado.venda] + " · N = " + dado.n_padrao;
+    var fator = fatorAporte(dado);
+    var atual = varianteAtual(dado);
+    var metodos = dado.variantes.filter(function (v) {
+      if (v.referencia || !v.venda) return false;
+      if (v.familia === "sensibilidade_beta") return estado.venda === "base";
+      return v.venda === estado.venda || (estado.venda === "otimista" && !existe(dado, v.chave + SUFIXO_OTIM));
+    });
+    var linhas = metodos.map(function (v) {
+      var r = resumoDe(dado, v.chave), o = v.operacional || {}, rob = v.robustez || {};
+      var cx = resumoDe(dado, "CX_" + v.chave);
+      return {
+        serie: rotuloMetodo(v).replace(" · venda no V_otim", ""), _classe: v.chave === atual ? "destaque" : "",
+        grupo: v.familia.indexOf("nucleo") === 0 ? "núcleo" : (v.familia === "sensibilidade_beta" ? "sensibilidade" : "reportado"),
+        cagr: r.cagr, cagr_cx: cx.cagr, exc_cx: r.exc_cx, p_cx: (rob.vs_cx || {}).p_rw, p_aleat_cx: (rob.vs_cx || {}).p_aleat,
+        exc_cdi: r.exc_cdi, p_cdi: (rob.vs_cdi || {}).p_rw, dd: r.dd, caixa: o.fracao_caixa, pos: o.posicoes_medias,
+        margem: o.margem_media_compra, giro: o.giro_anual, imp: fmt.ok(o.imposto) ? o.imposto * fator : null,
+        cor: fmt.ok(o.corretagem) ? o.corretagem : null, realizada: o.vendas_realizada, quebrada: o.vendas_quebrada,
+        prazo: o.prazo_medio_meses,
+      };
+    });
+    var fmtInt = function (v) { return fmt.ok(v) ? String(Math.round(v)) : "—"; };
+    C.tabela(document.getElementById("tabela-h"), [
+      { chave: "serie", rotulo: "Método" },
+      { chave: "grupo", rotulo: "Papel", texto: true },
+      { chave: "cagr", rotulo: "CAGR", formato: fmt.pct },
+      { chave: "cagr_cx", rotulo: "CAGR caixa espelhado", formato: fmt.pct },
+      { chave: "exc_cx", rotulo: "− caixa espelhado", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "p_cx", rotulo: "p vs caixa", titulo: "Romano-Wolf entre os métodos da família, excesso sobre o caixa espelhado (nº192)", formato: fmt.num3 },
+      { chave: "p_aleat_cx", rotulo: "p aleat. vs caixa", titulo: "(1 + simulações do caixa espelhado com CAGR ≥ o do método) ÷ (1 + simulações)", formato: fmt.num3 },
+      { chave: "exc_cdi", rotulo: "− CDI", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "p_cdi", rotulo: "p vs CDI", formato: fmt.num3 },
+      { chave: "dd", rotulo: "Drawdown", formato: fmt.pct },
+      { chave: "caixa", rotulo: "Em caixa", titulo: "Fração média do patrimônio no CDI, da 1ª rodada ao fim", formato: fmt.pct0 },
+      { chave: "pos", rotulo: "Posições médias", formato: fmt.num2 },
+      { chave: "margem", rotulo: "Margem na compra", titulo: "1 − P/V_cons, média das compras novas", formato: fmt.pct0 },
+      { chave: "giro", rotulo: "Giro", formato: fmt.pct0 },
+      { chave: "imp", rotulo: "Imposto", formato: fmt.reais },
+      { chave: "cor", rotulo: "Corretagem", formato: fmt.reais },
+      { chave: "realizada", rotulo: "Vendas: tese realizada", formato: fmtInt },
+      { chave: "quebrada", rotulo: "Vendas: tese quebrada", formato: fmtInt },
+      { chave: "prazo", rotulo: "Permanência (meses)", formato: function (v) { return fmt.ok(v) ? fmt.num2(v).replace(/,\d+$/, "") : "—"; } },
+    ], linhas, { chave: "cagr", dir: "desc" });
+
+    // o E, o F e o G na janela do H: média do CAGR e mediana do drawdown das 8 métricas; a mediana do núcleo
+    var mediana = function (xs) {
+      xs = xs.filter(fmt.ok).sort(function (a, b) { return a - b; });
+      if (!xs.length) return null;
+      var k = Math.floor(xs.length / 2);
+      return xs.length % 2 ? xs[k] : (xs[k - 1] + xs[k]) / 2;
+    };
+    var media = function (xs) { xs = xs.filter(fmt.ok); return xs.length ? xs.reduce(function (a, b) { return a + b; }, 0) / xs.length : null; };
+    var nucleo = metodos.filter(function (v) { return v.familia.indexOf("nucleo") === 0; });
+    var quant = [{ serie: "Núcleo do H (mediana dos 3 métodos)", _classe: "destaque",
+                   cagr: mediana(nucleo.map(function (v) { return resumoDe(dado, v.chave).cagr; })),
+                   dd: mediana(nucleo.map(function (v) { return resumoDe(dado, v.chave).dd; })), n: nucleo.length }];
+    [["E", "QE_"], ["F", "QF_"], ["G", "QG_"]].forEach(function (par) {
+      var vs = dado.variantes.filter(function (v) { return v.chave.indexOf(par[1]) === 0; });
+      if (!vs.length) return;
+      quant.push({ serie: par[0] + " na janela do H (média das métricas)", cagr: media(vs.map(function (v) { return resumoDe(dado, v.chave).cagr; })),
+                   dd: mediana(vs.map(function (v) { return resumoDe(dado, v.chave).dd; })), n: vs.length });
+    });
+    ["cdi", "ibovespa"].forEach(function (b) {
+      var r = dado.benchmarks[b].resumo || {};
+      quant.push({ serie: b === "cdi" ? "CDI" : "Ibovespa", _classe: "benchmark", cagr: r.cagr, dd: r.dd, n: null });
+    });
+    var ra = resumoDe(dado, "A_ref");
+    quant.push({ serie: "Aleatório A", _classe: "benchmark", cagr: ra.cagr, dd: ra.dd, n: null });
+    C.tabela(document.getElementById("tabela-h-quant"), [
+      { chave: "serie", rotulo: "Comparação" },
+      { chave: "cagr", rotulo: "CAGR", titulo: "No núcleo, a mediana dos CAGR; nos estudos quant, a média das métricas", formato: fmt.pct },
+      { chave: "dd", rotulo: "Drawdown", titulo: "Mediana dos drawdowns máximos", formato: fmt.pct },
+      { chave: "n", rotulo: "Séries", formato: fmtInt },
+    ], quant, null);
+  }
+
   // ---- carteira ilustrativa e universo -------------------------------------
   function estadosNoMes(de, periodo) {
     var t = de.periodos.indexOf(periodo);
@@ -542,14 +666,20 @@
       { chave: "peso", rotulo: "% carteira", formato: fmt.pct },
     ], linhas, { chave: "valor", dir: "desc" });
 
-    // grade do universo no mês do checkpoint, compras da rodada destacadas
+    // grade do universo no mês do checkpoint e, do checkpoint anterior até ele: compra (posição nova), mantido e vendido
     var est = estadosNoMes(de, ck.periodo);
-    var i = dado.periodos.indexOf(ck.periodo);
-    var comprados = {};
-    ((v.selecionados || {})[String(i)] || []).forEach(function (k) { comprados[k] = true; });
+    var status = {};
+    if (ck.carteira) {
+      (ck.carteira || []).forEach(function (k) { status[k] = "mantido"; });
+      (ck.novas || []).forEach(function (k) { status[k] = "comprado"; });
+      (ck.vendidas || []).forEach(function (k) { status[k] = "vendido"; });
+    } else {  // dado exportado antes da grade de vendas: só as compras da rodada do mês
+      var i = dado.periodos.indexOf(ck.periodo);
+      ((v.selecionados || {})[String(i)] || []).forEach(function (k) { status[k] = "comprado"; });
+    }
     var porSetor = {};
     de.tickers.forEach(function (tk, k) {
-      if (!est[k]) return;
+      if (!est[k] && !status[k]) return;  // o vendido ou mantido que saiu do universo também aparece
       (porSetor[tk.setor] = porSetor[tk.setor] || []).push(k);
     });
     var grade = document.getElementById("grade-tickers");
@@ -560,7 +690,10 @@
       var chips = el("div", { classe: "grade-tickers" });
       ks.forEach(function (k) {
         var tk = de.tickers[k];
-        chips.appendChild(el("span", { classe: "ticker estado-" + est[k] + (comprados[k] ? " comprado" : ""), title: tk.t + " — " + tk.nome, texto: tk.t }));
+        var s = status[k] ? " " + status[k] : "";
+        var dica = tk.t + " — " + tk.nome + (status[k] ? " · " + { comprado: "compra", mantido: "mantido", vendido: "vendido" }[status[k]] : "") +
+          (!est[k] ? " · fora do universo no mês" : "");
+        chips.appendChild(el("span", { classe: "ticker estado-" + est[k] + s, title: dica, texto: tk.t }));
       });
       g.appendChild(chips);
       grade.appendChild(g);
@@ -588,6 +721,7 @@
     desenharTabela(dado);
     desenharAporte(dado);
     desenharG(dado);
+    desenharH(dado);
     desenharCenarios(dado);
     if (de) desenharCarteira(dado, de);
   }
