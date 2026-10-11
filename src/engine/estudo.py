@@ -23,7 +23,10 @@ com o motor rotativo leva também `ROT_ref` (decisão nº181): o mesmo motor, o
 mesmo N, o mesmo imposto e a mesma regra de venda do estudo, com a ordem do
 ranking sorteada a cada rodada — a régua que separa o valor do sinal do efeito
 mecânico de girar a carteira. O G (nº220) leva ainda o F na mesma métrica
-(`F_<métrica>`, a regra de venda do F), para G − F no mesmo dado.
+(`F_<métrica>`, a regra de venda do F), para G − F no mesmo dado. O H (nº224)
+usa o motor de tese e leva, por variante, o aleatório com a mesma regra de
+caixa (`CX_<variante>`) e, como comparação quant, as 8 métricas do E, do F e
+do G rodadas na janela dele (`QE_`, `QF_`, `QG_`).
 """
 from __future__ import annotations
 
@@ -37,7 +40,8 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import benchmarks, config as config_mod, custos, data_io, metrics, monte_carlo, portfolio, robustez, selection, timing, universe, valuation
+from . import (benchmarks, config as config_mod, custos, data_io, metrics, monte_carlo, portfolio, robustez, selection, tese,
+               timing, universe, valor_justo, valuation)
 
 PERIODOS_POR_ANO = 12  # a marcação é sempre mensal (nº149)
 NS_INTERFACE = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40]  # grade de N da interface (D13, decisão nº167)
@@ -46,6 +50,13 @@ CHAVE_ROTACAO = "ROT_ref"  # rotação com ranking sorteado, a régua do F (nº1
 CHAVES_REFERENCIA = ("A", CHAVE_REFERENCIA, CHAVE_ROTACAO)
 PREFIXO_F = "F_"  # nº220: o F na mesma métrica, régua do G
 FAMILIA_REFERENCIA_F = "referencia_F"
+PREFIXO_CX = "CX_"  # nº224: o aleatório com a mesma regra de caixa da variante do H
+FAMILIA_REFERENCIA_CX = "referencia_cx"
+FAMILIA_REFERENCIA_QUANT = "referencia_quant"  # nº224: E, F e G rodados dentro do H
+PREFIXOS_QUANT = {"E": "QE_", "F": "QF_", "G": "QG_"}
+REFERENCIA_CX = "Aleatório com a mesma regra de caixa"
+SUFIXO_OTIMISTA = "_OTIM"
+SUFIXO_BETA = "_BETA"
 
 
 def eh_referencia(v) -> bool:
@@ -70,6 +81,8 @@ class Contexto:
     _insumos: pd.DataFrame | None = None
     _buckets: pd.Series | None = None
     _spread: pd.DataFrame | None = None
+    _valor_justo: dict = field(default_factory=dict)  # H (nº224): beta (bool) -> valor_justo.ValoresJustos
+    _agendas: dict = field(default_factory=dict)  # H: a trajetória de cada variante, para a CX_ref copiar
 
     @property
     def tickers(self) -> list[str]:
@@ -172,6 +185,16 @@ class Contexto:
         """Estudo D: barato (True)/caro (False)/NA por mês (nº40)."""
         return timing.classificar_mercado_barato(self.serie_spread()["spread"], minimo_historico=minimo_historico)
 
+    def valor_justo(self, beta: bool = False) -> valor_justo.ValoresJustos:
+        """Estudo H (nº224): os 6 métodos nos 3 cenários, [mês, ticker] alinhados a `periodos` × `tickers`."""
+        if beta not in self._valor_justo:
+            if "insumos" not in self._valor_justo:
+                base = data_io.load_base_final(["QTD__QTD_ACOES_VIGENTE"], fim=self.cfg.periodo_fim)
+                self._valor_justo["insumos"] = valor_justo.preparar_insumos(self.mercado, self.tickers, self.periodos, base)
+            metodos = valor_justo.NUCLEO if beta else valor_justo.METODOS
+            self._valor_justo[beta] = valor_justo.calcular(self._valor_justo["insumos"], metodos=metodos, beta=beta)
+        return self._valor_justo[beta]
+
 
 def preparar_contexto(cfg: config_mod.ConfigBacktest, inicio_metricas: str | None = None) -> Contexto:
     inicio_metricas = inicio_metricas or cfg.extra.get("inicio_metricas") or cfg.periodo_inicio
@@ -198,6 +221,13 @@ class Variante:
     pendente: str | None = None  # motivo, sem simulação (mecanismo genérico; sem uso desde a nº222)
     familia: str = ""  # família de testes do Romano-Wolf (nº192)
     regra_venda: dict | None = None  # motor rotativo (nº220): None = a do estudo (`regra_venda` do config.yaml)
+    # motor de tese (H, nº224): o método, a variante de venda ("base" | "otimista"), a variante do H que a régua
+    # com a mesma regra de caixa copia, e onde a variante roda (só o N padrão; só alguns cenários)
+    metodo: str = ""
+    venda: str = ""
+    espelho_de: str | None = None
+    so_n_padrao: bool = False
+    so_cenarios: tuple | None = None
 
 
 def variante_aleatoria(chave: str, rotulo: str, filtro=None, familia: str = "aleatorio") -> Variante:
@@ -242,6 +272,54 @@ def variante_timing(chave: str, rotulo: str, minimo_historico: int) -> Variante:
 
     return Variante(chave=chave, rotulo=rotulo, mascara=mascara, selecionar=lambda ctx: selection.selecionar_aleatorio,
                     familia="timing")
+
+
+def variante_tese(metodo: str, venda: str = "base", beta: bool = False) -> Variante:
+    """
+    Estudo H (nº224): um método de valor justo, uma variante de venda (V_base ou V_otim), no motor de tese. Compra no
+    universo (1 classe por empresa) quem tem P < V_cons e margem ≤ 90%, pela maior margem, até N. `beta`: a
+    sensibilidade única (ke com o beta de Blume), só no cenário principal e no N padrão.
+    """
+    chave = metodo + (SUFIXO_OTIMISTA if venda == "otimista" else "") + (SUFIXO_BETA if beta else "")
+    rotulo = valor_justo.ROTULOS[metodo] + (" · venda no V_otim" if venda == "otimista" else " · venda no V_base")
+    if beta:
+        rotulo += " · ke com beta"
+    nucleo = metodo in valor_justo.NUCLEO
+    familia = "sensibilidade_beta" if beta else (("nucleo_" if nucleo else "reportado_") + venda)
+
+    def selecionar(ctx: Contexto):
+        v = ctx.valor_justo(beta)
+        vals = v.valores[metodo]
+        return tese.DecisorTese(v_cons=vals["conservador"], v_base=vals["base"],
+                                v_venda=vals["otimista" if venda == "otimista" else "base"],
+                                aplicavel=v.aplicavel[metodo], preco_sinal=v.preco, teto_margem=valor_justo.TETO_MARGEM)
+
+    return Variante(chave=chave, rotulo=rotulo, mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True),
+                    selecionar=selecionar, mecanismo="tese", deterministico=True, familia=familia, metodo=metodo,
+                    venda=venda, so_n_padrao=beta, so_cenarios=(config_mod.CENARIO_PRINCIPAL,) if beta else None)
+
+
+def variante_espelho(v: Variante) -> Variante:
+    """
+    A régua `CX_ref` da variante `v` do H (nº224): o aleatório com a mesma regra de caixa — as mesmas vendas, o mesmo
+    número de posições e a mesma fração do caixa investida em cada rodada, com empresas sorteadas entre as avaliáveis
+    pelo mesmo método no mês. 500 simulações. O decisor é montado em `rodar_variante`, com a trajetória do H.
+    """
+    def mascara(ctx: Contexto) -> np.ndarray:
+        return ctx.mascara(apenas_escolhidos=True) & ctx.valor_justo().aplicavel[v.metodo]
+
+    return Variante(chave=PREFIXO_CX + v.chave, rotulo="Caixa espelhado · " + v.rotulo, mascara=mascara,
+                    selecionar=lambda ctx: None, mecanismo="tese", familia=FAMILIA_REFERENCIA_CX, metodo=v.metodo,
+                    venda=v.venda, espelho_de=v.chave)
+
+
+def variante_quant(estudo: str, metrica: str) -> Variante:
+    """O E, o F ou o G na mesma métrica, rodado dentro do H na janela dele (nº224): comparação quant, fora da família."""
+    mecanismo = "nunca_vende" if estudo == "E" else "rotativa"
+    v = variante_ranking(metrica, mecanismo)
+    regra = {"banda": 2, "permanencia_meses": 12} if estudo == "G" else ({} if estudo == "F" else None)
+    return dataclasses.replace(v, chave=PREFIXOS_QUANT[estudo] + metrica, rotulo=f"{estudo} · {v.rotulo}",
+                               familia=FAMILIA_REFERENCIA_QUANT, regra_venda=regra, so_n_padrao=True)
 
 
 def variante_pendente(chave: str, rotulo: str, motivo: str) -> Variante:
@@ -301,6 +379,19 @@ def variantes_do_estudo(cfg: config_mod.ConfigBacktest) -> list[Variante]:
         vs = [variante_ranking(m, mecanismo) for m in metricas]
         if mecanismo == "rotativa" and cfg.extra.get("regua_f"):
             vs += [variante_f_na_metrica(m) for m in metricas]
+        return vs
+    if tipo == "valor_justo":
+        # H (nº224): uma variante por método e venda (Bazin e Graham têm valor único: só a venda no V_base), a
+        # sensibilidade de beta no núcleo, a régua com a mesma regra de caixa de cada variante e o E, o F e o G na janela
+        metodos = cfg.extra.get("metodos", list(valor_justo.METODOS))
+        vendas = cfg.extra.get("vendas", list(tese.VENDAS))
+        vs = [variante_tese(m, venda) for m in metodos for venda in vendas
+              if venda == "base" or m not in valor_justo.VALOR_UNICO]
+        if cfg.extra.get("sensibilidade_beta"):
+            vs += [variante_tese(m, "base", beta=True) for m in metodos if m in valor_justo.NUCLEO]
+        vs += [variante_espelho(v) for v in vs if not v.chave.endswith(SUFIXO_BETA)]
+        for estudo in cfg.extra.get("referencias_quant", []):
+            vs += [variante_quant(estudo, m) for m in cfg.extra.get("metricas_quant", valuation.METRICAS_COMPUTAVEIS)]
         return vs
     raise ValueError(f"tipo de estudo desconhecido: {tipo!r}")
 
@@ -416,6 +507,7 @@ def _benchmarks_do_cenario(cdi_r: pd.Series, ibov_r: pd.Series, aporte: pd.Serie
         saida[f"quota_{chave}"] = metrics.indice_quota(h)
         saida[f"valor_{chave}"] = h["valor_carteira"]
         saida[f"custo_{chave}"] = h["carregamento_periodo"] + h["corretagem_periodo"]
+        saida[f"corretagem_{chave}"] = h["corretagem_periodo"]  # nº227: o custo do instante do aporte, à parte
     return pd.DataFrame(saida)
 
 
@@ -432,10 +524,19 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
     reinvestir = tratamento == "carteira"
     # nº190: no cenário `corretagem`, a régua A_ref, a ROT_ref e as variantes pagam a mesma corretagem
     kw = {"rebalancear": rod, "corretagem": custos.corretagem_do_custo(custo)}
+    chave_agenda = (frequencia, tratamento, n, custo, aporte)
     if variante.mecanismo == "rotativa":
         motor = portfolio.simular_carteira_rotativa
         kw["aliquota_ganho_capital"] = cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO
         kw["regra_venda"] = regra_venda_da_variante(cfg, variante)
+    elif variante.mecanismo == "tese":
+        motor = portfolio.simular_carteira_tese
+        kw["aliquota_ganho_capital"] = cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO
+        if variante.espelho_de is not None:
+            agenda = ctx._agendas.get((variante.espelho_de,) + chave_agenda)
+            if agenda is None:
+                raise RuntimeError(f"{variante.chave}: rode antes a variante {variante.espelho_de} no mesmo cenário e N")
+            sel = tese.DecisorEspelho(agenda)
     else:
         motor = portfolio.simular_carteira
     sims = 1 if variante.deterministico else (n_sims or cfg.n_sims)
@@ -446,7 +547,9 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
     valor = monte_carlo.agregar_distribuicao(mc, coluna="valor_carteira")
     ilustrativa = motor(dados, mascara, sel, n=n, m=m, seed=cfg.seed_base, reinvestir_dividendos=reinvestir,
                         guardar_holdings=guardar_holdings, remunerar_caixa_cdi=cdi, **kw)
-    operacional = _operacional_mediano(mc, ctx.periodos[int(np.argmax(rod))]) if variante.mecanismo == "rotativa" else {}
+    operacional = _operacional_mediano(mc, ctx.periodos[int(np.argmax(rod))]) if variante.mecanismo in ("rotativa", "tese") else {}
+    if variante.mecanismo == "tese" and variante.espelho_de is None:
+        ctx._agendas[(variante.chave,) + chave_agenda] = tese.Agenda.da_trajetoria(ilustrativa.historico)
     return ResultadoVariante(quota=quota.reindex(ctx.periodos), valor=valor.reindex(ctx.periodos), ilustrativa=ilustrativa,
                              n_sims=sims, n=n, cagr_sims=_cagr_por_simulacao(quotas.reindex(ctx.periodos),
                                                                             ctx.periodos[int(np.argmax(rod))]),
@@ -465,12 +568,24 @@ def operacional_da_trajetoria(h: pd.DataFrame, inicio: str) -> dict:
     vendido = h["valor_vendido_regra_periodo"].groupby(ano).sum() if "valor_vendido_regra_periodo" in h else None
     medio = h["valor_carteira"].where(h["valor_carteira"] > 0).groupby(ano).mean()
     giro = float((vendido / medio).replace([np.inf, -np.inf], np.nan).mean()) if vendido is not None else np.nan
-    return {"giro_anual": giro,
-            "negocios": float(h["negocios_periodo"].sum()) if "negocios_periodo" in h else np.nan,
-            "ordens": float(h["ordens_periodo"].sum()), "corretagem": float(h["corretagem_periodo"].sum()),
-            "imposto": float(h["imposto_pago_periodo"].sum()) if "imposto_pago_periodo" in h else 0.0,
-            "posicoes_medias": float(h["n_ativos_carteira"].mean()),
-            "travadas_medias": float(h["posicoes_travadas_periodo"].mean()) if "posicoes_travadas_periodo" in h else 0.0}
+    saida = {"giro_anual": giro,
+             "negocios": float(h["negocios_periodo"].sum()) if "negocios_periodo" in h else np.nan,
+             "ordens": float(h["ordens_periodo"].sum()), "corretagem": float(h["corretagem_periodo"].sum()),
+             "imposto": float(h["imposto_pago_periodo"].sum()) if "imposto_pago_periodo" in h else 0.0,
+             "posicoes_medias": float(h["n_ativos_carteira"].mean()),
+             "travadas_medias": float(h["posicoes_travadas_periodo"].mean()) if "posicoes_travadas_periodo" in h else 0.0}
+    if "fracao_investida_periodo" in h:  # motor de tese (nº224)
+        valor = h["valor_carteira"].where(h["valor_carteira"] > 0)
+        compras = float(h["compras_novas_periodo"].sum())
+        saida.update({
+            "fracao_caixa": float((h["caixa_ocioso_fim_periodo"] / valor).mean()),
+            "meses_sem_posicao": float((h["n_ativos_carteira"] == 0).mean()),
+            "margem_media_compra": float(h["margem_compra_soma_periodo"].sum() / compras) if compras else np.nan,
+            "compras_novas": compras,
+            "vendas_realizada": float(h["vendas_realizada_periodo"].sum()),
+            "vendas_quebrada": float(h["vendas_quebrada_periodo"].sum()),
+        })
+    return saida
 
 
 def _operacional_mediano(mc: pd.DataFrame, inicio: str) -> dict:
@@ -522,7 +637,7 @@ def rodar_estudo(
         referencia_aleatoria = cfg.extra.get("tipo", "aleatorio") != "aleatorio"
     if referencia_aleatoria and all(v.chave != CHAVE_REFERENCIA for v in variantes):
         variantes = variantes + [variante_referencia()]
-    rotativo = any(v.mecanismo == "rotativa" and v.chave not in CHAVES_REFERENCIA for v in variantes)
+    rotativo = any(v.mecanismo == "rotativa" and v.chave not in CHAVES_REFERENCIA and not eh_referencia(v) for v in variantes)
     if referencia_aleatoria and rotativo and all(v.chave != CHAVE_ROTACAO for v in variantes):
         variantes = variantes + [variante_rotacao_sorteada(cfg)]
     cenarios = [config_mod.como_cenario(c) for c in (cenarios if cenarios is not None else config_mod.CENARIOS)]
@@ -539,9 +654,11 @@ def rodar_estudo(
         aporte = pd.Series(np.where(rod, aporte_anual / (12 if c.frequencia == "M" else 4), 0.0), index=ctx.periodos)
         bench[nome] = _benchmarks_do_cenario(cdi_r, ibov_r, aporte, c.custo)
         for v in variantes:
-            if v.pendente is not None:
+            if v.pendente is not None or (v.so_cenarios is not None and nome not in v.so_cenarios):
                 continue
             for n in (ns if c.custo == "bruto" else ns_corretagem):
+                if v.so_n_padrao and n != cfg.n:
+                    continue
                 if progresso:
                     print(f"  {nome} · {v.chave} · N={n}", flush=True)
                 sims = None if (n == cfg.n or n_sims_grade is None) else n_sims_grade
@@ -619,6 +736,10 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
             if r_f is not None and not eh_referencia(v):  # nº220: G − F na mesma métrica
                 linha["Excesso de CAGR sobre o F (mesma métrica)"] = linha["CAGR"] - _linha_metricas(
                     res.recorte(nome, r_f.quota["mediana"]), cdi_r)["CAGR"]
+            r_cx = res.resultados.get((PREFIXO_CX + v.chave, nome, n or res.cfg.n))
+            if r_cx is not None and not eh_referencia(v):  # nº224: H − o aleatório com a mesma regra de caixa
+                linha["Excesso de CAGR sobre o " + REFERENCIA_CX.lower()] = linha["CAGR"] - _linha_metricas(
+                    res.recorte(nome, r_cx.quota["mediana"]), cdi_r)["CAGR"]
             linha["Valor final mediano (R$)"] = float(r.valor["mediana"].iloc[-1])
             linha.update(aporte)
             linhas[(nome, v.rotulo)] = linha
@@ -672,13 +793,15 @@ def tabela_vitorias_blocos(res: ResultadoEstudo, janela_meses: int = 12, n: int 
     return t
 
 
-REFERENCIAS_ROBUSTEZ = ("CDI", "Ibovespa", "Aleatório A", "Rotação sorteada", "F (mesma métrica)")
+REFERENCIAS_ROBUSTEZ = ("CDI", "Ibovespa", "Aleatório A", "Rotação sorteada", "F (mesma métrica)", REFERENCIA_CX)
+# referências que mudam com a variante (nº220, nº224): a chave da régua é o prefixo + a chave da variante
+REFERENCIAS_PAREADAS = {"F (mesma métrica)": PREFIXO_F, REFERENCIA_CX: PREFIXO_CX}
 
 
 def _quota_referencia(res: ResultadoEstudo, nome: str, referencia: str, n: int):
     """(quota mediana da referência no cenário, o `ResultadoVariante` dela quando é uma régua aleatória)."""
     b = res.benchmarks[nome]
-    if referencia == "F (mesma métrica)":  # a referência muda com a variante: tratada em tabela_robustez (nº220)
+    if referencia in REFERENCIAS_PAREADAS:  # a referência muda com a variante: tratada em tabela_robustez (nº220)
         return None, None
     if referencia == "CDI":
         return b["quota_cdi"], None
@@ -694,7 +817,10 @@ def _quota_referencia(res: ResultadoEstudo, nome: str, referencia: str, n: int):
 
 
 def _cagr_quota(q: pd.Series) -> float:
-    return float(q.iloc[-1] / q.iloc[0]) ** (PERIODOS_POR_ANO / (len(q) - 1)) - 1 if len(q) > 1 and q.iloc[0] > 0 else np.nan
+    # razão negativa: sem taxa composta (NaN, nunca um número complexo — nº226)
+    if len(q) < 2 or not q.iloc[0] > 0 or q.iloc[-1] < 0:
+        return np.nan
+    return float(q.iloc[-1] / q.iloc[0]) ** (PERIODOS_POR_ANO / (len(q) - 1)) - 1
 
 
 def janela_inferencia(res: ResultadoEstudo) -> str:
@@ -741,7 +867,7 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
         return res._robustez[chave_cache].copy()
     base = janela_inferencia(res)
     regua = referencia in ("Aleatório A", "Rotação sorteada")
-    por_variante = referencia == "F (mesma métrica)"
+    por_variante = referencia in REFERENCIAS_PAREADAS
     linhas, testes = [], []
     for nome in res.cenarios_do_aporte(aporte):
         q_ref, r_ref = _quota_referencia(res, nome, referencia, n)
@@ -755,10 +881,10 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
             if r is None or ((regua or por_variante) and (v.chave in CHAVES_REFERENCIA or eh_referencia(v))):
                 continue
             if por_variante:
-                r_f = res.resultados.get((PREFIXO_F + v.chave, nome, n))
-                if r_f is None:
+                r_ref = res.resultados.get((REFERENCIAS_PAREADAS[referencia] + v.chave, nome, n))
+                if r_ref is None:
                     continue
-                q_ref = r_f.quota["mediana"]
+                q_ref = r_ref.quota["mediana"]
                 ret_ref = q_ref.loc[base:].pct_change().iloc[1:]
                 cagr_ref = _cagr_quota(res.recorte(nome, q_ref))
             ret = r.quota["mediana"].loc[base:].pct_change().iloc[1:]
@@ -766,7 +892,9 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
             cagr = _cagr_quota(res.recorte(nome, r.quota["mediana"]))
             linha = {"cenario": nome, "serie": v.rotulo, "familia": v.familia, "CAGR": cagr,
                      f"diferença de CAGR vs {referencia}": cagr - cagr_ref}
-            if regua and v.deterministico and r_ref is not None and r_ref.cagr_sims is not None:
+            # aleatorização contra a régua sorteada: A, rotação sorteada e, pareada por variante, a CX_ref (nº224)
+            aleatoria = r_ref is not None and r_ref.cagr_sims is not None and r_ref.n_sims > 1
+            if (regua or por_variante) and v.deterministico and aleatoria:
                 linha["p aleatorização"], linha["percentil na referência"] = robustez.p_aleatorizacao(cagr, r_ref.cagr_sims)
             linhas.append(linha)
             testes.append(d)
@@ -958,6 +1086,53 @@ def cobertura_metricas(ctx: Contexto, metricas: list[str]) -> pd.DataFrame:
     return pd.DataFrame({m: (base & ctx.mascara_metrica(m)).sum(axis=1) for m in metricas}, index=ctx.periodos)
 
 
+def cobertura_valor_justo(ctx: Contexto, metodos=None) -> pd.DataFrame:
+    """
+    Estudo H (nº224), sem retorno: por mês, as empresas do universo (1 classe por empresa), quantas são avaliáveis por
+    cada método (matriz de aplicabilidade) e quantas passam na regra de compra (P < V_cons e margem ≤ 90%).
+    """
+    vals = ctx.valor_justo()
+    metodos = list(metodos or valor_justo.METODOS)
+    esc = ctx.mascara(apenas_escolhidos=True)
+    saida = {"universo": esc.sum(axis=1)}
+    for m in metodos:
+        saida[f"{m} avaliáveis"] = (vals.aplicavel[m] & esc).sum(axis=1)
+        saida[f"{m} passam"] = (vals.candidata(m) & esc).sum(axis=1)
+    t = pd.DataFrame(saida, index=ctx.periodos)
+    t.index.name = "mes"
+    return t
+
+
+def tabela_comparacao_quant(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
+    """
+    As medidas das hipóteses do H (nº224), por cenário, sem teste: a mediana dos CAGR dos 3 métodos do núcleo com venda
+    no V_base e a média dos CAGR das 8 métricas do E, do F e do G rodados na mesma janela (Hh1); o drawdown máximo de
+    cada método do núcleo e a mediana dos drawdowns das métricas de cada estudo quant (Hh3).
+    """
+    resumo = tabela_resumo(res, n=n)
+    nucleo = [v for v in res.simuladas() if v.metodo in valor_justo.NUCLEO and v.venda == "base" and not eh_referencia(v)
+              and not v.chave.endswith(SUFIXO_BETA)]
+    linhas = []
+    for nome in res.nomes_cenarios():
+        if nome not in resumo.index.get_level_values(0):
+            continue
+        r = resumo.loc[nome]
+        linha = {"cenario": nome, "aporte anual (R$)": res.aporte(nome)}
+        cagr_nucleo = [float(r.loc[v.rotulo, "CAGR"]) for v in nucleo if v.rotulo in r.index]
+        linha["mediana CAGR do núcleo (V_base)"] = float(np.median(cagr_nucleo)) if cagr_nucleo else np.nan
+        for v in nucleo:
+            if v.rotulo in r.index:
+                linha[f"drawdown {v.metodo}"] = float(r.loc[v.rotulo, "Drawdown máximo"])
+        for estudo, prefixo in PREFIXOS_QUANT.items():
+            rot = [v.rotulo for v in res.simuladas() if v.chave.startswith(prefixo) and v.rotulo in r.index]
+            if not rot:
+                continue
+            linha[f"média CAGR {estudo}"] = float(r.loc[rot, "CAGR"].astype(float).mean())
+            linha[f"mediana drawdown {estudo}"] = float(r.loc[rot, "Drawdown máximo"].astype(float).median())
+        linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
 def diagnostico_ilustrativa(res: ResultadoEstudo, cenario: str) -> pd.DataFrame:
     """
     A simulação ilustrativa (seed base) de cada variante no cenário: ativos no
@@ -1134,7 +1309,8 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     for aporte in res.aportes():
         sufixo = "" if aporte == res.cfg.aporte_anual else f"_a{int(aporte)}"
         for referencia, arquivo in (("CDI", "robustez_vs_cdi"), ("Aleatório A", "robustez_vs_aleatorio"),
-                                    ("Rotação sorteada", "robustez_vs_rotacao"), ("F (mesma métrica)", "robustez_vs_f")):
+                                    ("Rotação sorteada", "robustez_vs_rotacao"), ("F (mesma métrica)", "robustez_vs_f"),
+                                    (REFERENCIA_CX, "robustez_vs_cx")):
             t = tabela_robustez(res, referencia, aporte=aporte)
             if len(t) or referencia == "CDI":
                 t.to_csv(dir_estudo / f"{arquivo}{sufixo}.csv")
@@ -1146,6 +1322,10 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         oper.to_csv(dir_estudo / "operacional.csv", index=False)
     if any(v.mecanismo == "rotativa" and not eh_referencia(v) for v in res.simuladas()):
         diagnostico_vendas(res).to_csv(dir_estudo / "diagnostico_vendas.csv", index=False)
+    if res.cfg.extra.get("tipo") == "valor_justo":  # H (nº224): cobertura sem retorno e as medidas das hipóteses
+        cobertura_valor_justo(res.contexto).to_csv(dir_estudo / "cobertura.csv")
+        tabela_comparacao_quant(res).to_csv(dir_estudo / "comparacao_quant.csv", index=False)
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_quant.csv"]
     gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
     with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
         json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,
