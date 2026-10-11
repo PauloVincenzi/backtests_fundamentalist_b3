@@ -386,9 +386,12 @@ def salvar_graficos_estudo(res, destino) -> list:
     destino.mkdir(parents=True, exist_ok=True)
     gravados = []
     vit = estudo.tabela_vitorias_blocos(res)
+    # no H (nº224), o caixa espelhado de cada variante e o E/F/G rodados na janela ficam fora dos gráficos (estão nas tabelas)
+    fora = (estudo.FAMILIA_REFERENCIA_CX, estudo.FAMILIA_REFERENCIA_QUANT)
+    chaves = [v.chave for v in res.simuladas() if v.familia not in fora]
     for nome in res.nomes_cenarios():
         fig, ax = plt.subplots(figsize=(11, 5.5))
-        grafico_rentabilidade(res, nome, ax=ax)
+        grafico_rentabilidade(res, nome, chaves=chaves, ax=ax)
         fig.tight_layout()
         caminho = destino / f"rentabilidade_{nome}.png"
         fig.savefig(caminho, dpi=110)
@@ -405,8 +408,9 @@ def salvar_graficos_estudo(res, destino) -> list:
                 gravados.append(caminho)
     if len(res.cenarios) > 1:
         for v in res.simuladas():
-            if v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO):
+            if v.chave in (estudo.CHAVE_REFERENCIA, estudo.CHAVE_ROTACAO) or v.familia in fora:
                 continue
+
             fig, ax = plt.subplots(figsize=(11, 5.5))
             grafico_cenarios(res, v.chave, ax=ax)
             fig.tight_layout()
