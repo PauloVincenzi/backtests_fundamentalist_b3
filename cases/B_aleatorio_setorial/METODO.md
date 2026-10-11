@@ -78,7 +78,7 @@ partir desse mês, pelo sorteio no setor). JCP líquido do IR retido na fonte
 
 - **`bruto`**: sem custo; **`corretagem`**: a corretagem histórica de pessoa
   física por ordem (tabela da Bovespa até 1999; R$ 20 em 2000–2009; R$ 10 em
-  2010–2018/08; zero depois; mais 5% de ISS), como custo do mês na quota, só
+  2010–2018/08; zero depois; mais 5% de ISS), como custo do mês na quota (medido contra o capital do instante da rodada, carteira + aporte (nº227)), só
   em cada um dos 4 aportes da grade (nº189/nº190, nº219).
 - **Imposto**: nenhum (não vende por regra; a venda por fim de série não paga
   imposto no motor que nunca vende).
