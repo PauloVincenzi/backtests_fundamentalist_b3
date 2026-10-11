@@ -104,7 +104,7 @@ caixa (nº188); o DY do sinal usa o provento bruto.
 
 - **`bruto`**: sem custo; **`corretagem`**: a corretagem histórica por ordem
   (tabela da Bovespa até 1999; R$ 20 em 2000–2009; R$ 10 em 2010–2018/08; zero
-  depois; mais 5% de ISS), custo do mês na quota, em cada um dos 4 aportes da grade (nº219)
+  depois; mais 5% de ISS), custo do mês na quota (medido contra o capital do instante da rodada, carteira + aporte (nº227)), em cada um dos 4 aportes da grade (nº219)
   (nº189/nº190). O E paga só as ordens de compra (e as vendas por fim de
   série).
 - **Imposto**: nenhum (não vende por regra; a venda por fim de série não paga
