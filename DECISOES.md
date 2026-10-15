@@ -18125,3 +18125,52 @@ mudam.
   investíveis com corretagem mudam em todos. Até lá, `results/` de A–G é o da
   regra antiga, e o `results/` do H (que tem os CSV corrompidos da nº226) não
   vai para o repositório.
+
+### Decisão nº228 — Exportação de A–H de 10–11/10/2026, com a regra da nº227 (só fatos)
+
+**Comando** (rodado pelo usuário):
+
+```
+foreach ($e in 'A','B','C','D','E','F','G','H') { python src/scripts/exportar_estudo.py --estudo $e; if (-not $?) { break } }
+python src/scripts/auditoria_simulacao.py
+python -m pytest -q src/tests/test_interface_dados.py
+```
+
+O usuário pediu que o Claude concluísse com os commits. Esta entrada
+registra só fatos e metadados; nenhum resultado foi interpretado.
+
+**Metadados** (dos `config_usado.json`):
+- 8 estudos × 30 cenários = 240 `config_usado.json`, todos com a mesma base
+  final (`sha256_12_base_final = d42b6fb45bf6`).
+- Horário de gravação (`gerado_em_utc`, 11/10/2026): A 00:50, B 03:10, C
+  03:48, D 04:16, E 04:35, F 05:23, G 06:07, H 09:39.
+- `results/` com 859 MB; `results/dados/` com 249 arquivos `.js`, o maior
+  4,6 MB (`H_M_carteira_corretagem_a60000.js`), abaixo do limite de 100 MB do
+  GitHub. O `interface.html` não mudou (o casco é o do commit `d1a5982`).
+
+**Verificações** (refeitas pelo Claude em 15/10/2026, sobre o `results/` gravado):
+- `auditoria_simulacao.py`: OK, 288 de 288 casos do fundo de 1 ação a menos
+  de 1e-9 (maior diferença 3,5e-15).
+- `test_interface_dados.py`: 240 passam (os 30 cenários de cada um dos 8
+  estudos). Inclui as identidades da quota pela regra da nº227, os
+  benchmarks investíveis com a corretagem separada e as do motor de tese.
+- Suíte inteira (`pytest -q`): 453 passam.
+- Interface no Chrome headless, aberta no H (sonda que mostra só contagens e
+  erros, sem números): sem erro de JavaScript; painel do H com 9 linhas na
+  venda no V_base (6 métodos + a sensibilidade de beta) e 6 no V_otim; a
+  grade marca compra, mantido e vendido.
+
+**Com esta exportação**:
+- `results/` passa a ser todo da regra de custo da nº227.
+- DCF e NAV saem dos `config_usado.json` e dos `variantes.json` do E, do F e
+  do G (nº222).
+- A grade de vendas da carteira ilustrativa (nº225) chega a todos os
+  estudos.
+
+**Pendente** (nº225): o limite de idade da janela de normalização (0,39% dos
+empresa-mês avaliáveis com o último exercício de 3 anos ou mais). Sem
+decisão do usuário, o H roda sem limite, como a nº224 fixou.
+
+**Leitura das hipóteses**: H congelado (nº224) e exportado. A leitura das
+hipóteses das nº170, nº219, nº220 e nº224 contra os resultados fica para a
+próxima sessão, a pedido.
