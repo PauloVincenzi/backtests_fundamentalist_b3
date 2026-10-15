@@ -45,8 +45,6 @@
       "FCF_YIELD",
       "PEG",
       "LUCRO_RESIDUAL",
-      "DCF",
-      "NAV",
       "A_ref"
     ],
     "n_sims_por_variante": {
@@ -63,5 +61,5 @@
   },
   "cenario": "M_carteira_corretagem_a12000",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-10-10T05:20:40.151387+00:00"
+  "gerado_em_utc": "2026-10-11T04:35:09.965813+00:00"
 }
