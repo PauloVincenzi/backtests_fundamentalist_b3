@@ -45,8 +45,6 @@
       "FCF_YIELD",
       "PEG",
       "LUCRO_RESIDUAL",
-      "DCF",
-      "NAV",
       "A_ref",
       "ROT_ref"
     ],
@@ -65,5 +63,5 @@
   },
   "cenario": "M_nenhum_corretagem_a60000",
   "aporte_por_rodada": 5000.0,
-  "gerado_em_utc": "2026-10-10T06:05:01.115377+00:00"
+  "gerado_em_utc": "2026-10-11T05:23:18.872446+00:00"
 }
