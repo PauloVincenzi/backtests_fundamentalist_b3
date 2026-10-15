@@ -50,8 +50,6 @@
       "FCF_YIELD",
       "PEG",
       "LUCRO_RESIDUAL",
-      "DCF",
-      "NAV",
       "F_P_L",
       "F_EV_EBITDA",
       "F_P_VPA",
@@ -86,5 +84,5 @@
   },
   "cenario": "Q_acao_corretagem_a12000",
   "aporte_por_rodada": 3000.0,
-  "gerado_em_utc": "2026-10-10T06:50:06.712307+00:00"
+  "gerado_em_utc": "2026-10-11T06:07:44.262678+00:00"
 }

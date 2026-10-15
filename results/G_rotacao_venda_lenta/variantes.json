@@ -64,22 +64,6 @@
     "familia": "valuation"
   },
   {
-    "chave": "DCF",
-    "rotulo": "DCF",
-    "mecanismo": "nunca_vende",
-    "deterministico": false,
-    "pendente": "Falta taxa de desconto (WACC) específica por empresa e uma estimativa explícita de crescimento futuro (consenso de analistas ou plano de negócio); extrapolar o crescimento histórico para uma perpetuidade sem esses dois insumos é instável (r-g perto de zero explode o valor).",
-    "familia": "valuation"
-  },
-  {
-    "chave": "NAV",
-    "rotulo": "NAV",
-    "mecanismo": "nunca_vende",
-    "deterministico": false,
-    "pendente": "Falta valor justo dos ativos (imóveis, participações não consolidadas, concessões). A única aproximação disponível é o patrimônio líquido contábil, o mesmo dado do P/VPA -- seria testar o P/VPA com outro nome.",
-    "familia": "valuation"
-  },
-  {
     "chave": "F_P_L",
     "rotulo": "F · P/L",
     "mecanismo": "rotativa",
