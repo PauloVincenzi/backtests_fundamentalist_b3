@@ -1,0 +1,386 @@
+[
+  {
+    "chave": "LR",
+    "rotulo": "Lucro residual · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "nucleo_base"
+  },
+  {
+    "chave": "LR_OTIM",
+    "rotulo": "Lucro residual · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "nucleo_otimista"
+  },
+  {
+    "chave": "GORDON",
+    "rotulo": "Gordon · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "nucleo_base"
+  },
+  {
+    "chave": "GORDON_OTIM",
+    "rotulo": "Gordon · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "nucleo_otimista"
+  },
+  {
+    "chave": "DCF",
+    "rotulo": "DCF (value drivers) · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "nucleo_base"
+  },
+  {
+    "chave": "DCF_OTIM",
+    "rotulo": "DCF (value drivers) · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "nucleo_otimista"
+  },
+  {
+    "chave": "EPV",
+    "rotulo": "EPV · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "reportado_base"
+  },
+  {
+    "chave": "EPV_OTIM",
+    "rotulo": "EPV · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "reportado_otimista"
+  },
+  {
+    "chave": "BAZIN",
+    "rotulo": "Bazin · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "reportado_base"
+  },
+  {
+    "chave": "GRAHAM",
+    "rotulo": "Graham · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "reportado_base"
+  },
+  {
+    "chave": "LR_BETA",
+    "rotulo": "Lucro residual · venda no V_base · ke com beta",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "sensibilidade_beta"
+  },
+  {
+    "chave": "GORDON_BETA",
+    "rotulo": "Gordon · venda no V_base · ke com beta",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "sensibilidade_beta"
+  },
+  {
+    "chave": "DCF_BETA",
+    "rotulo": "DCF (value drivers) · venda no V_base · ke com beta",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "sensibilidade_beta"
+  },
+  {
+    "chave": "CX_LR",
+    "rotulo": "Caixa espelhado · Lucro residual · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_LR_OTIM",
+    "rotulo": "Caixa espelhado · Lucro residual · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_GORDON",
+    "rotulo": "Caixa espelhado · Gordon · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_GORDON_OTIM",
+    "rotulo": "Caixa espelhado · Gordon · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_DCF",
+    "rotulo": "Caixa espelhado · DCF (value drivers) · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_DCF_OTIM",
+    "rotulo": "Caixa espelhado · DCF (value drivers) · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_EPV",
+    "rotulo": "Caixa espelhado · EPV · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_EPV_OTIM",
+    "rotulo": "Caixa espelhado · EPV · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_BAZIN",
+    "rotulo": "Caixa espelhado · Bazin · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_GRAHAM",
+    "rotulo": "Caixa espelhado · Graham · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "QE_P_L",
+    "rotulo": "E · P/L",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_EV_EBITDA",
+    "rotulo": "E · EV/EBITDA",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_P_VPA",
+    "rotulo": "E · P/VPA",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_DIVIDEND_YIELD",
+    "rotulo": "E · Dividend Yield",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_EV_RECEITA",
+    "rotulo": "E · EV/Receita",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_FCF_YIELD",
+    "rotulo": "E · FCF Yield",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_PEG",
+    "rotulo": "E · PEG",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QE_LUCRO_RESIDUAL",
+    "rotulo": "E · Lucro Residual",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_P_L",
+    "rotulo": "F · P/L",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_EV_EBITDA",
+    "rotulo": "F · EV/EBITDA",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_P_VPA",
+    "rotulo": "F · P/VPA",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_DIVIDEND_YIELD",
+    "rotulo": "F · Dividend Yield",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_EV_RECEITA",
+    "rotulo": "F · EV/Receita",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_FCF_YIELD",
+    "rotulo": "F · FCF Yield",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_PEG",
+    "rotulo": "F · PEG",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QF_LUCRO_RESIDUAL",
+    "rotulo": "F · Lucro Residual",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_P_L",
+    "rotulo": "G · P/L",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_EV_EBITDA",
+    "rotulo": "G · EV/EBITDA",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_P_VPA",
+    "rotulo": "G · P/VPA",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_DIVIDEND_YIELD",
+    "rotulo": "G · Dividend Yield",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_EV_RECEITA",
+    "rotulo": "G · EV/Receita",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_FCF_YIELD",
+    "rotulo": "G · FCF Yield",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_PEG",
+    "rotulo": "G · PEG",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "QG_LUCRO_RESIDUAL",
+    "rotulo": "G · Lucro Residual",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_quant"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
