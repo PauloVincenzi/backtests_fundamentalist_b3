@@ -100,8 +100,9 @@ de máquina. Parâmetros (ke, g, prêmio, limiares, janelas) vêm da literatura
 ou do mercado, point-in-time, e são fixados e registrados antes de rodar —
 nunca ajustados pelo retorno; no máximo 1 variante de sensibilidade,
 reportada. Antes de implementar qualquer coisa da fase fundamentalista, ler
-`DECISOES.md` nº195–nº210 e nº224 (os parâmetros do H, congelados) e
-`references/VALOR_JUSTO_METODOS.md`.
+`DECISOES.md` nº195–nº210, nº224 (os parâmetros do H, congelados) e
+nº230–nº234 (o I, congelado), `references/VALOR_JUSTO_METODOS.md` e
+`references/LITERATURA_ESTUDOS.md`.
 
 Premissas de valuation (nº204; tabela na seção 8 do relatório):
 - toda premissa é **de mercado** (igual para todas as empresas na mesma data,
@@ -141,7 +142,7 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
   `Contexto.mascara(apenas_escolhidos=True)`), nunca entre todos os tickers.
 - **Janela comum** `1997-01` a `2025-12`; exceção só por motivo técnico
   registrado (o D simula de 1999-01 pelo histórico do sinal; o H, de 2001-01,
-  pela janela de normalização, nº224).
+  pela janela de normalização, nº224; o I, na janela do H, nº230).
 
 - **12 cenários** (`config.CENARIOS`: frequência `Q`/`M` × dividendo
   `nenhum`/`acao`/`carteira` × custo `bruto`/`corretagem`, nº190), sempre no
