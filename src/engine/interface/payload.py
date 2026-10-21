@@ -11,7 +11,9 @@ Dado da interface v2, schema 3 (decisões nº171 e nº190). Três tipos de arqui
   cenário diz o custo e se o aporte pode ser reescalado (só no bruto: com
   corretagem o resultado não é proporcional ao aporte, nº190);
 - `<L>_estudo.js`: tickers do universo do estudo e o estado de cada um por mês
-  em intervalos (RLE): 1 = elegível, 2 = classe escolhida da empresa;
+  em intervalos (RLE): 1 = elegível, 2 = classe escolhida da empresa; no I
+  (nº230), também o valor combinado de cada empresa nos checkpoints e a tabela
+  das hipóteses;
 - `indice.js`: o que existe (estudos, cenários, variantes), lido primeiro.
 
 Números com 5 algarismos significativos. Tudo o que é métrica sai do motor
@@ -152,9 +154,7 @@ def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos
         dados = res.contexto.dados(ler_cenario(cenario).tratamento)
         col = {t: i for i, t in enumerate(dados.tickers)}
         idx_periodo = {p: i for i, p in enumerate(dados.periodos)}
-        checkpoints = [p for p in periodos if p.endswith("-12")]
-        if periodos[-1] not in checkpoints:
-            checkpoints.append(periodos[-1])
+        checkpoints = _checkpoints(periodos)
         meses_com_posicao = [q for q in dados.periodos if q in il.holdings_por_periodo]
         anterior = None
         for p in checkpoints:
@@ -180,8 +180,58 @@ def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos
     return {"selecionados": selecionados, "composicao": composicao}
 
 
+def _checkpoints(periodos: list[str]) -> list[str]:
+    """Os meses da composição da carteira ilustrativa: cada dezembro e o último mês."""
+    ck = [p for p in periodos if p.endswith("-12")]
+    return ck if periodos and periodos[-1] in ck else ck + periodos[-1:]
+
+
+def _valor_combinado_checkpoints(res: estudo.ResultadoEstudo, tickers: list[str]) -> dict:
+    """
+    Estudo I (nº230): o valor combinado de cada empresa com pelo menos 1 método do núcleo aplicável, em cada
+    checkpoint. Linha = [índice do ticker, métodos aplicáveis (bits na ordem de `metodos`), V_cons,I, V_base,I,
+    V_otim,I, D, L, P, marcas], marcas = 16 no universo do mês (a classe escolhida da empresa) e, só no universo (o
+    grupo elegível é definido nele, seção 3.5 do `METODO.md`), 1 grupo sem confiança, 2 grupo com confiança, 4 candidata
+    sem confiança, 8 candidata com confiança. Valores não finitos (D ou L infinitos, fora de ordem) saem como null.
+    """
+    vc = res.contexto.valor_combinado()
+    esc = res.contexto.mascara(apenas_escolhidos=True).astype(int)
+    pos_t = {t: i for i, t in enumerate(vc.periodos)}
+    col = {t: i for i, t in enumerate(vc.tickers)}
+    bits = sum((vc.aplicavel[m].astype(int) << j) for j, m in enumerate(vc.metodos))
+    marcas = esc * (vc.grupo(False).astype(int) | (vc.grupo(True).astype(int) << 1) | (vc.candidata(False).astype(int) << 2)
+                    | (vc.candidata(True).astype(int) << 3) | 16)
+    por_mes = {}
+    for p in _checkpoints(res.periodos):
+        t = pos_t.get(p)
+        if t is None:
+            continue
+        linhas = []
+        for i_ticker, tk in enumerate(tickers):
+            k = col.get(tk)
+            if k is None or vc.k[t, k] == 0:
+                continue
+            linhas.append([i_ticker, int(bits[t, k])] + [_num(vc.valores[c][t, k]) for c in ("conservador", "base", "otimista")]
+                          + [_num(vc.divergencia[t, k]), _num(vc.largura[t, k]), _num(vc.preco[t, k]), int(marcas[t, k])])
+        por_mes[p] = linhas
+    return {"metodos": list(vc.metodos), "limite_divergencia": vc.limite_divergencia,
+            "limite_largura": vc.limite_largura, "por_mes": por_mes}
+
+
+def _hipoteses(res: estudo.ResultadoEstudo) -> list[dict]:
+    """A tabela das hipóteses do I (nº230, nº232), de `estudo.tabela_hipoteses_i`."""
+    t = estudo.tabela_hipoteses_i(res)
+    saida = []
+    for _, r in t.iterrows():
+        saida.append({"hipotese": r["hipotese"], "componente": r["componente"], "janela": r["janela"],
+                      "criterio": r["criterio"], "valor_i": _num(r["valor I"]), "referencia": _num(r["referência"]),
+                      "diferenca": _num(r["diferença"]), "p": _num(r["p"]), "p_global": _num(r["p global"]),
+                      "observacao": str(r["observação"]), "veredito": str(r["veredito"])})
+    return saida
+
+
 def dados_estudo(res: estudo.ResultadoEstudo) -> dict:
-    """Tickers do universo na janela do estudo e o estado de cada um por mês (RLE)."""
+    """Tickers do universo na janela do estudo e o estado de cada um por mês (RLE); no I, o valor combinado e as hipóteses."""
     ctx = res.contexto
     p = ctx.universo.painel
     p = p[p["MES"].isin(res.periodos)]
@@ -193,7 +243,7 @@ def dados_estudo(res: estudo.ResultadoEstudo) -> dict:
     col = {t: i for i, t in enumerate(tickers)}
     estados[p["MES"].map(pos_mes).to_numpy(), p["TICKER"].map(col).to_numpy()] = np.where(p["ESCOLHIDO"].to_numpy(), 2, 1)
     rle = [codificar_rle(estados[:, k]) for k in range(len(tickers))]
-    return {
+    saida = {
         "schema": SCHEMA,
         "tipo": "estudo",
         "estudo": res.cfg.estudo,
@@ -202,6 +252,10 @@ def dados_estudo(res: estudo.ResultadoEstudo) -> dict:
                      "setor": str(ultimo.loc[t, "SETOR_MACRO"]), "empresa": str(ultimo.loc[t, "ID_EMPRESA"])} for t in tickers],
         "estados": rle,
     }
+    if res.cfg.extra.get("tipo") == "valor_justo_combinado":
+        saida["valor_combinado"] = _valor_combinado_checkpoints(res, tickers)
+        saida["hipoteses"] = _hipoteses(res)
+    return saida
 
 
 def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict, ns: list[int],
@@ -218,8 +272,8 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
         item = {"chave": v.chave, "rotulo": v.rotulo, "familia": v.familia, "mecanismo": v.mecanismo,
                 "deterministico": v.deterministico, "pendente": v.pendente,
                 "referencia": estudo.eh_referencia(v)}
-        if v.metodo:  # H (nº224): o método e a variante de venda, para o seletor da interface
-            item.update({"metodo": v.metodo, "venda": v.venda, "espelho_de": v.espelho_de})
+        if v.metodo or v.selecao:  # H (nº224) e I (nº230): o método ou a seleção e a venda, para o seletor da interface
+            item.update({"metodo": v.metodo, "venda": v.venda, "espelho_de": v.espelho_de, "selecao": v.selecao})
         if v.pendente is None:
             por_n = {}
             for n in ns:
@@ -325,7 +379,8 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
         # N exportados por cenário (nº190: o cenário com corretagem pode ter só o N padrão)
         "ns_por_cenario": {cen: sorted({n for (_, c, n) in res.resultados if c == cen}) for cen in cenarios},
         "variantes": [{"chave": v.chave, "rotulo": v.rotulo, "pendente": v.pendente,
-                       "referencia": estudo.eh_referencia(v), **({"metodo": v.metodo, "venda": v.venda} if v.metodo else {})}
+                       "referencia": estudo.eh_referencia(v),
+                       **({"metodo": v.metodo, "venda": v.venda, "selecao": v.selecao} if (v.metodo or v.selecao) else {})}
                       for v in res.variantes],
         "regra_venda": res.cfg.extra.get("regra_venda"),
         "n_padrao": res.cfg.n, "ns": ns, "n_sims": res.cfg.n_sims, "aporte_anual": res.cfg.aporte_anual,
