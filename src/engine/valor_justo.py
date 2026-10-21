@@ -372,11 +372,28 @@ def _blocos_proventos(mercado, meses: list[str], ipca_por_mes: pd.Series, ref: l
     return saida[0], saida[1]
 
 
+def quantidade_ja_divulgada(base: pd.DataFrame, premissas: pd.DataFrame, pregoes: pd.Series | None) -> pd.DataFrame:
+    """
+    As linhas da base final cuja quantidade vigente (`QTD__QTD_ACOES_VIGENTE`) já tinha sido divulgada na decisão do mês
+    (`QTD__DATA_DISPONIVEL` estritamente antes do último pregão, `datas_de_decisao`): a base alinha a quantidade pela
+    `DATA_DECISAO` dela, que em 8 feriados e em todo dezembro cai depois do último pregão (nº235). Sem a coluna de
+    divulgação, a base volta inteira.
+    """
+    if "QTD__DATA_DISPONIVEL" not in base.columns:
+        return base
+    meses = sorted(base["MES"].unique())
+    decisao = pd.Series(datas_de_decisao(meses, base, premissas, pregoes), index=meses)
+    disp = pd.to_datetime(base["QTD__DATA_DISPONIVEL"])
+    depois = disp.notna() & (disp >= pd.to_datetime(base["MES"].map(decisao)))
+    return base[~depois.to_numpy()]
+
+
 def _quantidade(base: pd.DataFrame, mercado, tickers: list[str], meses: list[str]) -> np.ndarray:
     """
     Ações vigentes por (mês, ticker), ÷ ações por unit. Nos meses em que o ticker está na base final, a
-    `QTD__QTD_ACOES_VIGENTE` dela; fora (empresa que saiu do universo), a última conhecida levada pelos eventos
-    estruturais do mês até a data (Q ÷ (EX/BRUTO) não muda sem emissão: a série EX_DIVIDENDO é reescrita pelo evento).
+    `QTD__QTD_ACOES_VIGENTE` dela (já divulgada na decisão: `quantidade_ja_divulgada`); fora (empresa que saiu do
+    universo, ou quantidade divulgada só depois do último pregão), a última conhecida levada pelos eventos estruturais
+    do mês até a data (Q ÷ (EX/BRUTO) não muda sem emissão: a série EX_DIVIDENDO é reescrita pelo evento).
     """
     from .portfolio import razao_base_ajustada
 
@@ -390,18 +407,43 @@ def _quantidade(base: pd.DataFrame, mercado, tickers: list[str], meses: list[str
     return q_ex[pos]
 
 
+def ultimo_pregao_por_mes() -> pd.Series:
+    """O último pregão da B3 em cada mês ("AAAA-MM" -> data): o último dia com o Ibovespa (o mesmo calendário do COTAHIST)."""
+    dias = pd.DatetimeIndex(data_io.load_ibovespa_diario().dropna().index)
+    return pd.Series(dias, index=dias).groupby(dias.strftime("%Y-%m")).max()
+
+
+def datas_de_decisao(meses: list[str], base: pd.DataFrame, premissas: pd.DataFrame,
+                     pregoes: pd.Series | None = None) -> np.ndarray:
+    """
+    A data de decisão de cada mês: o fechamento do último pregão da B3 no mês (`pregoes`, de `ultimo_pregao_por_mes`);
+    na falta dele, a `data_decisao` das premissas de mercado (o último dia do CDI) e, por fim, a `DATA_DECISAO` da base
+    final. As duas outras datas caem depois do último pregão em alguns meses: a da base final em 8 feriados da B3
+    (Sexta-Feira Santa, Carnaval, Corpus Christi) e a das premissas em todo dezembro (a B3 não abre no último dia útil
+    do ano), e deixariam entrar um balanço divulgado depois do fechamento da decisão (nº235). Um exercício só entra se
+    divulgado estritamente antes dessa data.
+    """
+    decisao_base = base.drop_duplicates("MES").set_index("MES")["DATA_DECISAO"]
+    saida = []
+    for m in meses:
+        candidatas = (pregoes.get(m) if pregoes is not None else None,
+                      premissas["data_decisao"].get(m) if m in premissas.index else None, decisao_base.get(m))
+        saida.append(next(pd.Timestamp(d) for d in candidatas if d is not None and pd.notna(d)))
+    return np.array(saida, dtype="datetime64[ns]")
+
+
 def preparar_insumos(mercado, tickers: list[str], meses: list[str], base: pd.DataFrame, com_beta: bool = True) -> Insumos:
     """
     Lê tudo o que os métodos usam e alinha a `meses` × `tickers` (os do mercado do estudo). `base`: a base final com
-    `MES`, `TICKER_ECONOMATICA`, `DATA_DECISAO` e `QTD__QTD_ACOES_VIGENTE`.
+    `MES`, `TICKER_ECONOMATICA`, `DATA_DECISAO`, `QTD__QTD_ACOES_VIGENTE` e `QTD__DATA_DISPONIVEL` (a quantidade só
+    vale depois de divulgada; sem a coluna, a quantidade vigente da base final como está).
     """
     premissas = data_io.load_premissas_mercado()
     falta = [m for m in meses if m not in premissas.index or pd.isna(premissas.loc[m, "juro_real_10a"])]
     if falta:
         raise ValueError(f"premissas de mercado sem juro real em {falta[:3]}… — rode o notebook das séries macro")
-    decisao_base = base.drop_duplicates("MES").set_index("MES")["DATA_DECISAO"]
-    decisoes = np.array([pd.Timestamp(decisao_base.get(m, premissas.loc[m, "data_decisao"])) for m in meses],
-                        dtype="datetime64[ns]")
+    pregoes = ultimo_pregao_por_mes()
+    decisoes = datas_de_decisao(meses, base, premissas, pregoes)
     ref = [str(premissas.loc[m, "ipca_mes_ref_divulgado"]) for m in meses]
     ipca = premissas["ipca_indice"]
 
@@ -421,11 +463,12 @@ def preparar_insumos(mercado, tickers: list[str], meses: list[str], base: pd.Dat
         beta = b.pivot_table(index="MES", columns="TICKER", values="BETA", aggfunc="last").reindex(
             index=meses, columns=tickers).to_numpy(dtype=float)
     return Insumos(
-        periodos=list(meses), tickers=list(tickers), preco=mercado.bruto[pos], q=_quantidade(base, mercado, tickers, meses),
+        periodos=list(meses), tickers=list(tickers), preco=mercado.bruto[pos],
+        q=_quantidade(quantidade_ja_divulgada(base, premissas, pregoes), mercado, tickers, meses),
         juro_real=premissas.loc[meses, "juro_real_10a"].to_numpy(dtype=float),
         g_focus=premissas.loc[meses, "g_longo_prazo"].to_numpy(dtype=float),
         janela=janela, vigente=vig, formato=formato, holding=holding, dividendo_liquido=liq, dividendo_bruto=bru,
-        beta=beta, extra={"origem_juro_real": premissas.loc[meses, "origem_juro_real"].to_numpy()},
+        beta=beta, extra={"origem_juro_real": premissas.loc[meses, "origem_juro_real"].to_numpy(), "decisoes": decisoes},
     )
 
 
@@ -461,6 +504,15 @@ class ValoresJustos:
         v = self.valores[metodo]
         with np.errstate(invalid="ignore", divide="ignore"):
             return np.where(self.aplicavel[metodo], (v["otimista"] - v["conservador"]) / v["base"], np.nan)
+
+    def em_ordem(self, metodo: str) -> np.ndarray:
+        """
+        Os 3 cenários do método em ordem no mês, V_cons ≤ V_base ≤ V_otim, onde ele se aplica (nº230, ponto 4): a regra
+        de ordem do I, e o filtro de compra do H_ord (nº232). Fora da matriz, False.
+        """
+        v = self.valores[metodo]
+        with np.errstate(invalid="ignore"):
+            return self.aplicavel[metodo] & (v["conservador"] <= v["base"]) & (v["base"] <= v["otimista"])
 
 
 def _ke(ins: Insumos, premio: float, beta: bool) -> np.ndarray:
@@ -589,3 +641,96 @@ def _cagr_janela(v: np.ndarray) -> np.ndarray:
     with np.errstate(invalid="ignore", divide="ignore"):
         g = (b / a) ** (1.0 / anos) - 1.0
     return np.where((finito.sum(axis=-1) >= MINIMO_ANOS) & (anos > 0), g, np.nan)
+
+
+# ---------------------------------------------------------------------------
+# O valor justo combinado do Estudo I (nº230)
+# ---------------------------------------------------------------------------
+
+MINIMO_METODOS = 2  # nº230, ponto 2: a divergência só se mede com pelo menos 2 métodos; com 1 seria o H
+LIMITE_DIVERGENCIA = 3.0  # nº230, ponto 5: máximo ÷ mínimo dos V_base ≤ 3 (máx − mín ≤ (máx + mín)/2)
+LIMITE_LARGURA = 1.0  # nº230, ponto 5 (nº224, ponto 19): (V_otim,I − V_cons,I) ÷ V_base,I ≤ 1
+SELECOES = ("com_confianca", "sem_confianca")  # nº230, pontos 6 e 7: a principal e a variante sem D e L
+
+
+@dataclass
+class ValorCombinado:
+    """
+    O valor justo do I por (mês, ticker), [T, K], alinhado ao `ValoresJustos` de onde vem (nº230):
+    - `k`: os métodos do núcleo aplicáveis (a matriz do H), 0 a 3; `avaliavel`: k ≥ `minimo`;
+    - `valores[cenário]`: a mediana dos V daquele cenário entre os métodos aplicáveis (NaN onde não avaliável);
+    - `em_ordem`: avaliável e todo método aplicável com V_cons ≤ V_base ≤ V_otim (método fora da matriz não conta);
+    - `divergencia`: D = máximo ÷ mínimo dos V_base aplicáveis (∞ com algum V_base ≤ 0; NaN onde não avaliável);
+    - `largura`: L = (V_otim,I − V_cons,I) ÷ V_base,I (∞ com V_base,I ≤ 0; NaN onde não avaliável).
+    Tudo é função só do próprio mês: nenhuma conta mistura meses.
+    """
+
+    periodos: list[str]
+    tickers: list[str]
+    preco: np.ndarray
+    metodos: tuple
+    aplicavel: dict  # método -> [T, K] bool
+    k: np.ndarray
+    avaliavel: np.ndarray
+    em_ordem: np.ndarray
+    valores: dict  # cenário -> [T, K]
+    divergencia: np.ndarray
+    largura: np.ndarray
+    limite_divergencia: float = LIMITE_DIVERGENCIA
+    limite_largura: float = LIMITE_LARGURA
+
+    def grupo(self, confianca: bool) -> np.ndarray:
+        """
+        O grupo elegível (seção 3.5 do `METODO.md` do I): sem confiança, avaliável e em ordem; com confiança, também
+        D ≤ limite e L ≤ limite. É onde a variante pode comprar e onde a `CX` dela sorteia (sem o universo).
+        """
+        g = self.em_ordem.copy()
+        if confianca:
+            with np.errstate(invalid="ignore"):
+                g &= (self.divergencia <= self.limite_divergencia) & (self.largura <= self.limite_largura)
+        return g
+
+    def margem(self) -> np.ndarray:
+        """1 − P/V_cons,I onde avaliável e com preço; NaN no resto."""
+        with np.errstate(invalid="ignore", divide="ignore"):
+            m = 1.0 - self.preco / self.valores["conservador"]
+        return np.where(self.avaliavel & (self.preco > 0), m, np.nan)
+
+    def candidata(self, confianca: bool) -> np.ndarray:
+        """A regra de compra do I, sem o universo: no grupo, P < V_cons,I e margem ≤ 90%."""
+        m = self.margem()
+        with np.errstate(invalid="ignore"):
+            return self.grupo(confianca) & np.isfinite(m) & (m > 0) & (m <= TETO_MARGEM)
+
+
+def combinar(vj: ValoresJustos, metodos=NUCLEO, minimo: int = MINIMO_METODOS, limite_divergencia: float = LIMITE_DIVERGENCIA,
+             limite_largura: float = LIMITE_LARGURA) -> ValorCombinado:
+    """
+    O valor justo combinado (nº230): em cada cenário, a mediana dos V dos métodos de `metodos` aplicáveis no mês (a
+    matriz do H, `ValoresJustos.aplicavel`, nunca só o valor finito); com 2 métodos é a média. Os arrays de `vj` não são
+    alterados (o núcleo do H e o H_ord rodam sobre eles).
+    """
+    metodos = tuple(metodos)
+    aplic = np.stack([np.asarray(vj.aplicavel[m], dtype=bool) for m in metodos])  # [M, T, K]
+    k = aplic.sum(axis=0).astype(int)
+    avaliavel = k >= int(minimo)
+    ordem_metodo = np.stack([vj.em_ordem(m) for m in metodos])
+    # todo método aplicável em ordem: ∀m (não aplicável ou em ordem) — o método fora da matriz não tira a empresa
+    em_ordem = avaliavel & np.all(~aplic | ordem_metodo, axis=0)
+    valores = {}
+    for c in CENARIOS_VJ:
+        v = np.stack([np.where(a, vj.valores[m][c], np.nan) for m, a in zip(metodos, aplic)])
+        with _sem_aviso():
+            med = np.nanmedian(v, axis=0)  # mediana entre os métodos (eixo 0), mês a mês
+        valores[c] = np.where(avaliavel, med, np.nan)
+    v_base = np.stack([np.where(a, vj.valores[m]["base"], np.nan) for m, a in zip(metodos, aplic)])
+    with _sem_aviso(), np.errstate(invalid="ignore", divide="ignore"):
+        maximo, minimo_vb = np.nanmax(v_base, axis=0), np.nanmin(v_base, axis=0)
+        divergencia = np.where(minimo_vb > 0, maximo / minimo_vb, np.inf)  # algum V_base ≤ 0: D = ∞
+        vb = valores["base"]
+        largura = np.where(vb > 0, (valores["otimista"] - valores["conservador"]) / vb, np.inf)
+    return ValorCombinado(
+        periodos=list(vj.periodos), tickers=list(vj.tickers), preco=vj.preco, metodos=metodos,
+        aplicavel={m: a for m, a in zip(metodos, aplic)}, k=k, avaliavel=avaliavel, em_ordem=em_ordem, valores=valores,
+        divergencia=np.where(avaliavel, divergencia, np.nan), largura=np.where(avaliavel, largura, np.nan),
+        limite_divergencia=float(limite_divergencia), limite_largura=float(limite_largura))
