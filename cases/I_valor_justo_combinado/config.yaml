@@ -1,0 +1,45 @@
+estudo: I
+nome: "Valor justo combinado (motor de tese)"
+tipo: valor_justo_combinado
+descricao: >
+  Fundamentalista sistemático (nº230, nº232): o valor justo combinado, em cada
+  cenário a mediana dos métodos do núcleo do H aplicáveis (lucro residual,
+  Gordon e DCF; pelo menos 2, cada um com os cenários em ordem). Compra com P
+  abaixo do valor conservador combinado (margem até 90%), pela maior margem,
+  até N empresas, com peso máximo de 1/N; caixa no CDI quando nada passa;
+  vende quando P alcança o valor base combinado (ou o otimista, na variante de
+  venda 2) ou quando a tese quebra, esta só depois de 12 meses. A variante
+  principal exige também que os métodos concordem (máximo ÷ mínimo dos
+  valores base ≤ 3) e que a faixa entre cenários não passe do valor base; a
+  outra variante não exige. Réguas: o aleatório com a mesma regra de caixa de
+  cada variante, o aleatório A, CDI, Ibovespa, o núcleo do H e o H_ord (o H
+  exigindo a ordem dos cenários na compra) na mesma janela.
+periodo_inicio: "2001-01"   # a janela do H (nº224, ponto 21; nº230)
+periodo_fim: "2025-12"
+mecanismo_carteira: tese
+aliquota_ganho_capital: 0.15
+n: 10                     # máximo de empresas na carteira; peso máximo de 1/N por posição
+aporte_anual: 4000.0      # R$/ano do nome sem sufixo; a grade de aporte (nº219) roda também 12.000 (o principal), 36.000 e 60.000
+seed_base: 42
+n_sims: 500               # simulações das réguas aleatórias (o I roda 1 por variante)
+dedupe_empresa: antes     # 1 classe por empresa (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
+deslistagem: sucessao     # nº180
+selecoes:                 # uma aba por variante de seleção (nº230, pontos 6 e 7)
+  - com_confianca         # a principal: D ≤ 3 e L ≤ 1
+  - sem_confianca
+vendas:                   # tese realizada: P >= V_base,I (principal) ou P >= V_otim,I (variante 2)
+  - base
+  - otimista
+minimo_metodos: 2         # nº230, ponto 2: k ≥ 2
+limite_divergencia: 3.0   # nº230, ponto 5: D = máximo ÷ mínimo dos V_base ≤ 3
+limite_largura: 1.0       # nº230, ponto 5: L = (V_otim,I − V_cons,I)/V_base,I ≤ 1
+referencias_h:            # o núcleo do H rodado dentro do I, só no N padrão, fora das famílias (nº230, ponto 9)
+  - LR
+  - GORDON
+  - DCF
+referencias_h_ord:        # o H_ord: o núcleo do H com a ordem dos cenários exigida na compra (nº232)
+  - LR
+  - GORDON
+  - DCF
