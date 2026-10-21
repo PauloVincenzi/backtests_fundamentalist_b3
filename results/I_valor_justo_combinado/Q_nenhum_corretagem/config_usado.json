@@ -1,0 +1,100 @@
+{
+  "estudo": "I",
+  "n": 10,
+  "aporte_anual": 4000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "2001-01",
+  "periodo_fim": "2025-12",
+  "frequencia": "Q",
+  "tratamento_dividendo": "nenhum",
+  "unidade": "nominal",
+  "deslistagem": "sucessao",
+  "custo": "corretagem",
+  "mecanismo_carteira": "tese",
+  "aliquota_ganho_capital": 0.15,
+  "dedupe_empresa": "antes",
+  "histerese_liquidez": 1.5,
+  "remunerar_caixa_cdi": true,
+  "universo_filtro": null,
+  "versao_base_final": {
+    "sha256_12_base_final": "d42b6fb45bf6",
+    "versao_universo": "58d161d190aa",
+    "gerado_em": "2026-10-06T10:18:40",
+    "n_linhas": 42960
+  },
+  "extra": {
+    "nome": "Valor justo combinado (motor de tese)",
+    "tipo": "valor_justo_combinado",
+    "selecoes": [
+      "com_confianca",
+      "sem_confianca"
+    ],
+    "vendas": [
+      "base",
+      "otimista"
+    ],
+    "minimo_metodos": 2,
+    "limite_divergencia": 3.0,
+    "limite_largura": 1.0,
+    "referencias_h": [
+      "LR",
+      "GORDON",
+      "DCF"
+    ],
+    "referencias_h_ord": [
+      "LR",
+      "GORDON",
+      "DCF"
+    ],
+    "variantes": [
+      "COM_CONFIANCA",
+      "COM_CONFIANCA_OTIM",
+      "SEM_CONFIANCA",
+      "SEM_CONFIANCA_OTIM",
+      "CX_COM_CONFIANCA",
+      "CX_COM_CONFIANCA_OTIM",
+      "CX_SEM_CONFIANCA",
+      "CX_SEM_CONFIANCA_OTIM",
+      "H_LR",
+      "H_LR_OTIM",
+      "H_GORDON",
+      "H_GORDON_OTIM",
+      "H_DCF",
+      "H_DCF_OTIM",
+      "HORD_LR",
+      "HORD_LR_OTIM",
+      "HORD_GORDON",
+      "HORD_GORDON_OTIM",
+      "HORD_DCF",
+      "HORD_DCF_OTIM",
+      "A_ref"
+    ],
+    "n_sims_por_variante": {
+      "COM_CONFIANCA": 1,
+      "COM_CONFIANCA_OTIM": 1,
+      "SEM_CONFIANCA": 1,
+      "SEM_CONFIANCA_OTIM": 1,
+      "CX_COM_CONFIANCA": 500,
+      "CX_COM_CONFIANCA_OTIM": 500,
+      "CX_SEM_CONFIANCA": 500,
+      "CX_SEM_CONFIANCA_OTIM": 500,
+      "H_LR": 1,
+      "H_LR_OTIM": 1,
+      "H_GORDON": 1,
+      "H_GORDON_OTIM": 1,
+      "H_DCF": 1,
+      "H_DCF_OTIM": 1,
+      "HORD_LR": 1,
+      "HORD_LR_OTIM": 1,
+      "HORD_GORDON": 1,
+      "HORD_GORDON_OTIM": 1,
+      "HORD_DCF": 1,
+      "HORD_DCF_OTIM": 1,
+      "A_ref": 500
+    }
+  },
+  "cenario": "Q_nenhum_corretagem",
+  "aporte_por_rodada": 1000.0,
+  "gerado_em_utc": "2026-10-19T05:31:03.086353+00:00"
+}
