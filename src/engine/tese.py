@@ -10,6 +10,9 @@ fica separada dos outros motores (`selection.py`):
   na mesma variante, cenário e N (vendas por regra, posições depois da rodada, fração do caixa investida), vende o
   mesmo número de posições sorteadas, compra empresas sorteadas entre as avaliáveis pelo mesmo método até ter o mesmo
   número de posições e investe a mesma fração do caixa, em partes iguais, com o mesmo teto de 1/N.
+- `decisor_combinado` — o decisor do Estudo I (nº230): o `DecisorTese` sobre o valor justo combinado, com o grupo
+  elegível da variante (ordem dos cenários e, com confiança, D e L) como filtro de compra. O H_ord (nº232) é o
+  `DecisorTese` de um método com a ordem dos cenários dele como filtro de compra.
 """
 from __future__ import annotations
 
@@ -28,7 +31,12 @@ VENDAS = ("base", "otimista")
 class DecisorTese:
     """
     Matrizes [T, K] alinhadas aos `dados` do motor: `v_cons`, `v_base`, `v_venda` (V_base ou V_otim), `aplicavel`
-    (matriz do método) e `preco_sinal` (o preço bruto do mês, com que o valor é comparado — nº159).
+    (matriz do método; no I, k ≥ 2) e `preco_sinal` (o preço bruto do mês, com que o valor é comparado — nº159).
+
+    `filtro_compra` (opcional, [T, K] bool): fora dele a empresa não é candidata — não é comprada nem recebe caixa —,
+    e a venda (tese realizada e quebrada) não muda. No I é o grupo elegível da variante (nº230); no H_ord, a ordem dos
+    cenários do método (nº232). None é o H, sem mudança. `diagnostico_compra` (opcional, nome -> [T, K]): o valor de
+    cada matriz na compra nova vai para a decisão da rodada (no I: métodos aplicáveis, divergência e largura).
     """
 
     v_cons: np.ndarray
@@ -38,12 +46,16 @@ class DecisorTese:
     preco_sinal: np.ndarray
     teto_margem: float = 0.90
     permanencia_quebrada: int = PERMANENCIA_QUEBRADA_MESES
+    filtro_compra: np.ndarray | None = None
+    diagnostico_compra: dict | None = None
 
     def __post_init__(self):
         with np.errstate(invalid="ignore", divide="ignore"):
             margem = 1.0 - self.preco_sinal / self.v_cons
         self.margem = np.where(self.aplicavel & (self.preco_sinal > 0), margem, np.nan)
         self.candidata = np.isfinite(self.margem) & (self.margem > 0) & (self.margem <= self.teto_margem)
+        if self.filtro_compra is not None:
+            self.candidata = self.candidata & np.asarray(self.filtro_compra, dtype=bool)
 
     def iniciar(self, dados, mascara_universo, n, rng):
         return _EstadoTese(self, mascara_universo, n, dados.preco_negociado)
@@ -83,8 +95,10 @@ class _EstadoTese:
         novas = [int(i) for i in np.flatnonzero(cand) if int(i) not in ficam and int(i) not in vendidas]
         # maior margem primeiro; empate pela ordem do ticker (ordenação estável)
         novas = sorted(novas, key=lambda i: -r.margem[t, i])[: max(0, self.n - len(ficam))]
+        diagnosticos = ({nome: {i: float(m[t, i]) for i in novas} for nome, m in r.diagnostico_compra.items()}
+                        if r.diagnostico_compra else {})
         return DecisaoRodada(vender=vender, alvo=mantidas + novas, fracao=1.0,
-                             margens={i: float(r.margem[t, i]) for i in novas})
+                             margens={i: float(r.margem[t, i]) for i in novas}, diagnosticos=diagnosticos)
 
     def abriu(self, t, i, margem):
         self.v_cons_compra[i] = float(self.r.v_cons[t, i])
@@ -142,7 +156,10 @@ class _EstadoEspelho:
             pool = np.setdiff1d(pool, vendidas)
             if len(pool):
                 novas = [int(i) for i in self.rng.choice(pool, size=min(falta, len(pool)), replace=False)]
-        return DecisaoRodada(vender=[(int(i), "espelho") for i in vendidas], alvo=ficam + novas,
+        # a posição sem negócio no mês fica, mas não recebe caixa (seria compra ao preço carregado); a variante nunca
+        # reforça sem negócio, porque a candidata precisa do preço bruto do mês (nº235)
+        reforco = [i for i in ficam if self.negociado is None or bool(self.negociado[t, i])]
+        return DecisaoRodada(vender=[(int(i), "espelho") for i in vendidas], alvo=reforco + novas,
                              fracao=float(self.a.fracao[t]), margens={})
 
     def abriu(self, t, i, margem):
@@ -153,3 +170,19 @@ class _EstadoEspelho:
 
     def migrou(self, origem, destino):
         pass
+
+
+def decisor_combinado(vc, venda: str = "base", confianca: bool = True) -> DecisorTese:
+    """
+    O decisor do I (nº230) sobre um `valor_justo.ValorCombinado`: candidata no grupo elegível da variante com P < V_cons,I
+    e margem ≤ 90%, pela maior margem; tese realizada com k ≥ 2 e P ≥ V_base,I (ou V_otim,I); tese quebrada com k < 2 ou
+    V_base,I < o V_cons,I da 1ª compra, só depois de 12 meses. A ordem, D e L valem só na entrada (o filtro de compra).
+    """
+    from .valor_justo import TETO_MARGEM
+
+    v = vc.valores
+    return DecisorTese(v_cons=v["conservador"], v_base=v["base"], v_venda=v["otimista" if venda == "otimista" else "base"],
+                       aplicavel=vc.avaliavel, preco_sinal=vc.preco, teto_margem=TETO_MARGEM,
+                       filtro_compra=vc.grupo(confianca),
+                       diagnostico_compra={"metodos": vc.k.astype(float), "divergencia": vc.divergencia,
+                                           "largura": vc.largura})
