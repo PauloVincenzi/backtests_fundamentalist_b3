@@ -164,3 +164,42 @@ def test_regua_com_a_mesma_regra_de_caixa_copia_posicoes_vendas_e_fracao():
     r2 = portfolio.simular_carteira_tese(d, uni, tese.DecisorEspelho(agenda), n=3, m=100.0, seed=4, guardar_holdings=True)
     assert r2.historico["n_ativos_carteira"].tolist() == [2, 3, 3, 2]
     assert r2.holdings_por_periodo != r.holdings_por_periodo
+
+
+def test_dentro_do_prazo_a_posicao_com_a_tese_quebrada_que_segue_candidata_recebe_caixa():
+    # nº234: dentro dos 12 meses a tese quebrada não é avaliada; a posição que segue candidata recebe caixa (o código do
+    # H, que o I e o H_ord seguem). Mês 0: V_cons 12, compra 10 ações a 10. Meses 1+: V_base 11,5 < 12 (a (b)
+    # verdadeira) e V_cons 11 > P (ainda candidata): recebe o aporte todo mês e só é vendida no mês 12.
+    T = 14
+    preco = np.full((T, 1), 10.0)
+    v_cons = np.full((T, 1), 11.0)
+    v_cons[0] = 12.0
+    v_base = np.full((T, 1), 11.5)
+    v_base[0] = 18.0
+    r = rodar(preco, decisor(v_cons, v_base=v_base, preco=preco), n=1)
+    assert r.holdings_por_periodo["P11"]["T0"] == pytest.approx(120.0)  # 10 ações por mês nos meses 0 a 11
+    assert r.historico["vendas_quebrada_periodo"].tolist().index(1) == 12
+
+
+def test_candidata_fora_do_universo_nunca_e_comprada():
+    # a `candidata` do decisor cobre o painel inteiro; o motor cruza com o universo (1 classe por empresa) antes de
+    # comprar (revisão V2 do I, Fase 3)
+    preco = np.full((3, 2), 10.0)
+    uni = np.array([[False, True]] * 3)
+    r = rodar(preco, decisor([[20.0, 12.0]] * 3, preco=preco), n=2, universo=uni)  # T0 tem a maior margem
+    assert all("T0" not in hold for hold in r.holdings_por_periodo.values())
+    assert r.selecionados_por_periodo["P0"] == ["T1"]
+
+
+def test_regua_nao_reforca_posicao_sem_negocio_no_mes():
+    # nº235 (auditoria V3 do I): a posição da CX sem negócio no mês fica, mas não recebe caixa (seria compra ao preço
+    # carregado); antes, o `DecisorEspelho` punha toda posição que ficava no alvo
+    preco = np.array([[10.0, 20.0], [10.0, 20.0], [11.0, 21.0]])
+    negociado = np.array([[True, True], [False, True], [True, True]])
+    d = dados(preco, preco_negociado=negociado)
+    agenda = tese.Agenda(vendas=np.zeros(3, dtype=int), posicoes=np.array([1, 1, 1]), fracao=np.ones(3))
+    universo = np.array([[True, False], [False, False], [False, False]])
+    r = portfolio.simular_carteira_tese(d, universo, tese.DecisorEspelho(agenda), n=1, m=100.0, seed=0, guardar_holdings=True)
+    assert r.holdings_por_periodo["P1"]["T0"] == r.holdings_por_periodo["P0"]["T0"]  # sem negócio: sem compra
+    assert r.historico["caixa_ocioso_fim_periodo"].iloc[1] == pytest.approx(100.0)  # o aporte fica no caixa
+    assert r.holdings_por_periodo["P2"]["T0"] > r.holdings_por_periodo["P1"]["T0"]  # com negócio de novo, recebe
