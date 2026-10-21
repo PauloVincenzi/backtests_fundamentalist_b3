@@ -222,3 +222,39 @@ def test_janela_termina_no_ultimo_exercicio_divulgado_mesmo_com_um_reapresentado
     assert janela["ANO_FINAL"][:, 0].tolist() == [2018, 2018]
     np.testing.assert_array_equal(janela["LL"][0, 0], [2014.0, 2015.0, 2016.0, np.nan, 2018.0])  # 2017 ainda não público
     np.testing.assert_array_equal(janela["LL"][1, 0], [2014.0, 2015.0, 2016.0, 2017.0, 2018.0])
+
+
+def test_decisao_no_ultimo_pregao_e_nao_no_feriado_nem_no_31_de_dezembro():
+    # nº235 (auditorias V3 e V1 do I): a decisão é o último pregão da B3 no mês; a `DATA_DECISAO` da base final (que em
+    # 8 meses cai num feriado da B3) e a das premissas (o último dia do CDI, que em dezembro é depois do último pregão)
+    # só valem na falta dele, nessa ordem
+    import pandas as pd
+
+    meses = ["2013-03", "2013-12", "2014-01", "2014-02"]
+    base = pd.DataFrame({"MES": meses, "DATA_DECISAO": pd.to_datetime(["2013-03-29", "2013-12-31", "2014-01-31", "2014-02-28"])})
+    premissas = pd.DataFrame({"data_decisao": pd.to_datetime(["2013-03-28", "2013-12-31", "2014-01-31", None])}, index=meses)
+    pregoes = pd.Series(pd.to_datetime(["2013-03-28", "2013-12-30"]), index=["2013-03", "2013-12"])
+    dec = vj.datas_de_decisao(meses, base, premissas, pregoes)
+    # o feriado e o 31/12 saem; sem o pregão, vale a das premissas; sem as duas, a da base final
+    assert [str(d)[:10] for d in dec] == ["2013-03-28", "2013-12-30", "2014-01-31", "2014-02-28"]
+
+
+def test_quantidade_so_depois_de_divulgada_na_decisao():
+    # nº235 (revisão V1 do I): a quantidade vigente da base final só vale se divulgada estritamente antes do último
+    # pregão do mês; a divulgada no pregão ou depois (a base alinha pela DATA_DECISAO dela, que cai depois do pregão em
+    # dezembro e nos feriados) sai, e o motor leva a anterior pelos eventos estruturais
+    import pandas as pd
+
+    base = pd.DataFrame({
+        "TICKER_ECONOMATICA": ["T0", "T0", "T1"], "MES": ["2012-11", "2012-12", "2012-12"],
+        "DATA_DECISAO": pd.to_datetime(["2012-11-30", "2012-12-31", "2012-12-31"]),
+        "QTD__QTD_ACOES_VIGENTE": [100.0, 150.0, 80.0],
+        "QTD__DATA_DISPONIVEL": pd.to_datetime(["2012-11-10", "2012-12-28", "2012-12-27"]),
+    })
+    premissas = pd.DataFrame({"data_decisao": pd.to_datetime(["2012-11-30", "2012-12-31"])}, index=["2012-11", "2012-12"])
+    pregoes = pd.Series(pd.to_datetime(["2012-11-30", "2012-12-28"]), index=["2012-11", "2012-12"])
+    fica = vj.quantidade_ja_divulgada(base, premissas, pregoes)
+    # T0 em dez/2012: divulgada no próprio último pregão (28/12), não antes dele: sai; T1 (27/12) fica
+    assert list(zip(fica["TICKER_ECONOMATICA"], fica["MES"])) == [("T0", "2012-11"), ("T1", "2012-12")]
+    assert vj.quantidade_ja_divulgada(base.drop(columns=["QTD__DATA_DISPONIVEL"]), premissas, pregoes).equals(
+        base.drop(columns=["QTD__DATA_DISPONIVEL"]))  # sem a coluna, a base inteira
