@@ -11,7 +11,7 @@
   <header class="app">
     <div>
       <h1 class="titulo">Backtests fundamentalistas na B3</h1>
-      <p class="subtitulo">Estudos A–H · cenários: frequência × dividendo × custo × aporte anual · cenário principal: trimestral, na carteira, com corretagem, R$ 12.000/ano, N = 10 · comparação de primeira classe: excesso sobre o aleatório A na mesma janela</p>
+      <p class="subtitulo">Estudos A–I · cenários: frequência × dividendo × custo × aporte anual · cenário principal: trimestral, na carteira, com corretagem, R$ 12.000/ano, N = 10 · comparação de primeira classe: excesso sobre o aleatório A na mesma janela</p>
     </div>
     <div class="cabecalho-acoes">
       <nav class="abas-vista" role="tablist" aria-label="Vista">
@@ -97,6 +97,16 @@
         <p class="descricao">Por método, na variante de venda escolhida, no cenário escolhido e no N padrão. − caixa espelhado: o método menos o aleatório com a mesma regra de caixa (as mesmas vendas, o mesmo número de posições e a mesma fração do caixa investida em cada rodada, com empresas sorteadas entre as avaliáveis pelo método; 500 simulações). p: Romano-Wolf entre os métodos da família (núcleo ou reportados) e, contra o caixa espelhado, a aleatorização. Em caixa: fração média do patrimônio no CDI. Margem na compra: 1 − P/V_cons média das compras novas. Abaixo, o E, o F e o G rodados na mesma janela do H: a média do CAGR e a mediana do drawdown das 8 métricas (nº224, hipóteses Hh1 e Hh3).</p>
         <div class="tabela-wrap" id="tabela-h"></div>
         <div class="tabela-wrap" id="tabela-h-quant"></div>
+      </section>
+      <section class="painel" id="painel-i" hidden>
+        <h2>Valor justo combinado × réguas × núcleo do H × H_ord <span class="sutil" id="i-cenario"></span></h2>
+        <p class="descricao">Por variante de seleção, na venda escolhida, no cenário escolhido e no N padrão (nº230, nº232). − caixa espelhado: a variante menos o aleatório com a mesma regra de caixa dela (as mesmas vendas, o mesmo número de posições e a mesma fração do caixa investida em cada rodada, com empresas sorteadas no grupo elegível da variante; 500 simulações). p: Romano-Wolf na família da venda (com e sem confiança) e, contra o caixa espelhado, a aleatorização. Métodos, D e L na compra: as médias das compras novas. Abaixo, o núcleo do H e o H_ord (o H com a ordem dos cenários exigida na compra) na mesma janela, método a método e a mediana: I − H_ord isola a combinação; I − H mistura a combinação e a ordem.</p>
+        <div class="tabela-wrap" id="tabela-i"></div>
+        <div class="tabela-wrap" id="tabela-i-h"></div>
+        <h3>Hipóteses (cenário principal, N = 10)</h3>
+        <p class="descricao">O critério registrado antes de rodar (nº230, nº232), o número e o veredito. As linhas da sub-janela 2008–2025 (esmaecidas) são leitura descritiva, sem critério: nenhuma hipótese muda por elas. Não dependem dos controles acima.</p>
+        <p class="descricao" id="i-hipoteses-vazio" hidden>Sem o cenário principal neste dado: as hipóteses não foram calculadas.</p>
+        <div class="tabela-wrap" id="tabela-i-hip"></div>
       </section>
       <section class="painel">
         <h2>A variante nos 6 cenários de frequência e dividendo</h2>
