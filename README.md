@@ -46,7 +46,7 @@ carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado
 | 1 — quant | F | Igual a E, mas vende ao sair do top-N e paga imposto; régua própria: a **rotação sorteada** | quant de comparação: rotação × nunca vender |
 | 1 — quant | G | Igual a F, mudando só a regra de venda: mantém a posição enquanto ela está no top 2N e só a vende 12 meses depois da 1ª compra, para dar tempo à tese; réguas: o F na mesma métrica e a rotação sorteada com a mesma regra | quant de comparação |
 | 2 | H | Valor justo por método individual (lucro residual, Gordon e DCF por value drivers no núcleo; EPV, Bazin e Graham reportados), em 3 cenários (conservador, base, otimista), só onde a matriz de aplicabilidade permite; compra abaixo do valor conservador (margem até 90%), pela maior margem, até N empresas com peso máximo de 1/N, caixa quando nada passa; venda no valor base (ou otimista, na variante 2) ou pela tese quebrada, esta após 12 meses; réguas próprias: o aleatório com a mesma regra de caixa e o E, o F e o G rodados na mesma janela | fundamentalista sistemático |
-| 2b | I (proposto) | Valor justo combinado por cenário (mediana dos métodos aplicáveis), com penalidade por divergência entre métodos e pela largura entre cenários | fundamentalista sistemático |
+| 2b | I | Valor justo combinado: em cada cenário, a mediana dos métodos do núcleo aplicáveis (pelo menos 2, todos com os cenários em ordem); compra e venda as do H sobre o valor combinado; variante principal só entre as empresas em que os métodos concordam (máximo ÷ mínimo dos valores base ≤ 3) e a faixa entre cenários não passa do valor base, e uma variante sem esse filtro; réguas: o aleatório com a mesma regra de caixa de cada variante, o núcleo do H e o H_ord (o H exigindo a ordem dos cenários na compra) na mesma janela | fundamentalista sistemático |
 | 3 | J (proposto) | Qualidade por critérios absolutos por empresa | fundamentalista sistemático |
 | 4 | K (proposto) | Valor justo só entre as empresas aprovadas em qualidade | fundamentalista sistemático |
 
@@ -188,8 +188,9 @@ backtests_fundamentalist_b3/
 │   ├── E_ranking_valuation/            # Estudo E — quant de comparação: ranking por métrica de valuation, top-N
 │   ├── F_rotacao_valuation/            # Estudo F — quant de comparação: igual a E, com rotação (vende ao sair do top-N)
 │   ├── G_rotacao_venda_lenta/          # Estudo G — quant de comparação: o F com venda só fora do top 2N e após 12 meses
-│   └── H_valor_justo/                  # Estudo H — fundamentalista sistemático: valor justo por método, motor de tese
-│                                        # (B–H com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
+│   ├── H_valor_justo/                  # Estudo H — fundamentalista sistemático: valor justo por método, motor de tese
+│   └── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
+│                                        # (B–I com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
@@ -277,8 +278,10 @@ backtests_fundamentalist_b3/
 │   ├── catalogo_dados_disponiveis_via_add_in_economatica.md  # catálogo de todas as extrações via Add-in
 │   ├── ANALISE_MIGRACAO_ARQUITETURA.md # levantamento de 01/10/2026 antes da refatoração (interface, CDI 1986–1994)
 │   ├── VALIDACAO_METODOLOGICA.md       # relatório de validação de 02/10/2026: auditorias, literatura e fontes
-│   └── VALOR_JUSTO_METODOS.md          # pesquisa de 07/10/2026: métodos de valor justo, matriz de aplicabilidade,
-│                                        #   insumos de custo de capital e crescimento, fontes
+│   ├── VALOR_JUSTO_METODOS.md          # pesquisa de 07/10/2026: métodos de valor justo, matriz de aplicabilidade,
+│   │                                    #   insumos de custo de capital e crescimento, fontes
+│   └── LITERATURA_ESTUDOS.md           # literatura dos estudos H e I (valor justo prevendo retorno, combinação,
+│                                        #   custos, decaimento, sobreajuste), com as fontes conferidas
 │
 ├── pytest.ini                          # `python -m pytest -q` (tudo) ou `-m "not dados"` (sem a base real)
 ├── DECISOES.md                         # log cronológico de tudo: prompts, decisões, bugs, resultados (append-only)
@@ -373,9 +376,10 @@ recusa arquivo de outro universo. Detalhes nas decisões nº118 e nº119 de
 
 O motor lê a base Economatica (`data/base_final/`), roda os 12 cenários por
 estudo e tem suíte de testes em `src/tests/`. Os Estudos A–G rodam ponta a
-ponta na janela 1997-01 a 2025-12, com resultado em `results/` e na
-interface única da raiz; o H (janela 2001-01 a 2025-12) está implementado e
-entra no resultado na próxima exportação. DCF e NAV ficam fora do E, do F e do
+ponta na janela 1997-01 a 2025-12 e o H na janela 2001-01 a 2025-12, com
+resultado em `results/` e na interface única da raiz; o I (janela
+2001-01 a 2025-12) está implementado e entra no resultado na próxima
+exportação. DCF e NAV ficam fora do E, do F e do
 G (nº222): o DCF por value drivers é um método de valor justo do H (nº205), e o
 NAV não tem dado de participações (nº216).
 
@@ -439,3 +443,6 @@ Os números de cada ressalva e o relatório completo estão em `DECISOES.md`
 - Métodos de valor justo (Ohlson, Gordon, Graham, Bazin, Greenwald,
   Damodaran) e fontes dos insumos de custo de capital:
   `references/VALOR_JUSTO_METODOS.md`.
+- Valor justo prevendo retorno, combinação de valuations, margem de segurança,
+  valor no Brasil, custos de anomalias, decaimento pós-publicação e
+  sobreajuste de backtest: `references/LITERATURA_ESTUDOS.md`.
