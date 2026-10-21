@@ -19173,3 +19173,61 @@ Total: ~3–4,5 h.
   - `results/I_valor_justo_combinado/`;
   - `results/dados/` (os `I_*.js` e o `indice.js`).
 `proximo_passo.md` (sem versionar desde a Sessão 24) fica fora.
+
+## Sessão 28 (19–21/10/2026) — exportação do I e leitura formal das hipóteses do I
+
+**Prompt do usuário (resumo)**: o usuário rodou na noite de 18 para 19/10 a cadeia de comandos da nº237: a
+exportação do I, a auditoria, a suíte, o notebook e a conferência. Pediu:
+- conferir se tudo rodou;
+- commitar para só fazer o push;
+- seguir com a leitura das hipóteses do I.
+
+### Decisão nº238 — Exportação do I conferida e leitura formal das hipóteses Hi1–Hi4, Hi1-ord e Hi2-ord (pelo critério das nº230 e nº232)
+
+**Exportação** (19/10/2026, código da nº235):
+- os 30 cenários estão em `results/I_valor_justo_combinado/` (83 MB) e em `results/dados/I_*` (52 MB, o maior arquivo
+  com 1,9 MB);
+- o notebook foi executado às 02:32 e regravou as tabelas do I;
+- a cadeia para no primeiro erro e chegou ao notebook, então a exportação, a auditoria e a suíte passaram;
+- conferido de novo depois:
+  - `conferir_exportacao.py --estudo I --notebook` passa (12 de 12 células sem erro);
+  - a identidade payload × motor do I passa em 30 de 30 cenários.
+
+**Leitura** (cenário principal `Q_carteira_corretagem_a12000`, N = 10, com confiança, venda no V_base; `hipoteses.csv`;
+"H" é o núcleo do H rodado dentro do I, com as correções da nº235):
+
+| Hipótese | Critério | Número | Veredito |
+|---|---|---|---|
+| **Hi1** | CAGR do principal > mediana dos CAGR de LR, Gordon e DCF do H | 12,32% contra 10,74% (LR 10,44%, Gordon 10,74%, DCF 17,14%) | **Confirmada** |
+| **Hi1-ord** | o mesmo contra o H_ord | 12,32% contra 13,08% (LR 13,08%, Gordon 10,74%, DCF 17,51%) | **Refutada** |
+| **Hi2** | Hi2a: \|drawdown\| menor que a mediana do H; Hi2b: desvio-padrão do CAGR entre os 30 cenários menor | Hi2a: 56,9% contra 53,2% (não vale); Hi2b: 1,15% contra 2,71% (vale) | **Parcial** |
+| **Hi2-ord** | o mesmo contra o H_ord | Hi2a: 56,9% contra 51,1% (não vale); Hi2b: 1,15% contra 2,27% (vale) | **Parcial** |
+| **Hi3** | excesso sobre a própria `CX` e sobre o CDI > 0, com p de Romano-Wolf no cenário < 5% | contra a `CX`: +1,46 pp, p 0,240 (global 0,320; aleatorização 0,174); contra o CDI: +0,82 pp, p 0,417 | **Refutada** |
+| **Hi4** | excesso sobre a `CX` com confiança > o sem confiança, p < 5% | diferença −1,76 pp, p 0,938 | **Refutada** |
+
+Reportados, sem virar critério:
+- **robustez da Hi1**: vale em 15 dos 30 cenários; com venda no V_otim, 12,00% contra 10,74% (também 15 de 30);
+- **robustez da Hi1-ord**: vale em 0 dos 30 cenários;
+- **IC de 95% da Hi2** (principal − mediana do H):
+  - volatilidade: −4,9 pp [−10,3; −0,4];
+  - drawdown em módulo: +3,7 pp [−26,7; +16,4].
+- **IC de 95% da Hi2-ord**: volatilidade −4,3 pp [−7,1; +0,2].
+
+**Leitura descritiva 2008–2025** (sem critério):
+- CAGR do principal de 10,56%, contra 8,33% da mediana do H e 11,38% da do H_ord;
+- excesso sobre a `CX` de +2,08 pp (p 0,243) e sobre o CDI de +0,92 pp (p 0,444);
+- Hi4: −2,31 pp.
+Nada muda os vereditos acima.
+
+**O que os números mostram** (sem mudar veredito):
+- **Caixa**: o I com confiança fica em caixa em 61% do tempo (33% dos meses sem nenhuma posição) e tem 3,9 posições
+  em média. Nas compras novas: margem de 16,7%, 2,4 métodos, D médio de 1,93 e L médio de 0,42.
+- **A variante sem confiança rende mais**: 14,69% de CAGR, contra 12,32% da com confiança. O excesso dela sobre a
+  própria `CX` é de +3,2 pp, com p de Romano-Wolf 0,10 e aleatorização 0,018, sem passar no critério. Por isso a Hi4
+  sai negativa: o filtro de concordância não acrescentou valor; tirou.
+- **I − H_ord isola o efeito da combinação** (nº232) e é negativo. Combinar pela mediana ficou abaixo do método
+  típico exigindo a ordem, puxado pelo DCF sozinho (17,5%).
+- **A ordem dos cenários pesa sobretudo no LR**: o LR sobe de 10,44% (H) para 13,08% (H_ord), e o drawdown cai de 86%
+  para 57%. É a medida descritiva do efeito da nº231.
+- **CX, CDI e Ibovespa no principal**: as `CX` rendem de 10,7% a 11,1%; o CDI investível, 11,41%; o Ibovespa, 9,42%.
+- O I fica perto da expectativa da nº233: excesso pequeno e sem significância.
