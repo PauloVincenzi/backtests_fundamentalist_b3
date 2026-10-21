@@ -18174,3 +18174,1002 @@ decisão do usuário, o H roda sem limite, como a nº224 fixou.
 **Leitura das hipóteses**: H congelado (nº224) e exportado. A leitura das
 hipóteses das nº170, nº219, nº220 e nº224 contra os resultados fica para a
 próxima sessão, a pedido.
+
+## Sessão 26 (16/10/2026) — estado antes do I e especificação do estudo I (Fase 2b)
+
+**Prompt do usuário (resumo)**: com o H exportado e commitado (nº224–nº228),
+o próximo passo do roteiro (nº201) é o estudo I, valor justo combinado
+(Fase 2b). Em fases e na ordem:
+- (0) registrar o estado antes do I;
+- (1) ler o `DECISOES.md`, o relatório de `references/` e o código com 3
+  subagentes, só leitura;
+- (2) só documentação: especificar o I antes de qualquer código e de qualquer
+  resultado do I, parando para o usuário confirmar a tabela dos pontos e as
+  hipóteses;
+- (3) com o I congelado, a leitura formal das hipóteses das nº170, nº219,
+  nº220 e nº224 contra os resultados exportados;
+- (4) implementar o I, sem rodar a exportação completa.
+
+Regras do prompt:
+- **R1**: em toda escolha, o caminho que mais evita sobreajuste. O que já está
+  registrado (sobretudo as nº201 e nº206, escritas antes de qualquer resultado
+  do H) prevalece; parâmetro novo vem da literatura ou de um argumento
+  econômico, com o menor número de parâmetros livres e no máximo 1
+  sensibilidade; nada escolhido por retorno.
+- **R2 (anti-contaminação)**: até a especificação do I confirmada, nem o
+  Claude nem os subagentes abrem retornos de A–H (`resumo_cenarios`,
+  `robustez_*`, `equity_curve`, `comparacao_quant`, payloads, interface).
+  Permitido: metadados e medições de dado sem retorno (`cobertura.csv`,
+  aplicabilidade, divergência entre os V dos métodos).
+- **R3**: "o melhor método do H" não é referência, peso nem critério. A
+  comparação válida do I é contra a mediana dos métodos do núcleo do H.
+
+### Decisão nº229 — Estado antes do I
+
+- **O usuário viu resultados do H de forma informal** (a exportação da nº228)
+  antes desta especificação.
+- **A leitura formal das hipóteses ainda não foi feita**: as das nº170, nº219,
+  nº220 e nº224 (Hh1–Hh3) não foram confrontadas com os resultados. Ela vem
+  depois do I congelado, pelo critério registrado em cada uma, sem
+  reinterpretar critério.
+- **O desenho do I segue o que foi fixado antes do H**:
+  - a nº201 (07/10/2026): mediana dos métodos aplicáveis, média e média
+    ponderada como variantes, divergência acima de um limite que tira a
+    empresa ou a faz perder prioridade;
+  - a nº206 (08/10/2026): combinação por cenário e confiança que junta a
+    divergência entre métodos e a largura entre cenários;
+  - o ponto 19 da nº224 (10/10/2026, antes de qualquer resultado do H): o
+    limite da largura entra no I.
+  Nada no I é calibrado pelo H: nenhum método, peso, parâmetro ou limite vem de
+  resultado do H.
+- **Transparência sobre o que o Claude viu de resultado do H**:
+  - o parágrafo de transparência da nº225 (patrimônio final da trajetória
+    ilustrativa da fumaça do H, lucro residual e Bazin, cenário principal),
+    relido nesta sessão ao ler a nº225 no `DECISOES.md` para a especificação;
+  - a coluna de CAGR do `metrics_resumo.csv` do H em `M_acao`, impressa na
+    nº226 (exportação pela regra de custo antiga).
+  Nesta sessão, nenhum arquivo de `results/` com retorno nem a interface foi
+  aberto.
+- **Expectativa do usuário de bons resultados do DCF (pedido 0.2): não está
+  registrada antes da exportação do H.** Nenhuma entrada anterior à nº228
+  (11/10/2026) a registra. O DCF aparece só como decisão de método:
+  - nº197: sai da Fase 2;
+  - nº205: volta como DCF por value drivers, pelo pedido D2 da Sessão 19, com o
+    argumento da consistência entre DDM, DCF e lucro residual e do dado
+    disponível desde 1997, não por resultado esperado;
+  - nº222: sai do E, do F e do G;
+  - nº224: entra no núcleo do H.
+  A única hipótese do usuário registrada antes do H é a Hh1 (o H supera, em
+  média, os estudos quant), e ela não nomeia método. A expectativa sobre o DCF
+  é posterior à exportação e **não é hipótese testável**: não entra na leitura
+  formal da Fase 3, e o resultado do DCF não é critério do I (R3).
+
+### Decisão nº230 — Especificação do estudo I (Fase 2b), congelada antes de qualquer resultado do I
+
+**Confirmada pelo usuário em 17/10/2026**, com as respostas abaixo, antes de
+qualquer código e de qualquer resultado do I. Parte da proposta desta sessão
+(tabela dos pontos 1–10, mostrada ao usuário em 16/10/2026) e a substitui onde
+há conflito. Montada a partir das nº201, nº205, nº206, nº224 (ponto 19) e
+nº229. Nenhum valor abaixo foi escolhido por resultado: o I nunca rodou; os
+diagnósticos citados são medições de dado sem retorno. O usuário viu
+resultados do H de forma informal (nº229); nada no I usa resultado do H. O
+método completo está em `cases/I_valor_justo_combinado/METODO.md`.
+
+**Rótulo**: determinístico, fundamentalista sistemático, motor de tese do H
+sobre o valor justo combinado. Pergunta: comprar abaixo do valor conservador
+combinado (a mediana dos métodos do núcleo aplicáveis, por cenário), ficar em
+caixa quando nada passa e vender pela tese bate o método típico do H, o
+aleatório com a mesma regra de caixa e o CDI? E exigir que os métodos
+concordem acrescenta valor?
+
+**Idêntico ao H** (nº224): universo NEFIN nominal; janela 2001-01 a 2025-12;
+premissas e os 3 cenários de valuation; compra com P < V_cons e margem ≤ 90%,
+pela maior margem, até N = 10, peso ≤ 1/N; caixa no CDI; prazo de 12 meses da
+tese quebrada; dividendos, custos e imposto (com a regra da nº227); os 30
+cenários e a grade de N; `A_ref`, CDI e Ibovespa; sem limite de idade da janela
+de normalização (pendente da nº225).
+
+**Pontos congelados** (decisão do usuário; a fonte e o porquê):
+
+| # | Ponto | Valor | Fonte | Alternativa descartada | Por que evita sobreajuste |
+|---|---|---|---|---|---|
+| 1 | Métodos | LR, Gordon, DCF (o núcleo do H) | nº201, nº205, nº210 (ponto 16) | os comparáveis setoriais ("candidatos ao I", nº224) | conjunto fixado antes do H; o EPV contaria o DCF duas vezes (nº205); Bazin e Graham fora da combinação (nº197, nº201); os comparáveis trazem 2 parâmetros e EBITDA só desde ~2008 |
+| 2 | Mínimo de métodos | **k ≥ 2** (com 3 também entra) | relatório, seção 4 ("a divergência só se mede com pelo menos 2") | k = 3, considerado e descartado pelo usuário antes de qualquer resultado | o menor k em que combinar tem sentido; com 1 seria o H |
+| 3 | Combinação | **mediana por cenário**: V_s,I = mediana dos V_s aplicáveis | nº201, nº206 | média e média ponderada (revisão abaixo) | regra registrada antes do H, sem parâmetro |
+| 4 | Ordem dos cenários | **V_cons ≤ V_base ≤ V_otim em cada método aplicável** (e, pela monotonia da mediana, no combinado), em todas as variantes; fora de ordem não é candidata | proposta desta sessão; nº206 (o deslocamento conjunto supõe a ordem) | ordenar os 3 valores de cada método | sem parâmetro; o valor cuja premissa conservadora dá mais que a base não é coerente |
+| 5 | Confiança | **D = máx ÷ mín dos V_base ≤ 3** e **L = (V_otim,I − V_cons,I)/V_base,I ≤ 1**; acima de qualquer um, sai das candidatas (não é comprada, não recebe caixa, não é vendida por isso) | nº201 (a medida), nº206 e nº224 ponto 19 (a largura entra no I; 1,0 é a alternativa registrada antes do H) | D ≤ 2; perder prioridade; coeficiente de variação | uma tolerância só, "a dispersão não passa do valor central" (D ≤ 3 ⇔ máx − mín ≤ (máx + mín)/2), escrita antes do diagnóstico; "sair" não muda a ordenação; o CV com 2–3 valores depende do denominador |
+| 6 | Variante de seleção | **sem confiança** (sem D e L; a ordem continua exigida) | decisão do usuário | a média como variante | mede o que o filtro de confiança acrescenta (Hi4) sem nenhum parâmetro novo |
+| 7 | Desenho | {com confiança, sem confiança} × {venda no V_base, no V_otim} = 4 estratégias; **principal: com confiança, venda no V_base, `Q_carteira_corretagem_a12000`, N = 10** | nº206, nº219, nº224 | — | as duas vendas declaradas antes, como no H |
+| 8 | Tese quebrada | (a) **k < 2**; ou (b) **V_base,I < V_cons,I da 1ª compra**; só após 12 meses, com as regras de prazo do H; a ordem e a confiança valem só na entrada | nº224 (pontos 17 e 18) | a divergência também quebrando a tese | a mesma forma do H, sem parâmetro novo |
+| 9 | Réguas | **`CX` própria de cada variante** (`DecisorEspelho`, sorteando no grupo elegível da variante: k ≥ 2 e ordem, e, com o filtro, D ≤ 3 e L ≤ 1; a mesma regra de caixa), `A_ref`, CDI, Ibovespa; o núcleo do H (3 métodos × 2 vendas, N padrão) dentro do I, fora das famílias; **E, F e G não rodam** (a comparação quant é o `comparacao_quant.csv` do H, na mesma janela) | nº224, R3 da Sessão 26 | `CX` sorteando só em k ≥ 2 | a variante − a sua `CX` isola a escolha pela margem dentro do mesmo grupo; o H roda com o mesmo código e a mesma base |
+| 10 | Inferência | famílias **`combinado_base`** (com e sem confiança, venda no V_base; a principal) e **`combinado_otimista`** (as duas com V_otim), dentro do cenário e global por aporte, contra a `CX` própria (pareado), CDI, Ibovespa e `A_ref` | nº192, nº224 | uma família só com as 4 | a mesma estrutura do H |
+
+- **Grupo elegível = o "mesmo grupo" do ponto 9**: a ordem dos cenários entra
+  no grupo das duas variantes, porque a variante sem confiança também não
+  compra fora de ordem; a régua sorteia onde a variante pode comprar.
+- **Efeito do k = 2 nos bancos, seguradoras e holdings**: ficam com LR +
+  Gordon (o DCF não se aplica), e a mediana de 2 é a média; o V_cons do Gordon
+  (mínimo dos proventos, g = 0, prêmio de 6%) puxa o V_cons combinado para
+  baixo.
+- **Os limites não mudam pela cobertura**: quase não há candidata em 2001–07
+  (diagnóstico abaixo); afrouxar os limites para investir nesses anos seria
+  escolher por um resultado de mercado conhecido (a alta de 2003–07).
+- **Sem sensibilidade de premissa** (o H tinha a de beta): o I não tem variante
+  de premissa; a variante sem confiança é de regra.
+
+**Revisão da nº201** (antes de qualquer resultado do I): **média e média
+ponderada descartadas**. Com o filtro de divergência os valores dos métodos já
+estão próximos, e com 2 métodos a mediana é a média; qualquer peso escolhido
+agora estaria contaminado pelo H, já visto de forma informal. A mediana fica
+como a única combinação.
+
+**Hipóteses registradas antes de rodar** (decisão de design nº8; no cenário
+principal, salvo onde dito; "H" é o núcleo do H rodado dentro do I):
+- **Hi1** — o CAGR do principal > a mediana dos CAGR de LR, Gordon e DCF do H,
+  com a mesma venda (V_base) e o mesmo cenário. Confirmada se maior; refutada
+  se menor ou igual (comparação única, sem parcial). Robustez reportada: a
+  fração dos 30 cenários em que vale, e a mesma comparação com venda no V_otim.
+  Estimativa pontual, sem teste. **A Hi1 mistura escolha e caixa**: o I pode
+  perder só por ficar no CDI em 2001–07.
+- **Hi2** — **Hi2a**: o drawdown máximo do principal < a mediana dos drawdowns
+  máximos do núcleo do H. **Hi2b**: o desvio-padrão do CAGR do I (com
+  confiança, venda no V_base, N = 10) entre os 30 cenários < a mediana dos
+  desvios-padrão do núcleo do H entre os mesmos 30. Confirmada se as duas
+  valem, parcial se uma, refutada se nenhuma. Reportado sem virar critério: o
+  intervalo de 95% por bootstrap estacionário (bloco médio de 12 meses, nº192)
+  da diferença de volatilidade anualizada e de drawdown máximo entre o
+  principal e a mediana do núcleo do H.
+- **Hi3** — o excesso anualizado do principal sobre a sua `CX` e sobre o CDI
+  > 0, com p de Romano-Wolf < 5% unicaudal na família `combinado_base`.
+  Confirmada se as duas valem, parcial se uma, refutada se nenhuma.
+- **Hi4** — o excesso anualizado sobre a própria `CX` da variante com
+  confiança > o da variante sem confiança (as duas com venda no V_base), pelo
+  bootstrap pareado da nº192 (a diferença dos dois excessos, H0: diferença ≤ 0),
+  p < 5% unicaudal. Confirmada se a diferença é positiva com p < 5%; refutada
+  no resto.
+- **Não esperado e fora de critério**: superar o melhor método do H escolhido
+  depois (viés de seleção; R3 da Sessão 26).
+- **Leitura descritiva pré-registrada**, sem teste e sem critério: os mesmos
+  números também na sub-janela 2008-01 a 2025-12. Nenhuma hipótese muda por
+  ela.
+
+**Diagnóstico sem retorno** (medição de dado; os limites foram escritos no
+`METODO.md` antes da 1ª medição):
+
+- **Base**: 36.988 empresa-mês no universo em 2001-01 a 2025-12 (300 meses,
+  100 rodadas trimestrais); 23.721 avaliáveis (k ≥ 2), dos quais 9.254 (39,0%)
+  com algum método fora de ordem (LR em 8.466, DCF em 3.555, Gordon em
+  nenhum). Conferência: nenhum empresa-mês tem todos os métodos em ordem e o
+  combinado fora de ordem (a monotonia da mediana); em 4.507 o combinado está em
+  ordem e algum método não — a diferença entre a regra por método (congelada)
+  e a regra pelo combinado da 1ª medição desta sessão, mostrada ao usuário em
+  16/10/2026.
+- **Candidatas e grupo elegível por mês** (médias; o grupo elegível é onde a
+  `CX` da variante sorteia):
+
+| Variante | 2001–07 | 2008–15 | 2016–25 | Total |
+|---|---|---|---|---|
+| sem confiança: candidatas | 0,14 | 5,51 | 8,46 | 5,19 (mediana 2) |
+| sem confiança: grupo elegível | 13,7 | 56,2 | 66,0 | 48,2 |
+| com confiança: candidatas | 0,04 | 2,92 | 4,46 | 2,73 (mediana 1) |
+| com confiança: grupo elegível | 7,6 | 33,1 | 41,2 | 29,2 |
+
+- **Meses sem candidata**: sem confiança 86 de 300 (72 dos 84 meses de
+  2001–07), 27 das 100 rodadas trimestrais; com confiança 119 de 300 (81 em
+  2001–07), 37 rodadas. Meses com menos de 10 candidatas (o N): 236 e 276 de
+  300.
+- **Empresas distintas candidatas**: 111 sem confiança (4 em 2001–07) e 86
+  com confiança (1 em 2001–07), de 338 empresas no universo.
+- **Formato das candidatas** (empresa-mês): não financeiras 94% (sem
+  confiança) e 90% (com); bancos 4,5% e 7,9%; holdings 1,6% e 2,1%;
+  seguradoras nenhuma. **k**: 52% das candidatas sem confiança e 45% das com
+  confiança têm os 3 métodos; o resto é LR + DCF (642 e 357) ou LR + Gordon (106
+  e 92). Setores próximos do peso no universo, com Utilidade Pública e
+  Materiais Básicos acima e Comunicações abaixo.
+- **Efeito da ordem em 2001–07**: ela tira 90% das candidatas sem confiança e
+  93% das com confiança.
+- **Informação entre métodos** (margem 1 − P/V_base nas empresas em que os
+  dois métodos do par se aplicam; meses com pelo menos 5): Spearman mensal
+  médio de 0,39 (LR × Gordon), 0,40 (LR × DCF) e 0,47 (Gordon × DCF), p10–p90
+  de cerca de 0,2 a 0,6. Concordância no sinal em 78%, 69% e 69% dos pares,
+  quase toda "os dois caros"; na discordância, quase sempre é o DCF que vê a
+  ação barata (cerca de 27% dos pares só o DCF tem margem positiva). Os métodos
+  carregam informação parecida, mas não redundante.
+- Script e CSV fora do repositório (scratchpad da sessão).
+
+**O diagnóstico não altera limite nem variante** (pedido A.3): é registro do
+que o desenho congelado implica no dado.
+
+**Documentos**: `cases/I_valor_justo_combinado/METODO.md` (versão congelada);
+`README.md` (linha do I no roteiro, linha da árvore e o Status, que passa a
+dizer que o H está no resultado e o I só especificado).
+
+**Próximo**: a leitura formal das hipóteses das nº170, nº219, nº220 e nº224
+(Etapa D) e, só com a ordem do usuário, a implementação do I (Etapa E).
+
+### Decisão nº231 — Auditoria do H: compras com os cenários fora de ordem (achado posterior aos resultados do H, sem retorno; o H não muda)
+
+**Pedido** (Etapa C da Sessão 26): no H, por método e variante de venda, as
+compras feitas com V_cons > V_base (ou V_base > V_otim na venda no V_otim), as
+vendidas pela tese realizada logo depois e a parte delas nas compras, na
+corretagem e no imposto; dizer se é defeito de especificação e listar as
+correções, sem corrigir. **Achado posterior aos resultados do H** (exportados
+na nº228 e vistos pelo usuário, nº229); a nº230 (o I) já estava congelada.
+
+**Como foi medido** (só dado de operação; nenhum retorno, patrimônio, quota,
+CAGR, drawdown ou ganho por operação lido para análise ou impresso):
+- as variantes do H re-simuladas pelo motor (`variante_tese`,
+  `simular_carteira_tese`, com os argumentos de `rodar_variante`), nos 30
+  cenários, N = 10, com dois registradores em volta do código existente (as
+  aberturas e fechamentos do `DecisorTese`; as ordens da corretagem), sem
+  reescrever regra;
+- conferências: 2.640 itens, nenhuma falha (as colunas operacionais e as
+  vendas iguais às do `rodar_variante`; os V recalculados iguais aos do
+  `valor_justo.calcular`; o imposto do mês igual ao do motor);
+- as decisões do H não dependem do dividendo, do custo nem do aporte: os 30
+  cenários têm só 2 sequências de operações por variante (Q e M);
+- Bazin e Graham não invertem (valor único); o **Gordon nunca inverte** (mínimo
+  ≤ média, e o ke do conservador é maior).
+
+**Nas células candidatas do universo** (P < V_cons e margem ≤ 90%, 2001–2025):
+V_cons > V_base em 61% das do LR (de 6.606), 6% das do DCF (4.568) e 5% das do
+EPV (4.541).
+
+**Compras do H com os cenários invertidos** (aberturas de posição; "≤ 1r" =
+vendidas pela tese realizada em até 1 rodada):
+
+| Variante | Cenário principal: aberturas, invertidas | Invertidas ≤ 1r | Não invertidas ≤ 1r | 30 cenários: invertidas |
+|---|---|---|---|---|
+| LR, venda no V_base (V_cons > V_base) | 190, **138 (73%)** | 25% | 21% | 75% |
+| LR, venda no V_otim (V_cons > V_otim) | 197, **118 (60%)** | 48% | 6% | 66% |
+| DCF, venda no V_base | 120, 17 (14%) | 47% | 5% | 15% |
+| DCF, venda no V_otim (V_cons > V_otim) | 105, 6 (6%) | 50% | 3% | 8% |
+| EPV, venda no V_base | 119, 11 (9%) | 18% | 7% | 9% |
+| EPV, venda no V_otim | 95, 0 | — | 1% | 0 |
+| Gordon (as duas) | 11, 0 | — | 0 | 0 |
+
+- **Parte das invertidas no cenário principal, LR com venda no V_base**: 73%
+  das aberturas, 75% das ordens, 79% da corretagem e 37% do imposto (rateio
+  proporcional ao ganho do mês; é participação, não economia — tirar as
+  invertidas mudaria caixa, reforços e compensação das outras posições). No
+  LR com venda no V_otim: 60%, 55%, 63% e 57%. No DCF com venda no V_base: 14%,
+  11%, 13% e 7%.
+- **Vaivém**: no LR com venda no V_otim, no principal, 28 aberturas invertidas
+  são recompras da mesma empresa 1 rodada depois de vendê-la pela tese
+  realizada (a regra só impede recomprar na mesma rodada).
+- **Tese quebrada nascendo verdadeira**: no LR com venda no V_base, a tese
+  quebrada (b) vende 46% das invertidas e 35% das outras, porque para a
+  invertida V_base < V_cons da compra já vale no dia da compra e dispara aos 12
+  meses.
+
+**Causa**, por método:
+- **LR**: em todas as invertidas do principal o lucro anormal normalizado é
+  negativo; pela fórmula, ∂V/∂ω tem o sinal do lucro anormal, e o ω maior do
+  otimista baixa o valor. Nas candidatas do LR, 82% têm lucro anormal negativo
+  no base, e 74% delas estão invertidas (1% nas outras).
+- **DCF**: 97% das invertidas têm RONIC₀ < WACC (crescer mais baixa o valor,
+  nº205); parte também pela estatística da margem.
+- **EPV**: só a estatística da margem (o P25 não é sempre ≤ a média, nem o 2º
+  maior ≥ a média; só P25 ≤ mediana ≤ 2º maior é garantido).
+
+**Veredito: defeito de especificação do H, não de código.** O código reproduz a
+tabela das nº206/nº224, que define "conservador" pelo sentido de cada premissa
+e não pelo efeito dela no valor; o efeito muda de sinal com o lucro anormal
+negativo (ω), com RONIC₀ < WACC (g₁, g de longo prazo e prazo de convergência)
+e na estatística (P25 e 2º maior contra a média). Os usos da nº224 supõem a
+ordem: o ponto 12 ("o V_cons já é a premissa conservadora"), o ponto 17 (a
+tese quebrada compara o valor de hoje com o conservador da compra) e o ponto
+19 (a largura fica negativa). O I já exige a ordem por método na entrada
+(nº230, ponto 4).
+
+**Correções possíveis** (nenhuma aplicada; o efeito medido só em operações, no
+cenário principal, LR com venda no V_base: hoje 190 aberturas, 138 invertidas,
+45 vendas em até 1 rodada, 81 teses quebradas, 668 ordens):
+
+| Correção | Aberturas | Invertidas | ≤ 1r | Quebradas | Ordens | Efeito colateral |
+|---|---|---|---|---|---|---|
+| (a) a ordem como condição de aplicabilidade | 129 | 0 | 27 | 60 | 423 | a posição que inverte depois da compra passa a "não se aplica" e é vendida pela tese quebrada (a) |
+| (a2) a ordem só como filtro de compra (a regra do I) | 118 | 0 | 29 | 39 | 366 | a mais estreita; não mexe nas posições abertas |
+| (b) ordenar os 3 valores (mínimo, mediano, máximo) | 140 | 87* | 16 | 65 | 553 | "conservador" deixa de ser o conjunto de premissas da tabela |
+| (c) exigir também P < V de venda na compra | 177 | 123 | 29 | 87 | 646 | ataca só a volta rápida; a tese quebrada continua nascendo verdadeira |
+| (d) quebrada contra o V_base da compra | 172 | 124 | 44 | 65 | 642 | muda todos os métodos, inclusive os sem inversão |
+| (e) tirar a causa da aplicabilidade (lucro anormal < 0, RONIC₀ < WACC) | 109 | 1 | 17 | 64 | 327 | contradiz a matriz da nº224, que aceita o LR com V < VPA |
+| (f) o sentido conservador de cada premissa pelo sinal do efeito, ou a mediana no base (não simulada) | — | — | — | — | — | muda o V_base de todas as empresas |
+
+\* Invertidas pelos valores originais, mas compradas abaixo do menor dos três.
+
+**O H não muda**: os resultados exportados (nº228) seguem a especificação
+congelada (nº224). Qualquer correção é decisão nova, posterior aos resultados
+do H, e pede exportar o H de novo. O efeito sobre a leitura das hipóteses do H
+fica para a Etapa D, sem mudar veredito.
+
+Scripts e CSV fora do repositório (scratchpad da sessão).
+
+## Sessão 27 (17/10/2026) — implementação do estudo I, verificação independente e leitura formal das hipóteses anteriores
+
+**Prompt do usuário (resumo)**: com as Etapas A, B e C da Sessão 26 feitas
+(nº230 congelada; nº231 com o achado das compras fora de ordem do H), decidir,
+implementar, testar e registrar o estudo I inteiro, com subagentes, sem rodar a
+exportação completa (o usuário a roda à noite). Fases, na ordem:
+- (0) as respostas do usuário e a decisão sobre a nº231, registradas antes de
+  qualquer código;
+- (1) 3 subagentes de preparação, só leitura e documento: literatura (L), mapa
+  do código (M) e testes escritos só a partir do `METODO.md` (T);
+- (2) a implementação, pelo Claude, em sequência;
+- (3) verificação independente por subagentes que não viram o código ser
+  escrito: revisão contra o método (V1), reimplementação independente (V2) e
+  auditoria de vieses com um teste por item (V3);
+- (4) a suíte inteira e uma fumaça ponta a ponta fora de `results/`, com a
+  interface aberta em navegador headless e a estimativa de tempo e tamanho da
+  exportação completa;
+- (5) só então, a leitura formal das hipóteses das nº170, nº219, nº220 e nº224
+  contra os resultados exportados de A–H;
+- (6) o registro da implementação, os comandos da noite e os commits
+  propostos (sem commitar).
+
+Regras do prompt:
+- **R1**: em toda escolha, o caminho que mais evita sobreajuste; o que está
+  registrado prevalece; parâmetro novo só da literatura ou de argumento
+  econômico, com o mínimo de parâmetros livres; nada escolhido por retorno.
+- **R2**: a especificação do I (nº230) está congelada. Ambiguidade de
+  implementação não coberta pelo `METODO.md`/`DECISOES.md` é decidida pela R1 e
+  registrada como "decisão de implementação, anterior a qualquer resultado do
+  I"; o Claude para e pergunta só se a ambiguidade mudar uma regra ou uma
+  hipótese congelada.
+- **R3**: nenhum agente abre retornos de A–H nas Fases 0–4.
+- **R4**: um motor, muitos estudos — reaproveitar o motor de tese,
+  `valor_justo.py`, o runner, custos, imposto, JCP, fim de série, cenários e
+  exportação, com 1–2 buscas no `DECISOES.md` antes de cada área.
+- **R5**: todo bug corrigido entra com um teste que falharia sem a correção.
+
+### Decisão nº232 — Respostas do usuário sobre a nº230 e o achado da nº231: o H não muda; o H_ord entra no I como referência, com as hipóteses Hi1-ord e Hi2-ord (antes de qualquer resultado do I; posterior aos resultados do H)
+
+**As 4 interpretações da nº230 que pediam confirmação estão confirmadas pelo
+usuário (17/10/2026)**:
+1. **Grupo da `CX`**: inclui a regra da ordem dos cenários nas duas variantes
+   de seleção (com e sem confiança) — a régua sorteia onde a variante pode
+   comprar.
+2. **Hi1**: só confirmada ou refutada (comparação única, sem parcial).
+3. **Hi2**: a Hi2a e a Hi2b juntas, em confirmada (as duas valem), parcial (uma)
+   ou refutada (nenhuma).
+4. **Hi4**: confirmada só com a diferença positiva **e** p < 5% unicaudal; a
+   diferença positiva sem significância é refutada.
+
+**Decisão sobre o achado da nº231** (do usuário; posterior aos resultados do H,
+que o usuário viu de forma informal, nº229; anterior a qualquer resultado do I,
+que nunca rodou):
+- **O H original não muda.** Os resultados exportados (nº228) seguem a
+  especificação congelada (nº224) e ficam como estão.
+- **H_ord, dentro do I, como referência fora das famílias**: o núcleo do H (LR,
+  Gordon e DCF) com a correção (a2) da nº231 — o método só compra a empresa no
+  mês em que os 3 cenários **dele** estão em ordem, V_cons ≤ V_base ≤ V_otim. É
+  a regra da ordem do I (nº230, ponto 4) aplicada a um método só, nas duas
+  variantes de venda (V_base e V_otim), só no N padrão, nos 30 cenários. Venda
+  (tese realizada e quebrada), prazo de 12 meses, peso de 1/N, prioridade,
+  custos, imposto, dividendo e fim de série são os do H, sem mudança: a ordem
+  vale só na compra.
+- **Hipóteses-par**, registradas agora, com o mesmo critério das originais (no
+  cenário principal, salvo onde dito):
+  - **Hi1-ord** — o CAGR do principal do I > a mediana dos CAGR de LR, Gordon e
+    DCF do **H_ord** com venda no V_base, no mesmo cenário. Confirmada se
+    maior; refutada se menor ou igual (sem parcial). Robustez reportada: a
+    fração dos 30 cenários em que vale, e a mesma comparação com venda no V_otim.
+    Estimativa pontual, sem teste.
+  - **Hi2-ord** — **Hi2a-ord**: o drawdown máximo do principal < a mediana dos
+    drawdowns máximos de LR, Gordon e DCF do H_ord (venda no V_base);
+    **Hi2b-ord**: o desvio-padrão do CAGR do I (com confiança, venda no V_base,
+    N = 10) entre os 30 cenários < a mediana dos desvios-padrão de LR, Gordon e
+    DCF do H_ord (venda no V_base) entre os mesmos 30. Confirmada se as duas
+    valem, parcial se uma, refutada se nenhuma. Reportado sem virar critério: o
+    intervalo de 95% por bootstrap estacionário da diferença de volatilidade e
+    de drawdown, como na Hi2.
+  - **As Hi1 e Hi2 originais continuam valendo**, contra o H original (o núcleo
+    do H rodado dentro do I, nº230). Nenhuma das duas é substituída pela sua
+    versão "-ord".
+- **Leitura das diferenças** (registrada antes de qualquer resultado): **I −
+  H_ord isola o efeito da combinação** — os dois exigem a ordem por método na
+  compra, e o resto da regra é o mesmo; **I − H mistura** a combinação e a
+  correção da ordem.
+- **Gordon no H_ord**: o Gordon nunca inverte (nº231: mínimo ≤ média dos
+  proventos e ke do conservador maior), então o Gordon do H_ord é o Gordon do
+  H. Roda assim mesmo, para o núcleo do H_ord ter os 3 métodos e a mediana ser
+  a mesma conta da do H; a igualdade das duas trajetórias vira conferência da
+  implementação.
+- **Uma versão corrigida do H como estudo próprio** (com a sua `CX`, famílias e
+  hipóteses) fica como **decisão futura do usuário**; não é implementada nesta
+  sessão.
+
+**Decisões de implementação, anteriores a qualquer resultado do I** (R2; não
+mudam regra nem hipótese):
+- **"Comprar" no H_ord é abrir ou reforçar a posição**, como no I ("não é
+  comprada nem recebe caixa", nº230, `METODO.md` do I, seção 3.5): a posição
+  aberta cujo método sai de ordem é mantida, não é vendida por isso e não
+  recebe caixa enquanto estiver fora de ordem. Mesma regra do I, sem parâmetro.
+- **O núcleo do H e o H_ord rodam dentro do I sem a `CX` deles**: nenhuma das
+  hipóteses (Hi1–Hi4, Hi1-ord, Hi2-ord) usa a `CX` do H; a do H está nos
+  resultados do próprio H. Rodá-la de novo seria custo sem uso.
+
+**Documento**: `cases/I_valor_justo_combinado/METODO.md` — réguas (o núcleo do
+H e o H_ord) e hipóteses (Hi1-ord e Hi2-ord); o resto do método não muda.
+
+### Decisão nº233 — Literatura dos estudos H e I e a expectativa de magnitude (descritiva, antes de qualquer resultado do I)
+
+**O que foi feito** (Fase 1, agente L): `references/LITERATURA_ESTUDOS.md`, base de
+literatura dos estudos H e I. O documento traz:
+- (a) o que cada trabalho testou e achou, em 7 temas: valor justo prevendo
+  retorno; combinação de valuations e de previsões; margem de segurança e
+  caixa; valor no Brasil e em emergentes; custos de transação; decaimento
+  pós-publicação; sobreajuste e testes múltiplos;
+- (b) as premissas congeladas do H/I contra a literatura;
+- (c) as armadilhas metodológicas e como o projeto as trata;
+- (d) as propostas futuras;
+- (e) a expectativa de magnitude;
+- (f) as referências.
+
+O documento não muda nenhuma especificação.
+
+**Conferência**:
+- 114 referências conferidas, cada uma com a fonte ao lado (DOI na Crossref,
+  resumo no OpenAlex ou IDEAS, página do periódico ou PDF lido); 11 não
+  conferidas, listadas à parte, sem sustentar nenhuma afirmação do texto.
+- Duas fontes secundárias, marcadas no texto:
+  - o ω = 0,62 de Dechow, Hutton & Sloan (1999), lido em Dechow & Schrand (2004);
+  - os números de Novy-Marx & Velikov, da versão NBER w20721.
+
+**Transparência (R3)**: o agente não abriu `results/`, o `interface.html` nem
+o `DECISOES.md`. O `references/VALIDACAO_METODOLOGICA.md`, que estava na lista
+permitida, traz números de resultado do E e do F de uma versão antiga do motor;
+o agente não usou nenhum deles. A Fase 2 começou com o agente L ainda
+terminando, depois de ele parar pelo limite de uso da sessão; a literatura não
+muda código nem especificação (R2).
+
+**Expectativa de magnitude** (descritiva, registrada antes de qualquer
+resultado do I; não muda nem substitui as hipóteses Hi1–Hi4, Hi1-ord e
+Hi2-ord):
+- **Brasil, long-only de valor por fundamentos**:
+  - alfas de 2,7% a 4,8% ao ano em modelos de 5 fatores (Domingues et al., 2022,
+    BBR 19(5); 2006–2019; 9–15 ações; custos não mencionados);
+  - o 1º quintil, 4,5 a 10 pp ao ano acima da carteira neutra (De Paula, 2024,
+    TCC UFU; 2008–2022; sem custos).
+- **EUA**: o long-short de valor justo chega a 10% ao ano (Bartram &
+  Grinblatt, 2018, JFE 128(1)).
+- **Descontos plausíveis**:
+  - 26% a 58% de decaimento fora da amostra e pós-publicação nos EUA (McLean &
+    Pontiff, 2016, JF 71(1)), possivelmente menor fora dos EUA (Jacobs & Müller,
+    2020, JFE 135(1));
+  - custo total médio de transação no Brasil de 1,22% (2009) a 2,95% (1999),
+    medida mais larga que a corretagem modelada (Sanvicente, 2012, RBFin 10(2)).
+  Aplicado aos alfas brasileiros, sobra algo como 1% a 3,5% ao ano antes de
+  spread (cálculo do agente).
+- **Faixa plausível**: um excesso sobre o aleatório com a mesma regra de caixa
+  entre zero e poucos pp ao ano, com resultado negativo possível (Cordeiro &
+  Machado, 2013, RBGN 15(46); Kok, Ribando & Sloan, 2017, FAJ 73(2)).
+- **Sobre o CDI**: o excesso se dilui na fração do tempo em caixa e depende
+  quase só da escolha. Em 2008–2022, a carteira neutra brasileira rendeu 8,74%
+  ao ano, contra 8,95% do CDI (De Paula, 2024).
+- **Poder** (t = IR·√T, Lo, 2002, sob iid; cálculo do agente):
+  - com 25 anos, teste unicaudal a 5% e 80% de poder, a razão de informação
+    precisa ser de ~0,50, isto é, 5 pp ao ano de excesso com tracking error de
+    10% ou 7,5 pp com 15%;
+  - com o I em caixa em 2001–07, o trecho efetivo de ~18 anos pede ~0,59;
+  - a barreira t > 3,0 de Harvey, Liu & Zhu (2016, RFS 29(1)), ~0,60.
+  A expectativa fica abaixo do mínimo detectável: o desfecho mais provável é um
+  excesso sem significância, mesmo que o efeito exista.
+- **Seleção**: com 4 variantes sem habilidade, o maior Sharpe anualizado
+  esperado ao acaso em 25 anos é de ~0,33 (fórmula do MinBTL de Bailey et al.,
+  2014, Notices AMS 61(5); cálculo do agente).
+
+**Propostas futuras** (seção (d) do documento; nenhuma aplicada, todas pedem
+decisão nova):
+1. régua de risco por fatores locais do NEFIN;
+2. custo com spread e impacto;
+3. leitura com barreira t ≥ 3, haircut do Sharpe ou Sharpe deflacionado;
+4. teste global de superioridade sobre a escada A–I (White, Hansen);
+5. probabilidade de sobreajuste (PBO por CSCV);
+6. sensibilidade de ω com a faixa brasileira publicada;
+7. prêmio com risco-país ou prêmio implícito variável;
+8. o preço de mercado como uma das estimativas combinadas, ou pesos por
+   precisão;
+9. média aparada com 5 ou mais métodos;
+10. prazo da tese quebrada de 24–36 meses;
+11. janela de normalização de 8 anos;
+12. previsão de lucro por modelo parcimonioso;
+13. filtro contra armadilhas de valor (já previsto no J e no K);
+14. N de 20–30;
+15. pesos por valor;
+16. patrimônio ajustado por intangíveis;
+17. retorno de deslistagem negativo fixo como sensibilidade.
+
+**Armadilhas que o projeto não trata ou trata em parte** (seção (c)):
+- não trata:
+  - o ajuste de risco por fatores;
+  - o decaimento pós-publicação (a janela 2001–2025 já é toda posterior às
+    publicações de base);
+  - a classificação não point-in-time (setor e holding do cadastro de hoje);
+- trata em parte:
+  - os custos além da corretagem;
+  - a multiplicidade entre estudos (o Romano-Wolf corrige só dentro das
+    famílias de cada estudo);
+  - a data de divulgação estimada antes de ~2011, sem as versões originais dos
+    balanços reapresentados;
+  - a microcapitalização (limiar nominal do NEFIN, pesos iguais).
+
+### Decisão nº234 — Tese quebrada dentro dos 12 meses: o I e o H_ord seguem o código do H (resposta do usuário; antes de qualquer resultado do I; achado sobre o H posterior aos resultados dele)
+
+**Contradição achada na Fase 1** (agente T) na especificação congelada:
+- o `METODO.md` do I (seção 5), copiado do `METODO.md` do H (seção 5), diz que,
+  antes dos 12 meses desde a 1ª compra, a posição com a tese quebrada "fica e
+  não recebe caixa";
+- o código do H (`tese._EstadoTese.rodada`), que produziu os resultados
+  exportados (nº228) e com que o I deve ser idêntico (nº230: "com as regras de
+  prazo do H"), não avalia a tese quebrada dentro do prazo: a posição que
+  continua candidata (P < V_cons do mês, margem ≤ 90%) entra no alvo e recebe
+  caixa, mesmo com V_base do mês < V_cons da 1ª compra (a tese quebrada (b)).
+
+**Medição** (só operações, no cenário principal, N = 10; reforços = rodadas em
+que uma posição já aberta entra no alvo; nenhum retorno lido):
+
+| Variante | Reforços | Com a (b) verdadeira dentro dos 12 meses |
+|---|---|---|
+| H exportado: LR, venda no V_base | 492 | 248 |
+| H exportado: DCF, venda no V_base | 509 | 41 |
+| H exportado: Gordon | 33 | 0 |
+| I, com confiança, venda no V_base | 143 | 10 (7%) |
+| I, sem confiança, venda no V_base | 226 | 10 |
+| H_ord: LR / DCF, venda no V_base | 287 / 507 | 36 / 24 |
+
+- No trimestral as contagens com venda no V_otim são parecidas.
+- No mensal, no I com confiança: 29 de 521.
+- No H, a maior parte do LR é a das compras com os cenários invertidos (nº231): a
+  (b) nasce verdadeira.
+
+**Decisão do usuário (18/10/2026)**: o I e o H_ord seguem o código do H.
+Dentro dos 12 meses, a tese quebrada não é avaliada; a posição que continua
+candidata recebe caixa como qualquer posição aberta candidata; a que deixou de
+ser candidata fica sem caixa. Por quê:
+- mantém as Hi1/Hi2 contra o H exportado na mesma regra;
+- mantém a leitura da nº232: I − H_ord isola a combinação.
+
+**Consequências**:
+- O código não muda: o I e o H_ord usam o `DecisorTese` do H.
+- **Achado sobre o H** (posterior aos resultados): o `METODO.md` do H descrevia
+  essa regra de forma imprecisa. O H não muda; o texto passa a descrever o
+  código.
+- O `METODO.md` do I (seção 5) e o do H (seção 5) dizem agora: "antes disso, a
+  tese quebrada não é avaliada: a posição fica e recebe caixa só se continuar
+  candidata, como qualquer posição aberta (seção 4)".
+- Teste novo: `test_motor_tese.py::test_dentro_do_prazo_a_posicao_com_a_tese_quebrada_que_segue_candidata_recebe_caixa`
+  (a regra do H, fixada para o I).
+
+### Decisão nº235 — Estudo I implementado (Fases 2–4): decisões de implementação, verificação independente, a data de decisão no último pregão e a CX sem reforço sem negócio (sem rodar a exportação completa)
+
+A nº230 (com as nº232 e nº234) foi implementada sem mudar regra, limite, variante nem hipótese. A exportação completa
+não rodou; `results/` não foi tocado (todas as fumaças gravaram no scratchpad). Nenhum retorno de A–H foi lido nas
+Fases 0–4 (R3); das fumaças do I, só estrutura, identidades e contagens foram conferidas, sem nenhum número de
+resultado lido.
+
+**O que mudou no código**:
+- **`src/engine/valor_justo.py`**:
+  - `ValoresJustos.em_ordem(metodo)`: os 3 cenários do método em ordem, onde ele se aplica;
+  - a camada do I: `MINIMO_METODOS`, `LIMITE_DIVERGENCIA`, `LIMITE_LARGURA`, `SELECOES`, o `ValorCombinado` (k,
+    avaliável, ordem, valores por cenário, D, L, `grupo`, `margem`, `candidata`) e `combinar`;
+  - `ultimo_pregao_por_mes`, `datas_de_decisao` e `quantidade_ja_divulgada` (as correções abaixo).
+- **`src/engine/tese.py`**:
+  - `DecisorTese(filtro_compra=None, diagnostico_compra=None)`: com `None`, o H de antes;
+  - `decisor_combinado` (o decisor do I);
+  - no `DecisorEspelho`, a posição sem negócio no mês não recebe caixa (correção abaixo).
+- **`src/engine/portfolio.py`**: `DecisaoRodada.diagnosticos`, somados no histórico do motor de tese como a margem
+  (`<nome>_compra_soma_periodo`, só quando o decisor os devolve).
+- **`src/engine/estudo.py`**:
+  - `Contexto.valor_combinado` (o cache leva os limites na chave);
+  - `Variante.selecao`, `variante_combinada`, `variante_h_referencia` e `variante_tese(ordem=)`;
+  - `variante_espelho` estendida ao I;
+  - o tipo `valor_justo_combinado` em `variantes_do_estudo`;
+  - `operacional_da_trajetoria` com métodos, D e L médios na compra;
+  - `tabela_robustez(inicio=)`, para a leitura descritiva 2008–2025;
+  - `cobertura_valor_combinado`, `tabela_comparacao_h` e `tabela_hipoteses_i`;
+  - a exportação do I: `cobertura.csv`, `comparacao_h.csv` e `hipoteses.csv`.
+- **`src/engine/robustez.py`**: `volatilidade_anual`, `drawdown_maximo` e `ic_diferenca_mediana` (o IC da Hi2).
+- **`src/engine/viz.py`**: o núcleo do H e o H_ord ficam fora dos PNG (estão nas tabelas).
+- **Interface**:
+  - `payload.py`: `selecao`/`venda` nas variantes; no `I_estudo.js`, o valor combinado de cada empresa nos
+    checkpoints (com as marcas de grupo e candidata só no universo) e as hipóteses;
+  - `estudo.js`: o painel do I (variantes × CX × CDI, métricas operacionais com k, D e L na compra; comparação com o
+    núcleo do H e o H_ord, método a método e a mediana; as hipóteses, com a sub-janela esmaecida como descritiva); a
+    carteira do I com métodos, V_cons,I, V_base,I, V_otim,I, D e L por empresa e na dica da grade; o painel do H
+    fica fechado no I;
+  - `templates/interface.html`: o painel do I e o subtítulo "A–I".
+- **`src/scripts/exportar_estudo.py`**: `--metricas` escolhe as seleções no I; `--cenarios` escolhe cenários pelo
+  nome (fumaça).
+- **`src/scripts/conferir_exportacao.py`** (novo): confere uma exportação completa sem ler número de resultado.
+- **`cases/I_valor_justo_combinado/`**: `config.yaml`, `I_backtests.ipynb` (escrito à mão, sem saídas) e o
+  `METODO.md` completado a partir do código.
+- **`cases/H_valor_justo/METODO.md`**: a regra da tese quebrada dentro do prazo (nº234), a data de decisão e a regra
+  da CX (abaixo).
+- **Documentos**: `README.md` (a linha do I com o H_ord, a árvore e o Status), `CLAUDE.md` (a janela do I e a leitura
+  das nº230–nº234 antes da fase fundamentalista) e `references/LITERATURA_ESTUDOS.md` (nº233).
+
+**Decisões de implementação, anteriores a qualquer resultado do I** (R2; nenhuma muda regra ou hipótese):
+1. `em_ordem` do combinado = avaliável (k ≥ 2) e todo método **aplicável** em ordem; o método fora da matriz não
+   conta (com "os 3 em ordem", todas as empresas com k = 2 sairiam).
+2. D = ∞ com algum V_base aplicável ≤ 0 (a regra); L = ∞ com V_base,I ≤ 0 (os dois só ocorrem fora de ordem, nunca
+   decidem o grupo); D e L = NaN com k < 2; limites inclusivos (D = 3 e L = 1 ficam).
+3. O decisor do I é o `DecisorTese` do H com: aplicável = k ≥ 2 (tese realizada e quebrada (a)), o grupo da variante
+   como filtro de compra (não é comprada nem recebe caixa), V_cons,I, V_base,I e V_otim,I combinados.
+4. k, D e L na compra vão por um dicionário opcional da decisão e são somados no histórico como a margem (exatos em
+   toda simulação); o histórico do H não ganha coluna.
+5. Os limites 2, 3 e 1 ficam no `config.yaml` do I, com os valores congelados como padrão em `valor_justo.py`; um
+   teste exige que os dois sejam iguais.
+6. Chaves, rótulos e famílias:
+   - variantes `COM_CONFIANCA` (a principal, a 1ª da lista: a interface lê dela os N) e `SEM_CONFIANCA`, com `_OTIM`;
+   - CX `CX_<variante>`;
+   - núcleo do H `H_<método>`, família `referencia_h`; H_ord `HORD_<método>`, família `referencia_h_ord`; os dois só
+     no N padrão.
+7. **Hi3**: o critério é o p de Romano-Wolf **dentro do cenário principal** (as duas variantes da família
+   `combinado_base`), como a família por cenário da nº170 e a coluna "p ajust." da interface; o p global do aporte de
+   R$ 12.000 fica ao lado, sem ser critério.
+8. **Hi2**:
+   - o drawdown é comparado em módulo (o menor em módulo é o menor drawdown; `metrics.max_drawdown` é ≤ 0);
+   - o desvio-padrão dos CAGR entre os cenários é o amostral (ddof = 1) dos dois lados;
+   - o IC de 95% reportado é o percentil do bootstrap estacionário (bloco médio de 12, 10.000 réplicas, os mesmos
+     índices para o I e os 3 métodos), com a mediana dos 3 métodos em cada réplica; o drawdown do IC também em módulo.
+9. Mediana do núcleo com algum CAGR indefinido: veredito "indisponível", não "refutada" (com a regra da nº227 a quota
+   não fica negativa; não deve ocorrer).
+10. **Leitura descritiva 2008–2025**: base em dezembro de 2007, os mesmos números; sem o p de aleatorização (a
+    distribuição das simulações é a da janela do cenário). Toda linha leva "descritiva" no veredito.
+11. **Hi4**: d = (log-excesso do com confiança sobre a sua CX) − (o mesmo do sem confiança), na janela comum da
+    inferência, teste studentizado da nº192 com as mesmas sementes da robustez.
+12. A CX do I é a do H (`DecisorEspelho`) com a máscara do grupo elegível da variante. A posição que sai do grupo
+    continua recebendo caixa na CX (o desenho da nº224); só a sem negócio no mês deixou de receber (abaixo).
+13. O Ibovespa na robustez fica no notebook, como no H (a exportação grava CDI, A e CX).
+14. Na interface, as hipóteses e o valor combinado de cada empresa ficam no `I_estudo.js` (não dependem do
+    cenário).
+
+**Verificação**:
+- **Testes**:
+  - `test_estudo_i_spec.py` (30, escritos pelo agente T só a partir do `METODO.md`, antes do código): passam;
+  - `test_estudo_i.py` (15): as fórmulas do H no combinado (o LR invertido), arrays do H intactos, `config.yaml`
+    congelado, lista de variantes, medidas na compra, IC e veredito sobre um resultado sintético de resposta
+    conhecida, marcas do payload só no universo;
+  - `test_motor_tese.py` (+3): a regra da nº234, a candidata fora do universo nunca comprada, a CX sem reforço sem
+    negócio;
+  - `test_valor_justo.py` (+2): a data de decisão no último pregão e a quantidade só depois de divulgada;
+  - `test_valor_justo_dados.py` (+3, `dados`): a reprodução exata do diagnóstico da nº230, a cobertura encaixada e o
+    Gordon do H_ord igual ao do H;
+  - `test_vieses_i.py` (42, `dados`, escrito pelo auditor V3).
+- **Agente V2** (reimplementação independente, laço explícito com `statistics.median`, sem ler o código novo): 0 de
+  diferença em todo o painel (300 meses × 400 tickers) — k, avaliável, ordem, valores, D, L, margem, grupos,
+  candidatas, a máscara da CX e a ordem de compra das 4 variantes nos 300 meses; amostra de 24 empresa-mês com banco,
+  seguradora, holding, 2 e 3 métodos, fora de ordem, D e L perto do limite. Nenhum bug.
+- **Diagnóstico da nº230 reproduzido** pelo código novo, número a número (com a data de decisão daquela medição).
+- **Fumaças**:
+  - `--estudo I --metricas com_confianca --cenarios Q_carteira Q_carteira_corretagem_a12000 --n-sims 20
+    --n-sims-grade 5 --saida <scratchpad>`: 163 s, 22 arquivos;
+  - as duas seleções (6 simulações): 238 s;
+  - `test_interface_dados.py` (identidade patrimônio × quota pela nº227, payload e motor) passa nas duas.
+- **Interface** no Chrome headless, com uma sonda que lê só estrutura: sem erro de JavaScript; as duas abas, o
+  controle "Venda", custo e aporte, "todas as variantes", o painel do I (2 + 11 linhas de comparação, 44 linhas de
+  hipóteses), a carteira com os métodos, D e L e a dica da grade, o checkpoint e o comparador funcionam.
+- **Notebook**: cópia reduzida (2 cenários, 6 simulações, exportação no scratchpad) executa as 12 células de código
+  sem erro.
+- **Suíte inteira** (`pytest -q`, com `data/` e o `results/` de A–H): 548 passam, no código final (6 min); `-m "not
+  dados"`: 248.
+
+**Achados da verificação e correções** (cada um com teste, R5):
+
+| Agente | Achado | Gravidade | Correção |
+|---|---|---|---|
+| T | o `METODO.md` dizia que a posição com a tese quebrada não recebe caixa dentro do prazo; o código do H dá caixa à que segue candidata | — | decisão do usuário (nº234) |
+| V1 | D1: linhas reportadas da sub-janela sem "descritiva" | baixa | `tabela_hipoteses_i` |
+| V1 | D2: `comparacao_h.csv` sem o drawdown da CX | baixa | `tabela_comparacao_h` |
+| V1 | D3: o IC do drawdown com o sinal oposto ao da Hi2a | baixa | IC em módulo |
+| V1 | D4: marcas de grupo e candidata do payload fora do universo | baixa | cruzadas com o universo |
+| V3 | a data de decisão do valor justo (`DATA_DECISAO` da base final) cai num feriado da B3 em 8 meses, 1 a 4 dias depois do último pregão: balanços divulgados nesses dias entravam | média (dado do futuro) | `datas_de_decisao` |
+| V1 | D5: a `data_decisao` das premissas (o último dia do CDI) cai depois do último pregão em todo dezembro (a B3 não abre no último dia útil do ano) | média | a decisão é o último pregão da B3 (o último dia com o Ibovespa, igual ao COTAHIST nos 300 meses) |
+| V1 | D7: a quantidade de ações vinha da base final alinhada pela data dela; em 13 meses a usada foi divulgada no último pregão ou depois | média | `quantidade_ja_divulgada` |
+| V3 | a CX punha no alvo a posição sem negócio no mês e comprava ao preço carregado (não ocorreu no dado conferido) | baixa (latente) | o `DecisorEspelho` não reforça sem negócio |
+| V1 | D6: os `METODO.md` não diziam a regra da CX nem a data de decisão | baixa | texto do H e do I |
+| V1 | D9: o `METODO.md` do H não dizia que Q só vale depois de divulgada | baixa | texto do H (seção 3.1, herdada pelo I) |
+
+A V1 rodou 4 vezes; na 4ª, sobraram só a D9 (corrigida no texto em seguida) e a D8 (pendência de pipeline,
+abaixo).
+
+**Efeito das correções da data e da quantidade**:
+- a regra corrigida: a decisão é o fechamento do último pregão da B3 no mês, e o balanço e a quantidade só entram se
+  divulgados estritamente antes;
+- os meses mudados: os 8 feriados, os 25 dezembros e a quantidade em 13 meses (em 2001-12, 2005-12 e 2007-12 toda a
+  quantidade da base tem a data estimada de 29/12).
+
+Rodadas com o alvo diferente, nas sequências Q e M (as decisões não dependem do dividendo, do custo nem do aporte),
+só operações:
+
+| Variante | Q | M |
+|---|---|---|
+| I, com confiança (a principal), as duas vendas | 0 | 0 |
+| I, sem confiança | 1 | 1–2 |
+| H: LR | 2–3 | 2 |
+| H: DCF | 1 | 1 |
+| H: EPV | 1 | 1 |
+| H: Gordon e Bazin | 0 | 0 |
+| H: Graham | 52 | 183 |
+| H_ord: LR | 1 | 39–69 |
+| H_ord: DCF | 18–47 | 39–95 |
+
+O H_ord muda mais porque o filtro da ordem desloca uma compra e a trajetória segue outra.
+
+A cobertura do I com as correções (a nº230 mediu antes delas):
+- avaliáveis: 23.721, como na nº230;
+- algum método fora de ordem: 9.256 (nº230: 9.254);
+- combinado em ordem com algum método fora: 4.508 (4.507);
+- candidatas por mês sem confiança: 5,18 (5,19);
+- o resto, igual.
+
+**O H não foi reexportado**:
+- os resultados da nº228 ficam como estão;
+- o núcleo do H rodado dentro do I usa o código corrigido, e a comparação Hi1/Hi2 é entre o I e o H no mesmo código;
+- o H reproduz bit a bit o código de antes do I quando recebe as mesmas datas de decisão e a mesma quantidade
+  (`test_vieses_i.py`, item 6): as mudanças do I não mexem no H; só as duas correções mexem.
+
+**Pendências** (decisão do usuário; nenhuma muda o I):
+1. **Reexportar o H** com as correções (muda só uma ou outra rodada do núcleo e o Graham; a CX do H também muda nos
+   meses corrigidos e com a regra sem negócio).
+2. **Pipeline de dado**:
+   - a `DATA_DECISAO` da base final cai depois do último pregão nos mesmos 33 meses, e a base alinha por ela os
+     fundamentos de A–G (as métricas do E, do F e do G, inclusive os `QE_`/`QF_`/`QG_` dentro do H) e a quantidade;
+   - a correção é no notebook `_consolidar_dados`, que não muda sem alinhar com o usuário (CLAUDE.md).
+3. **D8, premissas no calendário do CDI**: em 4 dezembros (2001, 2007, 2012, 2018) o Focus de PIB usado foi publicado
+   depois do último pregão, e em 2001-12 também o IPCA esperado do juro real; a correção é refazer a extração das
+   premissas no último pregão (pipeline, `_extrair_series_macro_economatica`). Efeito não medido; o g tem teto de 3%.
+4. **Olhares adiante já registrados**, lembrados pela V3:
+   - a classificação do fim de série olha a classe irmã depois da saída (nº180);
+   - a guarda da série ajustada usa o evento de t+1 (nº172);
+   - o cadastro (setor, holding, empresa) é o de hoje.
+
+**Estimativa da exportação completa** (`exportar_estudo.py --estudo I`, 30 cenários, grade de N, 500/100
+simulações):
+- tempo: ~1,5 h pela razão de execuções do motor (0,45 da do H, que levou ~3,5 h na nº228); ~2,7 h pela medição
+  componente a componente (conservadora); com o notebook, mais ~1 h (só o N padrão);
+- tamanho: `results/I_valor_justo_combinado/` ~75 MB e `results/dados/I_*` ~52 MB, com o maior arquivo ~1,8 MB.
+
+### Decisão nº236 — Leitura formal das hipóteses das nº170, nº219, nº220 e nº224 contra os resultados exportados de A–H (Fase 5; nada aqui muda o I)
+
+Feita depois das Fases 0–4 (o I implementado e verificado, nº235), sobre o `results/` da exportação da nº228. O
+critério é o registrado em cada entrada, sem reinterpretar. Os números saem das tabelas exportadas
+(`resumo_cenarios.csv`, `robustez_vs_*.csv`, `perda_corretagem_por_aporte.csv`, `operacional.csv`,
+`comparacao_quant.csv`, `equity_curve`, `auditoria_ilustrativa`), N = 10.
+
+**Convenções de leitura** (onde a entrada não dizia):
+- a nº170 foi escrita quando havia os 6 cenários brutos (R$ 4.000): é lida neles (janela 1997–2025; o D em
+  1999–2025), e os com corretagem ficam como complemento;
+- "significativo" é o p de Romano-Wolf da família dentro do cenário < 5% (unicaudal), que a nº192 pôs no lugar do
+  Bonferroni por cenário × família da nº170;
+- veredito: **confirmada** se vale em todos os itens e cenários do critério, **parcial** se vale em parte,
+  **refutada** se não vale em nenhum; hipótese sem critério numérico fica "sem critério" (o número é reportado).
+
+**Transparência**:
+- nas Fases 0–4, nenhum agente leu retorno de A–H para o I, com duas exceções:
+  - o revisor V1 leu, por um bloco de linhas, o parágrafo de transparência da nº225 (o patrimônio da fumaça do H);
+  - uma conferência de cabeçalho imprimiu uma linha do `operacional.csv` do G (giro, imposto, posições, prazo);
+  nenhuma das duas entra no I, congelado antes (nº230, nº232);
+- os resultados de A–H são os da nº228, anteriores às correções da data de decisão e da quantidade (nº235). No núcleo
+  do H essas correções mudam 1 a 3 rodadas; nas métricas de A–G, a base final alinha os fundamentos pela data dela
+  (pendência de pipeline da nº235). Nenhum veredito abaixo depende de uma diferença desse tamanho.
+
+#### nº170 (A–F)
+
+- **A1** — o aleatório perde do CDI nos 6 cenários:
+  - A − CDI: −4,66 pp (Q_nenhum), +0,97 (Q_acao), +0,23 (Q_carteira), −4,63 (M_nenhum), +1,01 (M_acao), +0,20
+    (M_carteira);
+  - perde só nos 2 sem reinvestir; com corretagem e R$ 12.000, perde em 2 de 6.
+  - **Parcial** (2 de 6).
+- **A2** — perde do Ibovespa sem reinvestir e bate reinvestindo:
+  - A − Ibovespa: −1,80 pp (Q_nenhum) e −2,14 (M_nenhum); +3,83 (Q_acao), +3,09 (Q_carteira), +3,50 (M_acao) e
+    +2,69 (M_carteira).
+  - **Confirmada** (6 de 6).
+- **A3** — a frequência muda o CAGR em menos de 1 pp: M − Q de +0,08 (nenhum), +0,09 (acao) e +0,03 (carteira).
+  **Confirmada**.
+- **A4** — acao ≥ carteira: +0,74 pp (Q) e +0,81 (M). **Confirmada**.
+- **B1** — dispersão grande entre setores: a faixa entre o maior e o menor CAGR vai de 15,1 a 20,4 pp nos 6
+  cenários. **Sem critério** numérico.
+- **B2** — Utilidade Pública e Financeiro acima do A:
+  - Financeiro em 6 de 6;
+  - Utilidade Pública em 5 de 6 (abaixo em M_acao).
+  - **Parcial** (11 de 12).
+- **B3** — Consumo Cíclico, Bens Industriais e TI abaixo do A:
+  - Consumo Cíclico e Bens Industriais em 6 de 6;
+  - TI acima do A em 6 de 6.
+  - **Parcial** (12 de 18).
+- **B4** — no máximo 2 setores significativos contra o A: nenhum, nos 6. **Confirmada**.
+- **B5** — setores pequenos com rodadas de menos de N empresas (Q_carteira; M_carteira igual):
+  - Petróleo em 116 de 116 rodadas;
+  - TI em 112;
+  - Saúde em 104.
+  - **Confirmada**.
+- **C1** — Dividendos bate Crescimento e o A em `carteira` e `acao`:
+  - nos 4 cenários, pela estimativa pontual: Dividendos − Crescimento de +0,41 a +1,57 pp; Dividendos − A de
+    +0,20 a +0,94 pp;
+  - nenhum excesso sobre o A significante (p RW de 0,52 a 0,88).
+  - **Confirmada** na estimativa pontual, sem significância.
+- **C2** — em `nenhum` a vantagem cai muito ou inverte: Dividendos − Crescimento de −0,56 pp (Q) e −0,78 (M),
+  inverte. **Confirmada**.
+- **D1** — o timing não bate o A de forma significativa: p RW de 0,71 a 0,95. **Confirmada**.
+- **D2** — o D ligeiramente acima do A, sem significância: D − A negativo nos 6 cenários (−0,18 a −1,22 pp).
+  **Refutada** (fica abaixo).
+- **E1** — DY e P/VPA acima do A e significativos:
+  - acima em 6 de 6 cada (DY de +0,14 a +1,64 pp; P/VPA de +1,43 a +2,28);
+  - nenhum significante (p RW ≥ 0,48).
+  - **Parcial**.
+- **E2** — P/L acima, não significativo: +0,94 a +1,74 pp, p RW de 0,40 a 0,61. **Confirmada**.
+- **E3** — EV/EBITDA e EV/Receita acima do A:
+  - EV/EBITDA em 4 de 6 (de −0,16 a +0,37 pp);
+  - EV/Receita abaixo nos 6 (−0,43 a −0,73).
+  - **Parcial** (4 de 12).
+- **E4** — FCF Yield e PEG fracos:
+  - FCF Yield abaixo do A nos 6 (−0,35 a −6,78 pp);
+  - PEG acima do A nos 6 (+1,08 a +1,75 pp), sem significância.
+  - **Parcial** (FCF sim, PEG não).
+- **E5** — Lucro Residual sem expectativa firme: **sem critério**. Acima do A nos 6 (+1,38 a +2,39 pp), sem
+  significância.
+- **F1** — a rotação rende menos que o E na mesma métrica na maioria das métricas:
+  - F < E em 7, 7, 4, 7, 6 e 4 das 8 métricas (Q_nenhum, Q_acao, Q_carteira, M_nenhum, M_acao, M_carteira);
+  - maioria em 4 dos 6 cenários.
+  - **Parcial**.
+- **F2** — a exceção possível é o DY: F − E no DY de +0,44 (Q_carteira), +1,19 (M_acao) e +3,03 pp (M_carteira) e
+  negativo nos outros 3. **Sem critério** (o texto diz "possível").
+
+#### nº219 (custos e aporte)
+
+- **H1** — a perda da corretagem (CAGR bruto − com corretagem) cai à medida que o aporte sobe, em todos os estudos e
+  variantes; é maior no mensal que no trimestral; é maior no F (e no G) que no E:
+  - cai, estrita, nos 4 aportes em 594 de 594 (série × frequência × dividendo, A–H);
+  - mensal > trimestral em 1.188 de 1.188;
+  - F > E em 180 de 192 (métrica × cenário × aporte); G > E em 177 de 192.
+  - **Parcial**: as duas primeiras partes valem em tudo; a terceira, em 94% e 92%.
+- **H2** — no bruto o aporte não muda a rentabilidade: o CAGR bruto é o mesmo nos 4 aportes em todas as séries.
+  **Confirmada** (por construção, nº218).
+- **H3** — CDI e Ibovespa investíveis abaixo dos índices: o CDI perde perto de 0,5 pp ao ano no período inteiro (3 pp
+  em 1997–2001, 0,2–0,5 pp depois); o Ibovespa, de 0,1 a 1,5 pp:
+  - no A (`Q_carteira`, iguais nos 4 aportes), o investível − o índice:
+    - CDI: −0,86 pp ao ano em 1997–2025, −3,57 em 1997–2001, −0,37 em 2002–2025;
+    - Ibovespa: −0,93, −1,63 e −0,79.
+  - o sinal vale em tudo;
+  - o Ibovespa e o CDI depois de 2001 caem na faixa prevista; o CDI no período inteiro (0,86) e em 1997–2001 (3,57)
+    ficam acima do previsto.
+  - **Parcial**.
+
+#### nº220 (G)
+
+- **G1** — o G gira menos, paga menos imposto e corretagem, fica mais tempo e tem posições médias ≥ N, em todas as
+  métricas e cenários (240 pares métrica × cenário):
+  - giro menor em 240;
+  - ordens menores em 192 de 192 (com corretagem);
+  - corretagem menor em 192 de 192;
+  - permanência maior em 240;
+  - imposto menor em só 138 (58%);
+  - posições médias ≥ 10 em 210 (88%).
+  - **Parcial**.
+- **G2** — G − F na mesma métrica:
+  - **no bruto** (`Q_carteira`), o sinal esperado era negativo ou nulo na maioria: negativo em 3 de 8 (P/L −1,64 pp,
+    EV/EBITDA −2,64, Lucro Residual −0,40), positivo em 5 (até +3,77 pp no EV/Receita); nenhuma diferença
+    significante (p RW ≥ 0,52). **Refutada** no sinal pontual (a maioria é positiva), sem significância;
+  - **com corretagem**, G − F sobe em relação ao bruto em todas as métricas (8 de 8 nos 4 aportes) e mais nos aportes
+    pequenos (aumento médio de +0,22 pp em R$ 4.000, +0,10, +0,05 e +0,04 em R$ 60.000). **Confirmada**.
+- **G3** — G − rotação sorteada (regra do G), nos 30 cenários:
+  - positivo e significativo em P/L e PEG em todos: P/L em 2 de 30, PEG em 0 → refutado nesse ponto;
+  - EV/EBITDA e DY em parte: DY em 5, EV/EBITDA em 0;
+  - não significativo em P/VPA, EV/Receita, Lucro Residual e FCF Yield: 0 de 30 cada → vale.
+  - **Parcial**.
+- **G4** — em 1997–2000, G e E quase coincidem:
+  - meses com venda por regra (Q_carteira): de 3 a 9 por métrica (FCF Yield 0);
+  - G − E no CAGR de 1997–2000: de −5,6 a +25,5 pp; só o FCF Yield coincide.
+  - **Refutada**.
+
+#### nº224 (H) e o efeito do achado da nº231
+
+- **Hh1** — no cenário principal, a mediana dos CAGR do núcleo (venda no V_base) > a média dos CAGR das 8 métricas
+  do E, e também do F e do G:
+  - 10,74%, contra 11,69% (E), 12,83% (F) e 12,99% (G): menor que os três;
+  - robustez, fração dos 30 cenários em que vale: 22 contra o E, 16 contra o F e 14 contra o G.
+  - **Refutada**.
+- **Hh2** — cada método do núcleo supera a `CX` e o CDI (excesso > 0, p RW < 5% na família principal, cenário
+  principal):
+  - DCF contra a `CX`: +6,23 pp, p RW 0,018 (global 0,025; aleatorização 0,014) — vale;
+  - DCF contra o CDI: +5,05 pp, p RW 0,243 — não;
+  - LR (−0,23 e −0,77 pp) e Gordon (−0,69 e −0,60 pp) com excesso negativo nas duas.
+  - **Parcial** (1 de 6 pares).
+- **Hh3** — o drawdown máximo de cada método do núcleo < a mediana dos drawdowns das 8 métricas do E, do F e do G (em
+  módulo):
+  - Gordon 28,9% e DCF 53,2% ficam abaixo dos três (E 57,2%, F 68,2%, G 59,2%);
+  - LR 86,1% fica acima dos três.
+  - **Parcial** (2 de 3).
+- **Efeito da nº231** (sem mudar veredito):
+  - no cenário principal, as compras com os cenários fora de ordem são 73% das aberturas do LR (75% das ordens, 79%
+    da corretagem, 37% do imposto), 14% das do DCF (11%, 13%, 7%) e nenhuma do Gordon;
+  - o LR, o método com mais compras invertidas, é o que falha na Hh3 e tem excesso negativo na Hh2; o DCF, com
+    poucas, é o único que passa contra a `CX`;
+  - a separação causal não é medida aqui. O núcleo do H sem as compras invertidas é o H_ord, que roda dentro do I
+    (nº232); `comparacao_h.csv` do I trará as duas medianas lado a lado, como leitura descritiva — não muda o
+    veredito do H.
+
+#### Tabela-resumo
+
+| Entrada | Confirmada | Parcial | Refutada | Sem critério |
+|---|---|---|---|---|
+| nº170 (A–F) | A2, A3, A4, B4, B5, C1 (pontual), C2, D1, E2 | A1, B2, B3, E1, E3, E4, F1 | D2 | B1, E5, F2 |
+| nº219 | H2 | H1, H3 | — | — |
+| nº220 | G2 com corretagem | G1, G3 | G2 no bruto (sinal pontual), G4 | — |
+| nº224 | — | Hh2, Hh3 | Hh1 | — |
+
+**Verificação da interface sobre A–H** (feita só agora, com a R3 levantada): o `interface.html` remontado, aberto
+no Chrome headless com a sonda de estrutura, carrega os 8 estudos de `results/dados/` sem erro de JavaScript. O
+painel do G aparece só no G, o do H só no H e o do I em nenhum deles.
+
+### Decisão nº237 — Entrega da Sessão 27: o que os notebooks fazem, os comandos da exportação do I e os commits propostos (sem commitar)
+
+**O que cada notebook de `cases/` faz ao ser executado**:
+- todos (A–I) montam o config, chamam `estudo.rodar_estudo` (simulam de novo, só no N padrão, nos 30 cenários) e
+  `estudo.exportar_resultados` (regravam `results/<estudo>/`, sem `results/dados/`);
+- nenhum lê só o `results/`: re-simular é inevitável no desenho atual (o notebook é a fonte do estudo e não duplica
+  lógica).
+
+Estado de cada notebook:
+- **A–F**: têm saídas de antes da nº227 (desatualizadas). O código de A–G não mudou nesta sessão: executá-los regrava
+  os mesmos números, com o horário novo no `config_usado.json`, em ~3–4 h no total.
+- **G e H**: sem saídas. O **H não deve ser executado** antes da decisão de reexportar o H (nº235, pendência 1): as
+  correções da data de decisão e da CX mudam o H, e o `results/H_valor_justo/` ficaria diferente do
+  `results/dados/H_*`.
+- **I**: novo; é o único necessário depois da exportação (~1 h).
+
+**Comandos** (PowerShell, na raiz do repositório; cada um para no primeiro erro):
+
+```
+python src/scripts/exportar_estudo.py --estudo I; if ($LASTEXITCODE -ne 0) { throw "(a) exportação do I" }
+python src/scripts/auditoria_simulacao.py; if ($LASTEXITCODE -ne 0) { throw "(b) auditoria da simulação" }
+python -m pytest -q; if ($LASTEXITCODE -ne 0) { throw "(b) suíte de testes" }
+python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 cases/I_valor_justo_combinado/I_backtests.ipynb; if ($LASTEXITCODE -ne 0) { throw "(c) notebook do I" }
+python src/scripts/conferir_exportacao.py --estudo I --notebook; if ($LASTEXITCODE -ne 0) { throw "(d) conferência da exportação" }
+python -m pytest -q src/tests/test_interface_dados.py -k "I_"; if ($LASTEXITCODE -ne 0) { throw "(d) payload × motor do I" }
+```
+
+Tempo estimado:
+- (a) ~1,5–2,7 h;
+- (b) ~6 min de auditoria e ~10 min de suíte;
+- (c) ~1 h;
+- (d) ~2 min.
+Total: ~3–4,5 h.
+
+**Commits** (um por arquivo, ou o par notebook + config; os de `results/` depois da exportação):
+- documentação:
+  - `DECISOES.md`;
+  - `README.md`;
+  - `CLAUDE.md`;
+  - `cases/H_valor_justo/METODO.md`;
+  - `cases/I_valor_justo_combinado/METODO.md`;
+  - `references/LITERATURA_ESTUDOS.md`;
+- motor:
+  - `valor_justo.py`;
+  - `tese.py`;
+  - `portfolio.py`;
+  - `estudo.py`;
+  - `robustez.py`;
+  - `viz.py`;
+- interface:
+  - `payload.py`;
+  - `estudo.js`;
+  - `templates/interface.html`;
+  - `interface.html`;
+- scripts:
+  - `exportar_estudo.py`;
+  - `conferir_exportacao.py`;
+- testes:
+  - `test_estudo_i_spec.py`;
+  - `test_estudo_i.py`;
+  - `test_vieses_i.py`;
+  - `test_motor_tese.py`;
+  - `test_valor_justo.py`;
+  - `test_valor_justo_dados.py`;
+- o estudo: `cases/I_valor_justo_combinado/config.yaml` + `I_backtests.ipynb` (com as saídas da noite);
+- os resultados:
+  - `results/I_valor_justo_combinado/`;
+  - `results/dados/` (os `I_*.js` e o `indice.js`).
+`proximo_passo.md` (sem versionar desde a Sessão 24) fica fora.
