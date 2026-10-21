@@ -35,16 +35,20 @@
   do mês da classe escolhida (a convenção multiclasse da nº159). Margem =
   1 − P/V.
 - **Q** = `QTD__QTD_ACOES_VIGENTE` ÷ ações por unit (`units.py`), a quantidade
-  da empresa na data. No mês em que o ticker não está na base final (a empresa
-  saiu do universo com a posição aberta), a última conhecida, levada pelos
-  eventos estruturais: Q ÷ (EX_DIVIDENDO/BRUTO) não muda sem emissão.
+  da empresa na data, só se divulgada (`QTD__DATA_DISPONIVEL`) estritamente
+  antes do último pregão do mês (nº235). Sem ela — no mês em que o ticker não
+  está na base final (a empresa saiu do universo com a posição aberta), ou com
+  a quantidade divulgada só no último pregão ou depois —, a última conhecida,
+  levada pelos eventos estruturais: Q ÷ (EX_DIVIDENDO/BRUTO) não muda sem
+  emissão.
 - **Exercícios anuais**: o balanço de dezembro, com os valores de 12 meses, da
   extração de demonstrativos (`data_io.load_demonstrativos`), com a dívida
   bruta e a líquida dos indicadores financeiros — o histórico da empresa
   inteiro, inclusive os anos fora do universo. A janela do mês é a dos
   **5 últimos** exercícios y*−4…y*, em que y* é o último exercício cuja janela
   inteira já foi divulgada na decisão (`DATA_DISPONIVEL` < data da decisão: a
-  observada desde ~2011; antes, balanço + 140 dias para a DFP, nº143). Cada
+  observada desde ~2011; antes, balanço + 140 dias para a DFP, nº143; a decisão
+  é o fechamento do último pregão da B3 no mês, nº235). Cada
   série normalizada precisa de pelo menos **3** valores.
 - **R$ do mês**: cada exercício × índice do IPCA do último mês divulgado na
   decisão ÷ índice de dezembro do exercício (o IPCA de m vale a partir do dia
@@ -194,7 +198,9 @@ a venda espera a próxima rodada (nº167). Nunca pelo ranking.
   ou (b) **V_base do mês < V_cons da 1ª compra** da posição aberta. Só depois
   de **12 meses** desde a 1ª compra (recompra não reinicia o prazo; venda por
   inteiro reinicia; a migração do papel renomeado leva o prazo e o V_cons da
-  compra); antes disso, a posição fica e não recebe caixa.
+  compra); antes disso, a tese quebrada não é avaliada: a posição fica e
+  recebe caixa só se continuar candidata, como qualquer posição aberta (seção
+  4; nº234).
 - **Fim da série de preço** (nº180): migra, vende ao último preço ou perda
   total, ignorando o prazo.
 
@@ -223,7 +229,9 @@ caixa rende o CDI sem custo (nº160).
   mesmo número de posições sorteadas (com negócio no mês), compra empresas
   sorteadas entre as avaliáveis pelo mesmo método no mês até ter o mesmo
   número de posições e investe a mesma fração do caixa disponível, em partes
-  iguais, com o teto de 1/N. Mesmos custos, imposto, dividendo e fim de série.
+  iguais entre as posições com negócio no mês (a sem negócio fica, sem caixa,
+  como na variante; nº235), com o teto de 1/N. Mesmos custos, imposto,
+  dividendo e fim de série.
   H − `CX` é o valor da escolha pela margem.
 - **`A_ref`** (500 simulações), **CDI** e **Ibovespa** (investíveis no custo
   com corretagem, nº219).
