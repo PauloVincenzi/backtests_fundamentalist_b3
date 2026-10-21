@@ -212,3 +212,40 @@ def dividir_periodos_meio(periodos: list[str]) -> tuple[list[str], list[str]]:
     """
     meio = len(periodos) // 2
     return list(periodos[:meio]), list(periodos[meio:])
+
+
+# ---------------------------------------------------------------------------
+# Intervalo da diferença de risco contra a mediana de um grupo (Estudo I, Hi2 e Hi2-ord, nº230 e nº232: reportado,
+# sem virar critério)
+# ---------------------------------------------------------------------------
+
+
+def volatilidade_anual(retornos: np.ndarray) -> np.ndarray:
+    """Desvio-padrão (ddof = 1) dos retornos mensais × √12, no último eixo (como `metrics.volatilidade_anualizada`)."""
+    return np.std(np.asarray(retornos, dtype=float), axis=-1, ddof=1) * np.sqrt(MESES_POR_ANO)
+
+
+def drawdown_maximo(retornos: np.ndarray) -> np.ndarray:
+    """
+    O drawdown máximo do índice que começa em 1,0 e acumula os retornos, no último eixo (≤ 0; como
+    `metrics.max_drawdown` sobre a quota rebaseada).
+    """
+    r = np.asarray(retornos, dtype=float)
+    nivel = np.cumprod(1.0 + r, axis=-1)
+    pico = np.maximum(np.maximum.accumulate(nivel, axis=-1), 1.0)
+    return np.minimum((nivel / pico - 1.0).min(axis=-1), 0.0)
+
+
+def ic_diferenca_mediana(retornos: np.ndarray, retornos_grupo: list, indices: np.ndarray, estatistica,
+                         alfa: float = 0.05) -> dict:
+    """
+    A diferença `estatistica(retornos) − mediana_m estatistica(retornos_grupo[m])` e o seu intervalo de 1 − `alfa` pelo
+    percentil do bootstrap estacionário: em cada réplica, a estatística de cada série do grupo nos mesmos índices e a
+    mediana delas (a mesma conta da hipótese, réplica a réplica). Todas as séries com o mesmo comprimento, sem NaN.
+    """
+    r = np.asarray(retornos, dtype=float)
+    grupo = [np.asarray(g, dtype=float) for g in retornos_grupo]
+    observado = float(estatistica(r) - np.median([estatistica(g) for g in grupo]))
+    replicas = estatistica(r[indices]) - np.median(np.stack([estatistica(g[indices]) for g in grupo]), axis=0)
+    inf, sup = np.quantile(replicas, [alfa / 2.0, 1.0 - alfa / 2.0])
+    return {"observado": observado, "ic_inferior": float(inf), "ic_superior": float(sup)}
