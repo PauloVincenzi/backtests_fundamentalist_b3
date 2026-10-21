@@ -1175,13 +1175,16 @@ class DecisaoRodada:
     """
     O que o decisor manda fazer na rodada: `vender` = [(índice, motivo)], vendidas por inteiro (sem negócio no mês a
     venda espera, nº167); `alvo` = os índices que recebem o caixa; `fracao` = a parte do caixa disponível a investir
-    (o resto fica no CDI); `margens` = a margem de cada compra nova (diagnóstico).
+    (o resto fica no CDI); `margens` = a margem de cada compra nova (diagnóstico); `diagnosticos` = nome -> {índice:
+    valor} de outras medidas na compra nova (no I: métodos aplicáveis, divergência e largura, nº230), somadas no
+    histórico como a margem.
     """
 
     vender: list
     alvo: list
     fracao: float = 1.0
     margens: dict = field(default_factory=dict)
+    diagnosticos: dict = field(default_factory=dict)
 
 
 def alocar_com_teto(caixa: float, espaco: np.ndarray) -> np.ndarray:
@@ -1236,7 +1239,8 @@ def simular_carteira_tese(
 
     Colunas próprias em `historico`: `vendas_regra_periodo` (vendas do decisor executadas), `vendas_realizada_periodo`,
     `vendas_quebrada_periodo`, `compras_novas_periodo`, `margem_compra_soma_periodo` e `fracao_investida_periodo` (o
-    investido ÷ o caixa disponível da rodada; 0 sem caixa), além das do rotativo.
+    investido ÷ o caixa disponível da rodada; 0 sem caixa), além das do rotativo; com `diagnosticos` na decisão (o I),
+    `<nome>_compra_soma_periodo` de cada um, somado nas compras novas como a margem (0 no mês sem compra).
     """
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
@@ -1252,6 +1256,7 @@ def simular_carteira_tese(
     holdings_por_periodo: dict[str, dict[str, float]] = {}
     selecionados_por_periodo: dict[str, list[str]] = {}
     aporte_acumulado = 0.0
+    nomes_diagnostico: list[str] = []  # as medidas na compra que o decisor devolve (o I), na ordem em que aparecem
 
     def compra_de(i):
         return dados.periodos[mes_compra[i]] if mes_compra[i] >= 0 else None
@@ -1319,6 +1324,7 @@ def simular_carteira_tese(
         vendas_regra = vendas_realizada = vendas_quebrada = 0
         compras_novas = 0
         margem_soma = 0.0
+        diagnostico_soma: dict[str, float] = {}
         fracao_investida = 0.0
         alvo = []
         aporte_t = m if eh_rodada else 0.0
@@ -1326,6 +1332,9 @@ def simular_carteira_tese(
 
         if eh_rodada:
             decisao = estado.rodada(t, holdings, mes_compra, preco_t)
+            for nome in decisao.diagnosticos:
+                if nome not in nomes_diagnostico:
+                    nomes_diagnostico.append(nome)
             # 3. Vendas do decisor (por inteiro; sem negócio no mês a venda espera, nº167).
             for i, motivo in decisao.vender:
                 i = int(i)
@@ -1387,6 +1396,9 @@ def simular_carteira_tese(
                         compras_novas += 1
                         margem = decisao.margens.get(i, np.nan)
                         margem_soma += float(margem) if np.isfinite(margem) else 0.0
+                        for nome, valores in decisao.diagnosticos.items():
+                            x = float(valores.get(i, np.nan))
+                            diagnostico_soma[nome] = diagnostico_soma.get(nome, 0.0) + (x if np.isfinite(x) else 0.0)
                         estado.abriu(t, i, margem)
             caixa_ocioso = caixa_investivel - gasto
             fracao_investida = gasto / caixa_investivel if caixa_investivel > 0 else 0.0
@@ -1419,9 +1431,12 @@ def simular_carteira_tese(
             "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
             "corretagem_periodo": corretagem_vendas + corretagem_compras, "ordens_periodo": ordens_periodo,
             "ordens_sem_valor_periodo": ordens_sem_valor,
+            **{f"{nome}_compra_soma_periodo": diagnostico_soma.get(nome, 0.0) for nome in nomes_diagnostico},
         })
 
     historico = pd.DataFrame(registros).set_index("periodo")
+    for nome in nomes_diagnostico:  # os meses antes da 1ª decisão com a medida não têm a coluna
+        historico[f"{nome}_compra_soma_periodo"] = historico[f"{nome}_compra_soma_periodo"].fillna(0.0)
     compra_das_abertas = ({dados.tickers[i]: dados.periodos[mes_compra[i]] for i in np.flatnonzero(holdings > 0) if mes_compra[i] >= 0}
                           if guardar_holdings else {})
     return ResultadoSimulacao(periodos=dados.periodos, historico=historico, holdings_por_periodo=holdings_por_periodo,
