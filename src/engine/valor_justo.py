@@ -267,13 +267,15 @@ def _vigente(dem: pd.DataFrame, ifin: pd.DataFrame, tickers: list[str], decisoes
     return saida
 
 
-def _janela(anuais: pd.DataFrame, tickers: list[str], decisoes: np.ndarray, ipca: pd.Series, ref: list[str]) -> tuple:
+def _janela(anuais: pd.DataFrame, tickers: list[str], decisoes: np.ndarray, ipca: pd.Series, ref: list[str],
+            campos: tuple = CAMPOS_ANUAIS, janela_anos: int = JANELA_ANOS) -> tuple:
     """
     A janela de até 5 exercícios por (mês, ticker): o último exercício y* já divulgado na decisão e os 4 anteriores, cada
     um só se já tinha sido divulgado (`DATA_DISPONIVEL` < decisão: um exercício reapresentado depois fica de fora até a
     data dele, sem atrasar a janela). Devolve os campos [T, K, 5] em R$ do mês (índice do IPCA do mês de referência ÷ índice de dezembro do
     exercício), os do exercício anterior (PL, DB, capital investido) na mesma moeda, a inflação de cada ano e o formato
-    do último exercício.
+    do último exercício. `campos` e `janela_anos` (padrão: os do H) servem a outros estudos que leem os mesmos
+    exercícios (o J, com mais campos e 7 exercícios); os campos "PL", "DB", "DL" e "MI" ganham também o `_ANT`.
     """
     T, K = len(decisoes), len(tickers)
     pos = {t: k for k, t in enumerate(tickers)}
@@ -281,12 +283,12 @@ def _janela(anuais: pd.DataFrame, tickers: list[str], decisoes: np.ndarray, ipca
     ano0 = int(a["ANO"].min()) - 1 if len(a) else 1990
     ano1 = int(a["ANO"].max()) if len(a) else 1990
     Y = ano1 - ano0 + 1
-    tab = {c: np.full((K, Y), np.nan) for c in CAMPOS_ANUAIS}
+    tab = {c: np.full((K, Y), np.nan) for c in campos}
     disp = np.full((K, Y), np.datetime64("NaT"), dtype="datetime64[ns]")
     formato = np.full((K, Y), "", dtype=object)
     k_idx = a["TICKER"].map(pos).to_numpy()
     y_idx = a["ANO"].to_numpy() - ano0
-    for c in CAMPOS_ANUAIS:
+    for c in campos:
         tab[c][k_idx, y_idx] = a[c].to_numpy(dtype=float)
     disp[k_idx, y_idx] = a["DISP"].to_numpy(dtype="datetime64[ns]")
     formato[k_idx, y_idx] = a["FORMATO"].to_numpy()
@@ -312,7 +314,7 @@ def _janela(anuais: pd.DataFrame, tickers: list[str], decisoes: np.ndarray, ipca
     dez_ant = np.array([idx_ipca.get(f"{ano0 + y - 1}-12", np.nan) for y in range(Y)], dtype=float)
     i_ref = np.array([idx_ipca.get(m, np.nan) for m in ref], dtype=float)
 
-    anos = ultimo[:, :, None] - (JANELA_ANOS - 1) + np.arange(JANELA_ANOS)[None, None, :]  # [T, K, 5]
+    anos = ultimo[:, :, None] - (janela_anos - 1) + np.arange(janela_anos)[None, None, :]  # [T, K, janela]
     valido = (ultimo[:, :, None] >= 0) & (anos >= 0)
     anos_c = np.clip(anos, 0, Y - 1)
     kk = np.broadcast_to(np.arange(K)[None, :, None], anos.shape)
@@ -324,12 +326,12 @@ def _janela(anuais: pd.DataFrame, tickers: list[str], decisoes: np.ndarray, ipca
     anos_ant = np.clip(anos_c - 1, 0, None)
     publico_ant = disp_i[kk, anos_ant] < dec[:, None, None]
     existe_j = valido & existe[kk, anos_c] & publico
-    for c in CAMPOS_ANUAIS:
+    for c in campos:
         v = tab[c][kk, anos_c]
         janela[c] = np.where(existe_j, v, np.nan)
         janela[c + "_R"] = janela[c] * f if c not in ("IR", "LAIR") else janela[c]
     ant_ok = valido & (anos_c >= 1) & existe[kk, anos_ant] & publico_ant
-    for c in ("PL", "DB", "DL", "MI"):
+    for c in [c for c in ("PL", "DB", "DL", "MI") if c in tab]:
         janela[c + "_ANT"] = np.where(ant_ok, tab[c][kk, np.clip(anos_c - 1, 0, None)], np.nan)
     janela["F"] = np.where(existe_j, f, np.nan)
     janela["F_ANT"] = np.where(ant_ok, f_ant, np.nan)
@@ -375,9 +377,10 @@ def _blocos_proventos(mercado, meses: list[str], ipca_por_mes: pd.Series, ref: l
 def quantidade_ja_divulgada(base: pd.DataFrame, premissas: pd.DataFrame, pregoes: pd.Series | None) -> pd.DataFrame:
     """
     As linhas da base final cuja quantidade vigente (`QTD__QTD_ACOES_VIGENTE`) já tinha sido divulgada na decisão do mês
-    (`QTD__DATA_DISPONIVEL` estritamente antes do último pregão, `datas_de_decisao`): a base alinha a quantidade pela
-    `DATA_DECISAO` dela, que em 8 feriados e em todo dezembro cai depois do último pregão (nº235). Sem a coluna de
-    divulgação, a base volta inteira.
+    (`QTD__DATA_DISPONIVEL` estritamente antes do último pregão, `datas_de_decisao`). A base alinha a quantidade pela
+    `DATA_DECISAO` dela, que desde a nº239 é o último pregão: a guarda (da nº235, quando ela caía depois do pregão em
+    8 feriados e em todo dezembro) não tira mais nenhuma linha da base atual. Sem a coluna de divulgação, a base volta
+    inteira.
     """
     if "QTD__DATA_DISPONIVEL" not in base.columns:
         return base
@@ -417,11 +420,9 @@ def datas_de_decisao(meses: list[str], base: pd.DataFrame, premissas: pd.DataFra
                      pregoes: pd.Series | None = None) -> np.ndarray:
     """
     A data de decisão de cada mês: o fechamento do último pregão da B3 no mês (`pregoes`, de `ultimo_pregao_por_mes`);
-    na falta dele, a `data_decisao` das premissas de mercado (o último dia do CDI) e, por fim, a `DATA_DECISAO` da base
-    final. As duas outras datas caem depois do último pregão em alguns meses: a da base final em 8 feriados da B3
-    (Sexta-Feira Santa, Carnaval, Corpus Christi) e a das premissas em todo dezembro (a B3 não abre no último dia útil
-    do ano), e deixariam entrar um balanço divulgado depois do fechamento da decisão (nº235). Um exercício só entra se
-    divulgado estritamente antes dessa data.
+    na falta dele, a `data_decisao` das premissas de mercado e, por fim, a `DATA_DECISAO` da base final. Desde a nº239
+    as três são o último pregão (antes, a da base final caía depois dele em 8 feriados da B3 e a das premissas em todo
+    dezembro, nº235). Um exercício só entra se divulgado estritamente antes dessa data.
     """
     decisao_base = base.drop_duplicates("MES").set_index("MES")["DATA_DECISAO"]
     saida = []
