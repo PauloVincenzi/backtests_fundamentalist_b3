@@ -20,8 +20,8 @@ def contexto():
 
 def _meses_com_decisao_no_feriado(contexto):
     """
-    Os meses em que a `DATA_DECISAO` da base final (alinhamento dos fundamentos dela) é depois do último pregão da B3
-    (nº235): os 8 feriados e todo dezembro.
+    Os meses em que a `DATA_DECISAO` da base final (alinhamento dos fundamentos dela) difere da data de decisão do valor
+    justo (o último pregão da B3): nenhum desde a nº239 (antes, os 8 feriados e todo dezembro, nº235).
     """
     ins = contexto.valor_justo() and contexto._valor_justo["insumos"]
     base = data_io.load_base_final([], inicio="2001-01").drop_duplicates("MES").set_index("MES")["DATA_DECISAO"]
@@ -30,13 +30,11 @@ def _meses_com_decisao_no_feriado(contexto):
 
 
 def test_balanco_vigente_e_o_da_base_final(contexto):
-    # nos meses em que as duas datas de decisão coincidem, o balanço vigente é o da base final; nos 33 meses em que a
-    # da base final cai depois do último pregão (8 feriados e os 25 dezembros, nº235), o valor justo decide no último
-    # pregão e pode estar um balanço atrás
+    # a base final e o valor justo decidem no mesmo último pregão em todo mês (nº239; antes, a base caía depois dele em
+    # 8 feriados e nos 25 dezembros, nº235), e o balanço vigente é o mesmo nos 300 meses
     ins = contexto.valor_justo() and contexto._valor_justo["insumos"]
     feriado = _meses_com_decisao_no_feriado(contexto)
-    assert feriado.sum() == 33 and all(m.endswith("-12") for m, f in zip(contexto.periodos, feriado) if f and m not in (
-        "2002-03", "2006-02", "2013-03", "2017-02", "2018-03", "2018-05", "2022-02", "2024-03"))
+    assert feriado.sum() == 0
     base = data_io.load_base_final(["DEM__Stock Eq Par", "IFIN__TtNetDebt"], inicio="2001-01")
     for coluna, campo in (("DEM__Stock Eq Par", "PL"), ("IFIN__TtNetDebt", "DL")):
         b = base.pivot_table(index="MES", columns="TICKER_ECONOMATICA", values=coluna, aggfunc="last")
