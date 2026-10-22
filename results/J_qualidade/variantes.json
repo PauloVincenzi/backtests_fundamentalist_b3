@@ -1,0 +1,186 @@
+[
+  {
+    "chave": "QMJ",
+    "rotulo": "QMJ completo · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "qualidade"
+  },
+  {
+    "chave": "CX_QMJ",
+    "rotulo": "Caixa espelhado · QMJ completo",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "QMJ_NUNCA",
+    "rotulo": "QMJ completo · nunca vende",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "nunca_vende"
+  },
+  {
+    "chave": "FSCORE",
+    "rotulo": "F-score (Piotroski) · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "qualidade"
+  },
+  {
+    "chave": "CX_FSCORE",
+    "rotulo": "Caixa espelhado · F-score (Piotroski)",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "FSCORE_NUNCA",
+    "rotulo": "F-score (Piotroski) · nunca vende",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "nunca_vende"
+  },
+  {
+    "chave": "RENTABILIDADE",
+    "rotulo": "Rentabilidade (QMJ) · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "qualidade"
+  },
+  {
+    "chave": "CX_RENTABILIDADE",
+    "rotulo": "Caixa espelhado · Rentabilidade (QMJ)",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "RENTABILIDADE_NUNCA",
+    "rotulo": "Rentabilidade (QMJ) · nunca vende",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "nunca_vende"
+  },
+  {
+    "chave": "CRESCIMENTO",
+    "rotulo": "Crescimento (QMJ) · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "qualidade"
+  },
+  {
+    "chave": "CX_CRESCIMENTO",
+    "rotulo": "Caixa espelhado · Crescimento (QMJ)",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CRESCIMENTO_NUNCA",
+    "rotulo": "Crescimento (QMJ) · nunca vende",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "nunca_vende"
+  },
+  {
+    "chave": "SEGURANCA",
+    "rotulo": "Segurança (QMJ) · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "qualidade"
+  },
+  {
+    "chave": "CX_SEGURANCA",
+    "rotulo": "Caixa espelhado · Segurança (QMJ)",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "SEGURANCA_NUNCA",
+    "rotulo": "Segurança (QMJ) · nunca vende",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "nunca_vende"
+  },
+  {
+    "chave": "PAYOUT",
+    "rotulo": "Payout (QMJ) · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "qualidade"
+  },
+  {
+    "chave": "CX_PAYOUT",
+    "rotulo": "Caixa espelhado · Payout (QMJ)",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "PAYOUT_NUNCA",
+    "rotulo": "Payout (QMJ) · nunca vende",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "nunca_vende"
+  },
+  {
+    "chave": "H_LR",
+    "rotulo": "H · Lucro residual · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_GORDON",
+    "rotulo": "H · Gordon · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_DCF",
+    "rotulo": "H · DCF (value drivers) · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "I_COM_CONFIANCA",
+    "rotulo": "I · Com confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_i"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
