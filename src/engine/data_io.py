@@ -219,7 +219,7 @@ COLUNAS_PREMISSAS = ["data_decisao", "juro_real_10a", "origem_juro_real", "g_lon
 def load_premissas_mercado() -> pd.DataFrame:
     """
     As premissas de mercado do mês (nº204, nº215), indexadas por `mes` ("AAAA-MM"), já point-in-time na extração: o
-    valor de cada mês só usa o que era público no último dia útil dele (`data_decisao`). Colunas, em decimal:
+    valor de cada mês só usa o que era público no último pregão da B3 dele (`data_decisao`, nº239). Colunas, em decimal:
     `juro_real_10a` (NTN-B ~10 anos desde 2004-01; antes, Selic − Focus; antes, Selic − IPCA de 12 meses divulgado;
     `origem_juro_real` diz qual), `g_longo_prazo` (Focus PIB do ano mais distante até t+4, teto de 3%; 0 antes do
     Focus), `ipca_indice` (número-índice do mês) e `ipca_mes_ref_divulgado` (o último mês de IPCA já divulgado na
