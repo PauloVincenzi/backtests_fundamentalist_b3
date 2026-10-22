@@ -22,3 +22,6 @@ env/
 Thumbs.db
 .vscode/
 .idea/
+
+# Logs das execuções noturnas (Start-Transcript do bloco de comandos)
+logs/
