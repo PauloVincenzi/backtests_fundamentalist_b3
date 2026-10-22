@@ -47,7 +47,7 @@ carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado
 | 1 — quant | G | Igual a F, mudando só a regra de venda: mantém a posição enquanto ela está no top 2N e só a vende 12 meses depois da 1ª compra, para dar tempo à tese; réguas: o F na mesma métrica e a rotação sorteada com a mesma regra | quant de comparação |
 | 2 | H | Valor justo por método individual (lucro residual, Gordon e DCF por value drivers no núcleo; EPV, Bazin e Graham reportados), em 3 cenários (conservador, base, otimista), só onde a matriz de aplicabilidade permite; compra abaixo do valor conservador (margem até 90%), pela maior margem, até N empresas com peso máximo de 1/N, caixa quando nada passa; venda no valor base (ou otimista, na variante 2) ou pela tese quebrada, esta após 12 meses; réguas próprias: o aleatório com a mesma regra de caixa e o E, o F e o G rodados na mesma janela | fundamentalista sistemático |
 | 2b | I | Valor justo combinado: em cada cenário, a mediana dos métodos do núcleo aplicáveis (pelo menos 2, todos com os cenários em ordem); compra e venda as do H sobre o valor combinado; variante principal só entre as empresas em que os métodos concordam (máximo ÷ mínimo dos valores base ≤ 3) e a faixa entre cenários não passa do valor base, e uma variante sem esse filtro; réguas: o aleatório com a mesma regra de caixa de cada variante, o núcleo do H e o H_ord (o H exigindo a ordem dos cenários na compra) na mesma janela | fundamentalista sistemático |
-| 3 | J (proposto) | Qualidade por critérios absolutos por empresa | fundamentalista sistemático |
+| 3 | J | Qualidade absoluta, sem olhar preço: o F-score de Piotroski (aprovada com F ≥ 8) e o QMJ de Asness, Frazzini & Pedersen traduzido em sinais binários contra limites econômicos (aprovado com a média acima de metade), nos 4 componentes isolados e no completo; sorteia até N empresas entre as aprovadas, com caixa quando nenhuma passa, e vende ao perder a aprovação (variante: nunca vende, como o A); réguas: o aleatório com a mesma agenda entre as avaliáveis, o A, o núcleo do H e o I na mesma janela | fundamentalista sistemático |
 | 4 | K (proposto) | Valor justo só entre as empresas aprovadas em qualidade | fundamentalista sistemático |
 
 A–D são réguas e condicionamentos; E, F e G são estudos quant de fator valor —
@@ -189,8 +189,9 @@ backtests_fundamentalist_b3/
 │   ├── F_rotacao_valuation/            # Estudo F — quant de comparação: igual a E, com rotação (vende ao sair do top-N)
 │   ├── G_rotacao_venda_lenta/          # Estudo G — quant de comparação: o F com venda só fora do top 2N e após 12 meses
 │   ├── H_valor_justo/                  # Estudo H — fundamentalista sistemático: valor justo por método, motor de tese
-│   └── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
-│                                        # (B–I com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
+│   ├── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
+│   └── J_qualidade/                    # Estudo J — fundamentalista sistemático: qualidade absoluta (F-score e QMJ), sem preço
+│                                        # (B–J com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
@@ -207,8 +208,9 @@ backtests_fundamentalist_b3/
 │   │   │                                #   rotação com imposto e regra de venda (F e G), motor de tese com peso máximo (H),
 │   │   │                                #   corretagem por ordem
 │   │   ├── valor_justo.py              # valor justo por ação (H): 6 métodos × 3 cenários, premissas, matriz de aplicabilidade
+│   │   ├── qualidade.py                # qualidade por empresa (J): sinais do F-score e do QMJ traduzido, aprovação, início
 │   │   ├── tese.py                     # regras do motor de tese (H): compra pela margem, venda pela tese; a régua com a
-│   │   │                                #   mesma regra de caixa
+│   │   │                                #   mesma regra de caixa; o sorteio entre as aprovadas e a régua por simulação (J)
 │   │   ├── custos.py                   # corretagem histórica de pessoa física por período; custo do CDI e do Ibovespa investíveis
 │   │   ├── deslistagem.py              # classifica cada fim de série: mesmo papel renomeado, outra classe, deslistagem
 │   │   ├── valuation.py                # as 8 métricas de valuation (na forma de rendimento) sobre a base final, pisos/tetos
@@ -378,8 +380,10 @@ O motor lê a base Economatica (`data/base_final/`), roda os 12 cenários por
 estudo e tem suíte de testes em `src/tests/`. Os Estudos A–G rodam ponta a
 ponta na janela 1997-01 a 2025-12 e o H na janela 2001-01 a 2025-12, com
 resultado em `results/` e na interface única da raiz; o I (janela
-2001-01 a 2025-12) está implementado e entra no resultado na próxima
-exportação. DCF e NAV ficam fora do E, do F e do
+2001-01 a 2025-12) também; o J (janela 2016-01 a 2025-12) está
+implementado e entra no resultado na próxima exportação. A data de decisão
+de todo estudo é o fechamento do último pregão da B3 no mês, na base final
+e nas premissas de mercado. DCF e NAV ficam fora do E, do F e do
 G (nº222): o DCF por value drivers é um método de valor justo do H (nº205), e o
 NAV não tem dado de participações (nº216).
 
