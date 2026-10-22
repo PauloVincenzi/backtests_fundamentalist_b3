@@ -1244,7 +1244,10 @@ def simular_carteira_tese(
     """
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
-    estado = selecionar.iniciar(dados, mascara_universo, n, rng)
+    # o espelho por simulação (a CX do J, nº244) precisa saber de qual simulação copiar a agenda: recebe a semente
+    iniciar_semente = getattr(selecionar, "iniciar_semente", None)
+    estado = (iniciar_semente(dados, mascara_universo, n, rng, seed) if iniciar_semente is not None
+              else selecionar.iniciar(dados, mascara_universo, n, rng))
     holdings = np.zeros(K)
     custo_base = np.zeros(K)
     mes_compra = np.full(K, -1, dtype=int)
