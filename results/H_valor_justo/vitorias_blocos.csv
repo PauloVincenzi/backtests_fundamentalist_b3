@@ -1,74 +1,74 @@
 cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
-Q_nenhum,Lucro residual · venda no V_base,24.0,13.0,10.0,15.0
-Q_nenhum,Lucro residual · venda no V_otim,24.0,13.0,10.0,13.0
+Q_nenhum,Lucro residual · venda no V_base,24.0,12.0,10.0,15.0
+Q_nenhum,Lucro residual · venda no V_otim,24.0,13.0,10.0,12.0
 Q_nenhum,Gordon · venda no V_base,24.0,7.0,13.0,14.0
 Q_nenhum,Gordon · venda no V_otim,24.0,7.0,13.0,14.0
 Q_nenhum,DCF (value drivers) · venda no V_base,24.0,13.0,16.0,17.0
-Q_nenhum,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,15.0
-Q_nenhum,EPV · venda no V_base,24.0,11.0,14.0,16.0
-Q_nenhum,EPV · venda no V_otim,24.0,11.0,9.0,15.0
+Q_nenhum,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,16.0
+Q_nenhum,EPV · venda no V_base,24.0,11.0,15.0,17.0
+Q_nenhum,EPV · venda no V_otim,24.0,11.0,10.0,15.0
 Q_nenhum,Bazin · venda no V_base,24.0,9.0,9.0,14.0
-Q_nenhum,Graham · venda no V_base,24.0,11.0,7.0,11.0
+Q_nenhum,Graham · venda no V_base,24.0,11.0,9.0,12.0
 Q_nenhum,Aleatório A x CDI,24.0,10.0,,
 Q_nenhum,Aleatório A x Ibovespa,24.0,,9.0,
-Q_acao,Lucro residual · venda no V_base,24.0,13.0,11.0,14.0
-Q_acao,Lucro residual · venda no V_otim,24.0,13.0,11.0,11.0
+Q_acao,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
+Q_acao,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_acao,Gordon · venda no V_base,24.0,7.0,14.0,13.0
 Q_acao,Gordon · venda no V_otim,24.0,7.0,14.0,13.0
-Q_acao,DCF (value drivers) · venda no V_base,24.0,13.0,17.0,18.0
+Q_acao,DCF (value drivers) · venda no V_base,24.0,13.0,17.0,17.0
 Q_acao,DCF (value drivers) · venda no V_otim,24.0,13.0,15.0,16.0
-Q_acao,EPV · venda no V_base,24.0,13.0,16.0,15.0
+Q_acao,EPV · venda no V_base,24.0,13.0,17.0,16.0
 Q_acao,EPV · venda no V_otim,24.0,12.0,13.0,14.0
 Q_acao,Bazin · venda no V_base,24.0,14.0,13.0,14.0
 Q_acao,Graham · venda no V_base,24.0,12.0,11.0,12.0
 Q_acao,Aleatório A x CDI,24.0,11.0,,
 Q_acao,Aleatório A x Ibovespa,24.0,,12.0,
-Q_carteira,Lucro residual · venda no V_base,24.0,13.0,11.0,14.0
-Q_carteira,Lucro residual · venda no V_otim,24.0,13.0,10.0,12.0
-Q_carteira,Gordon · venda no V_base,24.0,7.0,13.0,14.0
-Q_carteira,Gordon · venda no V_otim,24.0,7.0,13.0,14.0
-Q_carteira,DCF (value drivers) · venda no V_base,24.0,14.0,18.0,16.0
-Q_carteira,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,16.0
-Q_carteira,EPV · venda no V_base,24.0,14.0,17.0,15.0
+Q_carteira,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
+Q_carteira,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
+Q_carteira,Gordon · venda no V_base,24.0,8.0,13.0,14.0
+Q_carteira,Gordon · venda no V_otim,24.0,8.0,13.0,14.0
+Q_carteira,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,18.0
+Q_carteira,DCF (value drivers) · venda no V_otim,24.0,13.0,15.0,17.0
+Q_carteira,EPV · venda no V_base,24.0,14.0,18.0,16.0
 Q_carteira,EPV · venda no V_otim,24.0,14.0,13.0,15.0
 Q_carteira,Bazin · venda no V_base,24.0,14.0,13.0,15.0
-Q_carteira,Graham · venda no V_base,24.0,12.0,12.0,13.0
+Q_carteira,Graham · venda no V_base,24.0,12.0,11.0,12.0
 Q_carteira,Aleatório A x CDI,24.0,10.0,,
 Q_carteira,Aleatório A x Ibovespa,24.0,,13.0,
 M_nenhum,Lucro residual · venda no V_base,24.0,9.0,9.0,14.0
-M_nenhum,Lucro residual · venda no V_otim,24.0,9.0,10.0,13.0
-M_nenhum,Gordon · venda no V_base,24.0,9.0,14.0,15.0
-M_nenhum,Gordon · venda no V_otim,24.0,8.0,13.0,15.0
-M_nenhum,DCF (value drivers) · venda no V_base,24.0,15.0,15.0,15.0
+M_nenhum,Lucro residual · venda no V_otim,24.0,9.0,9.0,13.0
+M_nenhum,Gordon · venda no V_base,24.0,8.0,14.0,15.0
+M_nenhum,Gordon · venda no V_otim,24.0,7.0,13.0,15.0
+M_nenhum,DCF (value drivers) · venda no V_base,24.0,14.0,15.0,15.0
 M_nenhum,DCF (value drivers) · venda no V_otim,24.0,11.0,14.0,15.0
 M_nenhum,EPV · venda no V_base,24.0,12.0,14.0,17.0
-M_nenhum,EPV · venda no V_otim,24.0,12.0,12.0,15.0
+M_nenhum,EPV · venda no V_otim,24.0,11.0,14.0,17.0
 M_nenhum,Bazin · venda no V_base,24.0,9.0,10.0,14.0
-M_nenhum,Graham · venda no V_base,24.0,9.0,12.0,14.0
+M_nenhum,Graham · venda no V_base,24.0,10.0,12.0,14.0
 M_nenhum,Aleatório A x CDI,24.0,9.0,,
 M_nenhum,Aleatório A x Ibovespa,24.0,,9.0,
-M_acao,Lucro residual · venda no V_base,24.0,10.0,13.0,11.0
-M_acao,Lucro residual · venda no V_otim,24.0,11.0,11.0,10.0
-M_acao,Gordon · venda no V_base,24.0,10.0,15.0,14.0
-M_acao,Gordon · venda no V_otim,24.0,10.0,14.0,14.0
+M_acao,Lucro residual · venda no V_base,24.0,9.0,13.0,11.0
+M_acao,Lucro residual · venda no V_otim,24.0,9.0,11.0,10.0
+M_acao,Gordon · venda no V_base,24.0,8.0,15.0,14.0
+M_acao,Gordon · venda no V_otim,24.0,7.0,14.0,14.0
 M_acao,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,17.0
 M_acao,DCF (value drivers) · venda no V_otim,24.0,12.0,14.0,16.0
 M_acao,EPV · venda no V_base,24.0,14.0,16.0,17.0
-M_acao,EPV · venda no V_otim,24.0,14.0,14.0,16.0
+M_acao,EPV · venda no V_otim,24.0,14.0,18.0,18.0
 M_acao,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-M_acao,Graham · venda no V_base,24.0,11.0,14.0,14.0
+M_acao,Graham · venda no V_base,24.0,11.0,14.0,13.0
 M_acao,Aleatório A x CDI,24.0,10.0,,
 M_acao,Aleatório A x Ibovespa,24.0,,15.0,
-M_carteira,Lucro residual · venda no V_base,24.0,9.0,11.0,12.0
-M_carteira,Lucro residual · venda no V_otim,24.0,10.0,11.0,11.0
+M_carteira,Lucro residual · venda no V_base,24.0,10.0,11.0,12.0
+M_carteira,Lucro residual · venda no V_otim,24.0,9.0,10.0,11.0
 M_carteira,Gordon · venda no V_base,24.0,8.0,15.0,13.0
-M_carteira,Gordon · venda no V_otim,24.0,8.0,14.0,13.0
+M_carteira,Gordon · venda no V_otim,24.0,7.0,14.0,13.0
 M_carteira,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,16.0
 M_carteira,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
 M_carteira,EPV · venda no V_base,24.0,14.0,16.0,16.0
-M_carteira,EPV · venda no V_otim,24.0,13.0,14.0,15.0
+M_carteira,EPV · venda no V_otim,24.0,13.0,16.0,18.0
 M_carteira,Bazin · venda no V_base,24.0,13.0,15.0,14.0
-M_carteira,Graham · venda no V_base,24.0,11.0,13.0,13.0
+M_carteira,Graham · venda no V_base,24.0,11.0,13.0,14.0
 M_carteira,Aleatório A x CDI,24.0,11.0,,
 M_carteira,Aleatório A x Ibovespa,24.0,,12.0,
 Q_nenhum_corretagem,Lucro residual · venda no V_base,24.0,13.0,10.0,15.0
@@ -76,289 +76,289 @@ Q_nenhum_corretagem,Lucro residual · venda no V_otim,24.0,13.0,10.0,13.0
 Q_nenhum_corretagem,Gordon · venda no V_base,24.0,17.0,13.0,15.0
 Q_nenhum_corretagem,Gordon · venda no V_otim,24.0,17.0,13.0,15.0
 Q_nenhum_corretagem,DCF (value drivers) · venda no V_base,24.0,13.0,16.0,19.0
-Q_nenhum_corretagem,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,16.0
-Q_nenhum_corretagem,EPV · venda no V_base,24.0,11.0,15.0,16.0
+Q_nenhum_corretagem,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,17.0
+Q_nenhum_corretagem,EPV · venda no V_base,24.0,11.0,16.0,17.0
 Q_nenhum_corretagem,EPV · venda no V_otim,24.0,11.0,10.0,15.0
 Q_nenhum_corretagem,Bazin · venda no V_base,24.0,9.0,8.0,14.0
-Q_nenhum_corretagem,Graham · venda no V_base,24.0,11.0,6.0,13.0
+Q_nenhum_corretagem,Graham · venda no V_base,24.0,11.0,8.0,13.0
 Q_nenhum_corretagem,Aleatório A x CDI,24.0,9.0,,
 Q_nenhum_corretagem,Aleatório A x Ibovespa,24.0,,7.0,
 Q_acao_corretagem,Lucro residual · venda no V_base,24.0,13.0,11.0,14.0
-Q_acao_corretagem,Lucro residual · venda no V_otim,24.0,13.0,11.0,11.0
+Q_acao_corretagem,Lucro residual · venda no V_otim,24.0,13.0,10.0,11.0
 Q_acao_corretagem,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_acao_corretagem,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
 Q_acao_corretagem,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,18.0
-Q_acao_corretagem,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,16.0
-Q_acao_corretagem,EPV · venda no V_base,24.0,14.0,16.0,16.0
+Q_acao_corretagem,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,17.0
+Q_acao_corretagem,EPV · venda no V_base,24.0,14.0,17.0,17.0
 Q_acao_corretagem,EPV · venda no V_otim,24.0,13.0,13.0,14.0
 Q_acao_corretagem,Bazin · venda no V_base,24.0,14.0,13.0,15.0
 Q_acao_corretagem,Graham · venda no V_base,24.0,11.0,10.0,12.0
 Q_acao_corretagem,Aleatório A x CDI,24.0,10.0,,
 Q_acao_corretagem,Aleatório A x Ibovespa,24.0,,12.0,
 Q_carteira_corretagem,Lucro residual · venda no V_base,24.0,13.0,11.0,14.0
-Q_carteira_corretagem,Lucro residual · venda no V_otim,24.0,13.0,10.0,12.0
+Q_carteira_corretagem,Lucro residual · venda no V_otim,24.0,13.0,10.0,11.0
 Q_carteira_corretagem,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_carteira_corretagem,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
-Q_carteira_corretagem,DCF (value drivers) · venda no V_base,24.0,15.0,18.0,17.0
-Q_carteira_corretagem,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
-Q_carteira_corretagem,EPV · venda no V_base,24.0,14.0,17.0,16.0
+Q_carteira_corretagem,DCF (value drivers) · venda no V_base,24.0,15.0,17.0,18.0
+Q_carteira_corretagem,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,18.0
+Q_carteira_corretagem,EPV · venda no V_base,24.0,14.0,18.0,17.0
 Q_carteira_corretagem,EPV · venda no V_otim,24.0,14.0,13.0,15.0
 Q_carteira_corretagem,Bazin · venda no V_base,24.0,14.0,14.0,15.0
-Q_carteira_corretagem,Graham · venda no V_base,24.0,11.0,11.0,14.0
+Q_carteira_corretagem,Graham · venda no V_base,24.0,11.0,10.0,13.0
 Q_carteira_corretagem,Aleatório A x CDI,24.0,10.0,,
 Q_carteira_corretagem,Aleatório A x Ibovespa,24.0,,12.0,
 M_nenhum_corretagem,Lucro residual · venda no V_base,24.0,8.0,7.0,15.0
-M_nenhum_corretagem,Lucro residual · venda no V_otim,24.0,8.0,9.0,15.0
+M_nenhum_corretagem,Lucro residual · venda no V_otim,24.0,8.0,8.0,15.0
 M_nenhum_corretagem,Gordon · venda no V_base,24.0,19.0,15.0,18.0
 M_nenhum_corretagem,Gordon · venda no V_otim,24.0,18.0,14.0,18.0
-M_nenhum_corretagem,DCF (value drivers) · venda no V_base,24.0,15.0,15.0,18.0
+M_nenhum_corretagem,DCF (value drivers) · venda no V_base,24.0,14.0,15.0,19.0
 M_nenhum_corretagem,DCF (value drivers) · venda no V_otim,24.0,12.0,14.0,18.0
 M_nenhum_corretagem,EPV · venda no V_base,24.0,12.0,14.0,19.0
-M_nenhum_corretagem,EPV · venda no V_otim,24.0,12.0,12.0,18.0
+M_nenhum_corretagem,EPV · venda no V_otim,24.0,11.0,14.0,19.0
 M_nenhum_corretagem,Bazin · venda no V_base,24.0,7.0,9.0,17.0
-M_nenhum_corretagem,Graham · venda no V_base,24.0,9.0,9.0,17.0
+M_nenhum_corretagem,Graham · venda no V_base,24.0,10.0,8.0,17.0
 M_nenhum_corretagem,Aleatório A x CDI,24.0,6.0,,
 M_nenhum_corretagem,Aleatório A x Ibovespa,24.0,,4.0,
 M_acao_corretagem,Lucro residual · venda no V_base,24.0,8.0,12.0,14.0
-M_acao_corretagem,Lucro residual · venda no V_otim,24.0,9.0,10.0,13.0
+M_acao_corretagem,Lucro residual · venda no V_otim,24.0,8.0,10.0,13.0
 M_acao_corretagem,Gordon · venda no V_base,24.0,19.0,16.0,16.0
 M_acao_corretagem,Gordon · venda no V_otim,24.0,18.0,15.0,16.0
 M_acao_corretagem,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,18.0
 M_acao_corretagem,DCF (value drivers) · venda no V_otim,24.0,13.0,14.0,18.0
 M_acao_corretagem,EPV · venda no V_base,24.0,14.0,15.0,18.0
-M_acao_corretagem,EPV · venda no V_otim,24.0,14.0,15.0,19.0
+M_acao_corretagem,EPV · venda no V_otim,24.0,14.0,18.0,19.0
 M_acao_corretagem,Bazin · venda no V_base,24.0,13.0,12.0,17.0
 M_acao_corretagem,Graham · venda no V_base,24.0,11.0,10.0,17.0
 M_acao_corretagem,Aleatório A x CDI,24.0,8.0,,
 M_acao_corretagem,Aleatório A x Ibovespa,24.0,,8.0,
 M_carteira_corretagem,Lucro residual · venda no V_base,24.0,8.0,10.0,15.0
-M_carteira_corretagem,Lucro residual · venda no V_otim,24.0,9.0,10.0,15.0
+M_carteira_corretagem,Lucro residual · venda no V_otim,24.0,8.0,9.0,15.0
 M_carteira_corretagem,Gordon · venda no V_base,24.0,19.0,16.0,14.0
 M_carteira_corretagem,Gordon · venda no V_otim,24.0,18.0,16.0,14.0
 M_carteira_corretagem,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,18.0
 M_carteira_corretagem,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,17.0
 M_carteira_corretagem,EPV · venda no V_base,24.0,14.0,15.0,17.0
-M_carteira_corretagem,EPV · venda no V_otim,24.0,14.0,14.0,17.0
+M_carteira_corretagem,EPV · venda no V_otim,24.0,13.0,16.0,18.0
 M_carteira_corretagem,Bazin · venda no V_base,24.0,12.0,13.0,17.0
-M_carteira_corretagem,Graham · venda no V_base,24.0,11.0,9.0,16.0
+M_carteira_corretagem,Graham · venda no V_base,24.0,11.0,9.0,17.0
 M_carteira_corretagem,Aleatório A x CDI,24.0,9.0,,
 M_carteira_corretagem,Aleatório A x Ibovespa,24.0,,8.0,
 Q_nenhum_corretagem_a12000,Lucro residual · venda no V_base,24.0,13.0,10.0,15.0
-Q_nenhum_corretagem_a12000,Lucro residual · venda no V_otim,24.0,13.0,10.0,13.0
+Q_nenhum_corretagem_a12000,Lucro residual · venda no V_otim,24.0,13.0,10.0,12.0
 Q_nenhum_corretagem_a12000,Gordon · venda no V_base,24.0,17.0,13.0,14.0
 Q_nenhum_corretagem_a12000,Gordon · venda no V_otim,24.0,17.0,13.0,14.0
 Q_nenhum_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,13.0,16.0,19.0
-Q_nenhum_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,15.0
-Q_nenhum_corretagem_a12000,EPV · venda no V_base,24.0,12.0,16.0,16.0
+Q_nenhum_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,16.0
+Q_nenhum_corretagem_a12000,EPV · venda no V_base,24.0,12.0,16.0,17.0
 Q_nenhum_corretagem_a12000,EPV · venda no V_otim,24.0,11.0,10.0,15.0
 Q_nenhum_corretagem_a12000,Bazin · venda no V_base,24.0,9.0,9.0,14.0
-Q_nenhum_corretagem_a12000,Graham · venda no V_base,24.0,11.0,7.0,11.0
+Q_nenhum_corretagem_a12000,Graham · venda no V_base,24.0,11.0,9.0,12.0
 Q_nenhum_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 Q_nenhum_corretagem_a12000,Aleatório A x Ibovespa,24.0,,8.0,
 Q_acao_corretagem_a12000,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
-Q_acao_corretagem_a12000,Lucro residual · venda no V_otim,24.0,14.0,11.0,11.0
+Q_acao_corretagem_a12000,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_acao_corretagem_a12000,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_acao_corretagem_a12000,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
 Q_acao_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,18.0
-Q_acao_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,16.0
-Q_acao_corretagem_a12000,EPV · venda no V_base,24.0,14.0,16.0,15.0
+Q_acao_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
+Q_acao_corretagem_a12000,EPV · venda no V_base,24.0,14.0,17.0,16.0
 Q_acao_corretagem_a12000,EPV · venda no V_otim,24.0,13.0,13.0,14.0
 Q_acao_corretagem_a12000,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-Q_acao_corretagem_a12000,Graham · venda no V_base,24.0,11.0,12.0,12.0
+Q_acao_corretagem_a12000,Graham · venda no V_base,24.0,11.0,11.0,12.0
 Q_acao_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 Q_acao_corretagem_a12000,Aleatório A x Ibovespa,24.0,,11.0,
 Q_carteira_corretagem_a12000,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
-Q_carteira_corretagem_a12000,Lucro residual · venda no V_otim,24.0,14.0,10.0,12.0
+Q_carteira_corretagem_a12000,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_carteira_corretagem_a12000,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_carteira_corretagem_a12000,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
-Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,15.0,18.0,16.0
-Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
-Q_carteira_corretagem_a12000,EPV · venda no V_base,24.0,14.0,17.0,16.0
+Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,15.0,17.0,18.0
+Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,17.0
+Q_carteira_corretagem_a12000,EPV · venda no V_base,24.0,14.0,18.0,17.0
 Q_carteira_corretagem_a12000,EPV · venda no V_otim,24.0,14.0,13.0,15.0
 Q_carteira_corretagem_a12000,Bazin · venda no V_base,24.0,14.0,14.0,15.0
-Q_carteira_corretagem_a12000,Graham · venda no V_base,24.0,11.0,12.0,13.0
+Q_carteira_corretagem_a12000,Graham · venda no V_base,24.0,11.0,11.0,13.0
 Q_carteira_corretagem_a12000,Lucro residual · venda no V_base · ke com beta,24.0,14.0,11.0,14.0
-Q_carteira_corretagem_a12000,Gordon · venda no V_base · ke com beta,24.0,15.0,12.0,14.0
+Q_carteira_corretagem_a12000,Gordon · venda no V_base · ke com beta,24.0,16.0,12.0,14.0
 Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_base · ke com beta,24.0,14.0,15.0,15.0
 Q_carteira_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,13.0,
 M_nenhum_corretagem_a12000,Lucro residual · venda no V_base,24.0,8.0,10.0,14.0
-M_nenhum_corretagem_a12000,Lucro residual · venda no V_otim,24.0,8.0,11.0,12.0
+M_nenhum_corretagem_a12000,Lucro residual · venda no V_otim,24.0,8.0,10.0,12.0
 M_nenhum_corretagem_a12000,Gordon · venda no V_base,24.0,19.0,15.0,15.0
 M_nenhum_corretagem_a12000,Gordon · venda no V_otim,24.0,18.0,14.0,15.0
-M_nenhum_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,15.0,15.0,17.0
+M_nenhum_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,14.0,15.0,17.0
 M_nenhum_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,12.0,14.0,16.0
 M_nenhum_corretagem_a12000,EPV · venda no V_base,24.0,12.0,14.0,17.0
-M_nenhum_corretagem_a12000,EPV · venda no V_otim,24.0,12.0,12.0,15.0
+M_nenhum_corretagem_a12000,EPV · venda no V_otim,24.0,11.0,14.0,17.0
 M_nenhum_corretagem_a12000,Bazin · venda no V_base,24.0,8.0,9.0,14.0
-M_nenhum_corretagem_a12000,Graham · venda no V_base,24.0,9.0,10.0,14.0
+M_nenhum_corretagem_a12000,Graham · venda no V_base,24.0,10.0,10.0,14.0
 M_nenhum_corretagem_a12000,Aleatório A x CDI,24.0,9.0,,
 M_nenhum_corretagem_a12000,Aleatório A x Ibovespa,24.0,,7.0,
-M_acao_corretagem_a12000,Lucro residual · venda no V_base,24.0,9.0,13.0,12.0
-M_acao_corretagem_a12000,Lucro residual · venda no V_otim,24.0,11.0,11.0,10.0
+M_acao_corretagem_a12000,Lucro residual · venda no V_base,24.0,8.0,13.0,11.0
+M_acao_corretagem_a12000,Lucro residual · venda no V_otim,24.0,9.0,11.0,10.0
 M_acao_corretagem_a12000,Gordon · venda no V_base,24.0,19.0,16.0,14.0
 M_acao_corretagem_a12000,Gordon · venda no V_otim,24.0,18.0,15.0,14.0
 M_acao_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,17.0
 M_acao_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,13.0,14.0,16.0
 M_acao_corretagem_a12000,EPV · venda no V_base,24.0,14.0,16.0,17.0
-M_acao_corretagem_a12000,EPV · venda no V_otim,24.0,14.0,15.0,17.0
+M_acao_corretagem_a12000,EPV · venda no V_otim,24.0,14.0,18.0,18.0
 M_acao_corretagem_a12000,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-M_acao_corretagem_a12000,Graham · venda no V_base,24.0,11.0,13.0,14.0
+M_acao_corretagem_a12000,Graham · venda no V_base,24.0,11.0,14.0,13.0
 M_acao_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 M_acao_corretagem_a12000,Aleatório A x Ibovespa,24.0,,13.0,
 M_carteira_corretagem_a12000,Lucro residual · venda no V_base,24.0,9.0,12.0,12.0
-M_carteira_corretagem_a12000,Lucro residual · venda no V_otim,24.0,11.0,11.0,11.0
+M_carteira_corretagem_a12000,Lucro residual · venda no V_otim,24.0,9.0,10.0,11.0
 M_carteira_corretagem_a12000,Gordon · venda no V_base,24.0,19.0,16.0,14.0
 M_carteira_corretagem_a12000,Gordon · venda no V_otim,24.0,18.0,16.0,14.0
 M_carteira_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,16.0,16.0,16.0
 M_carteira_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,17.0
 M_carteira_corretagem_a12000,EPV · venda no V_base,24.0,14.0,16.0,16.0
-M_carteira_corretagem_a12000,EPV · venda no V_otim,24.0,14.0,14.0,16.0
+M_carteira_corretagem_a12000,EPV · venda no V_otim,24.0,13.0,16.0,18.0
 M_carteira_corretagem_a12000,Bazin · venda no V_base,24.0,12.0,15.0,14.0
 M_carteira_corretagem_a12000,Graham · venda no V_base,24.0,11.0,12.0,14.0
 M_carteira_corretagem_a12000,Aleatório A x CDI,24.0,11.0,,
 M_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,10.0,
 Q_nenhum_corretagem_a36000,Lucro residual · venda no V_base,24.0,14.0,10.0,15.0
-Q_nenhum_corretagem_a36000,Lucro residual · venda no V_otim,24.0,14.0,10.0,13.0
+Q_nenhum_corretagem_a36000,Lucro residual · venda no V_otim,24.0,14.0,10.0,12.0
 Q_nenhum_corretagem_a36000,Gordon · venda no V_base,24.0,17.0,13.0,14.0
 Q_nenhum_corretagem_a36000,Gordon · venda no V_otim,24.0,17.0,13.0,14.0
-Q_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,13.0,16.0,18.0
-Q_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,15.0
-Q_nenhum_corretagem_a36000,EPV · venda no V_base,24.0,12.0,16.0,16.0
+Q_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,13.0,16.0,19.0
+Q_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,16.0
+Q_nenhum_corretagem_a36000,EPV · venda no V_base,24.0,12.0,16.0,17.0
 Q_nenhum_corretagem_a36000,EPV · venda no V_otim,24.0,11.0,11.0,15.0
 Q_nenhum_corretagem_a36000,Bazin · venda no V_base,24.0,9.0,9.0,14.0
-Q_nenhum_corretagem_a36000,Graham · venda no V_base,24.0,11.0,8.0,11.0
+Q_nenhum_corretagem_a36000,Graham · venda no V_base,24.0,11.0,9.0,12.0
 Q_nenhum_corretagem_a36000,Aleatório A x CDI,24.0,10.0,,
 Q_nenhum_corretagem_a36000,Aleatório A x Ibovespa,24.0,,9.0,
 Q_acao_corretagem_a36000,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
-Q_acao_corretagem_a36000,Lucro residual · venda no V_otim,24.0,14.0,11.0,11.0
+Q_acao_corretagem_a36000,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_acao_corretagem_a36000,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_acao_corretagem_a36000,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
-Q_acao_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,18.0
-Q_acao_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,16.0
-Q_acao_corretagem_a36000,EPV · venda no V_base,24.0,14.0,16.0,15.0
+Q_acao_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,17.0
+Q_acao_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
+Q_acao_corretagem_a36000,EPV · venda no V_base,24.0,14.0,17.0,16.0
 Q_acao_corretagem_a36000,EPV · venda no V_otim,24.0,13.0,13.0,14.0
 Q_acao_corretagem_a36000,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-Q_acao_corretagem_a36000,Graham · venda no V_base,24.0,12.0,12.0,12.0
+Q_acao_corretagem_a36000,Graham · venda no V_base,24.0,12.0,11.0,12.0
 Q_acao_corretagem_a36000,Aleatório A x CDI,24.0,11.0,,
 Q_acao_corretagem_a36000,Aleatório A x Ibovespa,24.0,,13.0,
 Q_carteira_corretagem_a36000,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
-Q_carteira_corretagem_a36000,Lucro residual · venda no V_otim,24.0,14.0,10.0,12.0
+Q_carteira_corretagem_a36000,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_carteira_corretagem_a36000,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_carteira_corretagem_a36000,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
-Q_carteira_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,15.0,18.0,16.0
-Q_carteira_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
-Q_carteira_corretagem_a36000,EPV · venda no V_base,24.0,14.0,17.0,16.0
+Q_carteira_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,15.0,17.0,18.0
+Q_carteira_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,17.0
+Q_carteira_corretagem_a36000,EPV · venda no V_base,24.0,14.0,18.0,17.0
 Q_carteira_corretagem_a36000,EPV · venda no V_otim,24.0,14.0,13.0,15.0
 Q_carteira_corretagem_a36000,Bazin · venda no V_base,24.0,14.0,15.0,15.0
-Q_carteira_corretagem_a36000,Graham · venda no V_base,24.0,12.0,13.0,13.0
+Q_carteira_corretagem_a36000,Graham · venda no V_base,24.0,12.0,11.0,12.0
 Q_carteira_corretagem_a36000,Aleatório A x CDI,24.0,11.0,,
 Q_carteira_corretagem_a36000,Aleatório A x Ibovespa,24.0,,14.0,
 M_nenhum_corretagem_a36000,Lucro residual · venda no V_base,24.0,8.0,10.0,14.0
-M_nenhum_corretagem_a36000,Lucro residual · venda no V_otim,24.0,9.0,11.0,13.0
+M_nenhum_corretagem_a36000,Lucro residual · venda no V_otim,24.0,9.0,10.0,13.0
 M_nenhum_corretagem_a36000,Gordon · venda no V_base,24.0,19.0,15.0,15.0
 M_nenhum_corretagem_a36000,Gordon · venda no V_otim,24.0,18.0,14.0,15.0
-M_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,15.0,15.0,15.0
+M_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,14.0,15.0,15.0
 M_nenhum_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,12.0,14.0,16.0
 M_nenhum_corretagem_a36000,EPV · venda no V_base,24.0,12.0,14.0,17.0
-M_nenhum_corretagem_a36000,EPV · venda no V_otim,24.0,12.0,12.0,15.0
+M_nenhum_corretagem_a36000,EPV · venda no V_otim,24.0,11.0,14.0,17.0
 M_nenhum_corretagem_a36000,Bazin · venda no V_base,24.0,8.0,10.0,14.0
-M_nenhum_corretagem_a36000,Graham · venda no V_base,24.0,9.0,13.0,14.0
+M_nenhum_corretagem_a36000,Graham · venda no V_base,24.0,11.0,13.0,14.0
 M_nenhum_corretagem_a36000,Aleatório A x CDI,24.0,9.0,,
 M_nenhum_corretagem_a36000,Aleatório A x Ibovespa,24.0,,9.0,
 M_acao_corretagem_a36000,Lucro residual · venda no V_base,24.0,10.0,13.0,11.0
-M_acao_corretagem_a36000,Lucro residual · venda no V_otim,24.0,11.0,11.0,10.0
+M_acao_corretagem_a36000,Lucro residual · venda no V_otim,24.0,9.0,11.0,10.0
 M_acao_corretagem_a36000,Gordon · venda no V_base,24.0,19.0,16.0,14.0
 M_acao_corretagem_a36000,Gordon · venda no V_otim,24.0,18.0,15.0,14.0
 M_acao_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,17.0
 M_acao_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,13.0,14.0,16.0
 M_acao_corretagem_a36000,EPV · venda no V_base,24.0,14.0,16.0,17.0
-M_acao_corretagem_a36000,EPV · venda no V_otim,24.0,14.0,15.0,17.0
+M_acao_corretagem_a36000,EPV · venda no V_otim,24.0,14.0,18.0,18.0
 M_acao_corretagem_a36000,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-M_acao_corretagem_a36000,Graham · venda no V_base,24.0,11.0,14.0,14.0
+M_acao_corretagem_a36000,Graham · venda no V_base,24.0,11.0,16.0,13.0
 M_acao_corretagem_a36000,Aleatório A x CDI,24.0,10.0,,
 M_acao_corretagem_a36000,Aleatório A x Ibovespa,24.0,,14.0,
-M_carteira_corretagem_a36000,Lucro residual · venda no V_base,24.0,11.0,12.0,12.0
-M_carteira_corretagem_a36000,Lucro residual · venda no V_otim,24.0,11.0,11.0,11.0
+M_carteira_corretagem_a36000,Lucro residual · venda no V_base,24.0,10.0,12.0,12.0
+M_carteira_corretagem_a36000,Lucro residual · venda no V_otim,24.0,9.0,10.0,11.0
 M_carteira_corretagem_a36000,Gordon · venda no V_base,24.0,19.0,16.0,13.0
 M_carteira_corretagem_a36000,Gordon · venda no V_otim,24.0,18.0,16.0,13.0
 M_carteira_corretagem_a36000,DCF (value drivers) · venda no V_base,24.0,16.0,16.0,16.0
 M_carteira_corretagem_a36000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
 M_carteira_corretagem_a36000,EPV · venda no V_base,24.0,14.0,16.0,16.0
-M_carteira_corretagem_a36000,EPV · venda no V_otim,24.0,14.0,14.0,15.0
+M_carteira_corretagem_a36000,EPV · venda no V_otim,24.0,13.0,16.0,18.0
 M_carteira_corretagem_a36000,Bazin · venda no V_base,24.0,13.0,15.0,14.0
-M_carteira_corretagem_a36000,Graham · venda no V_base,24.0,11.0,13.0,13.0
+M_carteira_corretagem_a36000,Graham · venda no V_base,24.0,11.0,13.0,14.0
 M_carteira_corretagem_a36000,Aleatório A x CDI,24.0,11.0,,
 M_carteira_corretagem_a36000,Aleatório A x Ibovespa,24.0,,12.0,
 Q_nenhum_corretagem_a60000,Lucro residual · venda no V_base,24.0,14.0,10.0,15.0
-Q_nenhum_corretagem_a60000,Lucro residual · venda no V_otim,24.0,14.0,10.0,13.0
+Q_nenhum_corretagem_a60000,Lucro residual · venda no V_otim,24.0,14.0,10.0,12.0
 Q_nenhum_corretagem_a60000,Gordon · venda no V_base,24.0,17.0,13.0,14.0
 Q_nenhum_corretagem_a60000,Gordon · venda no V_otim,24.0,17.0,13.0,14.0
 Q_nenhum_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,13.0,16.0,18.0
-Q_nenhum_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,15.0
-Q_nenhum_corretagem_a60000,EPV · venda no V_base,24.0,12.0,16.0,16.0
+Q_nenhum_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,12.0,13.0,16.0
+Q_nenhum_corretagem_a60000,EPV · venda no V_base,24.0,12.0,16.0,17.0
 Q_nenhum_corretagem_a60000,EPV · venda no V_otim,24.0,11.0,11.0,15.0
 Q_nenhum_corretagem_a60000,Bazin · venda no V_base,24.0,9.0,9.0,14.0
-Q_nenhum_corretagem_a60000,Graham · venda no V_base,24.0,11.0,8.0,11.0
+Q_nenhum_corretagem_a60000,Graham · venda no V_base,24.0,11.0,9.0,12.0
 Q_nenhum_corretagem_a60000,Aleatório A x CDI,24.0,10.0,,
 Q_nenhum_corretagem_a60000,Aleatório A x Ibovespa,24.0,,10.0,
 Q_acao_corretagem_a60000,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
-Q_acao_corretagem_a60000,Lucro residual · venda no V_otim,24.0,14.0,11.0,11.0
+Q_acao_corretagem_a60000,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_acao_corretagem_a60000,Gordon · venda no V_base,24.0,17.0,14.0,13.0
 Q_acao_corretagem_a60000,Gordon · venda no V_otim,24.0,17.0,14.0,13.0
-Q_acao_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,18.0
-Q_acao_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,16.0
-Q_acao_corretagem_a60000,EPV · venda no V_base,24.0,14.0,16.0,15.0
+Q_acao_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,17.0
+Q_acao_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
+Q_acao_corretagem_a60000,EPV · venda no V_base,24.0,14.0,17.0,16.0
 Q_acao_corretagem_a60000,EPV · venda no V_otim,24.0,13.0,13.0,14.0
 Q_acao_corretagem_a60000,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-Q_acao_corretagem_a60000,Graham · venda no V_base,24.0,12.0,12.0,12.0
+Q_acao_corretagem_a60000,Graham · venda no V_base,24.0,12.0,11.0,12.0
 Q_acao_corretagem_a60000,Aleatório A x CDI,24.0,11.0,,
 Q_acao_corretagem_a60000,Aleatório A x Ibovespa,24.0,,13.0,
 Q_carteira_corretagem_a60000,Lucro residual · venda no V_base,24.0,14.0,11.0,14.0
-Q_carteira_corretagem_a60000,Lucro residual · venda no V_otim,24.0,14.0,10.0,12.0
+Q_carteira_corretagem_a60000,Lucro residual · venda no V_otim,24.0,14.0,10.0,11.0
 Q_carteira_corretagem_a60000,Gordon · venda no V_base,24.0,17.0,14.0,14.0
 Q_carteira_corretagem_a60000,Gordon · venda no V_otim,24.0,17.0,14.0,14.0
-Q_carteira_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,15.0,18.0,16.0
-Q_carteira_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
-Q_carteira_corretagem_a60000,EPV · venda no V_base,24.0,14.0,17.0,16.0
+Q_carteira_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,15.0,17.0,18.0
+Q_carteira_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,14.0,15.0,17.0
+Q_carteira_corretagem_a60000,EPV · venda no V_base,24.0,14.0,18.0,17.0
 Q_carteira_corretagem_a60000,EPV · venda no V_otim,24.0,14.0,13.0,15.0
 Q_carteira_corretagem_a60000,Bazin · venda no V_base,24.0,14.0,15.0,15.0
-Q_carteira_corretagem_a60000,Graham · venda no V_base,24.0,12.0,13.0,13.0
+Q_carteira_corretagem_a60000,Graham · venda no V_base,24.0,12.0,11.0,12.0
 Q_carteira_corretagem_a60000,Aleatório A x CDI,24.0,11.0,,
 Q_carteira_corretagem_a60000,Aleatório A x Ibovespa,24.0,,14.0,
 M_nenhum_corretagem_a60000,Lucro residual · venda no V_base,24.0,8.0,10.0,14.0
-M_nenhum_corretagem_a60000,Lucro residual · venda no V_otim,24.0,9.0,11.0,13.0
+M_nenhum_corretagem_a60000,Lucro residual · venda no V_otim,24.0,9.0,10.0,13.0
 M_nenhum_corretagem_a60000,Gordon · venda no V_base,24.0,19.0,15.0,15.0
 M_nenhum_corretagem_a60000,Gordon · venda no V_otim,24.0,18.0,14.0,15.0
-M_nenhum_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,15.0,15.0,15.0
+M_nenhum_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,14.0,15.0,15.0
 M_nenhum_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,12.0,14.0,16.0
 M_nenhum_corretagem_a60000,EPV · venda no V_base,24.0,12.0,14.0,17.0
-M_nenhum_corretagem_a60000,EPV · venda no V_otim,24.0,12.0,12.0,15.0
+M_nenhum_corretagem_a60000,EPV · venda no V_otim,24.0,11.0,14.0,17.0
 M_nenhum_corretagem_a60000,Bazin · venda no V_base,24.0,8.0,10.0,14.0
-M_nenhum_corretagem_a60000,Graham · venda no V_base,24.0,9.0,13.0,14.0
+M_nenhum_corretagem_a60000,Graham · venda no V_base,24.0,11.0,13.0,14.0
 M_nenhum_corretagem_a60000,Aleatório A x CDI,24.0,9.0,,
 M_nenhum_corretagem_a60000,Aleatório A x Ibovespa,24.0,,9.0,
 M_acao_corretagem_a60000,Lucro residual · venda no V_base,24.0,10.0,13.0,11.0
-M_acao_corretagem_a60000,Lucro residual · venda no V_otim,24.0,11.0,11.0,10.0
+M_acao_corretagem_a60000,Lucro residual · venda no V_otim,24.0,9.0,11.0,10.0
 M_acao_corretagem_a60000,Gordon · venda no V_base,24.0,19.0,16.0,14.0
 M_acao_corretagem_a60000,Gordon · venda no V_otim,24.0,18.0,15.0,14.0
 M_acao_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,16.0,15.0,17.0
 M_acao_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,13.0,14.0,16.0
 M_acao_corretagem_a60000,EPV · venda no V_base,24.0,14.0,16.0,17.0
-M_acao_corretagem_a60000,EPV · venda no V_otim,24.0,14.0,15.0,17.0
+M_acao_corretagem_a60000,EPV · venda no V_otim,24.0,14.0,18.0,18.0
 M_acao_corretagem_a60000,Bazin · venda no V_base,24.0,14.0,14.0,14.0
-M_acao_corretagem_a60000,Graham · venda no V_base,24.0,11.0,14.0,14.0
+M_acao_corretagem_a60000,Graham · venda no V_base,24.0,11.0,16.0,13.0
 M_acao_corretagem_a60000,Aleatório A x CDI,24.0,10.0,,
 M_acao_corretagem_a60000,Aleatório A x Ibovespa,24.0,,14.0,
-M_carteira_corretagem_a60000,Lucro residual · venda no V_base,24.0,11.0,12.0,12.0
-M_carteira_corretagem_a60000,Lucro residual · venda no V_otim,24.0,11.0,11.0,11.0
+M_carteira_corretagem_a60000,Lucro residual · venda no V_base,24.0,10.0,12.0,12.0
+M_carteira_corretagem_a60000,Lucro residual · venda no V_otim,24.0,9.0,10.0,11.0
 M_carteira_corretagem_a60000,Gordon · venda no V_base,24.0,19.0,16.0,13.0
 M_carteira_corretagem_a60000,Gordon · venda no V_otim,24.0,18.0,16.0,13.0
 M_carteira_corretagem_a60000,DCF (value drivers) · venda no V_base,24.0,16.0,16.0,16.0
 M_carteira_corretagem_a60000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,16.0
 M_carteira_corretagem_a60000,EPV · venda no V_base,24.0,14.0,16.0,16.0
-M_carteira_corretagem_a60000,EPV · venda no V_otim,24.0,14.0,14.0,15.0
+M_carteira_corretagem_a60000,EPV · venda no V_otim,24.0,13.0,16.0,18.0
 M_carteira_corretagem_a60000,Bazin · venda no V_base,24.0,13.0,15.0,14.0
-M_carteira_corretagem_a60000,Graham · venda no V_base,24.0,12.0,13.0,13.0
+M_carteira_corretagem_a60000,Graham · venda no V_base,24.0,12.0,13.0,14.0
 M_carteira_corretagem_a60000,Aleatório A x CDI,24.0,11.0,,
 M_carteira_corretagem_a60000,Aleatório A x Ibovespa,24.0,,12.0,
