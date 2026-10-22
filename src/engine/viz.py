@@ -387,9 +387,9 @@ def salvar_graficos_estudo(res, destino) -> list:
     gravados = []
     vit = estudo.tabela_vitorias_blocos(res)
     # no H (nº224), o caixa espelhado de cada variante e o E/F/G rodados na janela ficam fora dos gráficos (estão nas
-    # tabelas); no I (nº230, nº232), também o núcleo do H e o H_ord
+    # tabelas); no I (nº230, nº232), também o núcleo do H e o H_ord; no J (nº244), também o I
     fora = (estudo.FAMILIA_REFERENCIA_CX, estudo.FAMILIA_REFERENCIA_QUANT, estudo.FAMILIA_REFERENCIA_H,
-            estudo.FAMILIA_REFERENCIA_H_ORD)
+            estudo.FAMILIA_REFERENCIA_H_ORD, estudo.FAMILIA_REFERENCIA_I)
     chaves = [v.chave for v in res.simuladas() if v.familia not in fora]
     for nome in res.nomes_cenarios():
         fig, ax = plt.subplots(figsize=(11, 5.5))
