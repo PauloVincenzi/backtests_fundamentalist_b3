@@ -19231,3 +19231,603 @@ Nada muda os vereditos acima.
   para 57%. É a medida descritiva do efeito da nº231.
 - **CX, CDI e Ibovespa no principal**: as `CX` rendem de 10,7% a 11,1%; o CDI investível, 11,41%; o Ibovespa, 9,42%.
 - O I fica perto da expectativa da nº233: excesso pequeno e sem significância.
+
+## Sessão 29 (21/10/2026) — correção point-in-time das pendências da nº235 e desenho do estudo J (qualidade)
+
+**Prompt do usuário (resumo)**: com o I implementado e exportado, o próximo estudo do roteiro (nº201) é o J, quality
+investing testado isoladamente (qualidade sem olhar preço). Etapas, em ordem:
+1. fechar as pendências 2 e 3 da nº235 (data de decisão da base final e premissas no calendário do CDI), com testes
+   (decisão no último pregão; nenhum fundamento nem premissa posterior; perturbação em 3 datas), a medição sem retorno
+   do que muda por estudo e a regra de reexportação registrada antes de reexportar;
+2. literatura de quality investing (subagente L);
+3. medição dos fundamentos do F-score e do QMJ, sem retorno (subagente M);
+4. análise escrita, sem retorno: qualidade absoluta, relativa ou híbrida;
+5. proposta de desenho do J (só documentação), com parada para a confirmação do usuário.
+
+Regras do prompt: R1 o caminho que mais evita sobreajuste (o registrado prevalece; definição, sinal e peso da
+literatura; no máximo 1 sensibilidade; nada por retorno); R2 pesos da literatura (F-score = soma simples dos 9 sinais;
+QMJ = média simples dos 4 componentes e, dentro de cada um, dos indicadores do artigo); R3 point-in-time estrito; R4
+ninguém abre retorno de nenhum estudo até o desenho do J ser confirmado; R5 reaproveitar e todo bug com teste.
+
+**R4 nesta sessão**: nem o Claude nem os subagentes abriram `results/`, `interface.html`, `results/dados/` nem as
+entradas do `DECISOES.md` com resultados (nº223, nº226, nº228, nº229, nº236, nº238). As medições abaixo comparam só
+datas, insumos, contagens e as listas de compras e vendas das trajetórias, sem nenhum valor de carteira.
+
+### Decisão nº239 — Data de decisão no último pregão na base final e nas premissas de mercado (fecha as pendências 2 e 3 da nº235); medição sem retorno e regra de reexportação (registrada antes de reexportar)
+
+**Os dois bugs** (de point-in-time, não de parâmetro; o usuário concordou com as duas correções no prompt):
+1. **Base final**: o `_consolidar_dados` decidia no último dia seg-sex do mês (`BMonthEnd`). Em 38 dos 360 meses de
+   1996–2025 esse dia é depois do último pregão da B3: os 30 dezembros e 8 feriados no fim do mês (2002-03, 2006-02,
+   2013-03, 2017-02, 2018-03, 2018-05, 2022-02, 2024-03). Um balanço (ou uma quantidade de ações) divulgado entre o
+   último pregão e esse dia entrava na decisão de um fechamento anterior à divulgação.
+2. **Premissas de mercado**: o `_extrair_series_macro_economatica` decidia no último dia útil do CDI, que cai depois do
+   último pregão nos 30 dezembros. Entravam: o Focus publicado nesse intervalo (g e IPCA esperado; a D8 da nº235), a
+   taxa mensal da NTN-B de dezembro (a do último dia útil do CDI, 31/12) e a Selic acumulada até 31/12 (no juro real
+   por Selic, até 2003).
+
+**Correção** (o mínimo necessário nos dois notebooks do pipeline; o usuário autorizou mexer neles):
+- **Calendário**: o último pregão de cada mês é o último dia com o Ibovespa na extração das séries macro
+  (`series_macro_longo.parquet`, nº216), o mesmo de `valor_justo.ultimo_pregao_por_mes` (nº235) e igual ao último dia
+  com negócio no COTAHIST em todos os 360 meses (conferido no teste (a)).
+- `_consolidar_dados.ipynb`:
+  - `carregar_pregoes` (novo) lê o calendário e grava a fonte e o sha no manifest (`fontes.calendario_pregoes`);
+  - `data_decisao(meses, pregoes)` dá o último pregão e trava mês sem pregão;
+  - `_ordinal_primeiro_uso` (a idade `MESES_REPLICADO`) usa o mesmo calendário; o calendário passa por `montar_alvo`,
+    `idade_em_meses`, `bloco_fundamentos`, `bloco_quantidade` e `consolidar`;
+  - a auditoria confere `DATA_DECISAO` = último pregão em toda linha e registra os 38 meses;
+  - autoteste novo (item 8): 31/12/2020 sem pregão, decisão em 30/12, o balanço divulgado em 30/12 entra só em janeiro;
+  - markdown da data de decisão reescrito no estado atual.
+- `_extrair_series_macro_economatica.ipynb`:
+  - `calendario_pregoes` (novo): a data da decisão é o último pregão (`datas_decisao` sobre o calendário dos pregões);
+  - **Focus** (g e IPCA esperado): o já publicado até o pregão (a regra da semana seguinte continua no calendário do
+    CDI, que é o do BCB);
+  - **NTN-B**: a taxa mensal é a do último dia útil do CDI no mês; quando ele é depois do pregão (todo dezembro), vale
+    a taxa do mês anterior, com o prazo contado da decisão (coluna nova `ntnb_mes_taxa`). A regra é a do prompt ("se a
+    do mês sair depois, use a anterior"); não há NTN-B diária na extração;
+  - **Selic do juro real**: `taxa_ate_decisao` (nova) acumula o índice entre a decisão do mês anterior e a deste
+    (coluna nova `selic_ate_decisao`); as colunas `selic` e `cdi` do mês ficam como estavam (descritivas, não decidem);
+  - IPCA realizado (dia 15 do mês seguinte) e beta: não mudam;
+  - autotestes novos (regras e extração sintética com um 31/12 sem pregão); markdown das regras atualizado.
+- **Motor**: nada muda no cálculo. `valor_justo.datas_de_decisao` já decidia no último pregão (nº235); agora as três
+  datas coincidem e a guarda `quantidade_ja_divulgada` não tira mais nenhuma linha (docstrings atualizadas em
+  `valor_justo.py` e `data_io.py`).
+- `data/` regravado com os dois notebooks executados inteiros (nbconvert): base final sha `0463d5356819` (42.960
+  linhas × 376 colunas); premissas com 2 colunas a mais; `series_macro_longo` e `beta_mensal` idênticos aos de antes.
+  Cópia dos arquivos antigos no scratchpad da sessão (fora do repositório).
+
+**Testes** (`src/tests/test_point_in_time_decisao.py`, 15; R5: cada um falha no código ou no dado de antes):
+- sem dados (2): a consolidação sintética decide em 30/12/2020 e o balanço de 30/12 entra em janeiro; as premissas
+  sintéticas decidem em 30/12/2004, com a NTN-B de novembro e a Selic até 30/12;
+- **(a)** a data de decisão da base final, das premissas e do valor justo é o último pregão do COTAHIST em todos os
+  360 meses de 1996–2025 (no dado antigo: falha nos 38 meses);
+- **(b)** nenhuma `DEM__DATA_DISPONIVEL` nem `QTD__DATA_DISPONIVEL` no pregão da decisão ou depois, e a data de cada
+  linha é a do balanço de origem (no dado antigo: 210 linhas falham);
+- **(c)** Focus (g e IPCA esperado) publicado até o pregão; IPCA de referência divulgado até o pregão; a taxa da NTN-B
+  usada tem data até o pregão (só em dezembro é a do mês anterior); a Selic do juro real refeita à mão só até o pregão
+  (no dado antigo: falha no g);
+- **(d)** perturbação em **2007-12** (pregão 28/12), **2013-03** (Sexta-Feira Santa em 29/03) e **2021-09**:
+  - pipeline das premissas: todo dado emitido depois do pregão de t trocado (CDI, Selic e Ibovespa diários, NTN-B,
+    IPCA, Focus) não muda nenhuma premissa que decide até t;
+  - pipeline da base final (sobre as empresas com divulgação entre o pregão e o último dia seg-sex dos cortes e mais
+    40): demonstrativos, indicadores financeiros e quantidade divulgados no pregão ou depois, proventos com data-ex
+    depois e cotações e indicadores de mercado dos meses seguintes trocados não mudam nenhuma coluna da base até t;
+  - motor: a base dos meses depois de t, os demonstrativos divulgados no pregão de t ou depois e o mercado depois de t
+    trocados não mudam as 8 métricas, o timing do D nem as compras, vendas e posições do D, do E, do F e do G até t;
+  - o H e o I já têm a perturbação do motor no `test_vieses_i.py` (nº235);
+- a reprodução das premissas gravadas pelo código atual (a extração rodou no código corrigido);
+- `test_valor_justo_dados.py`: os meses com a data da base diferente da do valor justo passam de 33 para 0.
+- Suíte rápida (`-m "not dados"`): 250 passam. Suíte inteira (`pytest -q`, com o `data/` regravado e o `results/`
+  de antes): 592 passam e 1 é pulado — a reprodução do diagnóstico da nº230, que só roda com a base daquela medição
+  (sha `d42b6fb45bf6`); 20 min.
+
+**Medição sem retorno (1.4)**: base e premissas atuais × corrigidas, no mesmo código; decisões das trajetórias
+ilustrativas (a semente base) de todas as variantes e réguas de cada estudo, nos cenários `Q_carteira_corretagem_a12000`
+e `M_carteira_corretagem_a12000`, N = 10 (as decisões não dependem do dividendo nem do aporte; nas réguas aleatórias,
+uma simulação). "Dif." conta compras (ticker × rodada) e vendas que existem só numa das duas trajetórias.
+
+| Estudo | Usa o que mudou? | Empresa-mês com insumo diferente | Q: compras dif. / total; vendas dif. / total | M: idem | 1ª rodada diferente |
+|---|---|---|---|---|---|
+| A | não (universo e mercado iguais) | 0 | 0 / 2.320; 0 / 0 | 0 / 6.960; 0 | — |
+| B | não (universo, setor e mercado iguais) | 0 | 0 / 8.386; 0 | 0 / 25.181; 0 | — |
+| C | não (os buckets de DY vêm do mercado; iguais) | 0 nos buckets | 0 / 3.444; 0 | 0 / 10.332; 0 | — |
+| D | sim (P/L da base, no spread) | 170 no P/L; timing igual em todos os meses | 0 / 2.020; 0 | 0 / 6.120; 0 | — |
+| E | sim (as 8 métricas da base) | 956 de 37.977 (em 9 meses) | 80 / 9.873; 0 / 0 | 88 / 29.586; 0 | 2001-12 |
+| F | sim | 956 | 80 / 9.873; 73 / 2.490 | 88 / 29.586; 81 / 3.912 | 2001-12 |
+| G | sim (e o F dentro dele) | 956 | 205 / 18.603; 147 / 3.814 | 403 / 55.863; 152 / 5.419 | 2001-12 |
+| H | sim (premissas de dezembro, as métricas do E/F/G dentro dele) | valor justo: 2.681 de 36.988 (LR 2.654, Gordon 1.543, DCF 1.663, EPV 1.680, Graham 85, Bazin 0) | 5.153 / 38.367; 786 / 5.981 | 8.630 / 110.857; 663 / 7.738 | 2001-12 |
+| I | sim (premissas de dezembro) | 2.681; candidatas: 11 (com confiança) e 13 (sem) | 3.274 / 8.711; 641 / 1.631 | 9.391 / 26.027; 741 / 2.015 | 2008-12 (variantes) |
+
+- Na base final: **285 empresa-mês** de 42.960 com algum fundamento ou quantidade diferente, em 13 meses (2001-12: 47,
+  2005-12: 71, 2007-12: 99, 2011-12: 7, 2012-12: 14, 2013-03: 5, 2016-12: 7, 2017-02: 5, 2018-03: 4, 2018-12: 4,
+  2022-02: 3, 2022-12: 13, 2024-03: 6); 210 com outro balanço (DEM/IFIN) e 88 com outra quantidade vigente. Em 2001-12,
+  2005-12 e 2007-12 o grosso é a quantidade (o fallback do ITR de setembro, +90 dias, cai em 28–29/12).
+- Nas premissas (1996–2025): data de decisão em 30 dezembros; **juro real** em 38 meses — os 22 dezembros da NTN-B
+  (2004–2025; a maior diferença em 2008-12, +1,17 pp, a de novembro) e 16 meses de dezembro e janeiro da Selic
+  (1996–2003); **IPCA esperado** em 4 dezembros (2001, 2007, 2012, 2018); **g de longo prazo em nenhum mês** (o Focus
+  usado muda nos mesmos 4 dezembros, com o mesmo valor ou o teto).
+- Nas variantes determinísticas a diferença é pequena (o I principal: 7 compras e 4 vendas de diferença no Q); nas
+  réguas aleatórias (CX, ROT) ela é grande porque o sorteio diverge a partir da 1ª rodada diferente. Nenhum número de
+  retorno foi lido.
+
+**Regra de reexportação (1.5), registrada antes de reexportar**:
+- todos os estudos que usam o que mudou — **D, E, F, G, H e I** — são reexportados com o código e o dado corrigidos,
+  por correção de bug, sem depender de quanto o resultado muda; ninguém olha a diferença de retorno para decidir;
+- **A, B e C** não usam nada do que mudou (insumos e decisões idênticos); o resultado deles sairia igual, só com o sha
+  da base nova no `config_usado.json`. Recomendação: reexportar também, para que toda a exportação tenha a mesma base
+  (a `conferir_exportacao.py` exige um sha só); fica a critério do usuário;
+- os comandos entram na entrega final (Etapa 6), na ordem: a reexportação, a exportação do J, a auditoria, a suíte e os
+  notebooks;
+- os resultados de antes ficam no git (commits da nº228 e da nº238) como estão; a leitura das hipóteses das nº236 e
+  nº238 vale para a exportação de antes e, se o usuário quiser, é refeita sobre a nova pelo mesmo critério, sem mudar
+  critério nenhum.
+
+**Pendentes da nº235 que continuam pendentes** (não fazem parte desta correção): os 3 olhares adiante já registrados
+(classe irmã na saída, nº180; guarda da série ajustada com o evento de t+1, nº172; cadastro de hoje).
+
+### Decisão nº240 — Literatura de quality investing para o J (subagente L; descritiva)
+
+`references/LITERATURA_ESTUDOS.md` ganha a seção "Estudo J — qualidade" (J.a–J.f; o título passa a cobrir H, I e J).
+Nada nela é especificação. O que o desenho do J usa:
+- **Piotroski (2000)**: 9 sinais binários, cada um contra zero ou contra o próprio ano anterior — **absoluto** por
+  construção (nota 3 do artigo); soma simples; "high" = **F de 8 ou 9**, "low" = 0 ou 1; aplicado **só no quintil de
+  maior BM** (a amostra é relativa e usa preço); formação no 5º mês depois do exercício; ΔTURN com o denominador
+  ambíguo no artigo (ativo do início do ano no texto, médio na Tabela 1). Adaptações brasileiras publicadas afrouxam
+  o corte para 7–9.
+- **QMJ (AFP)**: **relativo** por construção (rank → z no corte transversal, todo mês; média dos z disponíveis).
+  - A versão **publicada (2019)** tem **3** componentes, Quality = z(Profitability + Growth + Safety); o payout (EISS,
+    DISS, NPOP) só aparece no working paper de 2013 e como definição alternativa do apêndice de 2019
+    (`Quality_alt`, Tabela 23, "all our results are robust").
+  - Indicadores de 2019: rentabilidade (GPOA, ROE, ROA, CFOA, GMAR, ACC = −(ΔWC − DP)/AT); crescimento de 5 anos em
+    lucro **residual** por ação (desconta rf × ativo ou PL defasado); segurança (−β do BAB, LEV, −O, Z, EVOL); o IVOL e
+    o crescimento dos accruals eram de 2013 e saíram.
+  - Usa preço no β, no O (ADJASSET com ME) e no Z (ME/AT); não exclui financeiras explicitamente.
+- Novy-Marx (GP/A), Sloan (accruals), Fama & French (RMW/CMA): relativos; financeiras excluídas.
+- Graham defensivo: absolutos; 1–5 de qualidade, 6–7 de preço (livro não lido; critérios pela fonte secundária).
+- Altman: Z original com cortes 1,81 e 2,675 e preço no X4; **Z''** (não industriais e emergentes) com PL contábil,
+  sem preço. Ohlson: coeficientes conferidos só na reprodução de AFP.
+- **Magnitudes** (da literatura): a maior parte do spread vem de evitar o junk — o lado comprado é ~⅓ no Piotroski e
+  ~31–44% no QMJ (decis dos EUA); depois de custos, o F-score americano em todo o universo é nulo (Novy-Marx &
+  Velikov); no Brasil, o decil de maior qualidade tem alfa (Bortoluzzo et al., 2021), mas o QMJ como fator não é
+  significante (Bortoluzzo et al.; Martins, 2021).
+- Propostas futuras 18–24 da seção J.e, todas "não aplicada".
+
+### Decisão nº241 — Medição dos fundamentos do F-score e do QMJ (subagente M; medição de dado, sem retorno)
+
+Universo NEFIN (1 classe por empresa, 1997–2025; 37.977 empresa-mês, 34.560 não financeiras); exercícios anuais pelo
+`valor_justo._janela` (point-in-time pela `DATA_DISPONIVEL`, estritamente antes do último pregão); cobertura = fração
+das empresa-mês do universo em que o indicador é calculável. "lit" = insumo do artigo; "sub" = com o substituto onde
+falta. Scripts e CSVs no scratchpad da sessão (`M/`), fora do repositório.
+
+**Início viável** (1º ano com ≥ 70% e ≥ 80% das empresa-mês não financeiras calculáveis; entre parênteses, o ano a
+partir do qual fica acima até 2025):
+
+| Medida | Versão | ≥ 70% | ≥ 80% |
+|---|---|---|---|
+| F-score (9 sinais) | lit (CFO da DFC) | 2009 (2009) | 2010 (2023) |
+| F-score (9 sinais) | sub (CFO pelo balanço antes da DFC) | 2002 (2009) | 2003 (2010) |
+| Rentabilidade (6) | sub (caixa = dívida bruta − dívida líquida) | 2001 (2001) | 2003 (2003) |
+| Crescimento de 5 anos (5) | sub | 2014 (2023) | 2017 (2025) |
+| Segurança (com BAB e EVOL) | sub (lucros retidos ≈ PL − capital) | 2003 (2024) | 2004 (2025) |
+| Payout (3) | lit | 2004 (2013) | 2015 (2024) |
+| QMJ (os 4) | sub | 2015 (2025) | nunca |
+
+- O limite não é coluna: é o **histórico curto** das empresas que abriram capital em 2004–07 e 2020–21 (o crescimento
+  pede 6 exercícios; o EVOL e o NPOP, 5; o beta de 60 meses, ~56 meses de preço).
+- **Sem dado**: lucros retidos (Altman; existem no Add-in como "Lucros acumulados"/"Reserva de lucros", não
+  extraídos), IR a pagar (o ΔWC fica sem ele), ações preferenciais no sentido americano (não existem).
+- **Caixa**: `Cash&EqCa` só desde o exercício de 2010; dívida bruta − dívida líquida é igual ao `ChSTIn` (caixa +
+  aplicações) antes de 2010 e difere 21% do `Cash&EqCa` depois (confirma a nº216): é uma série contínua de "caixa +
+  aplicações", o conceito do CHE da Compustat usado por AFP.
+- **CFO antes da DFC** (1ª em 2004; ≥ 90% desde 2009): o substituto pelo balanço tem erro mediano de 40% e troca o
+  sinal F4 em 23% dos casos.
+- **Correção de um lembrete**: no exercício anual, D&A, capex e EBITDA cobrem 74–95% desde 1997 (pela DOAR); o
+  "EBITDA só desde ~2008" da nº216 vale para o TTM trimestral da base final.
+- **Financeiras**: bancos (2–11 por mês) não têm receita, CPV, circulante (com o IFRS) nem dívida bruta: F5, F8, F9,
+  GPOA, GMAR, CFOA, ACC, LEV, Z e DISS nunca calculáveis; seguradoras (só BBSE3 e IRBR3 pelo `Format`, desde 2014) sem
+  receita nem dívida; holdings calculáveis como não financeiras. Achado: PSSA3, SULA11, CXSE3 (seguradoras pelo NAICS),
+  B3SA3 e outras 6 têm `Format` Ind&ComBr e entram como não financeiras pela regra do H (1.015 empresa-mês).
+- **Tamanho do corte transversal** (empresas por mês, total / não financeiras): 11/9 em 1997, 39/33 em 2001, 62/57 em
+  2005, 138/125 em 2008, 135/124 em 2015, 239/220 em 2022, 193/177 em 2025.
+- **F-score (sub, junho, não financeiras)**: F ≥ 8 em 0–27 empresas por ano (2015–2025: 3–27); F ≥ 7 em 2–56; F ≤ 1
+  em 0–4. A mediana do score fica entre 5 e 7.
+- **Achados de dado**: 190 exercícios anuais divulgados mais de 365 dias depois do balanço (reapresentações e
+  históricos anteriores à abertura de capital); **CAML3** com o exercício "de dezembro" divulgado 7–14 dias depois de
+  31/12 de 2017 a 2024 (o ano fiscal da Camil fecha em fevereiro: parece o trimestre de novembro rotulado como 31/12);
+  PL ≤ 0 em 283 exercícios e receita ≤ 0 em 101 de não financeiras.
+
+### Decisão nº242 — Qualidade absoluta, relativa ou híbrida: análise anterior a qualquer resultado do J
+
+Análise escrita sem nenhum retorno, a partir das nº195, nº201 e nº202 (ponto 8), da literatura (nº240) e da medição
+(nº241). O J nunca rodou.
+
+**As três opções**:
+- **(A) Absoluta**: a empresa é aprovada pela própria situação (F-score ≥ o corte do artigo; cada indicador do QMJ
+  contra um limite econômico); pode aprovar zero empresas, e então o dinheiro fica no CDI.
+- **(B) Relativa**: a empresa é de qualidade se está no topo do corte transversal do mês (rank/z do QMJ, top N ou top
+  fração); sempre há empresas.
+- **(C) Híbrida**: aprovação absoluta e o relativo só para ordenar as aprovadas quando há mais que N.
+
+| Critério | (A) Absoluta | (B) Relativa | (C) Híbrida |
+|---|---|---|---|
+| 1. Coerência com a nº195 ("empresa boa em termos absolutos" × "melhor que as outras do mês") | é a pergunta da nº195 e da nº201 ("critérios absolutos por empresa"); caixa quando nada passa, como H e I | responde "melhor que as outras"; é a forma quant da nº195 (top N obrigatório) | a aprovação responde à pergunta absoluta; a ordem volta a usar a posição relativa |
+| 2. Fidelidade à literatura | F-score intacto (é absoluto, nota 3 de Piotroski; o corte 8–9 é do artigo); o QMJ precisa de tradução (não existe QMJ absoluto) | QMJ intacto; o F-score vira ranking (o artigo usa grupos absolutos 8–9 e 0–1, e chama o RANK-SCORE de menos eficiente) | igual à A na aprovação; a ordem pelo z do QMJ é do artigo |
+| 3. Crise ou regime ruim | com o mercado inteiro deteriorado, poucas aprovam e o resto fica no CDI | compra as "menos piores": um mercado inteiro em queda de qualidade ainda dá um top N | como a A |
+| 4. Universo pequeno (9–37 não financeiras até 2002; ~60 em 2005) | o score de cada empresa não depende das outras | ranks e z-scores com 30–40 empresas são ruidosos; um percentil muda com a entrada de 1 empresa | a ordem herda o ruído, só quando há mais aprovadas que N |
+| 5. Setores | limite único para todas (premissas macro nunca setoriais, nº204); limites no zero (lucro, caixa, variação) pesam pouco por setor; alavancagem e margem têm níveis setoriais | o corte transversal mistura setores do mesmo jeito (AFP não neutralizam setor) | como a A |
+| 6. Parâmetros livres e risco de sobreajuste | um limite por indicador: para o F-score nenhum novo (o do artigo); no QMJ, só os limites naturais (zero, β = 1, a probabilidade de 50% do logit, o corte de Altman, ke de mercado) — os indicadores sem limite natural ficam de fora ou são trocados pelo critério absoluto já registrado (nº201) | a fração do topo (30% de AFP) ou N; poucos números, mas todos relativos | os da A mais a escolha do score de ordenação |
+| 7. Consequência para o K | o K vira "o I só entre as aprovadas": portão de qualidade absoluto + margem do I para ordenar, a mesma forma do H e do I | o portão do K passaria a depender da composição do mês (a mesma empresa aprovada ou não conforme as outras) | o K precisa de uma ordem só (a margem); a ordem por qualidade do J não serviria ao K |
+| 8. Réguas e comparação com o quant | o J fica fundamentalista (pode ficar em caixa); a régua é o aleatório com a mesma mecânica | o J vira um quant de fator qualidade, irmão do E/F/G (top N por métrica) | intermediário |
+| 9. Point-in-time | a aprovação usa só o dado da empresa até a decisão | também point-in-time, mas a nota muda com a entrada e a saída de empresas do universo (NEFIN anual, ondas de IPO de 2004–07 e 2020–21 sem histórico) — a mesma empresa, com o mesmo balanço, muda de "qualidade" sem mudar nada nela | só na ordem |
+
+**Recomendação: (A) absoluta**, com o sorteio entre as aprovadas (nº243, ponto 5.3) — que dispensa a ordem e faz da
+(C) a mesma coisa que a (A) dentro do J. Argumento:
+- é a pergunta que o usuário fez (nº195, nº201, nº202 ponto 8) e a forma do H e do I (decisão absoluta, caixa no CDI);
+- o F-score é absoluto no artigo: a (A) é a única opção que o usa como publicado;
+- a (B) trocaria a pergunta fundamentalista pela quant e deixaria o J indistinguível de um E/F/G de qualidade;
+- com o universo de 9–60 empresas até 2005 e as ondas de IPO, o relativo mede a composição do universo tanto quanto a
+  empresa;
+- deixa o K coerente com H e I: portão absoluto de qualidade (o do J, sem mudança) e a margem do I para ordenar.
+
+**O que cada medida vira sob (A)**:
+- **F-score**: o do artigo — 9 sinais binários, soma simples; **aprovada com F ≥ 8** (o "high" de Piotroski).
+  Adaptação registrada: aplicado a todas as empresas avaliáveis, não só ao quintil de maior BM (o J não olha preço; a
+  literatura fora de valor é mista — Walkshäusl, 2020, positiva; Novy-Marx & Velikov, nula depois de custos).
+- **QMJ**: não existe versão absoluta; vira uma **tradução declarada**: os indicadores e os componentes de AFP, cada
+  indicador binário contra o seu limite econômico natural, a média simples dentro do componente (R2) e entre os
+  componentes (R2), aprovada com a média acima de ½ (mais sinais bons que ruins, o ponto neutro de uma média de
+  sinais binários, como o z = 0 é o ponto neutro do z-score). O resultado não é "o QMJ de AFP" e é reportado como
+  "QMJ traduzido (absoluto)". O custo da tradução: perde-se a intensidade (só o sinal conta) e 2 indicadores sem limite
+  natural (LEV, EVOL) são trocados ou saem (nº243).
+- A alternativa (B) fica registrada como descartada antes de qualquer resultado; uma versão relativa do QMJ só entra por
+  decisão nova.
+
+### Decisão nº243 — Proposta de desenho do J (Etapa 5; documentação, NÃO congelada — aguarda a confirmação do usuário)
+
+Proposta sob a recomendação (A) da nº242. Nenhum valor foi escolhido por resultado (o J nunca rodou); as coberturas são
+as da nº241. O rascunho do método está em `cases/J_qualidade/METODO.md`. **Só vale depois da confirmação do usuário**;
+a especificação congelada será uma entrada nova.
+
+**5.1 — As 6 estratégias** (nenhuma além delas):
+
+| Estratégia | Indicadores (binários: 1 = passa) | Aprovada |
+|---|---|---|
+| **F-score** (Piotroski, 2000) | ROA > 0; CFO > 0 (DFC); ΔROA > 0; CFO > lucro (ACCRUAL < 0); ΔLEVER < 0 (dívida de LP ÷ ativo médio); ΔLIQUID > 0; sem emissão de ações no ano (quantidade ajustada por evento, dez/dez); ΔMARGIN > 0; ΔTURN > 0 (receita ÷ ativo do início do ano, o texto do artigo) | soma ≥ 8, com os 9 sinais calculáveis |
+| **Rentabilidade** (AFP, 2019) | GPOA > 0; ROE > ke nominal (o ke do H, juro real + 5%, com o IPCA esperado); ROA > 0; CFOA > 0 (lucro + D&A − ΔWC − capex, pelo balanço, como no artigo); GMAR > 0; ACC ≥ 0 (−(ΔWC − D&A)/ativo: accrual ≤ 0) | média > ½ (≥ 4 de 6) |
+| **Crescimento** (AFP, 2019) | variação de 5 anos > 0 do lucro residual por ação de GPOA, ROE, ROA e CFOA (desconta rf × ativo ou PL defasado; rf = CDI anual do exercício, o equivalente do T-bill) e da margem bruta | média > ½ (≥ 3 de 5) |
+| **Segurança** (AFP, 2019) | β < 1 (o de 60 meses da Economatica, nº215; o β do mercado é 1); O-score < 0 (probabilidade de falência < 50% no logit de Ohlson, com o tamanho pelo ativo contábil deflacionado pelo IPCA, a forma original, sem preço); Z'' > 1,10 (Altman, versão para emergentes e não industriais, com o PL contábil, sem preço — o corte a conferir em Altman, 2000); estabilidade: prejuízo em no máximo 1 dos últimos 5 exercícios (o critério absoluto registrado na nº201, no lugar do EVOL); **LEV fora** (sem limite natural; a alavancagem já está no O e no Z'' com pesos e cortes da literatura) | média > ½ (≥ 3 de 4) |
+| **Payout** (AFP, 2019, `Quality_alt`) | EISS ≥ 0 (sem emissão líquida de ações no ano); DISS ≥ 0 (sem emissão líquida de dívida no ano); NPOP > 0 (5 anos) | média > ½ (≥ 2 de 3) |
+| **QMJ completo** | os 4 componentes acima | média simples das 4 médias > ½ |
+
+- **Os 4 componentes**: a R2 do usuário pede 4; a versão publicada tem 3 e o payout entra pela definição alternativa
+  do apêndice de 2019 (`Quality_alt`). Alternativa (não proposta): o QMJ publicado de 3 componentes.
+- **Armadilha do crescimento com rf nominal**: com a Selic caindo de ~19% (2005) para ~2% (2020), o desconto rf ×
+  ativo encolhe e o lucro residual "cresce" sem mudança na empresa; no ranking de AFP isso é comum a todas, mas no sinal
+  absoluto vira viés para cima. Fica como limitação declarada; a alternativa é o crescimento sem rf (a forma do working
+  paper de 2013), a decidir na confirmação.
+- **Avaliável**: todos os indicadores da estratégia calculáveis no mês (como Piotroski exige os 9); falta de dado =
+  não aprovada (na dúvida, não aprova). AFP fazem a média dos disponíveis — descartado por deixar a aprovação depender
+  de quais dados existem.
+- **Dado**: exercícios anuais de dezembro já divulgados (o `valor_justo._janela`), em R$ correntes de cada exercício
+  (razões não precisam de correção); quantidade ajustada por evento (a base do `_quantidade`).
+- **Adaptações ao dado brasileiro** (registradas):
+  - caixa = dívida bruta − dívida líquida em toda a janela (caixa + aplicações, o CHE de AFP; uma série só);
+  - ΔWC sem o IR a pagar (não extraído);
+  - lucros retidos do Z'': **proposta de extrair** "Lucros acumulados" + "Reserva de lucros" pelo Add-in (passo do
+    usuário); sem a extração, PL − capital social (alternativa);
+  - CFO do F-score pela DFC (o do artigo; sem substituto: a janela principal começa depois da DFC);
+  - β de 60 meses da Economatica no lugar do β diário de Frazzini & Pedersen (J.e, item 22);
+  - "lucro antes de itens extraordinários" = lucro líquido dos controladores (a diferença mediana para o lucro das
+    operações continuadas é 1%, nº241).
+- **Bancos e seguradoras**: não avaliáveis (os indicadores não existem para eles: sem receita, CPV, circulante, dívida
+  bruta); ficam no universo e no `A_ref`, fora do grupo avaliável. Critério próprio (nº201) fica como proposta futura:
+  a literatura conferida não tem F-score nem QMJ de banco, e inventar um seria parâmetro novo. **Holdings**: avaliáveis
+  como as não financeiras. A classificação é a do H (`Format`).
+
+**5.2 — Limites**: o do artigo quando existe (F ≥ 8); no QMJ, só limites naturais com argumento econômico — zero
+(lucro, caixa, accrual, variação, emissão), β = 1 (o mercado), o ponto de 50% do logit de Ohlson, o corte inferior da
+zona de Altman, o ke de mercado do H (nº224) para o ROE —, e ½ na média de sinais binários. Nada calibrado na amostra.
+
+**5.3 — O que o J faz com as aprovadas** (recomendação: **(a)**):
+- **(a) sortear até N = 10 entre as aprovadas**, 500 simulações (100 nos outros N), como o A no universo inteiro —
+  isola o efeito da qualidade: a única diferença para a régua é o grupo em que se sorteia;
+- (b) comprar todas em pesos iguais — descartada: o número de posições varia (3–27 com F ≥ 8), e a corretagem por
+  ordem com aporte pequeno (nº189, nº219) e o N = 10 de todos os estudos deixariam de ser comparáveis;
+- (c) ordenar pelo score e comprar as N melhores — descartada sob (A): reintroduz o relativo.
+- **Mecânica** (o motor de tese do H com um decisor de sorteio, sem preço):
+  - rodadas Q e M; candidatas = aprovadas no mês com preço; o alvo = as posições abertas ainda aprovadas mais novas
+    aprovadas sorteadas, até N; peso ≤ 1/N; o resto no CDI; sem aprovada, tudo no CDI;
+  - **venda**: quando a empresa deixa de ser aprovada (inclusive por deixar de ser avaliável), só depois de **12
+    meses** desde a 1ª compra (a permanência do H, nº224 ponto 18; nenhum número novo); antes disso fica, sem
+    reforço; não há tese realizada (o J não olha preço); fim de série pela nº180;
+  - dividendos, custos, imposto e quota como no H.
+- Alternativa registrada: nunca vender, como o A (descartada: a carteira acumula empresas que perderam a aprovação e
+  deixa de ser "só empresas de qualidade", a pergunta da Hj1; "vende quando o fundamento piora" é a venda da nº195).
+
+**5.4 — Janela**: o início de cada estratégia é janeiro do 1º ano com ≥ 70% das empresa-mês não financeiras avaliáveis
+(o critério que deu 2001 ao H: 74% avaliáveis, nº224 ponto 21), medido sem retorno com as definições congeladas. Pela
+nº241 (com as definições próximas): F-score 2009, rentabilidade 2001, crescimento ~2014, segurança ~2003, payout 2004,
+QMJ completo ~2015.
+- **Principal**: a janela comum das 6 (a do QMJ completo, ~2015-01 a 2025-12), para a família de testes.
+- **Descritiva**: cada estratégia na própria janela, sem teste.
+- É uma exceção técnica nova à janela comum (como as do D, do H e do I), pelo histórico de 6 exercícios do crescimento
+  de 5 anos. Limitação declarada: ~11 anos e ~44 rodadas trimestrais na janela principal.
+
+**5.5 — Réguas**:
+- **`CX_<estratégia>`** — o aleatório com a mesma mecânica: para cada simulação do J, um espelho (`DecisorEspelho`) que
+  copia a agenda daquela simulação (vendas, posições, fração investida) e sorteia no **grupo avaliável** da mesma
+  estratégia (a mesma exigência de dado, sem a aprovação). J − CX = o efeito da aprovação, com a mesma exigência de
+  dado, o mesmo giro e o mesmo caixa;
+- `A_ref` (universo inteiro), CDI e Ibovespa (investíveis com corretagem, nº219);
+- **H e I** como referência, na janela do J, fora da família (o núcleo do H com venda no V_base e o I principal).
+
+**5.6 — Inferência** (nº192): as 6 estratégias numa família só do Romano-Wolf, dentro do cenário e global por aporte,
+contra a `CX` própria (pareada), CDI, Ibovespa e `A_ref`. **Cenário principal**: `Q_carteira_corretagem_a12000`,
+N = 10. A forma da estatística de uma estratégia aleatória (a quota mediana das 500, como no B e no C) e do pareamento
+com a CX é detalhe de implementação, a fixar na Etapa 6 sem parâmetro novo.
+
+**5.7 — Hipóteses** (no cenário principal, janela principal, critério escrito antes):
+- **Hj1 (do usuário)**: o QMJ completo supera a sua CX e o CDI, investindo só em empresas de qualidade sem olhar
+  preço — excesso anualizado > 0 sobre cada régua, com p de Romano-Wolf < 5% (unicaudal) na família das 6. Confirmada
+  se as duas; parcial se uma; refutada se nenhuma.
+- **Hj2**: o mesmo para o F-score.
+- **Hj3**: o CAGR do QMJ completo > a mediana dos CAGR dos 4 componentes isolados. Estimativa pontual, sem teste;
+  confirmada se maior, refutada se menor ou igual. Robustez reportada: a fração dos 30 cenários em que vale.
+- **Expectativa do usuário** (registrada, não é critério): resultado menor que o de valor (H e I), mas positivo. A
+  literatura (nº240) espera, só comprado, uma fração do long-short publicado e pouco depois de custos.
+- **Proibido**: usar o melhor componente escolhido depois como referência ou como filtro do K. O filtro de qualidade
+  do K será o que for congelado aqui para o J, decidido antes de qualquer resultado do J.
+
+**5.8**: rascunho em `cases/J_qualidade/METODO.md` (modelo do H/I, sem números de resultado).
+
+**Pontos para o usuário decidir na confirmação**: (1) a opção (A); (2) o QMJ de 4 componentes (`Quality_alt`) × o
+publicado de 3; (3) a tradução do QMJ (os limites, a troca do EVOL, a saída do LEV e o rf do crescimento); (4) a extração dos lucros
+retidos pelo Add-in × PL − capital social; (5) a venda ao perder a aprovação (× nunca vender); (6) a janela principal
+de ~2015; (7) nenhuma sensibilidade (a R1 permite 1; candidatas: F ≥ 7, o corte brasileiro, ou a venda "nunca", como
+o A).
+
+### Decisão nº244 — Especificação do estudo J congelada antes de qualquer código das regras e de qualquer resultado do J (respostas do usuário à nº243 e a variante "nunca vende")
+
+**Respostas do usuário** (21/10/2026):
+1. Seguir todas as recomendações da nº243 nas 7 decisões; venda principal ao perder a aprovação, com a permanência
+   proposta.
+2. **Corte do F-score**: o usuário pediu F ≥ 7 com a condição de registrar a razão de dado ou ser avisado. O Claude
+   avisou: **não há razão de dado** — os 9 sinais existem na janela principal (o FCO da DFC tem ≥ 90% de cobertura desde
+   2009); as adaptações de EQ_OFFER (quantidade total ajustada por evento), ΔLEVER (a dívida de LP da Economatica) e ROA
+   (lucro líquido no lugar do lucro antes de extraordinários) são de definição e não tiram sinal, e ruído de definição
+   não puxa o corte para um lado; o argumento brasileiro (amostra pequena, poucas emissões) é de calibração na amostra,
+   e na base o EQ_OFFER passa em só 55% dos casos (nº241). O usuário escolheu **F ≥ 8** (o "high" de Piotroski). Sem
+   sensibilidade de corte (7, 8 e 9 não são testados lado a lado).
+3. **Lucros retidos**: a extração pelo Add-in (a recomendação da nº243) não cabe antes da execução desta noite; o
+   usuário escolheu congelar o substituto **PL − capital social**. A extração vira proposta futura (só por decisão
+   nova).
+4. Avaliar a variante "nunca vender" e seguir a recomendação sem perguntar, salvo se mudar o cenário principal ou uma
+   hipótese escrita.
+
+**Dois limites da nº243 corrigidos antes do congelamento** (conferência do subagente L em Altman, 2000, e em AFP, 2019,
+pedida pelo Claude; nenhum resultado envolvido):
+- **O-score fora**: o termo de tamanho, log(ativo ÷ índice de preços), depende da unidade do ativo, que não foi
+  conferida no original (AFP não a dão); trocar a unidade por 1.000 desloca o O em ~2,8 (log natural) e move qualquer
+  corte absoluto. O "O < 0" da nº243 não é um limite natural (o critério 5.2 da própria proposta). No QMJ relativo o
+  deslocamento é comum a todas as empresas e não muda o rank.
+- **Z de Altman**: o corte de 1,10 da nº243 não foi conferido. Altman (2000, p. 27) define o EM Score = Z'' + 3,25
+  (zero = título em default) e dá, na Tabela 7 (p. 29), o EM Score **médio** de cada classe de rating (sem fronteiras):
+  BBB− = 5,65, BB+ = 5,25. Congela-se **EM Score ≥ 5,65**, a média da classe BBB−, o último grau de investimento: um
+  número da fonte, do lado conservador, sem ponto médio inventado.
+- Com isso a segurança fica com **3 sinais** (β < 1; EM Score ≥ 5,65; no máximo 1 prejuízo em 5 exercícios) e a
+  aprovação exige 2 de 3.
+
+**A variante "nunca vende" — avaliação e decisão (incluída como variante)**:
+- **A favor** (registrado a pedido do usuário): é o teste extremo de buy and hold com seleção lógica, não aleatória, e
+  tem régua natural com a mesma mecânica, o `A_ref`, que também nunca vende: J_nunca − A = o efeito da qualidade no buy
+  and hold; J_principal − J_nunca = o efeito da regra de venda, como F − E no quant.
+- **Testes**: 6 → 12 estratégias, mas numa **família separada `nunca_vende`** (como o H separou as variantes de venda):
+  a família principal `qualidade` continua com 6, e a Hj1 e a Hj2 não perdem poder.
+- **Tempo**: o motor do A com 500 simulações, como uma variante do B ou do C (~15 min por variante na grade inteira):
+  ~1,5 h a mais para as 6.
+- **Caixa**: o motor do A não tem peso máximo; com menos de N aprovadas o caixa vai em partes iguais para as que
+  houver (concentração), e sem aprovada o aporte espera no CDI e entra inteiro na próxima rodada com aprovada. É a
+  diferença de mecânica para o A, que sempre tem mais de N empresas; fica nas limitações.
+- **Bancos e deslistagem**: bancos e seguradoras não são avaliáveis e nunca são comprados pelo J_nunca (o A compra);
+  fim de série pela nº180, como no A.
+- **Decisão**: incluir como **variante, nunca principal**, com a Hj4 e a leitura J_principal − J_nunca. Não muda o
+  cenário principal nem nenhuma hipótese escrita. Fica proibido escolher a regra de venda do K pelo resultado do J.
+
+**A especificação congelada** (o método completo, escrito para a implementação, em `cases/J_qualidade/METODO.md`):
+
+| # | Ponto | Valor congelado | Fonte | Por que evita sobreajuste |
+|---|---|---|---|---|
+| 1 | Natureza | qualidade **absoluta**, empresa a empresa; caixa no CDI | nº195, nº201, nº242 | a pergunta registrada |
+| 2 | F-score | 9 sinais de Piotroski, soma simples; **aprovada com F ≥ 8**; FCO da DFC; ΔTURN com o ativo do início do ano | Piotroski (2000) | corte e definição do artigo |
+| 3 | QMJ | 4 componentes (`Quality_alt` de AFP, 2019), cada indicador binário contra o limite natural (seção 3.3 do `METODO.md`); média simples no componente e entre componentes; aprovado com a média > ½ | AFP (2019); R2 | limites naturais; ½ é o ponto neutro de uma média de sinais binários |
+| 4 | Fora da tradução | LEV (sem limite natural), O-score (corte dependente de unidade); EVOL trocado por "no máximo 1 prejuízo em 5 exercícios" | nº201; Altman (2000) | nenhum limite inventado |
+| 5 | Z | EM Score (Z'' + 3,25, PL contábil, sem preço) ≥ 5,65 | Altman (2000), p. 27 e Tabela 7 | número da fonte |
+| 6 | ROE | > ke nominal = (1 + juro real + 5%)(1 + IPCA esperado) − 1 | nº224 | o ke do H, premissa de mercado |
+| 7 | Crescimento | lucro residual por ação em 5 anos, rf = CDI do ano do exercício | AFP (2019) | definição publicada; o viés do rf nominal fica como limitação |
+| 8 | Dado | exercícios anuais pelo `valor_justo._janela` (7 exercícios); caixa = DB − DL; lucros retidos = PL − capital social; ΔWC sem IR a pagar | nº239, nº241 | uma série só em toda a janela |
+| 9 | Avaliável | todos os sinais calculáveis; bancos e seguradoras nunca; holdings sim; falta de dado = não aprovada | Piotroski | não depende de quais dados existem |
+| 10 | Regra principal | motor de tese: sorteio entre as aprovadas até N = 10, peso ≤ 1/N, venda ao perder a aprovação só depois de 12 meses, sem tese realizada | nº224 ponto 18 | nenhum número novo |
+| 11 | Variante | "nunca vende": o motor do A sobre as aprovadas | pedido do usuário | sem parâmetro |
+| 12 | Janela | início de cada estratégia = janeiro do 1º ano com ≥ 70% das não financeiras avaliáveis; principal = o maior dos 6 inícios a 2025-12; leitura descritiva de cada uma na própria janela, só no cenário principal e no N padrão | nº224 ponto 21 | regra de dado, medida sem retorno |
+| 13 | Réguas | `CX_<estratégia>` por simulação no grupo avaliável (regra principal); `A_ref`; CDI; Ibovespa; H (núcleo, V_base) e I principal como referência | nº224, nº230 | mesma mecânica e mesma exigência de dado |
+| 14 | Inferência | famílias `qualidade` (6, a principal) e `nunca_vende` (6), dentro do cenário e global por aporte | nº192 | famílias fixadas antes |
+| 15 | Cenário principal | `Q_carteira_corretagem_a12000`, N = 10, regra principal | nº219 | o do projeto |
+| 16 | Sensibilidade | nenhuma | R1 | — |
+
+**Hipóteses** (cenário principal, janela principal): **Hj1** (do usuário) — o QMJ completo supera a sua `CX` e o CDI
+(excesso > 0, p de Romano-Wolf < 5% unicaudal na família `qualidade`; confirmada se as duas, parcial se uma, refutada se
+nenhuma); **Hj2** — o mesmo para o F-score; **Hj3** — o CAGR do QMJ completo > a mediana dos CAGR dos 4 componentes
+(estimativa pontual; robustez: a fração dos 30 cenários); **Hj4** — na regra "nunca vende", o QMJ completo e o F-score
+superam o `A_ref` (excesso > 0, p de Romano-Wolf < 5% na família `nunca_vende`; confirmada se os dois, parcial se um,
+refutada se nenhum). Leitura sem critério: J − J_nunca por estratégia. Expectativa do usuário, sem ser critério:
+menor que o de valor (H e I), mas positivo. Proibido: o melhor componente escolhido depois como referência ou filtro do
+K, e a regra de venda do K escolhida pelo J.
+
+**Transparência**: os resultados de A–I foram exportados antes desta entrada; o Claude e os subagentes não abriram
+nenhum retorno nesta sessão (R4). O J nunca rodou. Qualquer mudança depois de um resultado do J vira decisão nova,
+marcada como posterior aos resultados.
+
+### Decisão nº245 — Estudo J implementado (Etapa 6): decisões de implementação, verificação (T, V1, V2, V3), Monte Carlo em processos e o comando da noite (sem rodar a exportação completa)
+
+A nº244 foi implementada sem mudar corte, regra, variante nem hipótese. A exportação completa não rodou; `results/` não
+foi tocado (todas as fumaças gravaram no scratchpad, nº194). As fumaças gravaram tabelas com vereditos de uma rodada de
+20 simulações num cenário; nada nelas foi usado para nenhuma decisão.
+
+**O que mudou no código**:
+- **`src/engine/qualidade.py`** (novo): os campos e os exercícios anuais do J (`exercicios_anuais`), a quantidade de
+  dezembro de cada exercício na base invariante (`quantidade_por_exercicio`), o rf de cada exercício
+  (`rf_por_exercicio`), `preparar_insumos` (o ke nominal, o β do mês, a financeira pelo `Format`), os 26 sinais
+  (`calcular_sinais`), `avaliar` (avaliável, score, aprovada) e `inicio_por_cobertura`; as constantes congeladas.
+- **`src/engine/valor_justo.py`**: `_janela(campos=, janela_anos=)`, com o padrão do H (o J lê os mesmos exercícios
+  com 17 campos e 7 exercícios, sem monkeypatch).
+- **`src/engine/tese.py`**: `DecisorAprovacao` (a regra principal do J) e `DecisorEspelhoPorSimulacao` (a CX do J).
+- **`src/engine/portfolio.py`**: `simular_carteira_tese` passa a semente ao decisor que tem `iniciar_semente` (o
+  espelho por simulação); os outros decisores, como antes.
+- **`src/engine/monte_carlo.py`**: as simulações em lotes em processos separados (`B3_PROCESSOS`; ver abaixo).
+- **`src/engine/estudo.py`**: `Contexto.qualidade()`; `variante_qualidade` (as duas regras), `variante_espelho_qualidade`
+  e `variante_i_referencia`; o tipo `qualidade` em `variantes_do_estudo`; em `rodar_variante`, as agendas por
+  simulação de uma variante aleatória do motor de tese, lidas pela CX e liberadas depois; `cobertura_qualidade`,
+  `inicios_por_cobertura`, `tabela_regras_j`, `tabela_hipoteses_j`, `leitura_janela_propria` e o ramo do J em
+  `exportar_resultados` (`cobertura.csv`, `comparacao_regras.csv`, `hipoteses.csv`, `janela_propria.csv`).
+- **`src/engine/viz.py`**: o I de referência fora dos gráficos.
+- **`src/scripts/exportar_estudo.py`**: `--metricas` escolhe estratégias no J. **`src/scripts/conferir_exportacao.py`**:
+  as tabelas e as hipóteses do J, a checagem de arquivo acima de 100 MB, `--raiz` e `--cenarios` (fumaça).
+- **`cases/J_qualidade/`**: `config.yaml`, `J_backtests.ipynb` (escrito à mão, sem saídas) e o `METODO.md` final.
+- **`.gitignore`**: `logs/` (o log da execução noturna).
+
+**Os inícios pela regra da seção 8.1** (medidos desde 1997 com as definições congeladas, sem retorno; fração das
+empresa-mês não financeiras do universo avaliáveis): rentabilidade **2002** (79,5%; antes de 2001-12 não há o IPCA
+esperado do Focus e o ROE não é calculável), segurança **2004** (77,7%), payout **2005** (70,6%), F-score **2009**
+(75,2%; o FCO da DFC), crescimento **2015** (70,8%) e QMJ completo **2016** (74,0%). **Janela principal: 2016-01 a
+2025-12** (40 rodadas trimestrais). Depois de 2020 a cobertura do crescimento e do QMJ cai abaixo de 70% (as empresas
+que abriram capital em 2020–21 não têm 7 exercícios); a regra é a do 1º ano e não muda por isso.
+
+**Decisões de implementação** (nenhuma muda corte, regra ou hipótese da nº244):
+1. **ΔMARGIN com receita ≤ 0** num dos dois anos vale 0 (a margem não existe), como o GMAR — achado da V2 (o código
+   dava NaN e tirava 185 empresa-mês das avaliáveis do F-score; nenhuma aprovação mudava, mas mudava o grupo da CX).
+2. **Denominador ≤ 0** (AT, PC, PT, a quantidade) = sinal não calculável; as exceções que valem 0 são o ROE (PL ≤ 0), o
+   GMAR e o ΔMARGIN (REC ≤ 0). O ACCRUAL exige o AT_{t−1} (o denominador do artigo).
+3. **A quantidade de dezembro** é uma série à parte: a de t−1 vale sem o exercício t−1 nos demonstrativos (é anterior
+   ao exercício t, já divulgado).
+4. **Compra nova só com negócio no mês** e **reforço só no universo do mês** (a candidata do H, V1 D1); a posição sem
+   mês de compra conhecido (não ocorre: a migração leva o mês) vende sem prazo, como no `DecisorTese`.
+5. **A CX por simulação** usa a mesma semente da simulação da estratégia que espelha (o rng começa igual; os grupos de
+   sorteio são diferentes); as 500 agendas ficam na memória só até a CX lê-las.
+6. **A leitura na própria janela** roda, por estratégia, um contexto desde o início dela, só no cenário principal e no
+   N padrão, com a CX e o `A_ref` (`janela_propria.csv`, coluna "leitura" = descritiva).
+7. **Robustez da Hj3**: a fração dos cenários conta só os cenários com os 5 CAGR definidos.
+8. O H e o I de referência ganham, nas tabelas de robustez, o p de Romano-Wolf da própria família de referência (como
+   no I); as hipóteses não o usam, e a leitura cita só o p bruto.
+9. A financeira vem do `Format` estático do ticker (nenhum ticker do universo tem 2 formatos; o H usa o do último
+   exercício, que dá o mesmo).
+10. **Interface**: o J entra como os outros estudos (abas, variantes, robustez, carteira); sem painel próprio — as
+    hipóteses do J ficam no `hipoteses.csv` e no notebook.
+
+**Monte Carlo em processos** (`monte_carlo.rodar_monte_carlo(processos=)`, padrão a variável `B3_PROCESSOS`, que vale 1
+sem ela):
+- as simulações de uma variante são independentes (cada uma com a sua semente); com processos > 1 e pelo menos 20
+  simulações, rodam em lotes intercalados num conjunto de processos reaproveitado e são juntadas na ordem das
+  simulações; o seletor que não vai a outro processo (uma função local) roda no laço de sempre;
+- **o resultado é o mesmo, bit a bit**: conferido no dado (J, CX por simulação, "nunca vende", F-score, CX do F-score e
+  `A_ref`, 200 simulações no mensal: quota, valor, CAGR de cada simulação e métricas operacionais iguais) e num teste
+  sintético nos três motores (`test_estudo_j.py`);
+- ganho medido de ~5× com 6 processos (a CX do F-score no mensal: 15 s → 2,4 s). Sem ele, o J com a grade de N
+  inteira nos 30 cenários levaria ~15 h.
+
+**Verificação**:
+- **T** (`test_estudo_j_spec.py`, 111 testes escritos só a partir do `METODO.md` e do contrato da API, sem ler o código;
+  o T conferiu os testes contra uma implementação de referência própria e 26 mutações, todas pegas). O T trabalhou em
+  paralelo com a implementação, sem acesso a ela. Passam.
+- **`test_estudo_j.py`** (implementação): o ΔMARGIN com receita ≤ 0, o Monte Carlo em processos igual ao sequencial
+  nos três motores e na CX por simulação, o seletor local no laço, o `_janela` padrão do H, a venda sem mês de compra,
+  o reforço só no universo e, com `data/`, os inícios do `config.yaml` refeitos pela regra e as agendas da CX lidas por
+  semente e liberadas.
+- **V1** (revisão contra o `METODO.md`): nenhum bug de gravidade alta; os 26 sinais, os campos, o point-in-time (13.169
+  pares sem exercício posterior à decisão), os inícios, a regra de compra e venda, as famílias e as hipóteses
+  conferidos.
+
+| Achado | Gravidade | Correção |
+|---|---|---|
+| D1: o reforço da posição aprovada não exigia o universo (o H exige) | média | exige (decisão 4) |
+| D2: as 3 correções sem teste | média | testes em `test_estudo_j.py` |
+| D3: a nº245 citada antes de escrita | média | esta entrada |
+| D10: "um teste refaz os inícios" sem teste | média | `test_inicios_do_config_sao_os_da_regra` |
+| D4: o prêmio duplicado; o ROE sem IPCA esperado antes de 2001-12 | baixa | o prêmio vem do cenário base do H; texto no `METODO.md` |
+| D6: o campo MI sem uso | baixa | removido |
+| D7: sem limite de idade do exercício t | baixa | limitação no `METODO.md` (como no H) |
+| D9: a robustez da Hj3 contava CAGR indefinido como "não vale" | baixa | decisão 7 |
+| D11–D13: o texto dos denominadores, das parcelas da dívida e do início da janela | baixa | `METODO.md` |
+| D5, D8 | baixa | registrados (decisões 8 e 9) |
+
+- **V2** (reimplementação independente, laço explícito, sem ler o código novo): 24 empresa-mês estratificados (1.056
+  comparações) e, como reforço, todo o universo (891.264 comparações). Tudo bate — os 26 sinais, os scores, os
+  avaliáveis e as aprovadas das 6 estratégias (0 divergências de aprovada) —, menos o ΔMARGIN com receita ≤ 0
+  (decisão 1) e duas fronteiras sem efeito (ACCRUAL e EQ_OFFER/EISS sem o exercício t−1; decisões 2 e 3).
+- **V3** (auditoria de vieses, `test_vieses_j.py`): 33 testes, todos com `data/` (34 s): dado do futuro em 2018-12, 2024-03 (Sexta-Feira Santa) e 2021-09 (todo balanço,
+  quantidade, β, premissas, CDI, preço e provento depois de t trocados: os 26 sinais, as aprovações e as decisões da
+  regra principal, da CX e da "nunca vende" ficam bit a bit até t, e o futuro muda); o point-in-time das datas (o
+  exercício t refeito do demonstrativo bruto, a quantidade de dezembro refeita à mão, o rf do ano, o ke e o β do mês);
+  a sobrevivência (deslistadas nas avaliáveis e nas aprovadas antes da saída; o fim de série pela nº180); a régua (a
+  CX de cada simulação refeita com a agenda da mesma semente; outra semente muda o resultado; nenhuma leitura da agenda
+  depois de t); os custos (os dois motores recebem argumentos idênticos; corretagem e imposto refeitos à mão; a
+  identidade da quota da nº227); as regras (nenhuma compra de não aprovada, sem negócio ou de financeira; toda venda é
+  de reprovada com 12 meses; carteira ≤ N; peso ≤ 1/N); o sorteio uniforme (qui-quadrado, 3.000 sementes).
+
+| Achado | Gravidade | Correção |
+|---|---|---|
+| A1: a quantidade de dezembro de um ano entrava sem olhar se o balanço daquele ano já era público (exercícios reapresentados depois do t: ITUB 2011–12 em 2020, KLBN 2021 em 2024, PRIO3, KEPL3...; 123 posições no universo; nenhuma aprovação mudava) | baixa | a quantidade só entra depois de pública pela regra da base final (a `DATA_DISPONIVEL` do balanço de dezembro, ou 31/12 + 140 dias, nº143); o teste do V3 passa a exigir isso |
+| A3: a CX da simulação s sorteava com o mesmo fluxo da simulação s da estratégia (sobreposição média das compras da 1ª rodada de 2,4 contra 1,2 com fluxos independentes); a mediana não fica enviesada, mas o pareamento deixa de ser independente | baixa | a CX sorteia com `default_rng([s, 1])`, mantendo a agenda da semente s; o teste do T atualizado |
+| A2: a financeira vem do `Format` da 1ª linha do ticker | muito baixa | mantido (decisão 9); o teste de formato constante por ticker fica como guarda |
+| A4: aprovadas com o exercício t de 3 anos ou mais (QMJ 32 de 9.415 empresa-mês; F-score 13 de 1.789) | baixa | a pendência da nº225 (sem limite de idade, como no H), registrada nas limitações |
+| A5: o reforço fora do universo | observação | já corrigido (V1 D1; decisão 4) |
+- **Suítes**: rápida (`-m "not dados"`): 372 passam; inteira (`pytest -q`, com o `data/` da nº239 e o `results/` de antes): **749 passam e 1 é pulado** (a reprodução do diagnóstico da nº230, que só roda na base daquela medição), 6 min; os testes do J (T, implementação e V3): 157.
+
+**Fumaças** (saída no scratchpad): `--estudo J --cenarios Q_carteira_corretagem_a12000 --n-sims 20 --n-sims-grade 5`:
+312 s, 15 arquivos, a estrutura conferida (hipóteses Hj1–Hj4 e a leitura, 6 testes na família `qualidade`, a
+cobertura, a janela própria); `exportar_estudo.py --estudo J --cenarios Q_carteira_corretagem_a12000` e `M_carteira_corretagem_a12000` com 500
+simulações, a grade de N inteira e `B3_PROCESSOS=6`: 267 s e 303 s (com ~90 s de contexto, valor justo do H e do I
+e qualidade, uma vez por exportação); o bloco da noite em modo fumaça (J, 1 cenário, 24 simulações, saída no
+scratchpad) passou de ponta a ponta em 0,04 h.
+
+**O comando da noite** (o bloco PowerShell entregue ao usuário; `$ErrorActionPreference = 'Stop'`, `Start-Transcript`
+em `logs\`, conferência do `$LASTEXITCODE` depois de cada passo, hora de início e de fim de cada um e o total):
+(a) a reexportação de D, E, F, G, H e I (E antes de F antes de G; H antes de I), pela regra da nº239; (b) a exportação
+do J; (c) `auditoria_simulacao.py`; (d) a suíte inteira; (e) os notebooks guardados com saída (D, E, F, I e o do J —
+eles re-simulam, porque o runner não lê o que já foi exportado; A–C sem mudança de resultado e G e H sem saída ficam
+como estão); (f) `conferir_exportacao.py` por estudo (os 30 cenários, o sha da base atual em todo `config_usado.json`,
+nenhum arquivo acima de 100 MB) e uma varredura de `results\` por arquivo acima de 100 MB. Estimativa com 6 processos:
+D–I ~4–5 h, J ~2 h, auditoria e suíte ~0,5 h, notebooks ~2 h: **~9–10 h** (8–12 h); disco: ~0,3 GB a mais (o J),
+contra 214 GB livres.
+
+**Documentos**: `cases/J_qualidade/METODO.md` (o método do código, com as decisões acima), `README.md` (a linha do J no
+roteiro, a árvore e o Status: a data de decisão no último pregão), `CLAUDE.md` (a leitura das nº242–nº244 antes da
+fase fundamentalista e a exceção de janela do J) e o subtítulo da interface ("A–J").
+
+**Commits propostos** (um por arquivo; nenhum feito — o usuário confirma depois da execução noturna): os 2 notebooks do
+pipeline; `valor_justo.py`; `data_io.py`; `test_point_in_time_decisao.py`; `test_valor_justo_dados.py`;
+`LITERATURA_ESTUDOS.md`; `qualidade.py`; `tese.py`; `portfolio.py`; `monte_carlo.py`; `estudo.py`; `viz.py`;
+`exportar_estudo.py`; `conferir_exportacao.py`; `templates/interface.html`; `cases/J_qualidade/` (`config.yaml` com o
+notebook; `METODO.md` à parte); `test_estudo_j_spec.py`; `test_estudo_j.py`; `test_vieses_j.py`; `.gitignore`;
+`README.md`; `CLAUDE.md`; `DECISOES.md`. Depois da noite: `results/<estudo>/` e `results/dados/<L>_*` por estudo (D–J),
+`results/dados/indice.js`, o `interface.html` da raiz e os notebooks executados (D, E, F, I, J).
+
+## Sessão 30 (22/10/2026) — execução noturna da reexportação e do J
+
+**Prompt do usuário (resumo)**: o usuário rodou o bloco PowerShell da nº245 na noite de 21 para 22/10 e pediu os
+commits (ele só faz o push) e o próximo passo imediato.
+
+### Decisão nº246 — Execução noturna de 21–22/10/2026: reexportação de D–I e exportação do J (só fatos)
+
+- **Log**: `logs/noite_2026-10-21_2212.log` (fora do git). Início 21/10 22:12:49, fim 22/10 06:25:08: **8,21 h**, com
+  `B3_PROCESSOS = 6`; nenhum passo falhou.
+- **Duração de cada passo**: exportação D 14,7 min, E 11,6, F 27,1, G 31,7, H 139, I 55,6, J 122; auditoria da
+  simulação 0,2 min (288 de 288 casos a menos de 1e-9, "RESULTADO: OK"); suíte inteira 5,2 min (**779 passam, 1
+  pulado** — a reprodução da nº230, que só roda na base daquela medição); notebooks D 5,6 min, E 4,4, F 10,5, I 20,7,
+  J 43,8; checagens < 1 min.
+- **`conferir_exportacao.py`** em D, E, F, G, H, I e J: exportação completa e consistente (30 cenários, o sha
+  `0463d5356819` da base final da nº239 em todo `config_usado.json`, nenhum arquivo acima de 100 MB, `results/dados` e
+  o índice; nos notebooks D, E, F, I e J, todas as células executadas sem erro). A varredura de `results/` não achou
+  arquivo acima de 100 MB.
+- **Tamanho**: `results/J_qualidade/` 51 MB; `results/dados/` 522 MB.
+- **A, B e C** ficam com a exportação de antes (sha `d42b6fb45bf6`), pela regra da nº239: não usam nada do que mudou.
+- Nenhum resultado foi lido nesta entrada; a leitura formal das hipóteses do J (Hj1–Hj4, pelo critério da nº244) e a
+  releitura das de D–I sobre a reexportação ficam para a próxima sessão.
