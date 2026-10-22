@@ -1,0 +1,48 @@
+estudo: J
+nome: "Qualidade absoluta, sem olhar preço (motor de tese)"
+tipo: qualidade
+descricao: >
+  Fundamentalista sistemático (nº242, nº244): qualidade empresa a empresa por
+  critério absoluto da literatura, sem olhar preço — o F-score de Piotroski
+  (aprovada com F ≥ 8) e o QMJ de Asness, Frazzini & Pedersen traduzido em
+  sinais binários contra limites econômicos (aprovado com a média dos sinais
+  acima de metade), nos 4 componentes isolados e no completo. Sorteia até N
+  empresas entre as aprovadas, com peso máximo de 1/N e caixa no CDI quando
+  nenhuma passa; vende quando a empresa perde a aprovação, só depois de 12
+  meses. Variante: "nunca vende", como o A. Réguas: o aleatório com a mesma
+  agenda de cada simulação, entre as avaliáveis; o aleatório A, CDI,
+  Ibovespa, o núcleo do H e o I principal na mesma janela.
+periodo_inicio: "2016-01"   # o maior dos inícios abaixo: a janela comum das 6 (nº244, seção 8.1 do METODO.md)
+periodo_fim: "2025-12"
+mecanismo_carteira: tese
+aliquota_ganho_capital: 0.15
+n: 10                     # máximo de empresas na carteira; peso máximo de 1/N por posição
+aporte_anual: 4000.0      # R$/ano do nome sem sufixo; a grade de aporte (nº219) roda também 12.000 (o principal), 36.000 e 60.000
+seed_base: 42
+n_sims: 500               # simulações de cada estratégia, da CX e do A_ref
+dedupe_empresa: antes     # 1 classe por empresa (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
+deslistagem: sucessao     # nº180
+estrategias:              # uma aba por estratégia (nº244); a 1ª variante é a principal do QMJ
+  - QMJ
+  - FSCORE
+  - RENTABILIDADE
+  - CRESCIMENTO
+  - SEGURANCA
+  - PAYOUT
+regras:                   # principal: vende ao perder a aprovação (motor de tese); nunca_vende: o motor do A (variante)
+  - principal
+  - nunca_vende
+inicio_estrategia:        # janeiro do 1º ano com ≥ 70% das não financeiras do universo avaliáveis (medido desde 1997, sem retorno; nº245)
+  RENTABILIDADE: "2002-01"
+  CRESCIMENTO: "2015-01"
+  SEGURANCA: "2004-01"
+  PAYOUT: "2005-01"
+  QMJ: "2016-01"
+  FSCORE: "2009-01"
+referencias_h:            # o núcleo do H rodado dentro do J, venda no V_base, só no N padrão, fora das famílias
+  - LR
+  - GORDON
+  - DCF
+referencia_i: com_confianca   # o I principal (venda no V_base), só no N padrão, fora das famílias
