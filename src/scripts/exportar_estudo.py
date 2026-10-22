@@ -56,7 +56,7 @@ def pasta_do_estudo(letra: str) -> Path:
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--estudo", help="letra do estudo (A..I)")
+    p.add_argument("--estudo", help="letra do estudo (A..J)")
     p.add_argument("--freq", choices=config.FREQUENCIAS, help="só esta frequência (padrão: as duas)")
     p.add_argument("--dividendo", choices=config.TRATAMENTOS_DIVIDENDO, help="só este tratamento (padrão: os três)")
     p.add_argument("--custo", choices=config.CUSTOS, help="só este custo (padrão: os dois, nº190)")
@@ -68,8 +68,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--cenarios", nargs="+", help="só estes cenários, pelo nome (ex.: Q_carteira Q_carteira_corretagem_a12000); fumaça")
     p.add_argument("--saida", type=Path, help="raiz alternativa de results/ e do interface.html (padrão: o repositório)")
     p.add_argument("--metricas", nargs="+",
-                   help="só estas métricas (E/F/G), métodos (H: LR, GORDON, DCF, EPV, BAZIN, GRAHAM) ou seleções (I: com_confianca, "
-                        "sem_confianca, cada uma com a sua CX); fumaça")
+                   help="só estas métricas (E/F/G), métodos (H: LR, GORDON, DCF, EPV, BAZIN, GRAHAM), seleções (I: com_confianca, "
+                        "sem_confianca, cada uma com a sua CX) ou estratégias (J: QMJ, FSCORE, RENTABILIDADE, CRESCIMENTO, "
+                        "SEGURANCA, PAYOUT); fumaça")
     p.add_argument("--n-sims", type=int, help="simulações por variante aleatória no N padrão (padrão: o config.yaml)")
     p.add_argument("--n-sims-grade", type=int, default=100, help="simulações nos outros N da grade da interface (padrão: 100)")
     p.add_argument("--sem-graficos", action="store_true")
@@ -93,7 +94,8 @@ def main(argv: list[str] | None = None) -> None:
     overrides = {"n_sims": args.n_sims} if args.n_sims else {}
     cfg = config.ConfigBacktest.carregar_yaml(pasta / "config.yaml", **overrides)
     if args.metricas:  # no H (nº224), os métodos de valor justo; no I (nº230), as variantes de seleção
-        chave = {"valor_justo": "metodos", "valor_justo_combinado": "selecoes"}.get(cfg.extra.get("tipo"), "metricas")
+        chave = {"valor_justo": "metodos", "valor_justo_combinado": "selecoes",
+                 "qualidade": "estrategias"}.get(cfg.extra.get("tipo"), "metricas")
         cfg.extra[chave] = list(args.metricas)
     descricao = " ".join(str(yaml.safe_load((pasta / "config.yaml").read_text(encoding="utf-8")).get("descricao", "")).split())
     grade = config.CENARIOS if args.sem_grade_aporte else config.cenarios_da_grade(base=cfg.aporte_anual)
