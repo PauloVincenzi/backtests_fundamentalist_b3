@@ -6,14 +6,17 @@ O QUE CONFERE, para o estudo pedido:
   - `results/<pasta>/<cenário>/` nos 30 cenários da grade (nº219), cada um com `config_usado.json`, `metrics_resumo`,
     `equity_curve` e `auditoria_ilustrativa`, todos com o mesmo sha da base final — o da base final atual;
   - as tabelas do estudo (`resumo_cenarios`, `vitorias_blocos`, `robustez_vs_cdi` por aporte e as próprias de cada tipo:
-    no H, `cobertura` e `comparacao_quant`; no I, `cobertura`, `comparacao_h` e `hipoteses`);
+    no H, `cobertura` e `comparacao_quant`; no I, `cobertura`, `comparacao_h` e `hipoteses`; no J, `cobertura`,
+    `comparacao_regras`, `hipoteses`, `janela_propria` e `robustez_vs_cx`);
   - `results/dados/<L>_<cenário>.js` nos 30 cenários e `<L>_estudo.js`, e a entrada do estudo no `indice.js` com os 30;
   - no I (nº230, nº232): a tabela das hipóteses com Hi1–Hi4, Hi1-ord e Hi2-ord nas duas janelas, e nenhum veredito de
-    critério "indisponível" (sinal de cenário ou variante faltando);
+    critério "indisponível" (sinal de cenário ou variante faltando); no J (nº244), com Hj1–Hj4 e sem "indisponível";
+  - nenhum arquivo do estudo (em `results/<pasta>/` e `results/dados/<L>_*`) com mais de 100 MB (o limite do GitHub);
   - com `--notebook`: o notebook do estudo executado, sem célula com erro.
 
 Uso:
     python src/scripts/conferir_exportacao.py --estudo I --notebook
+    python src/scripts/conferir_exportacao.py --estudo J --raiz /tmp/x --cenarios Q_carteira_corretagem_a12000  # fumaça
 """
 from __future__ import annotations
 
@@ -30,6 +33,8 @@ import pandas as pd  # noqa: E402
 from engine import config, data_io  # noqa: E402
 
 HIPOTESES_I = ("Hi1", "Hi1-ord", "Hi2a", "Hi2b", "Hi2", "Hi2a-ord", "Hi2b-ord", "Hi2-ord", "Hi3", "Hi4")
+HIPOTESES_J = ("Hj1", "Hj2", "Hj3", "Hj4")
+LIMITE_ARQUIVO_MB = 100  # o limite de arquivo do GitHub
 
 
 def _ler_js(caminho: Path) -> dict:
@@ -37,22 +42,24 @@ def _ler_js(caminho: Path) -> dict:
     return json.loads(t[t.index("{"): t.rindex("}") + 1])
 
 
-def conferir(letra: str, notebook: bool) -> list[str]:
+def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: list[str] | None = None) -> list[str]:
+    """`raiz`: a de `exportar_estudo.py --saida` (padrão: o repositório); `so_cenarios`: os cenários de uma fumaça."""
     erros: list[str] = []
+    raiz = Path(raiz or REPO_ROOT).resolve()
     pastas = sorted((REPO_ROOT / "cases").glob(f"{letra}_*/config.yaml"))
     if len(pastas) != 1:
         return [f"esperava 1 pasta cases/{letra}_*/ com config.yaml, achei {len(pastas)}"]
     pasta = pastas[0].parent
     cfg = config.ConfigBacktest.carregar_yaml(pasta / "config.yaml")
-    dir_res = REPO_ROOT / "results" / pasta.name
-    cenarios = [c.nome for c in config.cenarios_da_grade(base=cfg.aporte_anual)]
+    dir_res = raiz / "results" / pasta.name
+    cenarios = so_cenarios or [c.nome for c in config.cenarios_da_grade(base=cfg.aporte_anual)]
     sha_atual = data_io.versao_base_final()["sha256_12_base_final"]
     shas = set()
     for nome in cenarios:
         d = dir_res / nome
         for arq in ("config_usado.json", "metrics_resumo.csv", "equity_curve.parquet", "auditoria_ilustrativa.csv"):
             if not (d / arq).exists():
-                erros.append(f"falta {d.relative_to(REPO_ROOT) / arq}")
+                erros.append(f"falta {d.relative_to(raiz) / arq}")
         if (d / "config_usado.json").exists():
             c = json.loads((d / "config_usado.json").read_text(encoding="utf-8"))
             shas.add(c.get("versao_base_final", {}).get("sha256_12_base_final"))
@@ -69,9 +76,17 @@ def conferir(letra: str, notebook: bool) -> list[str]:
         tabelas += ["cobertura.csv", "comparacao_quant.csv"]
     if tipo == "valor_justo_combinado":
         tabelas += ["cobertura.csv", "comparacao_h.csv", "hipoteses.csv", "robustez_vs_cx.csv", "operacional.csv"]
-    erros += [f"falta {(dir_res / t).relative_to(REPO_ROOT)}" for t in tabelas if not (dir_res / t).exists()]
+    if tipo == "qualidade":
+        tabelas += ["cobertura.csv", "comparacao_regras.csv", "hipoteses.csv", "janela_propria.csv", "robustez_vs_cx.csv",
+                    "operacional.csv"]
+    if so_cenarios:  # a fumaça roda só alguns aportes: as tabelas de robustez são as desses aportes (nº219)
+        aportes = {config.aporte_do_cenario(config.como_cenario(c), cfg.aporte_anual) for c in so_cenarios}
+        sufixos = ["" if a == cfg.aporte_anual else f"_a{int(a)}" for a in sorted(aportes)]
+        bases = sorted({t.split("_a")[0].removesuffix(".csv") for t in tabelas if t.startswith("robustez_")})
+        tabelas = [t for t in tabelas if not t.startswith("robustez_")] + [f"{b}{x}.csv" for b in bases for x in sufixos]
+    erros += [f"falta {(dir_res / t).relative_to(raiz)}" for t in tabelas if not (dir_res / t).exists()]
 
-    dados = REPO_ROOT / "results" / "dados"
+    dados = raiz / "results" / "dados"
     faltam_js = [f"{letra}_{n}.js" for n in cenarios if not (dados / f"{letra}_{n}.js").exists()]
     if faltam_js:
         erros.append(f"faltam {len(faltam_js)} arquivos em results/dados: {faltam_js[:5]}")
@@ -82,7 +97,7 @@ def conferir(letra: str, notebook: bool) -> list[str]:
         if not entrada:
             erros.append(f"o indice.js não lista o estudo {letra}")
         elif sorted(entrada[0].get("cenarios", [])) != sorted(cenarios):
-            erros.append(f"o indice.js lista {len(entrada[0].get('cenarios', []))} cenários do {letra}, não os 30")
+            erros.append(f"o indice.js lista {len(entrada[0].get('cenarios', []))} cenários do {letra}, não os {len(cenarios)}")
     else:
         erros.append("falta results/dados/indice.js")
 
@@ -98,6 +113,19 @@ def conferir(letra: str, notebook: bool) -> list[str]:
             erros.append(f"hipoteses.csv com veredito indisponível: {sorted(set(criterio['hipotese']))}")
         if (h.loc[h["janela"] == "2008–2025 (descritiva)", "veredito"] != "descritiva").any():
             erros.append("hipoteses.csv: linha da sub-janela 2008–2025 com veredito (deveria ser só descritiva)")
+
+    if tipo == "qualidade" and (dir_res / "hipoteses.csv").exists():
+        h = pd.read_csv(dir_res / "hipoteses.csv")
+        faltam = [x for x in HIPOTESES_J if x not in set(h["hipotese"])]
+        if faltam:
+            erros.append(f"hipoteses.csv sem {faltam}")
+        if (h["veredito"] == "indisponível").any():
+            erros.append(f"hipoteses.csv com veredito indisponível: {sorted(set(h.loc[h['veredito'] == 'indisponível', 'hipotese']))}")
+
+    grandes = [f for f in list(dir_res.rglob("*")) + list(dados.glob(f"{letra}_*"))
+               if f.is_file() and f.stat().st_size > LIMITE_ARQUIVO_MB * 1e6]
+    if grandes:
+        erros.append(f"arquivos com mais de {LIMITE_ARQUIVO_MB} MB: {[str(f.relative_to(raiz)) for f in grandes]}")
 
     if notebook:
         nbs = sorted(pasta.glob("*_backtests.ipynb"))
@@ -117,10 +145,12 @@ def conferir(letra: str, notebook: bool) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--estudo", required=True, help="letra do estudo (A..I)")
+    p.add_argument("--estudo", required=True, help="letra do estudo (A..J)")
     p.add_argument("--notebook", action="store_true", help="confere também o notebook executado do estudo")
+    p.add_argument("--raiz", type=Path, help="a raiz de results/ (a de exportar_estudo.py --saida; padrão: o repositório)")
+    p.add_argument("--cenarios", nargs="+", help="só estes cenários (fumaça; padrão: os 30 da grade)")
     args = p.parse_args(argv)
-    erros = conferir(args.estudo.upper(), args.notebook)
+    erros = conferir(args.estudo.upper(), args.notebook, raiz=args.raiz, so_cenarios=args.cenarios)
     if erros:
         print(f"Estudo {args.estudo.upper()}: {len(erros)} problema(s)")
         for e in erros[:25]:
@@ -128,7 +158,9 @@ def main(argv: list[str] | None = None) -> int:
         if len(erros) > 25:
             print(f"  … e mais {len(erros) - 25}")
         return 1
-    print(f"Estudo {args.estudo.upper()}: exportação completa e consistente (30 cenários, results/dados e índice"
+    n_cen = len(args.cenarios) if args.cenarios else 30
+    print(f"Estudo {args.estudo.upper()}: exportação completa e consistente ({n_cen} cenários, o sha da base atual em todos, "
+          f"nenhum arquivo acima de {LIMITE_ARQUIVO_MB} MB, results/dados e índice"
           + (", notebook executado sem erro" if args.notebook else "") + ")")
     return 0
 
