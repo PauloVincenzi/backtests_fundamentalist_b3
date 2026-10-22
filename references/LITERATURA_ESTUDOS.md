@@ -1,9 +1,11 @@
-# Literatura para os estudos H e I — valor justo, combinação, caixa, custos e inferência
+# Literatura para os estudos H, I e J — valor justo, combinação, caixa, qualidade, custos e inferência
 
-> Base de literatura para os estudos H (valor justo por método) e I (valor justo combinado). Este documento **não
-> muda nenhuma especificação**: as regras, os limites, as variantes e as hipóteses do H e do I são as de
-> `cases/H_valor_justo/METODO.md` e `cases/I_valor_justo_combinado/METODO.md` (nº224, nº230, nº232). Tudo o que,
-> na literatura, mudaria a especificação está só na seção (d), como proposta futura, sem aplicação.
+> Base de literatura para os estudos H (valor justo por método), I (valor justo combinado) e J (qualidade testada
+> isoladamente, sem olhar preço). Este documento **não muda nenhuma especificação**: as regras, os limites, as
+> variantes e as hipóteses do H e do I são as de `cases/H_valor_justo/METODO.md` e
+> `cases/I_valor_justo_combinado/METODO.md` (nº224, nº230, nº232); o J ainda não foi especificado, e a seção
+> "Estudo J — qualidade", no fim do arquivo, só reúne a literatura, sem decidir nada. Tudo o que, na literatura,
+> mudaria uma regra já congelada está só na seção (d) ou na (J.e), como proposta futura, sem aplicação.
 >
 > Regras de leitura:
 > - cada referência foi conferida numa fonte (DOI resolvido na Crossref, resumo no OpenAlex, IDEAS/RePEc, página do
@@ -12,7 +14,8 @@
 >   documento a partir de fórmula ou tabela publicada é marcado como **cálculo deste documento**;
 > - as referências que não puderam ser conferidas estão na subseção (f.2), com o motivo, e não sustentam nenhuma
 >   afirmação do texto;
-> - nenhum resultado dos estudos A–H foi usado.
+> - nenhum resultado dos estudos A–I foi usado (na seção do J, a leitura de `DECISOES.md` ficou restrita às
+>   decisões nº195, nº201, nº202, nº224 e nº230, que não trazem retorno).
 
 ## (a) O que cada trabalho testou e achou
 
@@ -739,3 +742,611 @@ Formato: autor (ano). Título. Periódico, volume(número), páginas. DOI ou URL
   value-to-price investment strategy. arXiv:2506.00206. Pré-publicação (sem revisão por pares); magnitudes não lidas.
 - Prêmio de risco implícito e realizado brasileiro (Insper, repositorio.insper.edu.br/handle/11224/8301), citado em
   `references/VALOR_JUSTO_METODOS.md`: a página devolveu acesso negado; autor, ano e números não conferidos.
+
+---
+
+# Estudo J — qualidade (literatura; nada aqui é especificação)
+
+> Esta seção reúne a literatura de *quality investing* para o estudo J — qualidade testada **isoladamente, sem olhar
+> preço**. O roteiro da nº201 pede construtos fixados antes, critérios absolutos por empresa sempre que possível e
+> critérios próprios para bancos e seguradoras; o ponto 8 da nº202 pede pesos iguais entre construtos se houver nota.
+>
+> A seção **não escolhe** medida, corte, universo nem janela do J; só registra o que cada artigo define e acha. As
+> regras de leitura são as do topo do arquivo, com duas marcas a mais:
+> - o que vem sem marca é **afirmação do artigo citado**, com o local onde foi lido;
+> - **Inferência deste documento** marca o que é leitura ou dedução nossa, não do artigo;
+> - **Cálculo deste documento** marca contas feitas aqui sobre números publicados.
+>
+> Pela regra R1/R2 do pedido, a definição, o sinal e o peso de cada medida são os do artigo:
+> - o F-score é a soma simples dos 9 sinais;
+> - o QMJ é a média simples dos componentes e, dentro de cada componente, a média simples dos indicadores do artigo.
+>
+> Nada foi escolhido por retorno.
+
+## (J.a) Cada medida: definição, natureza (absoluta ou relativa), pesos, resultado reportado e armadilhas
+
+### J.a.1 — Piotroski (2000): F-score
+
+Fonte: Piotroski (2000), *Journal of Accounting Research* 38 (Supplement), 1–41; texto lido no PDF (pp. 1–41).
+
+**Desenho do artigo** (seções 2.3 e 3):
+- **Amostra**: em cada ano fiscal de 1976 a 1996, todas as empresas da Compustat com preço e patrimônio são
+  ordenadas por book-to-market (BM).
+  - Ficam as do **quintil de maior BM**, com os cortes tirados da distribuição do ano fiscal anterior, para não
+    olhar o futuro.
+  - Resultado: **14.043 empresa-ano** de alto BM em 21 anos (seção 3.1).
+- **Formação e horizonte** (seção 3.2):
+  - retorno de compra e manutenção de 1 ano (e de 2 anos) a partir do **início do 5º mês depois do fim do
+    exercício** ("to ensure that the necessary annual financial information is available");
+  - retorno ajustado ao mercado = retorno da ação − retorno da carteira de mercado ponderada por valor no mesmo
+    período;
+  - **deslistagem com retorno zero**;
+  - as carteiras são médias simples dos retornos das empresas, com pesos iguais (Tabela 3).
+- **Uso do score**: F_SCORE = soma dos 9 indicadores binários, de 0 a 9 (seção 2.3.4).
+  - O artigo chama de **"high F_SCORE" as empresas com 8 ou 9** e de **"low F_SCORE" as com 0 ou 1** (seção 3.3).
+  - Os testes comparam alto × baixo e alto × todo o quintil de alto BM; a estratégia comprada no alto e vendida no
+    baixo é a do resumo.
+  - Na robustez ano a ano, por falta de observações, compara F ≥ 5 com F ≤ 4 (seção 5).
+- **Fora das ações de valor**: o artigo **não aplica** o F-score fora do quintil de alto BM.
+  - Justifica a escolha dizendo que ações de valor são "inherently more conducive to financial statement analysis
+    than growth (i.e., glamour) stocks".
+  - Diz também que a previsibilidade das de crescimento "appears to be momentum driven" (seção 2.1, p. 5).
+
+**Os 9 sinais** (seções 2.3.1–2.3.3 e notas da Tabela 1; "início do ano" = ativo total no início do exercício t):
+
+| Sinal | Definição no artigo | F = 1 se | Observação do artigo |
+|---|---|---|---|
+| ROA | lucro líquido antes de itens extraordinários ÷ ativo total do início do ano | ROA > 0 | benchmark zero, sem comparação com setor, mercado ou data (nota 3); versão ajustada pelo setor "not substantially different" |
+| CFO | fluxo de caixa operacional ÷ ativo total do início do ano | CFO > 0 | idem |
+| ΔROA | ROA do ano − ROA do ano anterior | ΔROA > 0 | — |
+| ACCRUAL | (lucro antes de extraordinários − CFO) ÷ ativo total do início do ano | CFO > ROA (isto é, ACCRUAL < 0) | inclui a depreciação como accrual negativo (nota 4) |
+| ΔLEVER | variação da razão dívida de longo prazo ÷ ativo total **médio** (a dívida de LP inclui a parcela classificada no circulante; nota i da Tabela 1) | a alavancagem caiu no ano anterior à formação | aumento de dívida é tratado como sinal ruim porque a amostra é de empresas em dificuldade |
+| ΔLIQUID | variação da liquidez corrente (ativo circulante ÷ passivo circulante, no fim do exercício) | ΔLIQUID > 0 | a variante com corte em liquidez 1,5 dá resultado mais forte, mas não é a usada (nota 5) |
+| EQ_OFFER | emissão de ações ordinárias no ano anterior à formação | não emitiu | — |
+| ΔMARGIN | margem bruta (receita − CPV, ÷ receita) do ano − a do ano anterior | ΔMARGIN > 0 | — |
+| ΔTURN | giro do ativo (receita ÷ ativo total do início do ano) do ano − o do ano anterior | ΔTURN > 0 | a nota j da Tabela 1 diz "average total assets"; o texto diz início do ano |
+
+**Natureza**: **absoluta**.
+- Cada sinal compara a empresa com zero ou com o próprio ano anterior. O artigo diz que o benchmark zero foi
+  escolhido por não depender de "industry, market-level, or time-specific comparisons" (nota 3).
+- A **amostra**, porém, é relativa (quintil de BM), e o corte de alto BM usa preço.
+
+**Pesos**: iguais (soma simples).
+- O artigo diz que os sinais "do not represent ... the optimal set" e que análise fatorial poderia extrair uma
+  combinação melhor, com custo de implementabilidade (nota 2).
+- Como robustez, apresenta um RANK-SCORE (sinais contínuos ordenados e somados). Ele funciona, mas "much of the loss
+  in efficiency" vem de ordenar sem olhar o sinal da notícia (seção 4.2).
+
+**Resultado reportado** (Tabela 3, retornos de 1 ano ajustados ao mercado, pesos iguais):
+- todo o quintil de alto BM: **+5,9%**; alto F (8–9, n = 1.448): **+13,4%**; baixo F (0–1, n = 396): **−9,6%**;
+- alto − todos = **7,5 pp** (o "at least 7.5% annually" do resumo);
+- alto − baixo = **23,0 pp** (o "23% annual return" do resumo), t = 5,59; em 2 anos, alto − baixo = 43,2 pp
+  (Painel C);
+- ano a ano (F ≥ 5 contra F ≤ 4): diferença média de 9,7 pp, positiva em **18 de 21 anos** (seção 5);
+- um ponto a mais de F-score ≈ **2,5% a 3%** de retorno ajustado em 1 ano, controlando tamanho e BM (seção 5);
+- o ganho se concentra em **empresas pequenas e médias**, de baixo giro e **sem cobertura de analistas**:
+  - entre as grandes, a diferenciação é "weak";
+  - na Tabela 4, alto − baixo é de 0,270 nas pequenas, 0,173 nas médias e 0,021, não significante, nas grandes;
+  - o resultado não depende de preço baixo da ação (Tabela 5);
+- empresas de F baixo têm deslistagem por desempenho cerca de 5 vezes mais frequente (seção 7; Tabela 9: 10,1% ×
+  1,8%).
+
+**Armadilhas**:
+- **testado só em ações de valor**: o efeito fora delas não é afirmação do artigo (ver J.c);
+- o grupo "high" é pequeno: 1.448 de 14.043 observações (~10%, **cálculo deste documento**);
+- **ambiguidade de denominador**: ΔTURN usa o ativo do início do ano no texto e o ativo médio na Tabela 1, e ΔLEVER
+  usa o ativo médio; uma implementação precisa escolher uma forma e registrá-la;
+- o sinal de cada variável é condicionado a empresas em dificuldade (seção 2.3: "conditioned on the fact that these
+  firms are financially distressed"); em empresa saudável, mais dívida ou emissão não é necessariamente ruim;
+- **deslistagem com retorno zero** (o projeto usa perda total quando não há sucessor, nº180) e pesos iguais;
+- ΔMARGIN exige margem bruta e ΔLIQUID exige ativo e passivo circulantes, que bancos e seguradoras não têm.
+  **Inferência deste documento**: o artigo não diz se exclui financeiras; só exige "sufficient financial statement
+  data to calculate the various performance signals" (seção 3.1).
+
+**Adaptações brasileiras publicadas** (não são do Piotroski; ver J.c):
+- Lopes & Galdi (versão de trabalho) usam alto = **7–9** e baixo = **≤ 3** "due to the sample size and to special
+  features of Brazilian capital markets (e.g. the low number of equity offerings)";
+- Galdi & Lima (2016) usam o BrF_Score com dados trimestrais, alto = 7–9 e baixo = 0–2, e trocam o 9º sinal pelo
+  **giro dos estoques**;
+- Domingues et al. (2022) usam F ≥ 7 nos **dois** quintis de maior BM, com rebalanceamento trimestral, e excluem
+  financeiras.
+
+### J.a.2 — Asness, Frazzini & Pedersen: Quality Minus Junk (QMJ)
+
+Fontes:
+- versão publicada: *Review of Accounting Studies* 24(1), 34–112 (2019; online em 05/11/2018), texto lido no PDF da
+  Springer (seções 3.2–3.3 e Apêndice 1);
+- versão de trabalho de **09/10/2013**, lida em conference.nber.org/conf_papers/f69835.pdf (pp. 9–11 e Apêndice).
+
+**Payout — as duas versões dizem coisas diferentes** (conferido nas duas):
+- **Working paper (out/2013)**: qualidade tem **quatro** componentes, "Profitability, Growth, Safety and Payout", e
+  "we combine the four measures into a single quality score" (pp. 10–11). Payout = z(z_EISS + z_DISS + z_NPOP).
+- **Versão publicada (2019)**: **três** componentes; Quality = z(Profitability + Growth + Safety) (eq. 6).
+  - Pela nota 2, no modelo dinâmico o payout "only comes in implicitly through its effect on residual income", e
+    por isso o foco passa ao lucro residual "and not explicitly on payout (as we did in an earlier version of this
+    paper)".
+  - O payout **não é incorporado em outra medida**: sai do score principal e volta só como **definição
+    alternativa** no Apêndice (Quality_alt = z(Profitability + Growth + Safety + Payout); Tabela 23).
+  - Sobre a alternativa, a seção 6.3 diz: "All our results are robust to this alternative specification".
+  - O que muda no lugar é que o crescimento passa a ser medido em **lucro residual por ação**, descontando
+    rf × patrimônio ou ativo defasado.
+- **Outras diferenças** da versão de 2013 para a publicada:
+  - a de 2013 tem **IVOL** (volatilidade idiossincrática) na segurança e o **crescimento dos accruals** no
+    crescimento;
+  - a publicada tira os dois.
+
+**Indicadores da versão publicada** (Apêndice 1, pp. 74–75; itens da Compustat; ano fiscal t salvo indicação):
+
+| Componente | Indicador | Definição publicada | Sentido no score |
+|---|---|---|---|
+| Rentabilidade | GPOA | (REVT − COGS)/AT | maior é melhor |
+| | ROE | IB/BE (BE = patrimônio − preferenciais) | maior é melhor |
+| | ROA | IB/AT | maior é melhor |
+| | CFOA | (IB + DP − ΔWC − CAPX)/AT (o PDF grafa "NB") | maior é melhor |
+| | GMAR | (REVT − COGS)/SALE | maior é melhor |
+| | ACC | **−(ΔWC − DP)/AT** — "low accruals", já com o sinal invertido | maior (menos accrual) é melhor |
+| | (WC) | ACT − LCT − CHE + DLC + TXP | — |
+| Crescimento | ΔGPOA | [(gp_t − rf·at_{t−1}) − (gp_{t−5} − rf·at_{t−6})]/at_{t−5}, por ação | maior é melhor |
+| | ΔROE | [(ib_t − rf·be_{t−1}) − (ib_{t−5} − rf·be_{t−6})]/be_{t−5}, por ação | maior é melhor |
+| | ΔROA | [(ib_t − rf·at_{t−1}) − (ib_{t−5} − rf·at_{t−6})]/at_{t−5}, por ação | maior é melhor |
+| | ΔCFOA | [(cf_t − rf·at_{t−1}) − (cf_{t−5} − rf·at_{t−6})]/at_{t−5}, cf = IB + DP − ΔWC − CAPX, por ação | maior é melhor |
+| | ΔGMAR | (gp_t − gp_{t−5})/sale_{t−5}, por ação | maior é melhor |
+| Segurança | BAB | **−β**; β como em Frazzini & Pedersen (2014): desvio-padrão diário de 1 ano × correlação de 5 anos de retornos de 3 dias | menor beta é melhor |
+| | LEV | **−(DLTT + DLC + MIBT + PSTK)/AT** | menos dívida é melhor |
+| | O | **−O-score**, O = −1,32 − 0,407·log(ADJASSET/CPI) + 6,03·TLTA − 1,43·WCTA + 0,076·CLCA − 1,72·OENEG − 2,37·NITA − 1,83·FUTL + 0,285·INTWO − 0,521·CHIN; ADJASSET = AT + 0,1·(ME − BE) | menor risco é melhor |
+| | Z | Z = (1,2·WC + 1,4·RE + 3,3·EBIT + 0,6·ME + SALE)/AT | maior é melhor |
+| | EVOL | desvio-padrão do ROE trimestral em 60 trimestres (mínimo 12); sem trimestral, do ROE anual em 5 anos (5 exigidos) | menor é melhor |
+| Payout (só alternativo) | EISS | −log(ações ajustadas_t / ações ajustadas_{t−1}) | menos emissão é melhor |
+| | DISS | −log(dívida total_t / dívida total_{t−1}) | menos dívida nova é melhor |
+| | NPOP | Σ5 anos (IB − ΔBE) ÷ Σ5 anos (REVT − COGS) (o PDF grafa "RETV") | mais payout é melhor |
+
+**Padronização e pesos** (seção 3.2 e Apêndice 1):
+- a cada mês, cada variável vira rank no corte transversal, e o rank vira z-score, z(x) = (r − μ_r)/σ_r;
+- cada componente é o z da média (o artigo escreve z da soma) dos z dos seus indicadores:
+  - Rentabilidade = z(z_gpoa + z_roe + z_roa + z_cfoa + z_gmar + z_acc);
+  - Crescimento = z dos 5 indicadores;
+  - Segurança = z(z_bab + z_lev + z_o + z_z + z_evol);
+- Quality = z(Profitability + Growth + Safety);
+- com indicador faltante, "we simply average the remaining ones" (p. 44).
+
+**Inferência deste documento**: como o z-score não muda com a escala, z(soma) = z(média), e a regra R2 (média
+simples) coincide com a fórmula do artigo.
+
+**Carteiras** (seção 3.3):
+- os dados contábeis do exercício encerrado em t−1 são alinhados a **junho de t** (convenção de Fama & French,
+  1992);
+- no fim de cada mês, as ações vão para 2 grupos de tamanho (mediana da NYSE nos EUA; percentil 80 por país fora) e,
+  dentro de cada um, são ordenadas por qualidade (o resumo da seção 1 fala em top 30% e bottom 30%);
+- as carteiras são **ponderadas por valor**, refeitas e rebalanceadas **todo mês**;
+- QMJ = ½(Small Quality + Big Quality) − ½(Small Junk + Big Junk);
+- amostra: EUA de jul/1957 a dez/2016; global com **24 mercados desenvolvidos** (nenhum emergente).
+
+**Resultado reportado** (versão publicada):
+- QMJ nos EUA (Tabela 4):
+  - excesso de **0,29% ao mês** (t = 3,62);
+  - alfas CAPM, de 3 e de 4 fatores de **0,39%, 0,51% e 0,60%** (t = 5,43, 8,90, 9,95);
+  - Sharpe de 0,47;
+- QMJ global: excesso de 0,38% (t = 3,33), alfas de 0,51%, 0,61% e 0,61% e Sharpe de 0,64; a razão de informação
+  passa de 1 nos dois casos;
+- alfas positivos em 23 dos 24 países (a exceção é a Nova Zelândia), e alfas de 4 fatores significantes em 18
+  (seção 5.2);
+- com os 5 e 6 fatores de Fama & French (2015), o alfa cai mas continua significante (Tabela 5: 6 fatores, 0,33% nos
+  EUA e 0,28% global); controlar por QMJ elimina o alfa do RMW (seção 6.2);
+- o QMJ tem cargas **negativas** em mercado, tamanho e valor (qualidade é cara e de beta baixo), daí o alfa maior que
+  o excesso bruto (Tabela 4);
+- a qualidade é persistente: o diferencial entre decis extremos continua significante 10 anos depois (Tabela 1);
+- **decis** (Tabela 3):
+
+  | Medida (ao mês) | EUA, P1 (junk) | EUA, P10 (qualidade) | Global, P1 | Global, P10 |
+  |---|---|---|---|---|
+  | Excesso | 0,28% | 0,70% | — | — |
+  | Alfa CAPM | **−0,44%** | **+0,20%** | −0,41% | +0,29% |
+  | Alfa de 4 fatores | **−0,59%** | **+0,46%** | −0,43% | +0,56% |
+
+**Armadilhas**:
+- **relativa por construção**: rank no corte transversal todo mês; não existe no artigo versão absoluta, e qualquer
+  "QMJ absoluto" seria construção nova (**inferência deste documento**);
+- **usa preço** em BAB (β), em O (ADJASSET usa ME) e em Z (0,6·ME/AT), e IVOL na versão de 2013:
+  - isso **não é olhar preço no sentido de valuation**: nenhum múltiplo preço/fundamento entra no score;
+  - mas é uso de preço, e o J "sem preço" precisa decidir e registrar se aceita medidas de risco de mercado;
+- **o Z do QMJ não é o de Altman (1968)**: o QMJ divide tudo por AT, inclusive ME, enquanto o original usa ME ÷
+  passivo total no X4 (Altman, 2000; ver J.a.7);
+- **o O entra com o sinal invertido** (−O), e ACC, LEV, BAB e EVOL também entram com o sinal trocado ("low ...");
+- o crescimento exige **6 exercícios** (t, t−5 e os denominadores defasados t−1 e t−6) e é medido por ação
+  (ajustado por desdobramento); o EVOL exige 5 exercícios anuais ou 12+ trimestres. **Inferência deste documento**:
+  com balanço anual desde 1995, o crescimento só existiria a partir dos exercícios de 2000–2001;
+- o artigo **não exclui financeiras** explicitamente e faz a média dos indicadores disponíveis; assim, um banco sem
+  CPV e sem circulante ficaria com nota parcial (**inferência deste documento**, a partir da regra de faltantes);
+- o QMJ é long-short, ponderado por valor e rebalanceado todo mês: o giro e o lado vendido não existem num motor só
+  comprado (**inferência deste documento**).
+
+### J.a.3 — Novy-Marx (2013): lucratividade bruta (GP/A)
+
+Fontes: *Journal of Financial Economics* 108(1), 1–28 (Crossref); os números foram lidos na versão de trabalho NBER
+w15940 (abril/2010), não no artigo publicado.
+- **Definição**: GP/A = (REVT − COGS)/AT (receita − custo dos produtos vendidos, ÷ ativo total).
+  - Os dados contábeis são defasados até o fim de junho do ano seguinte.
+  - As **financeiras são excluídas** (SIC de 1 dígito igual a 6) (Tabelas 2 e 4).
+- **Natureza**: relativa (quintis com cortes da NYSE, ponderados por valor, rebalanceados em junho).
+- **Resultado (WP)**, jul/1963–dez/2009:
+  - o quintil mais lucrativo rende **0,33% ao mês** a mais que o menos lucrativo (t = 2,63);
+  - o alfa de 3 fatores é de **0,55%** (t = 4,75), apesar de as lucrativas serem, em média, de crescimento (BM baixo);
+  - controlar por lucratividade melhora muito as estratégias de valor (resumo).
+- **Depois de custos**: decis, 1963–2012, ponderados por valor, **0,40% bruto → 0,37% líquido ao mês** (t = 2,74),
+  com giro de 1,96% ao mês (Novy-Marx & Velikov, versão NBER, Tabela 3, Painel A).
+- **Replicação** (Hou, Xue & Zhang, versão NBER w23394, 2017, seção 3):
+  - com o ativo corrente no denominador, 0,38% ao mês (t = 2,62);
+  - com o ativo **defasado** (Gla), só 0,16% (t = 1,04), porque o Gpa mistura o efeito investimento.
+- **Emergentes**: a lucratividade bruta está entre as anomalias "pervasive" em 28 emergentes, enquanto as definições
+  do modelo de 5 fatores (inclusive a lucratividade operacional do RMW) são "less robust" (Hanauer & Lauterbach,
+  2019, resumo no IDEAS).
+- **Armadilhas**:
+  - não existe para bancos e seguradoras (sem CPV);
+  - o denominador corrente ou defasado muda o resultado;
+  - o artigo não define corte absoluto. **Inferência deste documento**: um limiar de GP/A "bom" não vem da
+    literatura conferida.
+
+### J.a.4 — Sloan (1996): accruals pelo balanço
+
+Fonte: *The Accounting Review* 71(3), 289–315; PDF da cópia JSTOR lido (cuhk.edu.hk).
+- **Definição** (eq. 1): Accruals = (ΔCA − ΔCash) − (ΔCL − ΔSTD − ΔTP) − Dep, **dividido pelo ativo total médio**
+  (notas da Tabela 1), onde:
+  - ΔCA = variação do ativo circulante;
+  - ΔCash = variação do caixa e equivalentes;
+  - ΔCL = variação do passivo circulante;
+  - ΔSTD = variação da dívida no passivo circulante;
+  - ΔTP = variação do IR a pagar;
+  - Dep = depreciação e amortização.
+  
+  A DFC não é usada porque o SFAS 95 só vigorou nos 4 últimos anos da amostra.
+- **Amostra e formação**:
+  - NYSE e AMEX, 1962–1991, **40.679 empresa-ano**;
+  - **bancos e seguradoras de vida e de ramos elementares ficam fora**, porque a Compustat não tem os dados para
+    calcular os accruals;
+  - retornos acumulados a partir de **4 meses** depois do fim do exercício;
+  - deslistagem por liquidação com −100%.
+- **Natureza**: relativa (decis de accruals).
+- **Resultado** (Tabela 6): a carteira comprada no decil de menor accrual e vendida no de maior rende **10,4%** no
+  1º ano ajustado por tamanho (t = 4,71), 4,8% no 2º e 3,8% (não significante) no 3º.
+- **Armadilha de sinal**: accrual alto é **ruim**; o QMJ usa −accrual ("low accruals"), e o Piotroski dá 1 quando
+  CFO > ROA; trocar o sinal inverte o resultado.
+- **Depois**:
+  - na replicação com cortes da NYSE e pesos por valor, o decil extremo rende só **−0,27% ao mês** (t = −2,13),
+    contra os 10,4% ao ano de Sloan (Hou, Xue & Zhang, NBER 2017);
+  - com custos, **0,27% → 0,18%** (t = 1,43, não significante) (Novy-Marx & Velikov, NBER, Tabela 3);
+  - Ball et al. (2016): a lucratividade operacional por caixa (sem accruals) "subsumes accruals" na previsão do
+    retorno (resumo no IDEAS).
+
+### J.a.5 — Fama & French (2015): RMW e CMA
+
+Fontes: *JFE* 116(1), 1–22 (Crossref; resumo no IDEAS); definições operacionais lidas nas páginas do Data Library de
+Kenneth French (`f-f_5_factors_2x3`, `six_portfolios_me_op`, `six_portfolios_me_inv`, lidas em 21/10/2026).
+- **Lucratividade operacional (OP)** de junho de t = (receita − CPV − despesas de juros − despesas de vendas, gerais e
+  administrativas) ÷ patrimônio do último exercício encerrado em t−1; exige patrimônio positivo e receita.
+- **Investimento (Inv)** = variação do ativo total do exercício de t−2 para o de t−1, ÷ ativo total de t−2.
+- **RMW e CMA**:
+  - RMW = média das 2 carteiras de OP robusta − média das 2 de OP fraca;
+  - CMA = média das 2 conservadoras − média das 2 agressivas;
+  - carteiras 2×3 ponderadas por valor, com a mediana da NYSE para tamanho e os **percentis 30 e 70 da NYSE** para OP
+    e Inv;
+  - formadas no fim de junho de t e mantidas de julho de t a junho de t+1.
+- **Natureza**: relativa (percentis no corte transversal).
+- **Resultado (resumo)**:
+  - o modelo de 5 fatores supera o de 3;
+  - a falha principal é não explicar o retorno baixo de ações pequenas que investem muito apesar da lucratividade
+    baixa;
+  - com lucratividade e investimento, o HML fica redundante na amostra.
+- **Armadilhas**:
+  - o CMA não é qualidade no sentido de fundamento bom: é crescimento do ativo, e mede a política de investimento;
+  - a definição de OP do RMW é "less robust" em emergentes (Hanauer & Lauterbach, 2019);
+  - o QMJ explica o alfa do RMW (AFP, 2019, seção 6.2).
+
+### J.a.6 — Graham: critérios do investidor defensivo
+
+Fonte: *The Intelligent Investor*, edição revista (Graham & Zweig, 2003), **não lida** (ver f.2).
+- Os critérios abaixo foram conferidos só em fonte secundária acadêmica: Domingues et al. (2022, Tabela 2, que cita
+  Graham & Zweig, 2003).
+- Os detalhes que só aparecem em fontes não acadêmicas estão marcados como não conferidos.
+
+| # | Critério (Domingues et al., 2022, Tabela 2) | Tipo | Absoluto? |
+|---|---|---|---|
+| 1 | Tamanho: vendas anuais de pelo menos US$ 100 milhões | porte (contábil, nominal de 1973) | sim |
+| 2 | Condição financeira: ativo circulante ÷ passivo circulante ≥ 2 (a regra "dívida de longo prazo ≤ capital de giro líquido" **não foi conferida**) | qualidade | sim |
+| 3 | Estabilidade: nenhum prejuízo nos últimos 10 anos | qualidade | sim |
+| 4 | Dividendos pagos nos últimos 20 anos | qualidade | sim |
+| 5 | Crescimento do lucro de pelo menos ⅓ (30%, nominal) em 10 anos (o uso de médias de 3 anos no início e no fim **não foi conferido**) | qualidade | sim |
+| 6 | P/L ≤ 15 (o P/L sobre o lucro médio de 3 anos **não foi conferido**) | **preço** | sim |
+| 7 | P/VPA × P/L ≤ 22,5 (o P/VPA ≤ 1,5 **não foi conferido**) | **preço** | sim |
+
+- **Natureza**: todos são **absolutos** (a empresa passa ou não). Para o J "sem preço", só os critérios 1–5 cabem;
+  6 e 7 são de preço (**inferência deste documento**, pela definição do J).
+- **Adaptação brasileira publicada**: Domingues et al. (2022) usam a adaptação de Testa & Lima (2012, não lida):
+  - receita > R$ 300 milhões;
+  - liquidez corrente ≥ 1;
+  - nenhum prejuízo em 10 anos;
+  - dividendo no último trimestre;
+  - +30% do lucro em 10 anos;
+  - P/L < 15 e P/VPA × P/L < 22,5;
+  - compram quem passa em **pelo menos 6 dos 7**, com alfa de 4,76% ao ano em 5 fatores (já registrado no Tema 4).
+- **Armadilhas**:
+  - os valores são nominais de 1973, e o critério 1 não se transporta sem correção;
+  - 20 anos de dividendos exigem histórico anterior à base (dado pós-Real desde 1995; **inferência deste
+    documento**);
+  - a liquidez corrente não existe para bancos.
+
+### J.a.7 — Medidas auxiliares (risco de falência, beta, G-score)
+
+**Altman (1968), Z-score** (Altman, 2000, que reproduz o modelo de 1968):
+- função discriminante original: Z = 0,012·X1 + 0,014·X2 + 0,033·X3 + 0,006·X4 + 0,999·X5, com:
+  - X1 = capital de giro ÷ ativo total;
+  - X2 = lucros retidos ÷ ativo total;
+  - X3 = EBIT ÷ ativo total;
+  - **X4 = valor de mercado do patrimônio ÷ valor contábil do passivo total**;
+  - X5 = vendas ÷ ativo total;
+- X1–X4 entram em percentual (10% entra como 10,0); a forma equivalente Z = 1,2·X1 + 1,4·X2 + 3,3·X3 + 0,6·X4 +
+  1,0·X5 usa as razões em decimal;
+- amostra: 33 **indústrias** falidas e 33 pares;
+- o corte de menor erro é **2,675**; Altman recomenda o limite inferior da "zone of ignorance", **1,81**;
+- para não industriais e emergentes, **Z''** = 6,56·X1 + 3,26·X2 + 6,72·X3 + 1,05·X4, sem X5 e com o **patrimônio
+  contábil** no X4 — sem preço;
+- **absoluto** (cortes fixos), mas **usa preço** no X4 da versão original.
+
+**Ohlson (1980), O-score**:
+- os coeficientes conferidos são os reproduzidos por AFP (2019, Apêndice 1; ver J.a.2), não os do original, que não
+  foi lido;
+- **usa preço** (no QMJ, via ADJASSET);
+- o logit foi estimado em industriais (o setor da amostra original não foi conferido).
+
+**Risco de falência e retorno**:
+- Dichev (1998): o risco de falência (medido por O e Z) **não é recompensado** com retorno maior; empresas com risco
+  alto rendem **menos** que a média desde 1980 (resumo na Crossref);
+- Campbell, Hilscher & Szilagyi (2008): desde 1981, ações em dificuldade têm retorno anomalamente baixo, com desvio,
+  beta e cargas em valor e tamanho maiores (resumo na Crossref);
+- na replicação de Hou, Xue & Zhang (NBER 2017), os decis de O e Z **não têm retorno significante** em nenhum
+  horizonte (O: −0,06% a −0,36% ao mês; Z: 0,01% a −0,09%), contra 1,17% ao mês (t = 3,36) de Dichev com pesos
+  iguais e cortes de todas as bolsas.
+
+**Frazzini & Pedersen (2014), beta do BAB** (versão de maio/2013 no site do autor):
+- β = ρ·σ_i/σ_m, com a volatilidade de 1 ano de retornos diários (mínimo de 120 dias) e a correlação de 5 anos de
+  retornos de 3 dias (mínimo de 750 dias);
+- encolhimento β = 0,6·β_TS + 0,4·1, que "does not affect how securities are sorted";
+- **usa preço**.
+
+**Mohanram (2005), G-score** (resumo na SpringerLink):
+- índice de sinais para ações de **baixo BM**: lucro e caixa, estabilidade do lucro e do crescimento, e intensidade de
+  P&D, capex e propaganda;
+- a estratégia long-short rende excesso significante, "though most of the returns come from the short side";
+- o artigo conclui: "traditional analysis appropriate for high BM stocks and growth oriented fundamental analysis
+  appropriate for low BM stocks";
+- na replicação de Hou, Xue & Zhang, o G1 compara o ROA com a **mediana do setor** (SIC de 2 dígitos): parte do
+  G-score é relativa.
+
+## (J.b) Tabela-resumo
+
+| Medida | Absoluta ou relativa | Insumos contábeis | Bancos e seguradoras? | Armadilha principal |
+|---|---|---|---|---|
+| F-score: ROA, CFO, ΔROA, ACCRUAL | absoluta (contra zero ou o ano anterior) | lucro antes de extraordinários, FCO, ativo do início do ano, 2 exercícios | parcial (ROA e ΔROA sim; o CFO de banco é pouco informativo, **inferência deste documento**) | testado só em valor; ACCRUAL com o sinal "CFO > ROA" |
+| F-score: ΔLEVER, ΔLIQUID, EQ_OFFER | absoluta (contra o ano anterior) | dívida de LP, ativo médio, ativo e passivo circulantes, emissão de ações | ΔLIQUID não; ΔLEVER sem sentido para banco (**inferência deste documento**) | sinais pensados para empresa em dificuldade; emissão × desdobramento |
+| F-score: ΔMARGIN, ΔTURN | absoluta (contra o ano anterior) | receita, CPV, ativo | não (sem CPV) | denominador de ΔTURN ambíguo no artigo |
+| F-score (soma) | absoluta; cortes 8–9 / 0–1 | os acima, 2 exercícios | não, como definido | amostra de valor (alto BM) e pesos iguais |
+| QMJ — rentabilidade (GPOA, ROE, ROA, CFOA, GMAR, ACC) | relativa (rank → z, mensal) | receita, CPV, IB, DP, capital de giro, capex, ativo, patrimônio | parcial (ROE e ROA sim; o resto não) | ACC com sinal invertido; média dos disponíveis |
+| QMJ — crescimento (Δ5 anos dos 5 acima) | relativa | os acima, 6 exercícios, por ação, rf | parcial | janela longa; lucro **residual** (usa rf) |
+| QMJ — segurança (BAB, LEV, O, Z, EVOL) | relativa | dívida, ativo, circulante, lucros retidos, EBIT, ROE trimestral, **preço** (β, ME) | não para O e Z; LEV sem sentido para banco | usa preço; o Z do QMJ ≠ o Z de Altman |
+| QMJ — payout (EISS, DISS, NPOP) | relativa | ações ajustadas, dívida, IB, patrimônio, 5 anos | parcial | componente só na versão de 2013 e no alternativo de 2019 |
+| GP/A (Novy-Marx) | relativa (quintis/decis) | receita, CPV, ativo | não (excluídas no artigo) | ativo corrente × defasado |
+| Accruals (Sloan) | relativa (decis) | circulantes, caixa, dívida de CP, IR a pagar, depreciação, ativo médio | não (excluídas por falta de dado) | sinal: accrual alto é ruim; o efeito encolheu na replicação |
+| RMW (OP) | relativa (percentis 30/70 da NYSE) | receita, CPV, SG&A, juros, patrimônio | não, como definido (**inferência deste documento**) | "less robust" em emergentes |
+| CMA (Inv) | relativa | ativo total de t−1 e t−2 | sim, em tese | mede investimento, não qualidade do fundamento |
+| Graham defensivo (1–5) | absoluta | vendas, circulantes, 10 anos de lucro, 20 de dividendos | não (liquidez corrente) | valores nominais de 1973; 20 anos de histórico; 6 e 7 são de preço |
+| Z (Altman, 1968) / Z'' | absoluta (cortes 1,81 e 2,675) | capital de giro, lucros retidos, EBIT, vendas, passivo; ME (Z) ou PL (Z'') | não (modelo de indústrias) | o Z original usa preço; o Z'' não |
+| O-score (Ohlson) | absoluta como probabilidade; relativa no QMJ | ativo, passivo, circulantes, lucro de 2 anos | não | coeficientes do original não conferidos aqui |
+| G-score (Mohanram) | em parte relativa (mediana do setor) | lucro, caixa, P&D, capex, propaganda, 2+ anos | não | desenhado para baixo BM; o retorno vem do lado vendido |
+
+## (J.c) F-score fora das ações de valor; qualidade isolada; só comprado × long-short
+
+**F-score fora do quintil de alto BM**
+- O próprio Piotroski (2000) não testa e diz por que restringe (seção 2.1, citada em J.a.1).
+- Mohanram (2005): para baixo BM, a análise "tradicional" é a menos adequada; o artigo propõe o G-score (resumo).
+- Galdi & Lima (2016), Brasil, 2001–2011 (Tabelas 5 e 6):
+  - no grupo de valor, o long-short pelo BrF_Score rende **11% ao trimestre**, significante;
+  - no grupo de crescimento, o score usado é o BrG_Score, com 1,9% ao trimestre, **não significante**.
+- Piotroski & So (2012): o retorno valor/glamour se concentra onde as expectativas do múltiplo destoam dos fundamentos
+  (resumo, já registrado no Tema 1). Que a medida de fundamentos seja o F-score aplicado a todo o BM **não foi
+  conferido** (texto não lido).
+- Evidência de F-score aplicado a **todas** as ações:
+  - Walkshäusl (2020), 2000–2018, desenvolvidos fora dos EUA e emergentes: alto F supera baixo F em **cerca de 10% ao
+    ano**, em todos os segmentos de tamanho, controlando tamanho, BM, momento, lucratividade operacional e
+    investimento (resumo na Crossref);
+  - Turtle & Wang (2017): carteiras de fundamentos fortes têm desempenho condicional positivo e variável no tempo,
+    maior quando a incerteza de informação é alta (resumo);
+  - Novy-Marx & Velikov (NBER, Tabela 3): decis do F-score em **todo o universo**, ponderados por valor e com cortes
+    da NYSE, 1963–2012, rendem só **0,20% ao mês bruto** (t = 1,04), com alfa de 4 fatores de 0,31% (t = 1,75), giro
+    de 7,24% ao mês e **0,09% líquido** (t = 0,45);
+  - Hou, Xue & Zhang (NBER 2017): o F-score **trimestral** rende 0,58%, 0,53% e 0,42% ao mês nos horizontes de 1, 6 e
+    12 meses (t = 2,47, 2,52, 2,22), mas os alfas do modelo q são 0,13%, 0,15% e 0,07%, não significantes,
+    explicados pela carga no fator de rentabilidade (Roe).
+- **Inferência deste documento**: fora de valor e com pesos por valor, o F-score anual americano é fraco antes de
+  custo e nulo depois; a evidência internacional de Walkshäusl é mais forte, mas só o resumo foi lido.
+
+**Qualidade isolada, sem preço**
+- O QMJ é, por construção, um score **sem múltiplo de preço**: o preço entra só no risco (β, e ME no Z e no O).
+  - Testado isolado, tem alfa nos EUA e em 23 de 24 desenvolvidos (J.a.2).
+  - O retorno bruto (0,29% ao mês nos EUA) é menor que o alfa (0,60%), porque o QMJ é vendido em beta, tamanho e
+    valor.
+- AFP (2019) também mostram que a qualidade **tem preço** (P/B maior), mas pouco: R² médio de ~10% (resumo da
+  seção 1). No Brasil, Bortoluzzo et al. (2021) acham coeficiente de 0,1741 (t = 18,55) e R² de 2,7%.
+- O GP/A isolado tem retorno, embora as empresas lucrativas sejam caras (Novy-Marx, 2013).
+
+**Só comprado × long-short** (o motor do projeto só compra)
+- Piotroski (2000), 1 ano: o alto F rende 7,5 pp acima do quintil de valor, e o baixo F, 15,5 pp abaixo. Assim,
+  **cerca de ⅓** dos 23 pp vem do lado comprado (**cálculo deste documento**, sobre a Tabela 3).
+- QMJ, decis nos EUA (**cálculo deste documento**, sobre a Tabela 3):
+  - alfa CAPM de +0,20% ao mês no decil de qualidade contra −0,44% no de junk: o lado comprado responde por **~31%**
+    do spread de 0,64%;
+  - com 4 fatores, +0,46% contra −0,59%: **~44%**;
+  - o alfa CAPM do decil de qualidade, +0,20% ao mês, é da ordem de **2,4% ao ano** (×12), antes de custos.
+- Mohanram (2005): "most of the returns come from the short side".
+- **Inferência deste documento**: em todas as medidas conferidas, a maior parte do spread vem de **evitar o junk**, e o
+  ganho esperado da ponta comprada isolada é uma fração do long-short publicado.
+
+## (J.d) Dado brasileiro e financeiras (sem decidir)
+
+**O que a literatura faz com financeiras**
+- **Excluem**:
+  - Sloan (1996): por falta de dado — bancos, seguradoras de vida e de ramos elementares;
+  - Novy-Marx (2013): SIC 6;
+  - Novy-Marx & Velikov: SIC 6000–6999, no GP;
+  - Domingues et al. (2022), Brasil;
+  - Martins (2021), Brasil: "empresas do setor financeiro bancário" excluídas.
+- **Não excluem explicitamente**:
+  - Piotroski (2000): exige dado suficiente para os 9 sinais, o que na prática tira quem não tem circulante nem CPV
+    (**inferência deste documento**);
+  - AFP (2019): média dos indicadores disponíveis.
+- **Modelos de falência**: Altman (1968) é de indústrias; o Z'' de Altman (2000) é a versão para não industriais.
+- Não se achou na literatura conferida um F-score ou um QMJ próprio para bancos (**inferência deste documento**, a
+  partir da busca feita).
+
+**Adaptações já publicadas com dado brasileiro**
+- **Data de formação**:
+  - Lopes & Galdi: 1º de maio, porque as companhias abertas divulgam as demonstrações anuais até o fim de abril;
+  - Domingues et al. (2022): só dado disponível na data, com rebalanceamento trimestral;
+  - o projeto já usa `DATA_DISPONIVEL` e não precisa da defasagem fixa.
+- **Cortes do F-score afrouxados** (7–9 em vez de 8–9) por amostra pequena e poucas emissões de ações (Lopes & Galdi;
+  Galdi & Lima, 2016; Domingues et al., 2022, citando Baldo, 2016, não lido). A amostra de Lopes & Galdi tem só **476
+  empresa-ano** de alto BM em 1994–2004.
+- **Troca de indicador**: Galdi & Lima (2016) usam o giro dos estoques no lugar do giro do ativo, e o accrual calculado
+  pelo balanço sobre o ativo de t−1.
+- **Ações preferenciais e ordinárias**: Lopes & Galdi tratam as duas como patrimônio e usam a classe mais líquida (o
+  mesmo critério do universo do projeto, nº191).
+- **Universo**: Bortoluzzo et al. (2021), 2000–2018, dados da Bloomberg:
+  - usam o filtro do NEFIN (volume médio > R$ 500 mil em mais de 80% dos pregões do ano anterior);
+  - têm 239 empresas por ano em média;
+  - estimam o beta contra o Ibovespa.
+
+**Resultados brasileiros** (todos sem custos de transação, salvo menção)
+- **Lopes & Galdi** (versão de trabalho), 1994–2004, alto BM:
+  - o retorno ajustado ao mercado em 1 ano (2 anos) passa de **8,3% (11,5%) para 34,5% (98,2%)** ao selecionar as
+    financeiramente fortes;
+  - o long-short rende **52% ao ano** em 1994–2006;
+  - o efeito vem das pequenas e médias.
+- **Galdi & Lima (2016)**: ver J.c.
+- **Maia et al. (2016)**: o BrF_Score se associa a retorno anormal sobretudo nas empresas fora do ISE (governança mais
+  baixa), 2005–2011 (resumo).
+- **Domingues et al. (2022)**: carteira Piotroski adaptada, com alfa de 4,83% ao ano em 5 fatores (Tema 4).
+- **Bortoluzzo et al. (2021)**, QMJ no Brasil, 2000–2018:
+  - a qualidade é persistente e tem preço;
+  - o decil de maior qualidade tem alfas positivos e significantes em todas as especificações;
+  - o QMJ, apesar do retorno alto, "does not have statistical significance as a new risk factor";
+  - o Sharpe fica abaixo de 1, e os autores esperam resultado menor com custos;
+  - a segurança tem coeficiente **negativo** no preço.
+- **Martins (2021)**, dissertação, 2004–2019, Economatica, pesos iguais, rebalanceamento anual:
+  - o QMJ não tem prêmio estatisticamente significante;
+  - o componente de segurança é significante.
+- **Emergentes**:
+  - Hanauer & Lauterbach (2019): a lucratividade bruta generaliza, e as definições de Fama & French (2015) não;
+  - Walkshäusl (2020): F-score com cerca de 10% ao ano em emergentes;
+  - AFP (2019) **não têm emergentes** (24 desenvolvidos).
+
+**Depois de custos e depois da publicação** (já nos Temas 5 e 6; acréscimos do J)
+- **Novy-Marx & Velikov (NBER, Tabela 3)**:
+  - GP: 0,40% → 0,37% ao mês;
+  - accruals: 0,27% → 0,18%, não significante;
+  - F-score: 0,20% → 0,09%, não significante;
+  - probabilidade de falência: 0,85% → 0,24%, com giro de 26,1% ao mês.
+- **McLean & Pontiff (2016)**: −26% fora da amostra e −58% depois da publicação, na média dos 97 previsores (o resumo
+  não separa F-score nem qualidade).
+- **Hou, Xue & Zhang (2020)**: 65% das 452 anomalias não passam de |t| = 1,96 (resumo). A versão NBER mostra o GP/A
+  replicado, os accruals encolhidos, o F-score trimestral explicado pelo modelo q, e O e Z nulos.
+- **Jacobs & Müller (2020)**: fora dos EUA, sem queda confiável depois da publicação (Tema 6).
+
+## (J.e) Propostas futuras (não aplicadas)
+
+Cada item mudaria uma regra já congelada (H, I, motor, universo ou janela) ou é uma escolha que só pode entrar por
+decisão nova em `DECISOES.md`. Nada aqui é aplicado. Os itens 13 e 15 da seção (d) já cobrem o filtro de qualidade no
+valor justo (o K) e a robustez com pesos por valor.
+
+18. **Tese quebrada pelo F-score no H/I** — o "fundamento piorou" medido por queda do F-score ou por F ≤ 1, em vez de
+    V_base < V_cons da compra.
+    - Mudaria o ponto 17 da nº224 e o ponto 8 da nº230.
+    - Fontes: Piotroski (2000); Piotroski & So (2012).
+    - **Não aplicada.**
+19. **Janela do J mais curta que a do H/I**, se o J usar o crescimento de 5 anos do QMJ (6 exercícios) ou os 20 anos
+    de dividendos de Graham.
+    - Seria uma exceção técnica nova à janela comum, como as do D, do H e do I.
+    - Fontes: AFP (2019, Apêndice 1); Graham & Zweig (2003, não lido).
+    - **Não aplicada.**
+20. **Universo do J sem bancos e seguradoras**, ou com critérios próprios para eles (nº201).
+    - Excluir mudaria o universo NEFIN comum e a régua `A_ref`, que sorteia entre todas as empresas escolhidas.
+    - Fontes: Sloan (1996); Novy-Marx (2013); Domingues et al. (2022); Martins (2021).
+    - **Não aplicada.**
+21. **Fim de série alternativo**, com retorno de deslistagem fixo, para comparar com a literatura.
+    - Os valores publicados são zero (Piotroski, 2000), −30% (AFP, 2019) e −100% (Sloan, 1996); o projeto usa perda
+      total quando não há sucessor (nº180).
+    - Complementa o item 17 da seção (d).
+    - **Não aplicada.**
+22. **Beta diário de Frazzini & Pedersen (2014)** no lugar do `beta_mensal` de 60 meses da Economatica, caso o J use
+    BAB.
+    - Mudaria a sensibilidade de beta do H (ponto 10 da nº224).
+    - **Não aplicada.**
+23. **Ponta vendida (long-short)**, para comparar com os números publicados, que são quase todos long-short.
+    - Exigiria um motor novo; o motor atual só compra.
+    - Fontes: AFP (2019); Piotroski (2000); Mohanram (2005).
+    - **Não aplicada.**
+24. **Régua de fatores locais com QMJ ou RMW brasileiros**, ao lado das réguas aleatórias.
+    - Estende o item 1 da seção (d).
+    - Fontes: Bortoluzzo et al. (2021); Hanauer & Lauterbach (2019).
+    - **Não aplicada.**
+
+## (J.f) Referências do J
+
+Acréscimos às listas (f.1) e (f.2), no mesmo formato. As referências do J já presentes na (f.1) não se repetem:
+Domingues et al. (2022), Fama & French (1992), Hanauer & Lauterbach (2019), Hou, Xue & Zhang (2020), Jacobs & Müller
+(2020), McLean & Pontiff (2016), Novy-Marx & Velikov (2016), Piotroski & So (2012) e Shumway (1997).
+
+### (f.1) Conferidas — acréscimos do J
+
+- Altman, E. I. (1968). Financial ratios, discriminant analysis and the prediction of corporate bankruptcy. *The Journal of Finance*, 23(4), 589–609. doi:10.1111/j.1540-6261.1968.tb00843.x (referência na Crossref; coeficientes lidos em Altman, 2000)
+- Altman, E. I. (2000). *Predicting financial distress of companies: revisiting the Z-score and ZETA® models*. Working paper, Stern School of Business, New York University, julho de 2000. PDF lido em moodle2.units.it/pluginfile.php/322514/mod_resource/content/0/Zscores.pdf
+- Asness, C. S., Frazzini, A., Pedersen, L. H. (2013). *Quality minus junk*. Working paper, versão de 09/10/2013. https://conference.nber.org/conf_papers/f69835.pdf (lido)
+- Asness, C. S., Frazzini, A., Pedersen, L. H. (2019). Quality minus junk. *Review of Accounting Studies*, 24(1), 34–112. doi:10.1007/s11142-018-9470-2 (PDF da Springer lido)
+- Ball, R., Gerakos, J., Linnainmaa, J. T., Nikolaev, V. (2016). Accruals, cash flows, and operating profitability in the cross section of stock returns. *Journal of Financial Economics*, 121(1), 28–45. doi:10.1016/j.jfineco.2016.03.002 (resumo no IDEAS)
+- Bortoluzzo, A. B., Pistili, G. N., Bortoluzzo, M. M. (2021). Analyzing the quality factor for Brazil. *Brazilian Review of Finance*, 19(3), 31–52. doi:10.12660/rbfin.v19n3.2021.83068 (PDF lido)
+- Campbell, J. Y., Hilscher, J., Szilagyi, J. (2008). In search of distress risk. *The Journal of Finance*, 63(6), 2899–2939. doi:10.1111/j.1540-6261.2008.01416.x (resumo na Crossref)
+- Dichev, I. D. (1998). Is the risk of bankruptcy a systematic risk? *The Journal of Finance*, 53(3), 1131–1147. doi:10.1111/0022-1082.00046 (resumo na Crossref)
+- Fama, E. F., French, K. R. (2015). A five-factor asset pricing model. *Journal of Financial Economics*, 116(1), 1–22. doi:10.1016/j.jfineco.2014.10.010 (resumo no IDEAS)
+- Frazzini, A., Pedersen, L. H. (2014). Betting against beta. *Journal of Financial Economics*, 111(1), 1–25. doi:10.1016/j.jfineco.2013.10.005 (resumo no OpenAlex; versão de maio/2013 lida em pages.stern.nyu.edu/~lpederse/papers/BettingAgainstBeta.pdf)
+- French, K. R. Data Library: descrições dos 5 fatores (2×3) e das carteiras por tamanho × OP e tamanho × Inv. https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_5_factors_2x3.html, six_portfolios_me_op.html, six_portfolios_me_inv.html (lidas em 21/10/2026)
+- Galdi, F. C., Lima, V. S.-M. (2016). Value & growth investing e PEAD no Brasil. *Revista Brasileira de Finanças*, 14(4), 551–577. doi:10.12660/rbfin.v14n4.2016.56744 (PDF lido)
+- Hou, K., Xue, C., Zhang, L. (2017). *Replicating anomalies*. NBER Working Paper 23394. https://www.nber.org/papers/w23394 (PDF lido; versão de trabalho do artigo de 2020 já listado)
+- Lopes, A. B., Galdi, F. C. (s.d.; citado como 2007 por Maia et al., 2016). *Financial statement analysis also separate winners from losers in Brazil*. Versão de trabalho. https://atendimentotic.fgv.br/files/2128.pdf (lido; periódico de publicação não conferido)
+- Maia, S., Nossa, V., Galdi, F., Nossa, S. (2016). A utilidade do BrF_Score para as empresas não participantes do Índice de Sustentabilidade Empresarial (ISE). *BASE – Revista de Administração e Contabilidade da Unisinos*, 13(2), 93–110. doi:10.4013/base.2016.132.01 (resumo no OpenAlex; página inicial do PDF lida)
+- Martins, R. A. (2021). *O fator qualidade para o mercado acionário brasileiro*. Dissertação de mestrado, PUC-Rio. https://www.maxwell.vrac.puc-rio.br/54880/54880.PDF (lida; sem revisão por pares)
+- Mohanram, P. S. (2005). Separating winners from losers among low book-to-market stocks using financial statement analysis. *Review of Accounting Studies*, 10(2–3), 133–170. doi:10.1007/s11142-005-1526-4 (resumo na página da SpringerLink)
+- Novy-Marx, R. (2013). The other side of value: the gross profitability premium. *Journal of Financial Economics*, 108(1), 1–28. doi:10.1016/j.jfineco.2013.01.003 (referência na Crossref; números lidos na versão NBER w15940, 2010, doi:10.3386/w15940)
+- Ohlson, J. A. (1980). Financial ratios and the probabilistic prediction of bankruptcy. *Journal of Accounting Research*, 18(1), a partir da p. 109. doi:10.2307/2490395 (referência na Crossref; coeficientes lidos em AFP, 2019, Apêndice 1)
+- Piotroski, J. D. (2000). Value investing: the use of historical financial statement information to separate winners from losers. *Journal of Accounting Research*, 38 (Supplement), 1–41. doi:10.2307/2672906 (PDF lido)
+- Sloan, R. G. (1996). Do stock prices fully reflect information in accruals and cash flows about future earnings? *The Accounting Review*, 71(3), 289–315. JSTOR: http://links.jstor.org/sici?sici=0001-4826(199607)71:3<289:DSPFRI>2.0.CO;2-H (PDF da cópia JSTOR lido em cuhk.edu.hk)
+- Turtle, H. J., Wang, K. (2017). The value in fundamental accounting information. *Journal of Financial Research*, 40(1), 113–140. doi:10.1111/jfir.12119 (resumo na Crossref)
+- Walkshäusl, C. (2020). Piotroski's FSCORE: international evidence. *Journal of Asset Management*, 21(2), 106–118. doi:10.1057/s41260-020-00157-2 (resumo na Crossref)
+
+### (f.2) Não conferidas — acréscimos do J (não sustentam nenhuma afirmação do texto)
+
+- Graham, B., Zweig, J. (2003). *The Intelligent Investor*, edição revista (HarperBusiness). O livro não foi lido; os
+  critérios defensivos da J.a.6 vêm de Domingues et al. (2022, Tabela 2). Ficam sem conferência a regra "dívida de
+  longo prazo ≤ capital de giro líquido", as médias de 3 anos no crescimento e no P/L, o P/VPA ≤ 1,5 e a regra própria
+  das utilities, vistas só em fontes não acadêmicas.
+- Ohlson (1980), tabela original de coeficientes: não lida; os números usados são os de AFP (2019).
+- Piotroski & So (2012), texto: não lido. Fica sem conferência se a medida de fundamentos é o F-score aplicado a todo
+  o BM; só o resumo sustenta o texto.
+- Tikkanen, J., Äijö, J. (2018). Does the F-score improve the performance of different value investment strategies
+  in Europe? *Journal of Asset Management*, 19(7), 495–506 (doi:10.1057/s41260-018-0098-3). Referência conferida na
+  Crossref; resumo não lido.
+- Asness, C., Frazzini, A., Israel, R., Moskowitz, T. J., Pedersen, L. H. (2018). Size matters, if you control your
+  junk. *JFE*, 129(3), 479–509 (doi:10.1016/j.jfineco.2018.05.006). Referência conferida na Crossref; texto e resumo
+  não lidos.
+- Fama, E. F., French, K. R. (2006). Profitability, investment and average returns. *JFE*, 82(3), 491–518
+  (doi:10.1016/j.jfineco.2005.09.009). Referência conferida na Crossref; resumo indisponível.
+- Testa & Lima (2012), Baldo (2016) e Galdi (2008): citados por Domingues et al. (2022) e por Galdi & Lima (2016)
+  como fonte das adaptações brasileiras; não localizados nem lidos.
+- Asness, Frazzini & Pedersen, página SSRN 2312432 (versão revisada de jun/2017): vista só no resultado de busca; não
+  lida.
