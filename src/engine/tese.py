@@ -13,6 +13,10 @@ fica separada dos outros motores (`selection.py`):
 - `decisor_combinado` — o decisor do Estudo I (nº230): o `DecisorTese` sobre o valor justo combinado, com o grupo
   elegível da variante (ordem dos cenários e, com confiança, D e L) como filtro de compra. O H_ord (nº232) é o
   `DecisorTese` de um método com a ordem dos cenários dele como filtro de compra.
+- `DecisorAprovacao` — o decisor do Estudo J (nº244): sorteia, até N posições, entre as empresas aprovadas pela
+  estratégia de qualidade; vende a que perde a aprovação, só depois de 12 meses; não olha preço.
+- `DecisorEspelhoPorSimulacao` — a `CX_` do J: o `DecisorEspelho` com a agenda da mesma simulação da estratégia (a
+  semente chega pelo `iniciar_semente` do motor).
 """
 from __future__ import annotations
 
@@ -161,6 +165,81 @@ class _EstadoEspelho:
         reforco = [i for i in ficam if self.negociado is None or bool(self.negociado[t, i])]
         return DecisaoRodada(vender=[(int(i), "espelho") for i in vendidas], alvo=reforco + novas,
                              fracao=float(self.a.fracao[t]), margens={})
+
+    def abriu(self, t, i, margem):
+        pass
+
+    def fechou(self, i):
+        pass
+
+    def migrou(self, origem, destino):
+        pass
+
+
+@dataclass
+class DecisorEspelhoPorSimulacao:
+    """
+    A `CX_` do J (nº244): uma agenda por simulação da estratégia (semente -> `Agenda`); a simulação com a semente s copia
+    a agenda da simulação s da estratégia. O motor de tese passa a semente por `iniciar_semente`. O sorteio da CX usa um
+    fluxo próprio da semente, `default_rng([s, 1])`, e não o da estratégia: com o mesmo fluxo, as compras da CX se
+    sobrepunham às da estratégia (V3 da nº245), e o pareamento deixava de ser independente.
+    """
+
+    agendas: dict
+
+    def iniciar_semente(self, dados, mascara_universo, n, rng, seed):
+        return DecisorEspelho(self.agendas[int(seed)]).iniciar(dados, mascara_universo, n,
+                                                              np.random.default_rng([int(seed), 1]))
+
+    def iniciar(self, dados, mascara_universo, n, rng):
+        raise TypeError("DecisorEspelhoPorSimulacao precisa da semente: use o motor de tese (iniciar_semente)")
+
+
+@dataclass
+class DecisorAprovacao:
+    """
+    O decisor do J (nº244) na regra principal: compra, por sorteio, empresas aprovadas pela estratégia de qualidade, até
+    N posições (o peso de 1/N é do motor); vende a posição que perdeu a aprovação, só depois de `permanencia` meses da
+    1ª compra; não há tese realizada (o J não olha preço). `aprovada`: [T, K] bool, alinhada aos `dados` do motor.
+    """
+
+    aprovada: np.ndarray
+    permanencia: int = PERMANENCIA_QUEBRADA_MESES
+
+    def iniciar(self, dados, mascara_universo, n, rng):
+        return _EstadoAprovacao(self, mascara_universo, n, rng, dados.preco_negociado)
+
+
+class _EstadoAprovacao:
+    def __init__(self, regra: DecisorAprovacao, universo: np.ndarray, n: int, rng, negociado):
+        self.r = regra
+        self.universo = universo
+        self.n = n
+        self.rng = rng
+        self.negociado = negociado
+
+    def _negocia(self, t, i):
+        return self.negociado is None or bool(self.negociado[t, i])
+
+    def rodada(self, t, holdings, mes_compra, preco_t) -> DecisaoRodada:
+        aprovada = np.asarray(self.r.aprovada[t], dtype=bool)
+        abertas = [int(i) for i in np.flatnonzero(holdings > 0)]
+        # sem o mês da 1ª compra (não ocorre: a migração leva o mês), sem proteção de prazo, como no DecisorTese do H
+        vender = [(i, "quebrada") for i in abertas
+                  if not aprovada[i] and (mes_compra[i] < 0 or t - mes_compra[i] >= self.r.permanencia)]
+        vendidas = {i for i, _ in vender}
+        saem = {i for i in vendidas if self._negocia(t, i)}
+        ficam = [i for i in abertas if i not in saem]
+        # reforço: só a aberta que continua aprovada, no universo, com negócio no mês (a candidata do H, V1 da nº245)
+        mantidas = [i for i in ficam if aprovada[i] and self.universo[t, i] and self._negocia(t, i) and preco_t[i] > 0]
+        # compra nova só com negócio no mês: nunca ao preço carregado (a candidata do H precisa do preço bruto do mês)
+        cand = aprovada & self.universo[t] & (preco_t > 0)
+        if self.negociado is not None:
+            cand = cand & np.asarray(self.negociado[t], dtype=bool)
+        pool = np.array([int(i) for i in np.flatnonzero(cand) if int(i) not in ficam and int(i) not in vendidas], dtype=int)
+        vagas = max(0, self.n - len(ficam))
+        novas = [int(i) for i in self.rng.choice(pool, size=min(vagas, len(pool)), replace=False)] if vagas and len(pool) else []
+        return DecisaoRodada(vender=vender, alvo=mantidas + novas, fracao=1.0, margens={})
 
     def abriu(self, t, i, margem):
         pass
