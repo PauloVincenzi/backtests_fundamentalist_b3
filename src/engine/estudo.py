@@ -29,7 +29,10 @@ caixa (`CX_<variante>`) e, como comparação quant, as 8 métricas do E, do F e
 do G rodadas na janela dele (`QE_`, `QF_`, `QG_`). O I (nº230, nº232) usa o
 mesmo motor sobre o valor justo combinado, com a `CX_` de cada variante de
 seleção e, como referências fora das famílias, o núcleo do H (`H_`) e o H_ord
-(`HORD_`, o núcleo do H com a ordem dos cenários exigida na compra).
+(`HORD_`, o núcleo do H com a ordem dos cenários exigida na compra). O J (nº244) sorteia entre as empresas
+aprovadas por um critério absoluto de qualidade, no motor de tese (vende ao perder a aprovação) e no motor do A
+(`<estratégia>_NUNCA`), com a `CX_` de cada simulação no grupo avaliável e, como referências, o núcleo do H (`H_`) e o
+I principal (`I_`).
 """
 from __future__ import annotations
 
@@ -43,8 +46,8 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import (benchmarks, config as config_mod, custos, data_io, metrics, monte_carlo, portfolio, robustez, selection, tese,
-               timing, universe, valor_justo, valuation)
+from . import (benchmarks, config as config_mod, custos, data_io, metrics, monte_carlo, portfolio, qualidade as qualidade_mod,
+               robustez, selection, tese, timing, universe, valor_justo, valuation)
 
 PERIODOS_POR_ANO = 12  # a marcação é sempre mensal (nº149)
 NS_INTERFACE = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40]  # grade de N da interface (D13, decisão nº167)
@@ -67,6 +70,13 @@ PREFIXO_H = "H_"
 PREFIXO_H_ORD = "HORD_"
 FAMILIA_REFERENCIA_H = "referencia_h"
 FAMILIA_REFERENCIA_H_ORD = "referencia_h_ord"
+# Estudo J (nº244): as famílias das duas regras, a variante "nunca vende" e o I como referência
+FAMILIA_QUALIDADE = "qualidade"
+FAMILIA_NUNCA_VENDE = "nunca_vende"
+SUFIXO_NUNCA = "_NUNCA"
+PREFIXO_I = "I_"
+FAMILIA_REFERENCIA_I = "referencia_i"
+REGRAS_J = ("principal", "nunca_vende")
 
 
 def eh_referencia(v) -> bool:
@@ -94,6 +104,7 @@ class Contexto:
     _valor_justo: dict = field(default_factory=dict)  # H (nº224): beta (bool) -> valor_justo.ValoresJustos
     _agendas: dict = field(default_factory=dict)  # H: a trajetória de cada variante, para a CX_ref copiar
     _valor_combinado: dict = field(default_factory=dict)  # I (nº230): (mínimo, limite de D, limite de L) -> ValorCombinado
+    _qualidade: dict = field(default_factory=dict)  # J (nº244): "avaliacao", "sinais" e "insumos"
 
     @property
     def tickers(self) -> list[str]:
@@ -220,6 +231,18 @@ class Contexto:
             self._valor_combinado[chave] = valor_justo.combinar(self.valor_justo(), minimo=chave[0],
                                                                 limite_divergencia=chave[1], limite_largura=chave[2])
         return self._valor_combinado[chave]
+
+
+    def qualidade(self) -> qualidade_mod.Qualidade:
+        """Estudo J (nº244): sinais, avaliáveis, score e aprovadas de cada estratégia, [mês, ticker] como `periodos` × `tickers`."""
+        if "avaliacao" not in self._qualidade:
+            base = data_io.load_base_final([], fim=self.cfg.periodo_fim)
+            ins = qualidade_mod.preparar_insumos(self.mercado, self.tickers, self.periodos, base)
+            sinais = qualidade_mod.calcular_sinais(ins.ex, ins.beta, ins.ke_nominal, ins.rf, ins.quantidade)
+            self._qualidade["insumos"] = ins
+            self._qualidade["sinais"] = sinais
+            self._qualidade["avaliacao"] = qualidade_mod.avaliar(sinais, ins.financeira)
+        return self._qualidade["avaliacao"]
 
 
 def preparar_contexto(cfg: config_mod.ConfigBacktest, inicio_metricas: str | None = None) -> Contexto:
@@ -378,6 +401,45 @@ def variante_h_referencia(metodo: str, venda: str = "base", ordem: bool = False)
     return dataclasses.replace(v, familia=FAMILIA_REFERENCIA_H_ORD if ordem else FAMILIA_REFERENCIA_H, so_n_padrao=True)
 
 
+def variante_qualidade(estrategia: str, regra: str = "principal") -> Variante:
+    """
+    Estudo J (nº244): sorteio entre as empresas aprovadas pela estratégia de qualidade. Regra `principal`: o motor de
+    tese com `tese.DecisorAprovacao` (até N posições, peso ≤ 1/N, vende ao perder a aprovação só depois de 12 meses);
+    regra `nunca_vende`: o motor do A sobre as aprovadas. 500 simulações.
+    """
+    if estrategia not in qualidade_mod.ESTRATEGIAS:
+        raise ValueError(f"estratégia desconhecida: {estrategia!r} (use uma de {qualidade_mod.ESTRATEGIAS})")
+    if regra == "principal":
+        return Variante(chave=estrategia, rotulo=qualidade_mod.ROTULOS[estrategia] + " · vende ao perder a aprovação",
+                        mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True),
+                        selecionar=lambda ctx: tese.DecisorAprovacao(ctx.qualidade().aprovada[estrategia]),
+                        mecanismo="tese", deterministico=False, familia=FAMILIA_QUALIDADE)
+    if regra == "nunca_vende":
+        return Variante(chave=estrategia + SUFIXO_NUNCA, rotulo=qualidade_mod.ROTULOS[estrategia] + " · nunca vende",
+                        mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True) & ctx.qualidade().aprovada[estrategia],
+                        selecionar=lambda ctx: selection.selecionar_aleatorio, mecanismo="nunca_vende",
+                        familia=FAMILIA_NUNCA_VENDE)
+    raise ValueError(f"regra desconhecida: {regra!r} (use uma de {REGRAS_J})")
+
+
+def variante_espelho_qualidade(estrategia: str) -> Variante:
+    """
+    A `CX_` do J (nº244): em cada simulação, copia a agenda da mesma simulação da estratégia (vendas, posições e fração
+    investida) e sorteia no grupo avaliável da estratégia (a mesma exigência de dado, sem a aprovação), com o teto de 1/N.
+    O decisor é montado em `rodar_variante`, com as agendas da estratégia.
+    """
+    return Variante(chave=PREFIXO_CX + estrategia, rotulo="Caixa espelhado · " + qualidade_mod.ROTULOS[estrategia],
+                    mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True) & ctx.qualidade().avaliavel[estrategia],
+                    selecionar=lambda ctx: None, mecanismo="tese", familia=FAMILIA_REFERENCIA_CX, espelho_de=estrategia)
+
+
+def variante_i_referencia(selecao: str = "com_confianca", venda: str = "base") -> Variante:
+    """O I (nº230) rodado dentro do J como referência, fora das famílias, só no N padrão (nº244)."""
+    v = variante_combinada(selecao, venda)
+    return dataclasses.replace(v, chave=PREFIXO_I + v.chave, rotulo="I · " + v.rotulo, familia=FAMILIA_REFERENCIA_I,
+                               so_n_padrao=True)
+
+
 def variante_quant(estudo: str, metrica: str) -> Variante:
     """O E, o F ou o G na mesma métrica, rodado dentro do H na janela dele (nº224): comparação quant, fora da família."""
     mecanismo = "nunca_vende" if estudo == "E" else "rotativa"
@@ -470,6 +532,24 @@ def variantes_do_estudo(cfg: config_mod.ConfigBacktest) -> list[Variante]:
                for venda in vendas]
         vs += [variante_h_referencia(m, venda, ordem=True)
                for m in cfg.extra.get("referencias_h_ord", list(valor_justo.NUCLEO)) for venda in vendas]
+        return vs
+    if tipo == "qualidade":
+        # J (nº244): por estratégia, a regra principal, a CX dela (depois dela: a CX lê as agendas) e a "nunca vende";
+        # no fim, o núcleo do H e o I principal como referências, só no N padrão. A 1ª variante é a principal do QMJ.
+        estrategias = list(cfg.extra.get("estrategias", ["QMJ", "FSCORE", "RENTABILIDADE", "CRESCIMENTO", "SEGURANCA",
+                                                         "PAYOUT"]))
+        if "QMJ" in estrategias:
+            estrategias = ["QMJ"] + [e for e in estrategias if e != "QMJ"]
+        regras = cfg.extra.get("regras", list(REGRAS_J))
+        vs = []
+        for e in estrategias:
+            if "principal" in regras:
+                vs += [variante_qualidade(e, "principal"), variante_espelho_qualidade(e)]
+            if "nunca_vende" in regras:
+                vs.append(variante_qualidade(e, "nunca_vende"))
+        vs += [variante_h_referencia(m, "base") for m in cfg.extra.get("referencias_h", [])]
+        if cfg.extra.get("referencia_i"):
+            vs.append(variante_i_referencia(cfg.extra["referencia_i"], "base"))
         return vs
     raise ValueError(f"tipo de estudo desconhecido: {tipo!r}")
 
@@ -614,7 +694,10 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
             agenda = ctx._agendas.get((variante.espelho_de,) + chave_agenda)
             if agenda is None:
                 raise RuntimeError(f"{variante.chave}: rode antes a variante {variante.espelho_de} no mesmo cenário e N")
-            sel = tese.DecisorEspelho(agenda)
+            # a CX do J (nº244) copia a agenda da mesma simulação; a do H e a do I, a trajetória única da variante
+            sel = tese.DecisorEspelhoPorSimulacao(agenda) if isinstance(agenda, dict) else tese.DecisorEspelho(agenda)
+            if isinstance(agenda, dict):  # as 500 agendas só servem a esta CX: liberadas (a grade inteira não cabe na memória)
+                ctx._agendas.pop((variante.espelho_de,) + chave_agenda)
     else:
         motor = portfolio.simular_carteira
     sims = 1 if variante.deterministico else (n_sims or cfg.n_sims)
@@ -627,7 +710,9 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
                         guardar_holdings=guardar_holdings, remunerar_caixa_cdi=cdi, **kw)
     operacional = _operacional_mediano(mc, ctx.periodos[int(np.argmax(rod))]) if variante.mecanismo in ("rotativa", "tese") else {}
     if variante.mecanismo == "tese" and variante.espelho_de is None:
-        ctx._agendas[(variante.chave,) + chave_agenda] = tese.Agenda.da_trajetoria(ilustrativa.historico)
+        ctx._agendas[(variante.chave,) + chave_agenda] = (
+            tese.Agenda.da_trajetoria(ilustrativa.historico) if variante.deterministico
+            else {cfg.seed_base + int(i): tese.Agenda.da_trajetoria(g) for i, g in mc.groupby("sim", sort=True)})
     return ResultadoVariante(quota=quota.reindex(ctx.periodos), valor=valor.reindex(ctx.periodos), ilustrativa=ilustrativa,
                              n_sims=sims, n=n, cagr_sims=_cagr_por_simulacao(quotas.reindex(ctx.periodos),
                                                                             ctx.periodos[int(np.argmax(rod))]),
@@ -1442,6 +1527,175 @@ def tabela_hipoteses_i(res: ResultadoEstudo, n: int | None = None) -> pd.DataFra
     return t.copy()
 
 
+# ---------------------------------------------------------------------------
+# Estudo J (nº244): cobertura, comparação das regras, hipóteses e a leitura na própria janela
+# ---------------------------------------------------------------------------
+
+
+def cobertura_qualidade(ctx: Contexto) -> pd.DataFrame:
+    """
+    Estudo J (nº244), sem retorno: por mês, as empresas do universo (1 classe por empresa), as não financeiras entre
+    elas e, por estratégia, as avaliáveis e as aprovadas no universo.
+    """
+    q = ctx.qualidade()
+    esc = ctx.mascara(apenas_escolhidos=True)
+    fin = ctx._qualidade["insumos"].financeira
+    saida = {"universo": esc.sum(axis=1), "não financeiras": (esc & ~fin[None, :]).sum(axis=1)}
+    for e in qualidade_mod.ESTRATEGIAS:
+        saida[f"avaliáveis {e}"] = (esc & q.avaliavel[e]).sum(axis=1)
+        saida[f"aprovadas {e}"] = (esc & q.aprovada[e]).sum(axis=1)
+    t = pd.DataFrame(saida, index=ctx.periodos)
+    t.index.name = "mes"
+    return t
+
+
+def inicios_por_cobertura(ctx: Contexto) -> dict[str, str | None]:
+    """
+    Estudo J (nº244), sem retorno: o início de cada estratégia pela regra da seção 8.1 do `METODO.md` — janeiro do 1º
+    ano com ≥ 70% das empresa-mês não financeiras do universo avaliáveis — sobre o contexto dado (a janela dele).
+    """
+    q = ctx.qualidade()
+    esc = ctx.mascara(apenas_escolhidos=True)
+    nao_fin = esc & ~ctx._qualidade["insumos"].financeira[None, :]
+    return {e: qualidade_mod.inicio_por_cobertura(q.avaliavel[e], nao_fin, ctx.periodos) for e in qualidade_mod.ESTRATEGIAS}
+
+
+def _estrategias_j(res: ResultadoEstudo) -> list[str]:
+    return [v.chave for v in res.variantes if v.familia == FAMILIA_QUALIDADE]
+
+
+def tabela_regras_j(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
+    """
+    Estudo J (nº244), por cenário e sem teste: o CAGR e o drawdown máximo de cada estratégia na regra principal, da CX
+    dela e na regra "nunca vende", e a diferença principal − nunca vende (o efeito da regra de venda, leitura sem
+    critério); o A_ref ao lado.
+    """
+    n = n or res.cfg.n
+    linhas = []
+    for nome in res.nomes_cenarios():
+        linha = {"cenario": nome, "aporte anual (R$)": res.aporte(nome)}
+        linha["CAGR A_ref"], linha["drawdown A_ref"] = _cagr_dd(res, CHAVE_REFERENCIA, nome, n)
+        for e in _estrategias_j(res):
+            for chave in (e, PREFIXO_CX + e, e + SUFIXO_NUNCA):
+                linha[f"CAGR {chave}"], linha[f"drawdown {chave}"] = _cagr_dd(res, chave, nome, n)
+            a, b = linha[f"CAGR {e}"], linha[f"CAGR {e + SUFIXO_NUNCA}"]
+            linha[f"principal − nunca vende {e}"] = a - b if np.isfinite(a) and np.isfinite(b) else np.nan
+        linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
+def tabela_hipoteses_j(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
+    """
+    As hipóteses do J pelo critério registrado (nº244), no cenário principal, N padrão e janela principal. Uma linha por
+    parte da hipótese:
+    - Hj1 (QMJ completo) e Hj2 (F-score): excesso anualizado sobre a CX e sobre o CDI > 0 com p de Romano-Wolf
+      (cenário, família `qualidade`) < 5%; confirmada se as duas, parcial se uma, refutada se nenhuma;
+    - Hj3: o CAGR do QMJ completo > a mediana dos CAGR dos 4 componentes (estimativa pontual); robustez: a fração dos
+      cenários em que vale;
+    - Hj4: na regra "nunca vende", o QMJ completo e o F-score com excesso sobre o A_ref > 0 e p de Romano-Wolf (cenário,
+      família `nunca_vende`) < 5%; confirmada se os dois, parcial se um, refutada se nenhum;
+    - leitura, sem critério: principal − nunca vende (diferença de CAGR) por estratégia.
+    """
+    n = n or res.cfg.n
+    if ("hipoteses_j", n) in res._robustez:
+        return res._robustez[("hipoteses_j", n)].copy()
+    P = config_mod.CENARIO_PRINCIPAL
+    if ("QMJ", P, n) not in res.resultados:
+        return pd.DataFrame()
+    rotulo = {v.chave: v.rotulo for v in res.variantes}
+    linhas = []
+
+    def linha(hipotese, componente, criterio, valor=np.nan, referencia=np.nan, p=np.nan, p_global=np.nan, observacao="",
+              veredito=""):
+        dif = valor - referencia if np.isfinite(valor) and np.isfinite(referencia) else np.nan
+        linhas.append({"hipotese": hipotese, "componente": componente, "criterio": criterio, "valor J": valor,
+                       "referência": referencia, "diferença": dif, "p": p, "p global": p_global,
+                       "observação": observacao, "veredito": veredito})
+
+    def excesso(chave, referencia, rot_ref, h, familia):
+        t = tabela_robustez(res, referencia, n=n, aporte=config_mod.APORTE_PRINCIPAL)
+        k = (P, rotulo.get(chave, chave))
+        if not len(t) or k not in t.index:
+            linha(h, f"{chave} sobre {rot_ref}", "—", veredito="indisponível")
+            return None
+        r = t.loc[k]
+        exc, p_rw, p_glob = float(r["excesso anualizado (log)"]), float(r["p Romano-Wolf (cenário)"]), float(r["p Romano-Wolf (global)"])
+        vale = bool(exc > 0 and p_rw < 0.05) if np.isfinite(exc) and np.isfinite(p_rw) else None
+        linha(h, f"{chave} sobre {rot_ref}",
+              f"excesso anualizado (log) sobre {rot_ref} > 0 com p de Romano-Wolf < 5% (unicaudal, família {familia}, no cenário)",
+              exc, 0.0, p=p_rw, p_global=p_glob,
+              observacao=f"p bruto {float(r['p bootstrap (bruto)']):.4f}; IC95 [{float(r['IC95 inferior']):.2%}; "
+                         f"{float(r['IC95 superior']):.2%}]",
+              veredito=_parte(vale))
+        return vale
+
+    for h, e in (("Hj1", "QMJ"), ("Hj2", "FSCORE")):
+        partes = [excesso(e, REFERENCIA_CX, "CX", h, FAMILIA_QUALIDADE), excesso(e, "CDI", "CDI", h, FAMILIA_QUALIDADE)]
+        linha(h, "geral", "confirmada se as duas valem, parcial se uma, refutada se nenhuma", veredito=_veredito_duplo(*partes))
+
+    componentes = [c for c in qualidade_mod.COMPONENTES_QMJ if (c, P, n) in res.resultados]
+    cagr_qmj = _cagr_dd(res, "QMJ", P, n)[0]
+    med = float(np.median([_cagr_dd(res, c, P, n)[0] for c in componentes])) if componentes else np.nan
+    vale = None if not (np.isfinite(cagr_qmj) and np.isfinite(med)) else bool(cagr_qmj > med)
+    nomes = [c for c in res.nomes_cenarios() if all((x, c, n) in res.resultados for x in ["QMJ"] + componentes)]
+    cagrs = {c: [_cagr_dd(res, x, c, n)[0] for x in ["QMJ"] + componentes] for c in nomes}
+    finitos = [c for c in nomes if np.isfinite(cagrs[c]).all()]  # cenário com algum CAGR indefinido fica fora da conta
+    fr = [cagrs[c][0] > np.median(cagrs[c][1:]) for c in finitos]
+    linha("Hj3", "CAGR do QMJ × mediana dos 4 componentes",
+          "CAGR do QMJ completo > a mediana dos CAGR de rentabilidade, crescimento, segurança e payout (regra principal)",
+          cagr_qmj, med, observacao=f"vale em {int(sum(fr))} de {len(fr)} cenários (robustez)"
+          + (f"; {len(nomes) - len(finitos)} cenário(s) com CAGR indefinido fora da conta" if len(finitos) < len(nomes) else ""),
+          veredito="indisponível" if vale is None else ("confirmada" if vale else "refutada"))
+
+    partes = [excesso(e + SUFIXO_NUNCA, "Aleatório A", "A_ref", "Hj4", FAMILIA_NUNCA_VENDE) for e in ("QMJ", "FSCORE")]
+    linha("Hj4", "geral", "confirmada se os dois valem, parcial se um, refutada se nenhum", veredito=_veredito_duplo(*partes))
+
+    for e in _estrategias_j(res):
+        a, b = _cagr_dd(res, e, P, n)[0], _cagr_dd(res, e + SUFIXO_NUNCA, P, n)[0]
+        linha("leitura", f"principal − nunca vende {e}", "diferença de CAGR (sem critério)", a, b, veredito="leitura")
+    t = pd.DataFrame(linhas)
+    res._robustez[("hipoteses_j", n)] = t
+    return t.copy()
+
+
+def leitura_janela_propria(res: ResultadoEstudo, progresso: bool = False) -> pd.DataFrame:
+    """
+    Estudo J (nº244), leitura descritiva sem teste: cada estratégia na regra principal, rodada na própria janela
+    (`inicio_estrategia` do `config.yaml`), só no cenário principal e no N padrão, com a CX dela, o A_ref, o CDI e o
+    Ibovespa na mesma janela. O excesso e o p bruto vêm do mesmo teste da nº192, sem Romano-Wolf (não há família).
+    """
+    inicios = res.cfg.extra.get("inicio_estrategia", {})
+    P = config_mod.CENARIO_PRINCIPAL
+    contextos: dict[str, Contexto] = {}
+    linhas = []
+    for e in _estrategias_j(res):
+        inicio = inicios.get(e)
+        if not inicio:
+            continue
+        cfg_e = dataclasses.replace(res.cfg, periodo_inicio=inicio)
+        ctx_e = contextos.get(inicio) or preparar_contexto(cfg_e)
+        contextos[inicio] = ctx_e
+        if progresso:
+            print(f"  janela própria · {e} · desde {inicio}", flush=True)
+        r_e = rodar_estudo(cfg_e, variantes=[variante_qualidade(e), variante_espelho_qualidade(e)], cenarios=[P],
+                           contexto=ctx_e, referencia_aleatoria=True, guardar_holdings=False)
+        linha = {"estrategia": e, "inicio": inicio, "cenario": P}
+        for chave, nome in ((e, "estratégia"), (PREFIXO_CX + e, "CX"), (CHAVE_REFERENCIA, "A_ref")):
+            linha[f"CAGR {nome}"], linha[f"drawdown {nome}"] = _cagr_dd(r_e, chave, P, res.cfg.n)
+        b = r_e.benchmarks[P]
+        linha["CAGR CDI"] = _cagr_quota(r_e.recorte(P, b["quota_cdi"]))
+        linha["CAGR Ibovespa"] = _cagr_quota(r_e.recorte(P, b["quota_ibovespa"]))
+        for referencia, nome in ((REFERENCIA_CX, "CX"), ("CDI", "CDI")):
+            t = tabela_robustez(r_e, referencia, aporte=config_mod.APORTE_PRINCIPAL)
+            k = (P, r_e.variantes[0].rotulo)
+            if len(t) and k in t.index:
+                linha[f"excesso anualizado (log) sobre {nome}"] = float(t.loc[k, "excesso anualizado (log)"])
+                linha[f"p bruto sobre {nome}"] = float(t.loc[k, "p bootstrap (bruto)"])
+        linha["leitura"] = "descritiva"
+        linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
 def tabela_comparacao_quant(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
     """
     As medidas das hipóteses do H (nº224), por cenário, sem teste: a mediana dos CAGR dos 3 métodos do núcleo com venda
@@ -1670,6 +1924,14 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         tabela_comparacao_h(res).to_csv(dir_estudo / "comparacao_h.csv", index=False)
         tabela_hipoteses_i(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
         gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_h.csv", dir_estudo / "hipoteses.csv"]
+    if res.cfg.extra.get("tipo") == "qualidade":  # J (nº244): cobertura, regras, hipóteses e a leitura na própria janela
+        cobertura_qualidade(res.contexto).to_csv(dir_estudo / "cobertura.csv")
+        tabela_regras_j(res).to_csv(dir_estudo / "comparacao_regras.csv", index=False)
+        tabela_hipoteses_j(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_regras.csv", dir_estudo / "hipoteses.csv"]
+        if res.cfg.extra.get("leitura_janela_propria", True) and res.cfg.extra.get("inicio_estrategia"):
+            leitura_janela_propria(res, progresso=True).to_csv(dir_estudo / "janela_propria.csv", index=False)
+            gravados.append(dir_estudo / "janela_propria.csv")
     gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
     with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
         json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,
