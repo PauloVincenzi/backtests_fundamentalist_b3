@@ -40,7 +40,7 @@ M_nenhum,Lucro Residual,28.0,10.0,15.0,19.0
 M_nenhum,Aleatório A x CDI,28.0,10.0,,
 M_nenhum,Aleatório A x Ibovespa,28.0,,12.0,
 M_acao,P/L,28.0,13.0,19.0,18.0
-M_acao,EV/EBITDA,28.0,11.0,14.0,13.0
+M_acao,EV/EBITDA,28.0,11.0,15.0,13.0
 M_acao,P/VPA,28.0,14.0,18.0,15.0
 M_acao,Dividend Yield,28.0,14.0,18.0,16.0
 M_acao,EV/Receita,28.0,11.0,16.0,15.0
@@ -65,7 +65,7 @@ Q_nenhum_corretagem,P/VPA,28.0,12.0,15.0,18.0
 Q_nenhum_corretagem,Dividend Yield,28.0,12.0,12.0,18.0
 Q_nenhum_corretagem,EV/Receita,28.0,12.0,17.0,14.0
 Q_nenhum_corretagem,FCF Yield,28.0,16.0,11.0,13.0
-Q_nenhum_corretagem,PEG,28.0,12.0,10.0,15.0
+Q_nenhum_corretagem,PEG,28.0,12.0,10.0,16.0
 Q_nenhum_corretagem,Lucro Residual,28.0,12.0,14.0,19.0
 Q_nenhum_corretagem,Aleatório A x CDI,28.0,12.0,,
 Q_nenhum_corretagem,Aleatório A x Ibovespa,28.0,,14.0,
@@ -85,7 +85,7 @@ Q_carteira_corretagem,P/VPA,28.0,12.0,18.0,16.0
 Q_carteira_corretagem,Dividend Yield,28.0,12.0,18.0,19.0
 Q_carteira_corretagem,EV/Receita,28.0,13.0,17.0,15.0
 Q_carteira_corretagem,FCF Yield,28.0,19.0,14.0,14.0
-Q_carteira_corretagem,PEG,28.0,13.0,19.0,17.0
+Q_carteira_corretagem,PEG,28.0,13.0,19.0,18.0
 Q_carteira_corretagem,Lucro Residual,28.0,14.0,22.0,19.0
 Q_carteira_corretagem,Aleatório A x CDI,28.0,12.0,,
 Q_carteira_corretagem,Aleatório A x Ibovespa,28.0,,16.0,
@@ -126,7 +126,7 @@ Q_nenhum_corretagem_a12000,Dividend Yield,28.0,12.0,12.0,18.0
 Q_nenhum_corretagem_a12000,EV/Receita,28.0,12.0,16.0,14.0
 Q_nenhum_corretagem_a12000,FCF Yield,28.0,16.0,11.0,13.0
 Q_nenhum_corretagem_a12000,PEG,28.0,12.0,11.0,15.0
-Q_nenhum_corretagem_a12000,Lucro Residual,28.0,12.0,14.0,19.0
+Q_nenhum_corretagem_a12000,Lucro Residual,28.0,12.0,14.0,18.0
 Q_nenhum_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
 Q_nenhum_corretagem_a12000,Aleatório A x Ibovespa,28.0,,14.0,
 Q_acao_corretagem_a12000,P/L,28.0,13.0,19.0,20.0
@@ -135,7 +135,7 @@ Q_acao_corretagem_a12000,P/VPA,28.0,14.0,15.0,19.0
 Q_acao_corretagem_a12000,Dividend Yield,28.0,13.0,18.0,17.0
 Q_acao_corretagem_a12000,EV/Receita,28.0,13.0,17.0,15.0
 Q_acao_corretagem_a12000,FCF Yield,28.0,18.0,12.0,12.0
-Q_acao_corretagem_a12000,PEG,28.0,14.0,19.0,15.0
+Q_acao_corretagem_a12000,PEG,28.0,14.0,18.0,15.0
 Q_acao_corretagem_a12000,Lucro Residual,28.0,13.0,19.0,19.0
 Q_acao_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
 Q_acao_corretagem_a12000,Aleatório A x Ibovespa,28.0,,19.0,
@@ -143,9 +143,9 @@ Q_carteira_corretagem_a12000,P/L,28.0,13.0,19.0,19.0
 Q_carteira_corretagem_a12000,EV/EBITDA,28.0,14.0,16.0,16.0
 Q_carteira_corretagem_a12000,P/VPA,28.0,13.0,18.0,16.0
 Q_carteira_corretagem_a12000,Dividend Yield,28.0,13.0,18.0,19.0
-Q_carteira_corretagem_a12000,EV/Receita,28.0,13.0,17.0,16.0
+Q_carteira_corretagem_a12000,EV/Receita,28.0,13.0,17.0,15.0
 Q_carteira_corretagem_a12000,FCF Yield,28.0,19.0,14.0,14.0
-Q_carteira_corretagem_a12000,PEG,28.0,13.0,19.0,17.0
+Q_carteira_corretagem_a12000,PEG,28.0,13.0,19.0,18.0
 Q_carteira_corretagem_a12000,Lucro Residual,28.0,14.0,22.0,19.0
 Q_carteira_corretagem_a12000,Aleatório A x CDI,28.0,12.0,,
 Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,28.0,,16.0,
@@ -205,7 +205,7 @@ Q_carteira_corretagem_a36000,P/VPA,28.0,13.0,18.0,16.0
 Q_carteira_corretagem_a36000,Dividend Yield,28.0,13.0,18.0,19.0
 Q_carteira_corretagem_a36000,EV/Receita,28.0,13.0,17.0,16.0
 Q_carteira_corretagem_a36000,FCF Yield,28.0,19.0,14.0,14.0
-Q_carteira_corretagem_a36000,PEG,28.0,13.0,19.0,17.0
+Q_carteira_corretagem_a36000,PEG,28.0,13.0,19.0,18.0
 Q_carteira_corretagem_a36000,Lucro Residual,28.0,14.0,22.0,19.0
 Q_carteira_corretagem_a36000,Aleatório A x CDI,28.0,12.0,,
 Q_carteira_corretagem_a36000,Aleatório A x Ibovespa,28.0,,16.0,
@@ -233,7 +233,7 @@ M_carteira_corretagem_a36000,P/L,28.0,13.0,19.0,18.0
 M_carteira_corretagem_a36000,EV/EBITDA,28.0,11.0,15.0,13.0
 M_carteira_corretagem_a36000,P/VPA,28.0,13.0,18.0,17.0
 M_carteira_corretagem_a36000,Dividend Yield,28.0,13.0,19.0,18.0
-M_carteira_corretagem_a36000,EV/Receita,28.0,12.0,17.0,13.0
+M_carteira_corretagem_a36000,EV/Receita,28.0,12.0,17.0,14.0
 M_carteira_corretagem_a36000,FCF Yield,28.0,17.0,16.0,14.0
 M_carteira_corretagem_a36000,PEG,28.0,12.0,18.0,15.0
 M_carteira_corretagem_a36000,Lucro Residual,28.0,12.0,22.0,20.0
@@ -265,7 +265,7 @@ Q_carteira_corretagem_a60000,P/VPA,28.0,13.0,18.0,16.0
 Q_carteira_corretagem_a60000,Dividend Yield,28.0,13.0,18.0,19.0
 Q_carteira_corretagem_a60000,EV/Receita,28.0,13.0,17.0,16.0
 Q_carteira_corretagem_a60000,FCF Yield,28.0,19.0,14.0,14.0
-Q_carteira_corretagem_a60000,PEG,28.0,13.0,19.0,17.0
+Q_carteira_corretagem_a60000,PEG,28.0,13.0,19.0,18.0
 Q_carteira_corretagem_a60000,Lucro Residual,28.0,14.0,22.0,19.0
 Q_carteira_corretagem_a60000,Aleatório A x CDI,28.0,12.0,,
 Q_carteira_corretagem_a60000,Aleatório A x Ibovespa,28.0,,16.0,
@@ -293,7 +293,7 @@ M_carteira_corretagem_a60000,P/L,28.0,13.0,19.0,18.0
 M_carteira_corretagem_a60000,EV/EBITDA,28.0,11.0,15.0,14.0
 M_carteira_corretagem_a60000,P/VPA,28.0,13.0,18.0,17.0
 M_carteira_corretagem_a60000,Dividend Yield,28.0,13.0,19.0,18.0
-M_carteira_corretagem_a60000,EV/Receita,28.0,12.0,17.0,14.0
+M_carteira_corretagem_a60000,EV/Receita,28.0,12.0,17.0,15.0
 M_carteira_corretagem_a60000,FCF Yield,28.0,17.0,16.0,14.0
 M_carteira_corretagem_a60000,PEG,28.0,12.0,18.0,15.0
 M_carteira_corretagem_a60000,Lucro Residual,28.0,12.0,22.0,20.0
