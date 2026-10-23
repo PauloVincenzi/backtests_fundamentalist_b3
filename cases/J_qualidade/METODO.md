@@ -1,7 +1,7 @@
 # Estudo J — método
 
 > O método do estudo, congelado na nº244 antes do código e de qualquer resultado do J, a partir da proposta da nº243
-> e das respostas do usuário. A implementação (`src/engine/qualidade.py`, `tese.py`, `portfolio.py`, `estudo.py`) e o
+> e das respostas do usuário, com a janela e o dado parcial da nº247. A implementação (`src/engine/qualidade.py`, `tese.py`, `portfolio.py`, `estudo.py`) e o
 > `config.yaml` seguem este texto. Sem resultados; o histórico de cada escolha está em `DECISOES.md` (seção 11). Muda
 > junto com qualquer mudança de regra do estudo (nº196).
 
@@ -22,9 +22,10 @@
 
 - **O de A–I**: investível pelo critério do NEFIN (nº191, limiar nominal), com preço nas três séries no mês e 1 classe
   por empresa (nº150).
-- **Grupo avaliável** de cada estratégia: as empresas do universo com todos os sinais da estratégia calculáveis no mês
-  (seção 3.4). **Bancos e seguradoras** (`Format` "Banco Bra" e "Insur Bra", a regra do H) nunca são avaliáveis;
-  **holdings** são avaliáveis como as não financeiras.
+- **Grupo avaliável** de cada estratégia: as empresas do universo com o mínimo de sinais da estratégia calculável no
+  mês (seção 3.4). **Bancos e seguradoras** (`Format` "Banco Bra" e "Insur Bra", a regra do H) nunca são avaliáveis,
+  pelo `Format` do último exercício já divulgado no mês; a empresa sem exercício divulgado também não; **holdings**
+  são avaliáveis como as não financeiras.
 - **Janela**: seção 8.1.
 
 ## 3. Sinal / regra de decisão
@@ -43,8 +44,10 @@
   (nº143).
 - **Caixa** = dívida bruta − dívida líquida (caixa + aplicações, o CHE de AFP), em toda a janela.
 - **β** = o de 60 meses da Economatica (`beta_mensal`, nº215) do mês da decisão.
-- **Premissas**: ke e IPCA esperado de `premissas_mercado_mensal` do mês da decisão (emitidas até o último pregão,
-  nº239); rf de cada exercício = o CDI acumulado no ano-calendário do exercício.
+- **Premissas**: ke e inflação de `premissas_mercado_mensal` do mês da decisão (emitidas até o último pregão, nº239):
+  a inflação que leva o ke a nominal é o IPCA esperado de 12 meses do Focus e, antes do Focus (até 2001-11), o IPCA
+  de 12 meses já divulgado — a cadeia do juro real do H (nº204); rf de cada exercício = o CDI acumulado no
+  ano-calendário do exercício.
 
 ### 3.2 Campos (do exercício)
 
@@ -73,8 +76,10 @@
 
 ### 3.3 As 6 estratégias (cada sinal vale 1 se passa, 0 se não passa)
 
-**F-score** (Piotroski, 2000) — soma simples dos 9 sinais; **aprovada com F ≥ 8** (o "high" do artigo). Exige t, t−1
-e t−2:
+**F-score** (Piotroski, 2000) — os 9 sinais; **aprovada com sinais aprovados ÷ sinais calculáveis ≥ 8/9** (o F ≥ 8,
+o "high" do artigo, com os 9; 8 de 8; 7 de 7), com **pelo menos 7 sinais calculáveis** (antes do fluxo de caixa da
+DFC, sem CFO e ACCRUAL, os outros 7). O substituto do fluxo de caixa pelo balanço não é usado (nº241). Os sinais pedem
+t, t−1 e t−2:
 
 | Sinal | Passa se |
 |---|---|
@@ -90,12 +95,13 @@ e t−2:
 
 **QMJ traduzido (absoluto)** — os indicadores de Asness, Frazzini & Pedersen (2019; o payout pela definição
 alternativa do apêndice, `Quality_alt`), cada um binário contra o seu limite econômico; dentro do componente, a média
-simples dos sinais; **componente aprovado com a média > ½**:
+simples dos indicadores **calculáveis** para a empresa no mês, com pelo menos 1 (a regra de AFP: "we simply average
+the remaining ones"); **componente aprovado com a média > ½**:
 
 | Componente | Sinal | Passa se |
 |---|---|---|
 | Rentabilidade (6) | GPOA | LB_t ÷ AT_t > 0 |
-| | ROE | PL_t > 0 e LL_t ÷ PL_t > ke nominal = (1 + juro real + 5%)·(1 + IPCA esperado de 12 meses) − 1 (o ke base do H, nº224) |
+| | ROE | PL_t > 0 e LL_t ÷ PL_t > ke nominal = (1 + juro real + 5%)·(1 + π) − 1, π = o IPCA esperado de 12 meses (antes do Focus, o de 12 meses já divulgado; o ke base do H, nº224) |
 | | ROA | LL_t ÷ AT_t > 0 |
 | | CFOA | FC_t ÷ AT_t > 0 |
 | | GMAR | REC_t > 0 e LB_t ÷ REC_t > 0 |
@@ -114,15 +120,20 @@ simples dos sinais; **componente aprovado com a média > ½**:
 
 - **Fora** da tradução: o LEV (sem limite natural) e o O-score de Ohlson (o corte absoluto depende da unidade do
   ativo no termo de tamanho, não conferida no original; nº244). A alavancagem fica no X4 do Z.
-- **QMJ completo**: a média simples das 4 médias de componente; aprovado com a média > ½.
+- **QMJ completo**: a média simples das médias dos componentes **calculáveis** para a empresa no mês, com pelo
+  menos 1; aprovado com a média > ½. A composição muda no tempo, empresa a empresa e point-in-time, sem nenhuma data
+  fixada à mão: entram os componentes que o histórico de cada empresa permite (o crescimento pede 7 exercícios; a
+  estabilidade e o NPOP, 5; o β, ~5 anos de preço). A rentabilidade e a segurança (pelo EM Score, dos mesmos campos de
+  balanço) são calculáveis juntas.
 
 ### 3.4 Avaliável e aprovada
 
-- **Avaliável** pela estratégia: empresa não financeira (ou holding) com todos os sinais da estratégia calculáveis no
-  mês; no QMJ completo, os 4 componentes. Sinal calculável = todos os campos dele existem nos exercícios pedidos e
-  os denominadores (AT, PC, PT, a quantidade) são positivos; as exceções são o ROE (PL ≤ 0), o GMAR e o ΔMARGIN
-  (REC ≤ 0), que valem 0. Sem o IPCA esperado do Focus (antes de 2001-12), o ke nominal e o ROE não são calculáveis.
-- **Aprovada**: avaliável e acima do corte (F ≥ 8; média > ½). Falta de dado = não avaliável, nunca aprovada.
+- **Avaliável** pela estratégia: empresa não financeira (ou holding) com, no mês, pelo menos 1 indicador calculável
+  (componente), pelo menos 1 componente calculável (QMJ completo) ou pelo menos 7 sinais calculáveis (F-score). Sinal
+  calculável = todos os campos dele existem nos exercícios pedidos e os denominadores (AT, PC, PT, a quantidade) são
+  positivos; as exceções são o ROE (PL ≤ 0), o GMAR e o ΔMARGIN (REC ≤ 0), que valem 0.
+- **Aprovada**: avaliável e acima do corte (F-score: aprovados ÷ calculáveis ≥ 8/9; componente e QMJ: média > ½). Sem
+  dado suficiente, não avaliável e nunca aprovada ("na dúvida, não aprova"); sem aprovada, o caixa fica no CDI.
 
 ## 4. Regra de compra
 
@@ -169,24 +180,26 @@ vende" paga a corretagem como o A.
   4.2; **variante**, nunca a principal).
 - **Cenário principal**: `Q_carteira_corretagem_a12000`, N = 10, a regra principal; o resto é robustez. Os 30
   cenários e a grade de N, como nos outros estudos. Sem sensibilidade.
-- **Início de cada estratégia**: janeiro do 1º ano com ≥ **70%** das empresa-mês não financeiras do universo
-  avaliáveis (o critério da janela do H, nº224 ponto 21), medido sem retorno com as definições da seção 3; os valores
-  ficam no `config.yaml`, e um teste os refaz.
-- **Janela principal**: a comum das 6 (o maior dos 6 inícios) a 2025-12 — a das famílias de teste.
-- **Leitura descritiva**: cada estratégia na própria janela, sem teste, só no cenário principal e no N padrão
-  (`janela_propria.csv`).
+- **Janela**: **2001-01 a 2025-12** para as 6 estratégias, a do H e do I (nº247); cada estratégia fica no CDI até
+  haver empresa aprovada.
+- **Leitura descritiva pré-registrada** (sem teste e sem critério): por subperíodo (2001–04, 2005–08, 2009–15,
+  2016–25), o CAGR e o drawdown de cada estratégia, das réguas e das referências, no cenário principal e no N padrão
+  (`subperiodos.csv`), ao lado da composição média do período. Nenhuma hipótese muda por ela.
 
 ### 8.2 Réguas
 
-- **`CX_<estratégia>`** (só na regra principal): para cada simulação do J, o espelho (`tese.DecisorEspelho`) copia a
-  agenda **daquela** simulação (vendas, posições e fração investida em cada rodada) e sorteia no **grupo avaliável**
-  da estratégia, com o teto de 1/N; o sorteio usa um fluxo próprio da semente (não o da estratégia, para o pareamento
-  ficar independente); mesmos custos, imposto, dividendo e fim de série. J − CX = o efeito da
-  aprovação com a mesma exigência de dado, o mesmo giro e o mesmo caixa.
+- **`CX_<estratégia>`** (só na regra principal): para cada simulação do J, o espelho (`tese.DecisorEspelhoPorSimulacao`,
+  que monta o `tese.DecisorEspelho` do H) copia a agenda **daquela** simulação — quantas vendas, quantas posições e a
+  fração investida em cada rodada, ou seja, o mesmo caixa e o mesmo giro — e sorteia no **grupo avaliável** da
+  estratégia no mês (as mesmas empresas que ela avalia), com o teto de 1/N; o sorteio usa um fluxo próprio da semente
+  (não o da estratégia, para o pareamento ficar independente); mesmos custos, imposto, dividendo e fim de série. As
+  condições são as da `CX_ref` do H: as vendas são sorteadas entre as posições com negócio no mês, sem a permanência
+  de 12 meses, e o reforço vale para toda posição aberta com negócio, mesmo fora do universo ou do grupo avaliável.
+  J − CX = o efeito da aprovação com a mesma exigência de dado, o mesmo giro e o mesmo caixa.
 - **`A_ref`** (universo inteiro, nunca vende): a régua natural da variante "nunca vende" (J_nunca − A = o efeito da
   qualidade no buy and hold).
 - **CDI** e **Ibovespa** (investíveis com corretagem, nº219).
-- **H e I como referência**, na janela principal do J, fora das famílias, só no N padrão: o núcleo do H (LR, Gordon e
+- **H e I como referência**, na mesma janela 2001–2025, fora das famílias, só no N padrão: o núcleo do H (LR, Gordon e
   DCF, venda no V_base) e o I principal (com confiança, venda no V_base).
 
 ### 8.3 Inferência (nº192)
@@ -196,11 +209,13 @@ simulações (como nos estudos aleatórios B e C):
 - família **`qualidade`** (a principal): as 6 estratégias na regra principal, contra a `CX` própria (pareada), CDI,
   Ibovespa e `A_ref`;
 - família **`nunca_vende`**: as 6 na regra "nunca vende", contra `A_ref`, CDI e Ibovespa.
-H e I: p bruto, fora das famílias.
+H e I: p bruto, fora das famílias (o p de Romano-Wolf que as tabelas de robustez mostram para as famílias de
+referência, `referencia_h` e `referencia_i`, não é usado).
 
-### 8.4 Hipóteses (registradas antes de rodar, nº244)
+### 8.4 Hipóteses (registradas antes de rodar, nº244; janela da nº247)
 
-No cenário principal e na janela principal:
+No cenário principal e na janela 2001–2025. O QMJ completo muda de composição no tempo (seção 3.3), e a leitura por
+subperíodo mostra a composição de cada período.
 - **Hj1 (do usuário)** — o QMJ completo supera a sua `CX` e o CDI: excesso anualizado > 0 sobre cada uma, com p de
   Romano-Wolf < 5% (unicaudal) na família `qualidade` do cenário. Confirmada se as duas; parcial se uma; refutada se
   nenhuma.
@@ -222,8 +237,12 @@ No cenário principal e na janela principal:
 ### 8.5 Métricas próprias
 
 As do motor (fração em caixa, posições médias, giro, imposto, corretagem, vendas pela perda da aprovação,
-permanência) e a **cobertura** sem retorno (`cobertura.csv`): por mês e estratégia, empresas do universo, não
-financeiras, avaliáveis e aprovadas.
+permanência) e, sem retorno:
+- a **cobertura** (`cobertura.csv`): por mês e estratégia, empresas do universo, não financeiras (e, entre elas, as
+  sem exercício divulgado), avaliáveis e aprovadas, e a composição — por componente, quantas com 1…n indicadores calculáveis; no QMJ, com 1, 2, 3 e 4
+  componentes; no F-score, com 7, 8 e 9 sinais;
+- a **composição do QMJ** (`composicao_qmj.csv`): por mês, quantas empresas avaliáveis com cada combinação de
+  componentes.
 
 ## 9. Parâmetros e onde mudar
 
@@ -231,19 +250,27 @@ financeiras, avaliáveis e aprovadas.
 |---|---|
 | `estrategias` | as estratégias rodadas (as 6) |
 | `regras` | as regras de compra e venda (`principal`, `nunca_vende`) |
-| `inicio_estrategia` | o início de cada estratégia pela regra da seção 8.1 (conferido por teste) |
 | `referencias_h`, `referencia_i` | os métodos do H e a variante do I rodados como referência |
-| `periodo_inicio`, `periodo_fim`, `n`, `aporte_anual` | janela principal, N e aporte |
+| `periodo_inicio`, `periodo_fim`, `n`, `aporte_anual` | a janela (2001-01 a 2025-12), N e aporte |
 | `seed_base`, `n_sims` | semente e simulações |
 | `aliquota_ganho_capital`, `histerese_liquidez`, `remunerar_caixa_cdi`, `deslistagem` | como no H |
 
-Os cortes (F ≥ 8, ½, β = 1, o EM Score de 5,65, a tolerância de emissão de 10⁻⁴, 1 prejuízo em 5) ficam em
-`qualidade.py`; o prazo da venda, em `tese.PERMANENCIA_QUEBRADA_MESES`.
+Os cortes (8/9 dos sinais do F-score com pelo menos 7 calculáveis, ½, pelo menos 1 indicador e 1 componente, β = 1,
+o EM Score de 5,65, a tolerância de emissão de 10⁻⁴, 1 prejuízo em 5) ficam em `qualidade.py`; o prazo da venda, em `tese.PERMANENCIA_QUEBRADA_MESES`.
 
 ## 10. Limitações próprias do estudo
 
-- **Janela curta**: o crescimento de 5 anos pede 7 exercícios e o β, ~5 anos de preço; a janela principal começa em
-  2016-01 (o início do QMJ completo), com 40 rodadas trimestrais.
+- **Composição que muda no tempo**: o crescimento de 5 anos pede 7 exercícios e o β, ~5 anos de preço; no começo da
+  janela o QMJ completo tem mais empresas com 3 componentes (sem o crescimento) e menos indicadores por componente, e
+  o F-score tem só 7 sinais (sem CFO e ACCRUAL) até o fluxo de caixa da DFC (2006). O resultado de 2001–2008 não mede
+  exatamente a mesma coisa que o de 2016–2025.
+- **F-score sem aprovada** por meses seguidos no começo da janela (a regra é 7 de 7): a estratégia fica no CDI.
+- **QMJ sem a rentabilidade**: a regra de pelo menos 1 componente admite o QMJ só com o payout, ou com a segurança
+  (só o β) e o payout, na empresa sem os campos da rentabilidade e do EM Score — poucas dezenas de empresa-mês.
+- **Demonstrativos que começam tarde** em alguns tickers da base (o 1º exercício de dezembro anos depois da entrada no
+  universo): até o 1º exercício divulgado, a empresa não é avaliável em nenhuma estratégia.
+- **Poucas avaliáveis no começo**: em 2001–2004 o universo tem ~30–40 empresas não financeiras, e cada estratégia
+  avalia uma parte delas; a estratégia fica no CDI quando nenhuma é aprovada.
 - **Sem limite de idade do exercício t**, como no H: algumas dezenas de empresa-mês avaliáveis têm o exercício t de 4
   a 10 anos antes da decisão.
 - **QMJ traduzido**: só o sinal de cada indicador conta (perde-se a intensidade); GPOA > 0 e GMAR > 0 dizem quase o
@@ -253,7 +280,7 @@ Os cortes (F ≥ 8, ½, β = 1, o EM Score de 5,65, a tolerância de emissão de
 - **F-score fora das ações de valor**: o artigo só o testa no quintil de maior BM; sinais pensados para empresas em
   dificuldade (mais dívida ou emissão não é sempre ruim numa empresa saudável); o ΔLEVER exige queda estrita (a empresa
   sem dívida nos dois anos não pontua).
-- **Poucas aprovadas** com F ≥ 8 (de 3 a 27 empresas por ano em 2015–2025, nº241): o J fica em parte no CDI por regra;
+- **Poucas aprovadas** no F-score (com F ≥ 8, de 3 a 27 empresas por ano em 2015–2025, nº241): o J fica em parte no CDI por regra;
   na variante "nunca vende", com menos de N aprovadas, o aporte se concentra nelas (sem o teto de 1/N, a regra do A).
 - **β** usa preço (risco de mercado, não valuation).
 - Seguradoras com `Format` de não financeira (PSSA3, SULA11, CXSE3) são avaliáveis se os sinais forem calculáveis.
@@ -263,4 +290,5 @@ Os cortes (F ≥ 8, ½, β = 1, o EM Score de 5,65, a tolerância de emissão de
 
 nº195 (filosofia), nº196 (`METODO.md`), nº201 (roteiro: J com critérios absolutos), nº202 (ponto 8), nº224 (ke,
 permanência, motor de tese), nº235 e nº239 (data de decisão), nº240 (literatura), nº241 (medição do dado), nº242
-(absoluta × relativa), nº243 (a proposta) e nº244 (a especificação congelada, com a variante "nunca vende").
+(absoluta × relativa), nº243 (a proposta), nº244 (a especificação congelada, com a variante "nunca vende"), nº245
+(a implementação) e nº247 (a janela 2001–2025 e o dado parcial).
