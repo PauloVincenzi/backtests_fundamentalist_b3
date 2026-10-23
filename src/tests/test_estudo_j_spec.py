@@ -1,7 +1,7 @@
 """
-O Estudo J (qualidade absoluta) a partir da especificação congelada (`cases/J_qualidade/METODO.md`, nº244), escrita
-antes da implementação: casos sintéticos pequenos, com o valor esperado calculado à mão no comentário ao lado de cada
-asserção. Cada teste nomeia, no docstring, a regra que protege, e falharia sem ela.
+O Estudo J (qualidade absoluta) a partir da especificação congelada (`cases/J_qualidade/METODO.md`, nº244, com a janela
+e o dado parcial da nº247), escrita antes da implementação: casos sintéticos pequenos, com o valor esperado calculado à
+mão no comentário ao lado de cada asserção. Cada teste nomeia, no docstring, a regra que protege, e falharia sem ela.
 
 A API nova (o módulo `engine.qualidade`, `tese.DecisorAprovacao`, `tese.DecisorEspelhoPorSimulacao`, o tipo
 `qualidade` de `estudo.variantes_do_estudo` e o `cases/J_qualidade/config.yaml`) é acessada de forma preguiçosa, para
@@ -12,13 +12,13 @@ Os exercícios entram como arrays [T, K, 7]: a posição 6 é o exercício t (o 
 é t−6. Nos casos à mão, as mudanças são escritas por defasagem (`{0: x}` = o exercício t, `{5: x}` = t−5).
 """
 import importlib
-import re
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
-from engine import config, estudo, portfolio, tese
+from engine import config, data_io, estudo, portfolio, tese
 from sintetico import dados, painel_aleatorio
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -42,6 +42,8 @@ SINAIS_QMJ = {
     "SEGURANCA": ("BAB", "EM_SCORE", "ESTABILIDADE"),
     "PAYOUT": ("EISS", "DISS", "NPOP"),
 }
+COMPONENTES = ("RENTABILIDADE", "CRESCIMENTO", "SEGURANCA", "PAYOUT")
+BIT = {"RENTABILIDADE": 1, "CRESCIMENTO": 2, "SEGURANCA": 4, "PAYOUT": 8}
 TODOS_SINAIS = SINAIS_F + sum(SINAIS_QMJ.values(), ())
 NAN = np.nan
 
@@ -119,9 +121,19 @@ def sinais_manuais(K, **por_sinal):
 
 
 def componente(nome, *colunas):
-    """Os sinais de um componente, coluna a coluna: `componente("PAYOUT", [1, 0, 0], [1, 1, 1])` (1 lista por coluna)."""
-    m = np.asarray(colunas, dtype=float)  # [K, nº de sinais]
+    """
+    Os sinais de um componente, coluna a coluna: `componente("PAYOUT", [1, 0, 0], [1, 1, 1])` (1 lista por coluna);
+    `None` no lugar da lista = o componente inteiro não calculável (todos os sinais NaN) naquela coluna.
+    """
+    n = len(SINAIS_QMJ[nome])
+    m = np.asarray([[NAN] * n if c is None else c for c in colunas], dtype=float)  # [K, nº de sinais]
     return {s: m[:, j] for j, s in enumerate(SINAIS_QMJ[nome])}
+
+
+def fscore(*colunas):
+    """Os 9 sinais do F-score, coluna a coluna (1 lista de 9 por coluna; NaN = não calculável)."""
+    m = np.asarray(colunas, dtype=float)
+    return {s: m[:, j] for j, s in enumerate(SINAIS_F)}
 
 
 # ---------------------------------------------------------------------------
@@ -130,18 +142,30 @@ def componente(nome, *colunas):
 
 
 def test_constantes_do_estudo_j():
-    """Os cortes congelados (seção 9, nº244): F ≥ 8, média > ½, β < 1, EM ≥ 5,65, emissão 10⁻⁴, 1 prejuízo em 5, 70%."""
-    assert qualidade.CORTE_FSCORE == 8
+    """
+    Os cortes congelados (seção 9, nº244 e nº247): 8/9 dos sinais do F-score com pelo menos 7 dos 9 calculáveis, média
+    > ½, pelo menos 1 indicador e 1 componente, β < 1, EM ≥ 5,65, emissão 10⁻⁴, 1 prejuízo em 5.
+    """
+    assert qualidade.SINAIS_FSCORE == 9
+    assert qualidade.MINIMO_SINAIS_FSCORE == 7
+    assert qualidade.MINIMO_INDICADORES == 1
+    assert qualidade.MINIMO_COMPONENTES == 1
     assert qualidade.CORTE_MEDIA == 0.5
     assert qualidade.CORTE_BETA == 1.0
     assert qualidade.CORTE_EM_SCORE == 5.65
     assert qualidade.TOLERANCIA_EMISSAO == 1e-4
     assert qualidade.MAX_PREJUIZOS == 1
     assert qualidade.ANOS_ESTABILIDADE == 5
-    assert qualidade.LIMIAR_COBERTURA == 0.70
     assert qualidade.JANELA_EXERCICIOS == 7
     assert qualidade.PREMIO_KE == 0.05
     assert tese.PERMANENCIA_QUEBRADA_MESES == 12
+
+
+def test_inicio_por_cobertura_revogado():
+    """A janela é 2001-01 a 2025-12 para as 6 (seção 8.1, nº247): sem início por cobertura nem o limiar de 70%."""
+    mod = importlib.import_module("engine.qualidade")
+    assert not hasattr(mod, "inicio_por_cobertura")
+    assert not hasattr(mod, "LIMIAR_COBERTURA")
 
 
 def test_estrategias_e_sinais():
@@ -150,6 +174,7 @@ def test_estrategias_e_sinais():
     assert tuple(qualidade.SINAIS["FSCORE"]) == SINAIS_F
     for nome, sinais in SINAIS_QMJ.items():
         assert tuple(qualidade.SINAIS[nome]) == sinais
+    assert tuple(qualidade.COMPONENTES_QMJ) == COMPONENTES  # a ordem dos bits de `componentes_qmj`
 
 
 def test_empresa_base_passa_em_todos_os_sinais():
@@ -224,7 +249,7 @@ def test_eq_offer_na_tolerancia_de_emissao():
     ("ROA", "LL", 0), ("ROA", "AT", 1),
     ("CFO", "FCO", 0), ("CFO", "AT", 1),
     ("DROA", "LL", 1), ("DROA", "AT", 2),
-    ("ACCRUAL", "FCO", 0), ("ACCRUAL", "LL", 0),
+    ("ACCRUAL", "FCO", 0), ("ACCRUAL", "LL", 0), ("ACCRUAL", "AT", 1),
     ("DLEVER", "DLP", 1), ("DLEVER", "AT", 2),
     ("DLIQUID", "AC", 1), ("DLIQUID", "PC", 0),
     ("EQ_OFFER", "Q", 1),
@@ -237,15 +262,42 @@ def test_sinal_do_fscore_sem_campo_e_nan(sinal, campo, defasagem):
     np.testing.assert_array_equal(linha(s, sinal), [1.0, NAN])
 
 
+def test_dmargin_com_receita_nao_positiva_vale_zero():
+    """
+    ΔMARGIN com REC ≤ 0 num dos dois anos vale 0, não NaN (seções 3.3 e 3.4: a margem não existe): REC_t = 0; REC_{t−1}
+    = −10 (com LB_{t−1} = −5, a margem "positiva" de 0,5 não conta).
+    """
+    s = calcular(empresa(), empresa(REC={0: 0.0}), empresa(REC={1: -10.0}, LB={1: -5.0}))
+    np.testing.assert_array_equal(linha(s, "DMARGIN"), [1.0, 0.0, 0.0])
+
+
+@pytest.mark.parametrize("sinal, campo, defasagem, valor", [
+    ("ROA", "AT", 1, 0.0), ("ROA", "AT", 1, -5.0), ("CFO", "AT", 1, 0.0), ("ACCRUAL", "AT", 1, 0.0),
+    ("DROA", "AT", 2, 0.0), ("DTURN", "AT", 2, -1.0), ("DLEVER", "AT", 2, -1000.0),
+    ("DLIQUID", "PC", 0, 0.0), ("DLIQUID", "PC", 1, -3.0),
+    ("EQ_OFFER", "Q", 0, 0.0), ("EQ_OFFER", "Q", 1, -1.0),
+])
+def test_sinal_do_fscore_com_denominador_nao_positivo_e_nan(sinal, campo, defasagem, valor):
+    """
+    Sinal calculável só com os denominadores (AT, PC, a quantidade) positivos (seção 3.4): AT, PC ou Q ≤ 0 dão NaN,
+    nunca 0 ou 1. (No ΔLEVER, AT_{t−2} = −1.000 zera a média do ativo de t−1.)
+    """
+    s = calcular(empresa(), empresa(**{campo: {defasagem: valor}}))
+    np.testing.assert_array_equal(linha(s, sinal), [1.0, NAN])
+
+
 def test_sem_o_exercicio_t_menos_2_o_fscore_nao_e_avaliavel():
     """
-    O F-score exige t, t−1 e t−2 (seção 3.3): sem o exercício t−2 (ainda não divulgado ou ausente), ΔROA, ΔLEVER e
-    ΔTURN são NaN e a empresa não é avaliável pelo F-score.
+    Os sinais do F-score pedem t, t−1 e t−2 (seção 3.3): sem o exercício t−2 (ainda não divulgado ou ausente), ΔROA,
+    ΔLEVER e ΔTURN são NaN, os outros 6 continuam calculáveis, e com 6 < 7 calculáveis a empresa não é avaliável.
     """
     s = calcular(empresa(), empresa(ausente=(2,)))
     for nome in ("DROA", "DLEVER", "DTURN"):
         np.testing.assert_array_equal(linha(s, nome), [1.0, NAN], err_msg=nome)
+    for nome in ("ROA", "CFO", "ACCRUAL", "DLIQUID", "EQ_OFFER", "DMARGIN"):
+        np.testing.assert_array_equal(linha(s, nome), [1.0, 1.0], err_msg=nome)
     q = qualidade.avaliar(s, np.zeros(2, dtype=bool))
+    assert np.asarray(q.n_calculaveis["FSCORE"]).tolist() == [[9, 6]]
     assert q.avaliavel["FSCORE"].tolist() == [[True, False]]
     assert q.aprovada["FSCORE"].tolist() == [[True, False]]
 
@@ -255,27 +307,44 @@ def test_sem_o_exercicio_t_menos_2_o_fscore_nao_e_avaliavel():
 # ---------------------------------------------------------------------------
 
 
-def test_fscore_8_aprovado_7_nao_e_nan_nao_avaliavel():
+def test_fscore_pela_fracao_dos_sinais_calculaveis():
     """
-    F = soma dos 9 sinais; aprovada com F ≥ 8 (seção 3.3); um sinal NaN deixa a empresa não avaliável, com o score NaN
-    e nunca aprovada, mesmo com os outros 8 em 1 (seção 3.4).
+    F-score (seções 3.3 e 3.4): avaliável com pelo menos 7 dos 9 sinais calculáveis; aprovada com aprovados ÷
+    calculáveis ≥ 8/9; score = essa fração (NaN se não avaliável).
+    - 9 calculáveis: 9/9 e 8/9 aprovadas, 7/9 não;
+    - 8 calculáveis: 8/8 aprovada, 7/8 = 0,875 < 0,889 não;
+    - 7 calculáveis: 7/7 aprovada, 6/7 = 0,857 não;
+    - 6 calculáveis (mesmo 6 de 6): não avaliável.
     """
-    s = sinais_manuais(4, ACCRUAL=[1, 0, 0, NAN], EQ_OFFER=[1, 1, 0, 1])
-    q = qualidade.avaliar(s, np.zeros(4, dtype=bool))
-    np.testing.assert_array_equal(q.score["FSCORE"], [[9.0, 8.0, 7.0, NAN]])
-    assert q.avaliavel["FSCORE"].tolist() == [[True, True, True, False]]
-    assert q.aprovada["FSCORE"].tolist() == [[True, True, False, False]]
+    n = NAN
+    s = sinais_manuais(8, **fscore(
+        [1, 1, 1, 1, 1, 1, 1, 1, 1],  # 9/9
+        [1, 1, 1, 0, 1, 1, 1, 1, 1],  # 8/9
+        [1, 1, 1, 0, 1, 1, 0, 1, 1],  # 7/9
+        [1, n, 1, 1, 1, 1, 1, 1, 1],  # 8/8
+        [1, n, 1, 0, 1, 1, 1, 1, 1],  # 7/8
+        [1, n, 1, n, 1, 1, 1, 1, 1],  # 7/7 (antes da DFC: sem CFO e ACCRUAL)
+        [1, n, 1, n, 1, 1, 0, 1, 1],  # 6/7
+        [1, n, 1, n, 1, n, 1, 1, 1],  # 6 calculáveis
+    ))
+    q = qualidade.avaliar(s, np.zeros(8, dtype=bool))
+    np.testing.assert_array_equal(np.asarray(q.n_calculaveis["FSCORE"]), [[9, 9, 9, 8, 8, 7, 7, 6]])
+    assert q.avaliavel["FSCORE"].tolist() == [[True] * 7 + [False]]
+    assert q.aprovada["FSCORE"].tolist() == [[True, True, False, True, False, True, False, False]]
+    np.testing.assert_allclose(q.score["FSCORE"], [[1.0, 8 / 9, 7 / 9, 1.0, 7 / 8, 1.0, 6 / 7, NAN]])
 
 
 def test_fscore_de_ponta_a_ponta():
     """
-    `calcular_sinais` + `avaliar` (seções 3.3 e 3.4): a base tem F = 9; com FCO_t = 70 < LL_t = 80 (ACCRUAL 0), F = 8,
-    aprovada; com também Q_t = 1.100 (emitiu), F = 7, não aprovada.
+    `calcular_sinais` + `avaliar` (seções 3.3 e 3.4): a base tem 9/9; com FCO_t = 70 < LL_t = 80 (ACCRUAL 0), 8/9,
+    aprovada; com também Q_t = 1.100 (emitiu), 7/9, não aprovada; sem o FCO (antes da DFC: CFO e ACCRUAL NaN), 7/7,
+    aprovada.
     """
-    s = calcular(empresa(), empresa(FCO={0: 70.0}), empresa(FCO={0: 70.0}, Q={0: 1100.0}))
-    q = qualidade.avaliar(s, np.zeros(3, dtype=bool))
-    np.testing.assert_array_equal(q.score["FSCORE"], [[9.0, 8.0, 7.0]])
-    assert q.aprovada["FSCORE"].tolist() == [[True, True, False]]
+    s = calcular(empresa(), empresa(FCO={0: 70.0}), empresa(FCO={0: 70.0}, Q={0: 1100.0}), empresa(FCO=[NAN] * 7))
+    q = qualidade.avaliar(s, np.zeros(4, dtype=bool))
+    np.testing.assert_allclose(q.score["FSCORE"], [[1.0, 8 / 9, 7 / 9, 1.0]])
+    np.testing.assert_array_equal(np.asarray(q.n_calculaveis["FSCORE"]), [[9, 9, 9, 7]])
+    assert q.aprovada["FSCORE"].tolist() == [[True, True, False, True]]
 
 
 # ---------------------------------------------------------------------------
@@ -358,6 +427,21 @@ def test_acc_na_fronteira():
 def test_sinal_de_rentabilidade_sem_campo_e_nan(sinal, campo, defasagem):
     """Rentabilidade: o campo ausente no exercício pedido (inclusive t−1 no ΔWC) dá NaN (seção 3.4)."""
     s = calcular(empresa(), empresa(**{campo: {defasagem: NAN}}))
+    np.testing.assert_array_equal(linha(s, sinal), [1.0, NAN])
+
+
+@pytest.mark.parametrize("sinal, campo, defasagem, valor", [
+    ("GPOA", "AT", 0, 0.0), ("ROA_QMJ", "AT", 0, -10.0), ("CFOA", "AT", 0, 0.0), ("ACC", "AT", 0, 0.0),
+    ("EM_SCORE", "PT", 0, 0.0), ("EM_SCORE", "PT", 0, -50.0), ("EM_SCORE", "AT", 0, 0.0),
+    ("DGPOA", "Q", 5, 0.0), ("DROE", "Q", 0, -1.0), ("DGMAR", "Q", 5, 0.0), ("DGMAR", "Q", 0, -1.0),
+    ("EISS", "Q", 0, 0.0),
+])
+def test_sinal_do_qmj_com_denominador_nao_positivo_e_nan(sinal, campo, defasagem, valor):
+    """
+    QMJ: AT, PT ou a quantidade ≤ 0 como denominador dão NaN (seção 3.4); no crescimento o denominador é a quantidade (o
+    AT entra no rf·AT, não divide). As exceções que valem 0 são o ROE (PL ≤ 0) e o GMAR (REC ≤ 0), conferidas acima.
+    """
+    s = calcular(empresa(), empresa(**{campo: {defasagem: valor}}))
     np.testing.assert_array_equal(linha(s, sinal), [1.0, NAN])
 
 
@@ -537,48 +621,86 @@ def test_media_do_componente_estritamente_acima_de_meio():
         assert q.avaliavel[e].tolist() == [[True, True]]
 
 
-def test_qmj_e_a_media_das_quatro_medias():
+def test_componente_e_a_media_dos_indicadores_calculaveis():
     """
-    QMJ completo = média simples das 4 médias de componente, aprovado com > ½ (seção 3.3):
-    - (1, 1, 1, ⅓): média 0,833, aprovado, com o payout reprovado;
-    - (1, 0, 0, 1): média exatamente 0,5, não aprovado — a média dos 17 sinais seria 9/17 = 0,53 e aprovaria.
+    Componente = média simples dos indicadores calculáveis da empresa no mês, avaliável com pelo menos 1 (seção 3.3,
+    "we simply average the remaining ones"); aprovado com > ½. Rentabilidade, coluna a coluna:
+    - 1 calculável: 1 → 1,0 aprovado; 0 → 0,0 não;
+    - parte: (1, 1, 0) → ⅔ aprovado (com os NaN como 0 seria 2/6, não); (1, 0) → 0,5 não;
+    - todos: (1, 1, 1, 0, 0, 0) → 0,5 não; (1, 1, 1, 1, 0, 0) → ⅔ sim;
+    - nenhum calculável: não avaliável, score NaN.
     """
-    s = sinais_manuais(2, **componente("PAYOUT", [1, 0, 0], [1, 1, 1]),
-                       **componente("CRESCIMENTO", [1, 1, 1, 1, 1], [0, 0, 0, 0, 0]),
-                       **componente("SEGURANCA", [1, 1, 1], [0, 0, 0]))
-    q = qualidade.avaliar(s, np.zeros(2, dtype=bool))
-    np.testing.assert_allclose(q.score["QMJ"], [[(3 + 1 / 3) / 4, 0.5]])
-    assert q.avaliavel["QMJ"].tolist() == [[True, True]]
-    assert q.aprovada["QMJ"].tolist() == [[True, False]]
-    assert q.aprovada["PAYOUT"].tolist() == [[False, True]]
+    n = NAN
+    s = sinais_manuais(7, **componente("RENTABILIDADE", [1, n, n, n, n, n], [n, n, 0, n, n, n], [1, n, 1, n, 0, n],
+                                       [n, 1, n, 0, n, n], [1, 1, 1, 0, 0, 0], [1, 1, 1, 1, 0, 0], None))
+    q = qualidade.avaliar(s, np.zeros(7, dtype=bool))
+    np.testing.assert_array_equal(np.asarray(q.n_calculaveis["RENTABILIDADE"]), [[1, 1, 3, 2, 6, 6, 0]])
+    assert q.avaliavel["RENTABILIDADE"].tolist() == [[True] * 6 + [False]]
+    np.testing.assert_allclose(q.score["RENTABILIDADE"], [[1.0, 0.0, 2 / 3, 0.5, 0.5, 2 / 3, NAN]])
+    assert q.aprovada["RENTABILIDADE"].tolist() == [[True, False, True, False, False, True, False]]
 
 
-def test_qmj_com_um_componente_nao_avaliavel_nao_e_avaliavel():
+def test_n_calculaveis_de_cada_componente():
     """
-    O QMJ completo exige os 4 componentes avaliáveis (seção 3.4): um sinal NaN no payout tira o payout e o QMJ (score
-    NaN, não aprovado), mas não a rentabilidade, o crescimento, a segurança nem o F-score.
+    `n_calculaveis` conta os indicadores calculáveis de cada componente (seção 8.5): com ΔROE e NPOP NaN, 6, 4, 3 e 2;
+    o payout fica com a média dos 2 que sobram.
     """
-    s = sinais_manuais(2, NPOP=[1, NAN])
-    q = qualidade.avaliar(s, np.zeros(2, dtype=bool))
-    assert q.avaliavel["PAYOUT"].tolist() == [[True, False]]
-    assert q.avaliavel["QMJ"].tolist() == [[True, False]]
-    assert q.aprovada["QMJ"].tolist() == [[True, False]]
-    assert np.isnan(q.score["QMJ"][0, 1]) and np.isnan(q.score["PAYOUT"][0, 1])
-    for e in ("RENTABILIDADE", "CRESCIMENTO", "SEGURANCA", "FSCORE"):
-        assert q.avaliavel[e].tolist() == [[True, True]], e
-        assert q.aprovada[e].tolist() == [[True, True]], e
+    s = sinais_manuais(1, DROE=[NAN], NPOP=[NAN])
+    q = qualidade.avaliar(s, np.zeros(1, dtype=bool))
+    assert [int(np.asarray(q.n_calculaveis[c])[0, 0]) for c in COMPONENTES] == [6, 4, 3, 2]
+    np.testing.assert_allclose(q.score["PAYOUT"], [[1.0]])  # a média dos 2 calculáveis
+
+
+def test_qmj_e_a_media_dos_componentes_calculaveis():
+    """
+    QMJ completo = média simples das médias dos componentes avaliáveis da empresa no mês, com pelo menos 1; aprovado com
+    > ½ (seção 3.3). Componentes (rentabilidade, crescimento, segurança, payout), — = não calculável:
+    - (1, —, —, —): 1 componente, 1,0, aprovado; bits 1;
+    - (1, —, 0, —): 2, (1 + 0)/2 = 0,5 exato, não aprovado; bits 1 + 4 = 5;
+    - (1, 0, —, ⅔): 3, 0,556, aprovado — com a segurança como 0 seria 0,417 e não aprovaria; bits 1 + 2 + 8 = 11;
+    - (1, 0, 0, 1): 4, 0,5 exato, não aprovado — a média dos 17 sinais seria 9/17 = 0,53 e aprovaria; bits 15;
+    - (1, 1, 1, ⅓): 4, 0,833, aprovado com o payout reprovado; bits 15;
+    - nenhum componente calculável: não avaliável, score NaN; bits 0;
+    - (⅔ com 3 dos 6 indicadores, —, —, —): 1 componente, ⅔, aprovado; bits 1.
+    """
+    n = NAN
+    s = sinais_manuais(
+        7,
+        **componente("RENTABILIDADE", [1] * 6, [1] * 6, [1] * 6, [1] * 6, [1] * 6, None, [1, n, n, 0, 1, n]),
+        **componente("CRESCIMENTO", None, None, [0] * 5, [0] * 5, [1] * 5, None, None),
+        **componente("SEGURANCA", None, [0] * 3, None, [0] * 3, [1] * 3, None, None),
+        **componente("PAYOUT", None, None, [1, 1, 0], [1] * 3, [1, 0, 0], None, None),
+    )
+    q = qualidade.avaliar(s, np.zeros(7, dtype=bool))
+    np.testing.assert_array_equal(np.asarray(q.n_calculaveis["QMJ"]), [[1, 2, 3, 4, 4, 0, 1]])
+    np.testing.assert_array_equal(np.asarray(q.componentes_qmj), [[1, 5, 11, 15, 15, 0, 1]])
+    assert q.avaliavel["QMJ"].tolist() == [[True] * 5 + [False, True]]
+    np.testing.assert_allclose(q.score["QMJ"], [[1.0, 0.5, (1 + 2 / 3) / 3, 0.5, (3 + 1 / 3) / 4, NAN, 2 / 3]])
+    assert q.aprovada["QMJ"].tolist() == [[True, False, True, False, True, False, True]]
+    assert q.aprovada["PAYOUT"][0, 4] == False  # noqa: E712 — o QMJ aprova com um componente reprovado
+
+
+def test_componentes_qmj_um_bit_por_componente():
+    """`componentes_qmj`: 1 = rentabilidade, 2 = crescimento, 4 = segurança, 8 = payout (seção 8.5), cada um sozinho."""
+    s = sinais_manuais(4, **{k: v for c in COMPONENTES for k, v in componente(
+        c, *[[1] * len(SINAIS_QMJ[c]) if c == outro else None for outro in COMPONENTES]).items()})
+    q = qualidade.avaliar(s, np.zeros(4, dtype=bool))
+    np.testing.assert_array_equal(np.asarray(q.componentes_qmj), [[BIT[c] for c in COMPONENTES]])
+    np.testing.assert_array_equal(np.asarray(q.n_calculaveis["QMJ"]), [[1, 1, 1, 1]])
+    assert q.aprovada["QMJ"].tolist() == [[True, True, True, True]]
 
 
 def test_avaliavel_e_por_estrategia():
     """
-    Cada estratégia exige só os seus sinais (seção 3.4): um NaN num sinal do F-score (DTURN) não tira o QMJ; um NaN no
-    crescimento (DROE) não tira o F-score nem a rentabilidade.
+    Cada estratégia conta só os seus sinais (seção 3.4): o crescimento inteiro NaN tira o crescimento, mas não o QMJ
+    (3 componentes) nem o F-score; 3 sinais do F-score NaN tiram o F-score (6 < 7), mas não o QMJ.
     """
-    s = sinais_manuais(2, DTURN=[NAN, 1], DROE=[1, NAN])
+    s = sinais_manuais(2, **componente("CRESCIMENTO", None, [1] * 5), DTURN=[1, NAN], DROA=[1, NAN], CFO=[1, NAN])
     q = qualidade.avaliar(s, np.zeros(2, dtype=bool))
-    assert q.avaliavel["FSCORE"].tolist() == [[False, True]]
-    assert q.avaliavel["QMJ"].tolist() == [[True, False]]
-    assert q.avaliavel["CRESCIMENTO"].tolist() == [[True, False]]
+    assert q.avaliavel["CRESCIMENTO"].tolist() == [[False, True]]
+    assert q.avaliavel["QMJ"].tolist() == [[True, True]]
+    np.testing.assert_array_equal(np.asarray(q.componentes_qmj), [[1 + 4 + 8, 15]])
+    assert q.avaliavel["FSCORE"].tolist() == [[True, False]]
     assert q.avaliavel["RENTABILIDADE"].tolist() == [[True, True]]
 
 
@@ -593,56 +715,62 @@ def test_financeira_nunca_avaliavel_nem_aprovada():
 
 
 def test_formas_e_tipos_de_avaliar():
-    """`avaliar` devolve, por estratégia, [T, K]: avaliável e aprovada bool, score float; aprovada implica avaliável."""
+    """
+    `avaliar` devolve, por estratégia, [T, K]: avaliável e aprovada bool, score float, `n_calculaveis`; e
+    `componentes_qmj` [T, K]. Aprovada implica avaliável; o score é NaN fora das avaliáveis. Nas não financeiras:
+    componente avaliável ⇔ ≥ 1 indicador calculável; F-score ⇔ ≥ 7 sinais; QMJ ⇔ ≥ 1 componente; o bit de cada
+    componente ⇔ ele é calculável, e o QMJ conta os bits.
+    """
     rng = np.random.default_rng(244)
-    T, K = 5, 7
-    s = {nome: np.where(rng.random((T, K)) < 0.1, NAN, (rng.random((T, K)) < 0.7).astype(float)) for nome in TODOS_SINAIS}
-    q = qualidade.avaliar(s, rng.random(K) < 0.2)
-    assert set(q.avaliavel) == set(q.score) == set(q.aprovada) == set(qualidade.ESTRATEGIAS)
+    T, K = 6, 9
+    s = {nome: np.where(rng.random((T, K)) < 0.45, NAN, (rng.random((T, K)) < 0.7).astype(float))
+         for nome in TODOS_SINAIS}
+    q = qualidade.avaliar(s, np.zeros(K, dtype=bool))
+    assert set(q.avaliavel) == set(q.score) == set(q.aprovada) == set(q.n_calculaveis) == set(qualidade.ESTRATEGIAS)
     for e in qualidade.ESTRATEGIAS:
         assert q.avaliavel[e].shape == q.aprovada[e].shape == q.score[e].shape == (T, K)
+        assert np.asarray(q.n_calculaveis[e]).shape == (T, K)
         assert q.avaliavel[e].dtype == bool and q.aprovada[e].dtype == bool
         assert not (q.aprovada[e] & ~q.avaliavel[e]).any()
         assert np.isnan(q.score[e][~q.avaliavel[e]]).all()
         assert np.isfinite(q.score[e][q.avaliavel[e]]).all()
+    bits = np.asarray(q.componentes_qmj).astype(int)
+    assert bits.shape == (T, K)
+    for c in COMPONENTES:
+        calc = sum(np.isfinite(s[x]).astype(int) for x in SINAIS_QMJ[c])
+        np.testing.assert_array_equal(np.asarray(q.n_calculaveis[c]), calc, err_msg=c)
+        np.testing.assert_array_equal(q.avaliavel[c], calc >= 1, err_msg=c)
+        np.testing.assert_array_equal((bits & BIT[c]) > 0, calc >= 1, err_msg=c)
+    calc_f = sum(np.isfinite(s[x]).astype(int) for x in SINAIS_F)
+    np.testing.assert_array_equal(q.avaliavel["FSCORE"], calc_f >= 7)
+    n_comp = sum(((bits & BIT[c]) > 0).astype(int) for c in COMPONENTES)
+    np.testing.assert_array_equal(np.asarray(q.n_calculaveis["QMJ"]), n_comp)
+    np.testing.assert_array_equal(q.avaliavel["QMJ"], n_comp >= 1)
+    assert (calc_f < 7).any() and (calc_f >= 7).any()  # o sorteio cobre os dois lados do mínimo
 
 
 # ---------------------------------------------------------------------------
-# Início de cada estratégia pela cobertura (seção 8.1)
+# A inflação do ke nominal (seção 3.1)
 # ---------------------------------------------------------------------------
 
 
-def _cobertura(por_ano, K=100):
+@pytest.mark.dados
+def test_inflacao_do_ke_focus_e_antes_dele_o_ipca_divulgado():
     """
-    4 anos (2010–2013), K empresas não financeiras no universo em todo mês, com `por_ano[a]` delas avaliáveis em todo
-    mês do ano; mais 1 coluna avaliável fora do universo (não conta).
+    A inflação que leva o ke a nominal é o IPCA esperado de 12 meses do Focus do mês da decisão e, antes do Focus (até
+    2001-11), o IPCA de 12 meses já divulgado (seção 3.1): finita em toda a janela 2001-01 a 2025-12.
     """
-    periodos = [f"{a}-{m:02d}" for a in range(2010, 2014) for m in range(1, 13)]
-    universo = np.zeros((48, K + 1), dtype=bool)
-    universo[:, :K] = True
-    avaliavel = np.zeros((48, K + 1), dtype=bool)
-    avaliavel[:, K] = True
-    for a, n in enumerate(por_ano):
-        avaliavel[12 * a:12 * (a + 1), :n] = True
-    return avaliavel, universo, periodos
+    meses = [f"{a}-{m:02d}" for a in range(2001, 2026) for m in range(1, 13)]
+    p = pd.read_parquet(data_io.PREMISSAS_MERCADO_PATH, columns=["mes", "ipca_esperado_12m", "ipca_12m_divulgado"])
+    p = p.assign(mes=p["mes"].astype(str)).set_index("mes").reindex(meses)
+    pi = np.asarray(qualidade.inflacao_do_ke(meses), dtype=float)
+    assert pi.shape == (len(meses),)
+    assert np.isfinite(pi).all()
+    focus = p["ipca_esperado_12m"].notna().to_numpy()
+    assert not focus[meses.index("2001-11")] and focus[meses.index("2001-12"):].all()
+    np.testing.assert_array_equal(pi[focus], p["ipca_esperado_12m"].to_numpy()[focus])
+    np.testing.assert_array_equal(pi[~focus], p["ipca_12m_divulgado"].to_numpy()[~focus])
 
-
-def test_inicio_no_primeiro_ano_com_70_por_cento():
-    """
-    Início = janeiro do 1º ano com ≥ 70% das empresa-mês não financeiras do universo avaliáveis (seção 8.1): 50%, 69%
-    (com a coluna fora do universo contada seriam 70/100), 70% e 90% dão 2012-01.
-    """
-    assert qualidade.inicio_por_cobertura(*_cobertura([50, 69, 70, 90])) == "2012-01"
-
-
-def test_inicio_e_o_primeiro_ano_que_passa_mesmo_com_queda_depois():
-    """O 1º ano que passa (seção 8.1): 75% em 2010 e 50% depois dão 2010-01."""
-    assert qualidade.inicio_por_cobertura(*_cobertura([75, 50, 50, 50])) == "2010-01"
-
-
-def test_inicio_none_sem_ano_com_cobertura():
-    """Sem ano com ≥ 70%, None."""
-    assert qualidade.inicio_por_cobertura(*_cobertura([10, 50, 69, 69])) is None
 
 
 # ---------------------------------------------------------------------------
@@ -709,19 +837,23 @@ def test_aprovada_nao_vende_e_recebe_reforco():
         assert dec.margens == {}
 
 
-def test_so_compra_aprovada_no_universo_com_preco():
+def test_so_compra_aprovada_no_universo_com_negocio_e_preco():
     """
-    Candidata = aprovada no mês, no universo, com preço (seção 4.1): T0 é a única nova; T1 não aprovada, T2 fora do
-    universo e T3 sem preço nunca entram, em nenhuma semente; T4, aberta e aprovada, fica.
+    Candidata = aprovada no mês, no universo, com negócio e preço no mês, nunca ao preço carregado (seção 4.1): T0 é a
+    única nova; T1 não aprovada, T2 fora do universo, T3 sem preço e T5 sem negócio nunca entram, em nenhuma semente;
+    T4, aberta, aprovada, no universo e com negócio, recebe reforço; T6, aberta e aprovada mas fora do universo do mês,
+    fica sem caixa (e não é vendida).
     """
-    aprovada = np.array([[True, False, True, True, True]])
-    universo = np.array([[True, True, False, True, True]])
-    preco = np.array([[10.0, 10.0, 10.0, 0.0, 10.0]])
+    aprovada = np.array([[True, False, True, True, True, True, True]])
+    universo = np.array([[True, True, False, True, True, True, False]])
+    negociado = np.array([[True, True, True, True, True, False, True]])
+    preco = np.array([[10.0, 10.0, 10.0, 0.0, 10.0, 10.0, 10.0]])
     for seed in range(20):
-        estado, d = _estado(aprovada, preco=preco, universo=universo, seed=seed)
-        holdings, mes_compra = _carteira(5, {4: 0})
+        estado, d = _estado(aprovada, preco=preco, universo=universo, negociado=negociado, seed=seed)
+        holdings, mes_compra = _carteira(7, {4: 0, 6: 0})
         dec = estado.rodada(0, holdings, mes_compra, d.preco[0])
         assert sorted(int(i) for i in dec.alvo) == [0, 4], seed
+        assert dec.vender == []
 
 
 def test_nunca_passa_de_n_posicoes():
@@ -809,8 +941,8 @@ def test_motor_de_tese_com_aprovacao_vende_no_mes_12():
 def test_motor_de_tese_com_aprovacao_em_painel_aleatorio():
     """
     Simulação curta com dados sintéticos (preço em passeio aleatório, provento, uma deslistagem, negócio faltando em
-    alguns meses), várias sementes: toda posição aberta é de empresa aprovada e no universo no mês; todo reforço é de
-    aprovada com negócio; a carteira nunca passa de N; toda venda "quebrada" é de reprovada com ≥ 12 meses.
+    alguns meses), várias sementes: toda posição aberta e todo reforço são de empresa aprovada, no universo e com negócio
+    no mês (seção 4.1); a carteira nunca passa de N; toda venda "quebrada" é de reprovada com ≥ 12 meses.
     """
     T, K, N = 36, 12, 4
     base = painel_aleatorio(T=T, K=K, seed=11)
@@ -828,10 +960,8 @@ def test_motor_de_tese_com_aprovacao_em_painel_aleatorio():
             assert len(agora) <= N, (seed, p)
             for tk, q in agora.items():
                 i = int(tk[1:])
-                if tk not in antes:
-                    assert aprovada[t, i] and universo[t, i], (seed, p, tk)
-                elif q > antes[tk] + 1e-9:
-                    assert aprovada[t, i] and negociado[t, i], (seed, p, tk)
+                if tk not in antes or q > antes[tk] + 1e-9:  # abertura ou reforço
+                    assert aprovada[t, i] and universo[t, i] and negociado[t, i], (seed, p, tk)
             antes = agora
         assert r.historico["compras_novas_periodo"].sum() > 0
         for v in r.vendas:
@@ -899,6 +1029,33 @@ def test_espelho_por_simulacao_e_o_espelho_da_agenda():
     assert (x.vender, sorted(x.alvo), x.fracao) == (y.vender, sorted(y.alvo), y.fracao)
 
 
+def test_espelho_sorteia_com_fluxo_proprio_e_no_grupo_avaliavel():
+    """
+    A CX sorteia no grupo avaliável do mês (a `mascara_universo` do motor) e com um fluxo próprio da semente, não o da
+    estratégia (seção 8.2): em 10 sementes, nenhuma posição fora da máscara, a mesma semente repete a trajetória, e em
+    alguma semente a CX difere do `DecisorEspelho` sorteando com o fluxo do motor (`default_rng(seed)`, o da estratégia).
+    """
+    T, K = 4, 12
+    preco = np.full((T, K), 10.0)
+    mascara = np.ones((T, K), dtype=bool)
+    mascara[:, ::3] = False
+    d = dados(preco)
+    agendas = {s: AGENDA_A for s in range(10)}
+
+    def rodar(dec, seed):
+        return portfolio.simular_carteira_tese(d, mascara, dec, n=3, m=100.0, seed=seed, guardar_holdings=True)
+
+    difere = False
+    for seed in range(10):
+        r = rodar(tese.DecisorEspelhoPorSimulacao(agendas), seed)
+        assert r.holdings_por_periodo == rodar(tese.DecisorEspelhoPorSimulacao(agendas), seed).holdings_por_periodo
+        assert r.historico["n_ativos_carteira"].tolist() == [1, 2, 2, 3]
+        for t, p in enumerate(r.periodos):
+            assert all(mascara[t, int(tk[1:])] for tk in r.holdings_por_periodo[p]), (seed, p)
+        difere |= r.holdings_por_periodo != rodar(tese.DecisorEspelho(AGENDA_A), seed).holdings_por_periodo
+    assert difere
+
+
 def test_espelho_sem_agenda_da_semente_e_erro():
     """Sem a agenda da semente, `KeyError` (nunca uma agenda de outra simulação)."""
     dec = tese.DecisorEspelhoPorSimulacao({0: AGENDA_A})
@@ -916,7 +1073,7 @@ def test_espelho_sem_agenda_da_semente_e_erro():
 
 def _cfg_j(estrategias):
     return config.ConfigBacktest(
-        estudo="J", n=10, aporte_anual=12000.0, seed_base=42, n_sims=500, periodo_inicio="2015-01",
+        estudo="J", n=10, aporte_anual=12000.0, seed_base=42, n_sims=500, periodo_inicio="2001-01",
         periodo_fim="2025-12",
         extra={"tipo": "qualidade", "estrategias": list(estrategias), "regras": ["principal", "nunca_vende"],
                "referencias_h": ["LR", "GORDON", "DCF"], "referencia_i": "com_confianca"})
@@ -951,21 +1108,19 @@ def test_variantes_do_tipo_qualidade():
 
 def test_config_yaml_do_estudo_j():
     """
-    O `config.yaml` (seção 9): tipo `qualidade`, N = 10, semente 42, 500 simulações, fim em 2025-12, as 6 estratégias,
-    as 2 regras, o início de cada estratégia em janeiro e a janela principal no maior dos 6 inícios (seção 8.1); a 1ª
-    variante é a principal do QMJ.
+    O `config.yaml` (seção 9): tipo `qualidade`, N = 10, semente 42, 500 simulações, a janela 2001-01 a 2025-12 para as
+    6 estratégias (seção 8.1, nº247: sem início por estratégia), as 2 regras; a 1ª variante é a principal do QMJ.
     """
     import yaml
 
     with open(CONFIG_J, encoding="utf-8") as f:
         y = yaml.safe_load(f)
     assert y["tipo"] == "qualidade"
-    assert (y["n"], y["seed_base"], y["n_sims"], str(y["periodo_fim"])) == (10, 42, 500, "2025-12")
+    assert (y["n"], y["seed_base"], y["n_sims"]) == (10, 42, 500)
+    assert (str(y["periodo_inicio"]), str(y["periodo_fim"])) == ("2001-01", "2025-12")
+    assert "inicio_estrategia" not in y
     assert sorted(y["estrategias"]) == sorted(qualidade.ESTRATEGIAS)
     assert list(y["regras"]) == ["principal", "nunca_vende"]
-    inicios = {k: str(v) for k, v in y["inicio_estrategia"].items()}
-    assert set(inicios) == set(qualidade.ESTRATEGIAS)
-    assert all(re.fullmatch(r"\d{4}-01", v) for v in inicios.values()), inicios
-    assert str(y["periodo_inicio"]) == max(inicios.values())
     cfg = config.ConfigBacktest.carregar_yaml(CONFIG_J)
+    assert (cfg.periodo_inicio, cfg.periodo_fim) == ("2001-01", "2025-12")
     assert estudo.variantes_do_estudo(cfg)[0].chave == "QMJ"
