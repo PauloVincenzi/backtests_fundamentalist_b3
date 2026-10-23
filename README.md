@@ -380,7 +380,7 @@ O motor lê a base Economatica (`data/base_final/`), roda os 12 cenários por
 estudo e tem suíte de testes em `src/tests/`. Os Estudos A–G rodam ponta a
 ponta na janela 1997-01 a 2025-12 e o H na janela 2001-01 a 2025-12, com
 resultado em `results/` e na interface única da raiz; o I (janela
-2001-01 a 2025-12) também; o J (janela 2016-01 a 2025-12) está
+2001-01 a 2025-12) também; o J (janela 2001-01 a 2025-12) está
 implementado e entra no resultado na próxima exportação. A data de decisão
 de todo estudo é o fechamento do último pregão da B3 no mês, na base final
 e nas premissas de mercado. DCF e NAV ficam fora do E, do F e do
