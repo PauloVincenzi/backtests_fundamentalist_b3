@@ -1,8 +1,8 @@
 """
-Qualidade empresa a empresa do Estudo J (decisões nº240–nº244): o F-score de Piotroski (2000) e o QMJ de Asness,
-Frazzini & Pedersen (2019, com o payout da definição alternativa) traduzidos para sinais **absolutos** — cada indicador
-binário contra o seu limite econômico —, a aprovação de cada estratégia e o início da janela de cada uma pela
-cobertura do dado. Não olha preço (o β de 60 meses é risco de mercado, não valuation).
+Qualidade empresa a empresa do Estudo J (decisões nº240–nº244 e nº247): o F-score de Piotroski (2000) e o QMJ de
+Asness, Frazzini & Pedersen (2019, com o payout da definição alternativa) traduzidos para sinais **absolutos** — cada
+indicador binário contra o seu limite econômico — e a aprovação de cada estratégia. Não olha preço (o β de 60 meses é
+risco de mercado, não valuation).
 
 Convenções (`cases/J_qualidade/METODO.md`, seção 3):
 - os exercícios **anuais** (balanço de dezembro, 12 meses) já divulgados na decisão, pela janela do H
@@ -11,7 +11,11 @@ Convenções (`cases/J_qualidade/METODO.md`, seção 3):
 - razões em R$ correntes de cada exercício; quantidade de ações de dezembro de cada exercício na base invariante a
   evento estrutural (o padrão de `valor_justo._quantidade`);
 - caixa = dívida bruta − dívida líquida; lucros retidos = PL − capital social (nº244);
-- bancos e seguradoras (`Format`) nunca são avaliáveis; holdings são avaliáveis.
+- bancos e seguradoras (o `Format` do último exercício já divulgado) e a empresa sem exercício divulgado nunca são
+  avaliáveis; holdings são avaliáveis;
+- com dado parcial (nº247): o componente é a média dos seus indicadores calculáveis, o QMJ a média dos componentes
+  calculáveis da empresa no mês e o F-score a fração dos sinais calculáveis — a composição muda no tempo, empresa a
+  empresa, sem data fixada à mão.
 """
 from __future__ import annotations
 
@@ -38,8 +42,12 @@ SINAIS = {
 ROTULOS = {"RENTABILIDADE": "Rentabilidade (QMJ)", "CRESCIMENTO": "Crescimento (QMJ)", "SEGURANCA": "Segurança (QMJ)",
            "PAYOUT": "Payout (QMJ)", "QMJ": "QMJ completo", "FSCORE": "F-score (Piotroski)"}
 
-CORTE_FSCORE = 8  # o "high" de Piotroski (2000), F de 8 ou 9 (nº244)
+CORTE_FSCORE = 8  # o "high" de Piotroski (2000), F de 8 ou 9 (nº244): aprovada com sinais aprovados ÷ calculáveis ≥ 8/9 (nº247)
+SINAIS_FSCORE = 9
+MINIMO_SINAIS_FSCORE = 7  # nº247: pelo menos 7 dos 9 calculáveis (antes da DFC, sem CFO e ACCRUAL, os outros 7)
 CORTE_MEDIA = 0.5  # componente e QMJ aprovados com a média dos sinais > ½ (nº242)
+MINIMO_INDICADORES = 1  # nº247: o componente é a média dos indicadores calculáveis, com pelo menos 1 (a regra de AFP)
+MINIMO_COMPONENTES = 1  # nº247: o QMJ é a média dos componentes calculáveis da empresa no mês, com pelo menos 1
 CORTE_BETA = 1.0  # β < 1: abaixo do mercado
 CORTE_EM_SCORE = 5.65  # o EM Score médio da classe BBB− (Altman, 2000, Tabela 7; nº244)
 CONSTANTE_EM = 3.25  # EM Score = Z'' + 3,25 (Altman, 2000, p. 27)
@@ -47,7 +55,6 @@ COEFICIENTES_Z2 = (6.56, 3.26, 6.72, 1.05)  # Z'' (Altman, 2000, p. 27): X1, X2,
 TOLERANCIA_EMISSAO = 1e-4  # não emitiu ações se log(Q_t ÷ Q_{t−1}) ≤ 10⁻⁴ (ruído numérico do ajuste por evento)
 MAX_PREJUIZOS = 1  # estabilidade: prejuízo em no máximo 1 dos 5 exercícios (nº201)
 ANOS_ESTABILIDADE = 5
-LIMIAR_COBERTURA = 0.70  # início de cada estratégia: 1º ano com ≥ 70% das não financeiras avaliáveis (nº224 ponto 21)
 JANELA_EXERCICIOS = 7  # t..t−6: o crescimento de 5 anos com os denominadores defasados
 PREMIO_KE = valor_justo.CENARIOS["base"].premio  # o prêmio de risco do cenário base do H, 5% (nº224)
 T_, T1, T2, T4, T5, T6 = 6, 5, 4, 2, 1, 0  # posições na janela de exercícios
@@ -179,10 +186,21 @@ class InsumosQualidade:
     ke_nominal: np.ndarray  # [T]
     rf: np.ndarray  # [T, K, 7]
     quantidade: np.ndarray  # [T, K, 7]
-    financeira: np.ndarray  # [K] banco ou seguradora pelo Format
+    financeira: np.ndarray  # [K] banco ou seguradora pelo Format (estático por ticker; só para relatório)
+    excluida: np.ndarray  # [T, K] não avaliável no mês: o último exercício já divulgado é de banco ou seguradora, ou não há
     ano_final: np.ndarray  # [T, K] o exercício t (−1 sem exercício)
     decisoes: np.ndarray  # [T] a data de decisão (o último pregão)
     extra: dict = field(default_factory=dict)
+
+
+def inflacao_do_ke(meses: list[str]) -> np.ndarray:
+    """
+    [T]: a inflação que leva o ke real (juro real + prêmio) a nominal no mês: o IPCA esperado de 12 meses do Focus e,
+    antes do Focus (até 2001-11), o IPCA de 12 meses já divulgado — a mesma cadeia do juro real do H (nº204; nº247).
+    """
+    p = pd.read_parquet(data_io.PREMISSAS_MERCADO_PATH, columns=["mes", "ipca_esperado_12m", "ipca_12m_divulgado"])
+    p = p.assign(mes=p["mes"].astype(str)).set_index("mes").reindex(meses)
+    return p["ipca_esperado_12m"].fillna(p["ipca_12m_divulgado"]).to_numpy(dtype=float)
 
 
 def preparar_insumos(mercado, tickers: list[str], meses: list[str], base: pd.DataFrame) -> InsumosQualidade:
@@ -199,8 +217,11 @@ def preparar_insumos(mercado, tickers: list[str], meses: list[str], base: pd.Dat
     ifin = _ler_ifin()
     ifin = ifin[ifin["TICKER"].isin(set(tickers))]
     anuais = exercicios_anuais(dem, ifin)
-    janela, _ = valor_justo._janela(anuais, tickers, decisoes, premissas["ipca_indice"], ref, campos=CAMPOS,
-                                    janela_anos=JANELA_EXERCICIOS)
+    janela, form = valor_justo._janela(anuais, tickers, decisoes, premissas["ipca_indice"], ref, campos=CAMPOS,
+                                       janela_anos=JANELA_EXERCICIOS)
+    # point-in-time (nº247): banco ou seguradora pelo Format do último exercício já divulgado, como no H; sem exercício
+    # divulgado não se sabe se é financeira, e a empresa não é avaliada ("na dúvida, não aprova")
+    excluida = np.isin(form, [valor_justo.FORMATO_BANCO, valor_justo.FORMATO_SEGURADORA]) | (form == "")
     ex = {c: janela[c] for c in CAMPOS}  # nominais de cada exercício (as razões não precisam de correção)
     ano_final = janela["ANO_FINAL"].astype(int)
     formato = dem.drop_duplicates("TICKER").set_index("TICKER")["Format"].astype(str)
@@ -210,12 +231,10 @@ def preparar_insumos(mercado, tickers: list[str], meses: list[str], base: pd.Dat
     beta = b.pivot_table(index="MES", columns="TICKER", values="BETA", aggfunc="last").reindex(
         index=meses, columns=tickers).to_numpy(dtype=float)
     juro = premissas.loc[meses, "juro_real_10a"].to_numpy(dtype=float)
-    ipca_esp = pd.read_parquet(data_io.PREMISSAS_MERCADO_PATH, columns=["mes", "ipca_esperado_12m"])
-    ipca_esp = ipca_esp.assign(mes=ipca_esp["mes"].astype(str)).set_index("mes")["ipca_esperado_12m"].reindex(meses)
-    ke_nominal = (1 + juro + PREMIO_KE) * (1 + ipca_esp.to_numpy(dtype=float)) - 1
+    ke_nominal = (1 + juro + PREMIO_KE) * (1 + inflacao_do_ke(meses)) - 1
     return InsumosQualidade(periodos=list(meses), tickers=list(tickers), ex=ex, beta=beta, ke_nominal=ke_nominal,
                             rf=rf_por_exercicio(ano_final), quantidade=quantidade_por_exercicio(mercado, tickers, ano_final, decisoes, dem),
-                            financeira=financeira, ano_final=ano_final, decisoes=decisoes)
+                            financeira=financeira, excluida=excluida, ano_final=ano_final, decisoes=decisoes)
 
 
 # ---------------------------------------------------------------------------
@@ -351,46 +370,55 @@ def calcular_sinais(ex: dict, beta: np.ndarray, ke_nominal: np.ndarray, rf: np.n
 
 @dataclass
 class Qualidade:
-    """Por estratégia de `ESTRATEGIAS`: avaliável, score (NaN fora das avaliáveis) e aprovada, [T, K]."""
+    """
+    Por estratégia de `ESTRATEGIAS`: avaliável, score (NaN fora das avaliáveis) e aprovada, [T, K]; `n_calculaveis` (os
+    indicadores calculáveis de cada componente, os sinais calculáveis do F-score e, no QMJ, os componentes calculáveis)
+    e `componentes_qmj` (bits na ordem de `COMPONENTES_QMJ`) para a composição (nº247).
+    """
 
     avaliavel: dict
     score: dict
     aprovada: dict
+    n_calculaveis: dict = field(default_factory=dict)
+    componentes_qmj: np.ndarray | None = None
 
 
 def avaliar(sinais: dict, financeira: np.ndarray) -> Qualidade:
-    """F-score = soma dos 9 sinais (aprovada com F ≥ 8); componente = média dos seus sinais e QMJ = média das 4 médias
-    (aprovados com a média > ½). Avaliável = todos os sinais calculáveis e não financeira (no QMJ, os 4 componentes)."""
-    fin = np.asarray(financeira, dtype=bool)[None, :]
-    avaliavel, score, aprovada = {}, {}, {}
+    """
+    Com dado parcial (nº247), empresa a empresa e mês a mês:
+    - componente do QMJ: a média simples dos seus indicadores calculáveis, com pelo menos `MINIMO_INDICADORES`;
+      aprovado com a média > ½;
+    - QMJ completo: a média simples das médias dos componentes calculáveis, com pelo menos `MINIMO_COMPONENTES`;
+      aprovado com a média > ½;
+    - F-score: com pelo menos `MINIMO_SINAIS_FSCORE` sinais calculáveis; aprovado com sinais aprovados ÷ calculáveis
+      ≥ 8/9 (o F ≥ 8 de Piotroski com os 9; 8 de 8; 7 de 7); o score é essa fração.
+    Bancos e seguradoras nunca são avaliáveis. `financeira`: [K] (estático) ou [T, K] (mês a mês: o `excluida` dos
+    insumos, que exclui também a empresa sem exercício divulgado).
+    """
+    fin = np.asarray(financeira, dtype=bool)
+    fin = fin[None, :] if fin.ndim == 1 else fin
+    avaliavel, score, aprovada, n_calc = {}, {}, {}, {}
     for comp, nomes in SINAIS.items():
         m = np.stack([np.asarray(sinais[n], dtype=float) for n in nomes], axis=0)
-        ok = np.isfinite(m).all(axis=0) & ~fin
-        bruto = m.sum(axis=0) if comp == "FSCORE" else m.mean(axis=0)
+        calc = np.isfinite(m).sum(axis=0)
+        passa = np.nansum(m, axis=0)
+        n_calc[comp] = calc
+        if comp == "FSCORE":
+            ok = (calc >= MINIMO_SINAIS_FSCORE) & ~fin
+            aprovada[comp] = ok & (SINAIS_FSCORE * passa >= CORTE_FSCORE * calc)  # passa ÷ calc ≥ 8/9, em inteiros
+        else:
+            ok = (calc >= MINIMO_INDICADORES) & ~fin
+            with np.errstate(invalid="ignore", divide="ignore"):
+                aprovada[comp] = ok & (passa / np.where(calc > 0, calc, 1) > CORTE_MEDIA)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            score[comp] = np.where(ok, passa / np.where(calc > 0, calc, 1), np.nan)
         avaliavel[comp] = ok
-        score[comp] = np.where(ok, bruto, np.nan)
-        with np.errstate(invalid="ignore"):
-            aprovada[comp] = ok & ((bruto >= CORTE_FSCORE) if comp == "FSCORE" else (bruto > CORTE_MEDIA))
-    ok = np.all([avaliavel[c] for c in COMPONENTES_QMJ], axis=0)
-    media = np.mean([np.where(avaliavel[c], score[c], np.nan) for c in COMPONENTES_QMJ], axis=0)
-    avaliavel["QMJ"] = ok
-    score["QMJ"] = np.where(ok, media, np.nan)
+    medias = np.stack([score[c] for c in COMPONENTES_QMJ], axis=0)  # NaN onde o componente não é avaliável
+    n_comp = np.isfinite(medias).sum(axis=0)
+    ok = (n_comp >= MINIMO_COMPONENTES) & ~fin
     with np.errstate(invalid="ignore"):
+        media = np.where(ok, np.nansum(medias, axis=0) / np.where(n_comp > 0, n_comp, 1), np.nan)
         aprovada["QMJ"] = ok & (media > CORTE_MEDIA)
-    return Qualidade(avaliavel=avaliavel, score=score, aprovada=aprovada)
-
-
-def inicio_por_cobertura(avaliavel: np.ndarray, nao_financeira_no_universo: np.ndarray, periodos: list[str]) -> str | None:
-    """
-    Janeiro ("AAAA-01") do 1º ano civil em que as empresa-mês avaliáveis são ≥ `LIMIAR_COBERTURA` das empresa-mês não
-    financeiras do universo (somando os 12 meses do ano); None se nenhum ano chega lá.
-    """
-    univ = np.asarray(nao_financeira_no_universo, dtype=bool)
-    ok = np.asarray(avaliavel, dtype=bool) & univ
-    anos = np.array([int(p[:4]) for p in periodos])
-    for ano in sorted(set(anos.tolist())):
-        sel = anos == ano
-        den = int(univ[sel].sum())
-        if den and ok[sel].sum() / den >= LIMIAR_COBERTURA:
-            return f"{ano}-01"
-    return None
+    avaliavel["QMJ"], score["QMJ"], n_calc["QMJ"] = ok, media, n_comp
+    bits = sum(np.isfinite(medias[j]).astype(int) << j for j in range(len(COMPONENTES_QMJ)))
+    return Qualidade(avaliavel=avaliavel, score=score, aprovada=aprovada, n_calculaveis=n_calc, componentes_qmj=bits)
