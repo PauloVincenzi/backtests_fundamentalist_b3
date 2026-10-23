@@ -4,7 +4,7 @@
   "aporte_anual": 4000.0,
   "seed_base": 42,
   "n_sims": 500,
-  "periodo_inicio": "2016-01",
+  "periodo_inicio": "2001-01",
   "periodo_fim": "2025-12",
   "frequencia": "Q",
   "tratamento_dividendo": "nenhum",
@@ -38,14 +38,6 @@
       "principal",
       "nunca_vende"
     ],
-    "inicio_estrategia": {
-      "RENTABILIDADE": "2002-01",
-      "CRESCIMENTO": "2015-01",
-      "SEGURANCA": "2004-01",
-      "PAYOUT": "2005-01",
-      "QMJ": "2016-01",
-      "FSCORE": "2009-01"
-    },
     "referencias_h": [
       "LR",
       "GORDON",
@@ -105,5 +97,5 @@
   },
   "cenario": "Q_nenhum_corretagem",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-10-22T09:21:37.927819+00:00"
+  "gerado_em_utc": "2026-10-23T00:42:59.592316+00:00"
 }
