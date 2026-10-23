@@ -44,7 +44,7 @@ CEN_Q = ("Q", "carteira", "corretagem", 12000.0)  # o cenário principal (nº219
 CEN_M = ("M", "acao", "corretagem", 4000.0)
 CENARIOS = (CEN_Q, CEN_M)
 # um dezembro (pregão 28/12/2018), um feriado no fim do mês (Sexta-Feira Santa 29/03/2024) e um mês comum
-DATAS_CORTE = ("2018-12", "2024-03", "2021-09")
+DATAS_CORTE = ("2018-12", "2024-03", "2002-12")  # um dezembro, a Sexta-Feira Santa e um dezembro antes de 2004 (nº247)
 ESTRATEGIAS = qualidade.ESTRATEGIAS
 SEMENTES = (0, 1)  # somadas à seed_base
 NUMERICAS_DEM = [c for c in qualidade.COLUNAS_DEM if c != "Format"]
@@ -384,7 +384,7 @@ def _qualidade_perturbada(ctx, brutos, corte: str, rng, tmp: Path):
         mp.setattr(qualidade, "_ler_ifin", lambda: ifin.copy())
         ins = qualidade.preparar_insumos(mercado, ctx.tickers, ctx.periodos, base)
     sinais = qualidade.calcular_sinais(ins.ex, ins.beta, ins.ke_nominal, ins.rf, ins.quantidade)
-    return ins, sinais, qualidade.avaliar(sinais, ins.financeira), mercado
+    return ins, sinais, qualidade.avaliar(sinais, ins.excluida), mercado
 
 
 def _campos_insumos(ins) -> dict:
@@ -428,6 +428,8 @@ def test_1_dado_do_futuro_nao_muda_insumos_sinais_e_aprovacao_ate_t(ctx, perturb
     trocou = (ins.financeira != ins_p.financeira) & com_exercicio
     if trocou.any():
         mudou.append("financeira: " + ", ".join(ctx.tickers[k] for k in np.flatnonzero(trocou)))
+    if not _iguais(ins.excluida[: t + 1], ins_p.excluida[: t + 1]):  # a exclusão do mês (nº247), pelo já divulgado
+        mudou.append("excluida")
     for nome in sinais:
         x, y = sinais[nome][: t + 1], sinais_p[nome][: t + 1]
         if nome in ("EQ_OFFER", "EISS"):
@@ -655,7 +657,7 @@ def test_2_quantidade_ainda_nao_publica_nao_muda_nenhuma_aprovacao(ctx, quantida
     _, tarde = quantidade_refeita
     ins, aval = ctx._qualidade["insumos"], ctx.qualidade()
     q = np.where(tarde, np.nan, ins.quantidade)
-    a = qualidade.avaliar(qualidade.calcular_sinais(ins.ex, ins.beta, ins.ke_nominal, ins.rf, q), ins.financeira)
+    a = qualidade.avaliar(qualidade.calcular_sinais(ins.ex, ins.beta, ins.ke_nominal, ins.rf, q), ins.excluida)
     mudou = [f"{n} {e}" for e in ESTRATEGIAS for n in ("avaliavel", "score", "aprovada")
              if not _iguais(getattr(a, n)[e], getattr(aval, n)[e])]
     assert not mudou, mudou
@@ -685,10 +687,15 @@ def test_2_rf_do_ano_do_exercicio_ke_e_beta_do_mes(ctx, brutos):
     assert all(ultimo_dia[int(ins.ano_final[a, b])] < pd.Timestamp(ins.decisoes[a]) for a, b in zip(tt, kk))
 
     p = brutos["premissas"].assign(mes=brutos["premissas"]["mes"].astype(str)).set_index("mes").loc[ctx.periodos]
-    ke = (1 + p["juro_real_10a"].to_numpy() + 0.05) * (1 + p["ipca_esperado_12m"].to_numpy()) - 1
-    assert _iguais(ins.ke_nominal, ke)
-    v = pd.to_datetime(p["ipca_esperado_data_validade"])
-    assert v.notna().all() and (v <= pd.to_datetime(p["data_decisao"])).all()
+    # nº247: a inflação do ke é o IPCA esperado do Focus e, antes dele, o IPCA de 12 meses já divulgado (a cadeia do H)
+    inflacao = p["ipca_esperado_12m"].fillna(p["ipca_12m_divulgado"]).to_numpy()
+    ke = (1 + p["juro_real_10a"].to_numpy() + 0.05) * (1 + inflacao) - 1
+    assert _iguais(ins.ke_nominal, ke) and np.isfinite(ins.ke_nominal).all()
+    com_focus = p["ipca_esperado_12m"].notna()
+    v = pd.to_datetime(p.loc[com_focus, "ipca_esperado_data_validade"])
+    assert v.notna().all() and (v <= pd.to_datetime(p.loc[com_focus, "data_decisao"])).all()
+    ref = pd.PeriodIndex(p.loc[~com_focus, "ipca_mes_ref_divulgado"].astype(str), freq="M")
+    assert (ref < pd.PeriodIndex(p.index[~com_focus], freq="M")).all()  # o IPCA de 12 meses de antes do Focus já divulgado
 
     b = brutos["beta"].pivot_table(index="MES", columns="TICKER", values="BETA", aggfunc="last")
     assert _iguais(ins.beta, b.reindex(index=ctx.periodos, columns=ctx.tickers).to_numpy(dtype=float))
@@ -1289,7 +1296,7 @@ def test_7_sinal_de_um_mes_so_depende_do_mes(ctx):
     linhas = np.random.default_rng(7).permutation(len(ctx.periodos))[:30]
     s = qualidade.calcular_sinais({c: v[linhas] for c, v in ins.ex.items()}, ins.beta[linhas], ins.ke_nominal[linhas],
                                   ins.rf[linhas], ins.quantidade[linhas])
-    a = qualidade.avaliar(s, ins.financeira)
+    a = qualidade.avaliar(s, ins.excluida[linhas])
     mudou = [n for n in sinais if not _iguais(s[n], sinais[n][linhas])]
     mudou += [f"{n} {e}" for e in ESTRATEGIAS for n in ("avaliavel", "score", "aprovada")
               if not _iguais(getattr(a, n)[e], getattr(aval, n)[e][linhas])]
@@ -1300,8 +1307,8 @@ def test_7_alinhamento_universo_e_janela_do_config(ctx, esc):
     """
     Viés de desalinhamento e de janela escolhida depois: os insumos do J têm os meses e tickers do painel do motor
     (um mês deslocado seria olhar adiante), os tickers em ordem alfabética, o universo só com negócio e dentro da vida
-    de preço; aprovada ⊂ avaliável; bancos e seguradoras nunca avaliáveis; o QMJ avaliável = os 4 componentes; e a
-    janela principal do config é o maior dos 6 inícios (nº244), com as 6 estratégias.
+    de preço; aprovada ⊂ avaliável; bancos e seguradoras nunca avaliáveis; o QMJ avaliável = algum componente avaliável
+    (nº247); e a janela do config é a do H e do I, 2001-01 a 2025-12 (nº247), com as 6 estratégias.
     """
     ins, aval = ctx._qualidade["insumos"], ctx.qualidade()
     for tr in ("nenhum", "acao", "carteira"):
@@ -1312,8 +1319,31 @@ def test_7_alinhamento_universo_e_janela_do_config(ctx, esc):
     for e in ESTRATEGIAS:
         assert not (aval.aprovada[e] & ~aval.avaliavel[e]).any(), e
         assert not aval.avaliavel[e][:, ins.financeira].any(), e
-    assert np.array_equal(aval.avaliavel["QMJ"], np.all([aval.avaliavel[c] for c in qualidade.COMPONENTES_QMJ], axis=0))
-    inicios = ctx.cfg.extra["inicio_estrategia"]
-    assert set(inicios) == set(ESTRATEGIAS) and set(ctx.cfg.extra["estrategias"]) == set(ESTRATEGIAS)
-    assert ctx.cfg.periodo_inicio == max(inicios.values())
+    assert np.array_equal(aval.avaliavel["QMJ"], np.any([aval.avaliavel[c] for c in qualidade.COMPONENTES_QMJ], axis=0))
+    assert set(ctx.cfg.extra["estrategias"]) == set(ESTRATEGIAS) and "inicio_estrategia" not in ctx.cfg.extra
+    assert (ctx.cfg.periodo_inicio, ctx.cfg.periodo_fim) == ("2001-01", "2025-12")
     assert {"BBDC4", "ITUB4", "BBAS3"} <= {ctx.tickers[k] for k in np.flatnonzero(ins.financeira)}
+
+
+def test_7_exclusao_de_financeira_e_sem_exercicio_e_point_in_time(ctx, brutos):
+    """
+    Viés de dado do futuro na classificação (achado A2 desta auditoria, que a regra da nº247 tornou relevante: a
+    segurança pode ser avaliada só pelo β). A empresa é excluída no mês se o último exercício já divulgado é de banco
+    ou de seguradora, ou se ainda não há exercício divulgado — refeito aqui pelo `Format` do exercício t da janela;
+    nenhuma empresa sem exercício divulgado é avaliável em nenhuma estratégia.
+    """
+    ins, aval = ctx._qualidade["insumos"], ctx.qualidade()
+    dem = brutos["dem"]
+    d = dem[pd.to_datetime(dem["DATA_BALANCO"]).dt.month == 12]
+    fmt = {(str(t), int(pd.Timestamp(b).year)): str(f) for t, b, f in zip(d["TICKER"], d["DATA_BALANCO"], d["Format"])}
+    esperado = np.zeros(ins.ano_final.shape, dtype=bool)
+    for k, tk in enumerate(ctx.tickers):
+        for t in range(len(ctx.periodos)):
+            a = int(ins.ano_final[t, k])
+            esperado[t, k] = a < 0 or fmt.get((tk, a), "") in ("Banco Bra", "Insur Bra")
+    assert np.array_equal(ins.excluida, esperado)
+    sem_exercicio = ins.ano_final < 0
+    assert sem_exercicio.any()
+    for e in ESTRATEGIAS:
+        assert not (aval.avaliavel[e] & sem_exercicio).any(), e
+
