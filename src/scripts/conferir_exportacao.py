@@ -7,7 +7,7 @@ O QUE CONFERE, para o estudo pedido:
     `equity_curve` e `auditoria_ilustrativa`, todos com o mesmo sha da base final — o da base final atual;
   - as tabelas do estudo (`resumo_cenarios`, `vitorias_blocos`, `robustez_vs_cdi` por aporte e as próprias de cada tipo:
     no H, `cobertura` e `comparacao_quant`; no I, `cobertura`, `comparacao_h` e `hipoteses`; no J, `cobertura`,
-    `comparacao_regras`, `hipoteses`, `janela_propria` e `robustez_vs_cx`);
+    `composicao_qmj`, `comparacao_regras`, `hipoteses`, `subperiodos` e `robustez_vs_cx`);
   - `results/dados/<L>_<cenário>.js` nos 30 cenários e `<L>_estudo.js`, e a entrada do estudo no `indice.js` com os 30;
   - no I (nº230, nº232): a tabela das hipóteses com Hi1–Hi4, Hi1-ord e Hi2-ord nas duas janelas, e nenhum veredito de
     critério "indisponível" (sinal de cenário ou variante faltando); no J (nº244), com Hj1–Hj4 e sem "indisponível";
@@ -34,6 +34,7 @@ from engine import config, data_io  # noqa: E402
 
 HIPOTESES_I = ("Hi1", "Hi1-ord", "Hi2a", "Hi2b", "Hi2", "Hi2a-ord", "Hi2b-ord", "Hi2-ord", "Hi3", "Hi4")
 HIPOTESES_J = ("Hj1", "Hj2", "Hj3", "Hj4")
+OBSOLETAS_J = ("janela_propria.csv",)  # a leitura na própria janela da nº245, substituída por `subperiodos.csv` (nº247)
 LIMITE_ARQUIVO_MB = 100  # o limite de arquivo do GitHub
 
 
@@ -65,6 +66,9 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
             shas.add(c.get("versao_base_final", {}).get("sha256_12_base_final"))
             if c.get("estudo") != letra:
                 erros.append(f"{nome}: config_usado.json do estudo {c.get('estudo')!r}")
+            janela = (c.get("periodo_inicio"), c.get("periodo_fim"))
+            if janela != (cfg.periodo_inicio, cfg.periodo_fim):
+                erros.append(f"{nome}: config_usado.json na janela {janela}, não na do config.yaml")
     if len(shas) > 1:
         erros.append(f"cenários com bases finais diferentes: {sorted(map(str, shas))}")
     elif shas and shas != {sha_atual}:
@@ -77,14 +81,16 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
     if tipo == "valor_justo_combinado":
         tabelas += ["cobertura.csv", "comparacao_h.csv", "hipoteses.csv", "robustez_vs_cx.csv", "operacional.csv"]
     if tipo == "qualidade":
-        tabelas += ["cobertura.csv", "comparacao_regras.csv", "hipoteses.csv", "janela_propria.csv", "robustez_vs_cx.csv",
-                    "operacional.csv"]
+        tabelas += ["cobertura.csv", "composicao_qmj.csv", "comparacao_regras.csv", "hipoteses.csv", "subperiodos.csv",
+                    "robustez_vs_cx.csv", "operacional.csv"]
     if so_cenarios:  # a fumaça roda só alguns aportes: as tabelas de robustez são as desses aportes (nº219)
         aportes = {config.aporte_do_cenario(config.como_cenario(c), cfg.aporte_anual) for c in so_cenarios}
         sufixos = ["" if a == cfg.aporte_anual else f"_a{int(a)}" for a in sorted(aportes)]
         bases = sorted({t.split("_a")[0].removesuffix(".csv") for t in tabelas if t.startswith("robustez_")})
         tabelas = [t for t in tabelas if not t.startswith("robustez_")] + [f"{b}{x}.csv" for b in bases for x in sufixos]
     erros += [f"falta {(dir_res / t).relative_to(raiz)}" for t in tabelas if not (dir_res / t).exists()]
+    if tipo == "qualidade":
+        erros += [f"tabela obsoleta {(dir_res / t).relative_to(raiz)}" for t in OBSOLETAS_J if (dir_res / t).exists()]
 
     dados = raiz / "results" / "dados"
     faltam_js = [f"{letra}_{n}.js" for n in cenarios if not (dados / f"{letra}_{n}.js").exists()]
