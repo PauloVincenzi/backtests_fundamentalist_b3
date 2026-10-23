@@ -19831,3 +19831,150 @@ commits (ele só faz o push) e o próximo passo imediato.
 - **A, B e C** ficam com a exportação de antes (sha `d42b6fb45bf6`), pela regra da nº239: não usam nada do que mudou.
 - Nenhum resultado foi lido nesta entrada; a leitura formal das hipóteses do J (Hj1–Hj4, pelo critério da nº244) e a
   releitura das de D–I sobre a reexportação ficam para a próxima sessão.
+
+### Decisão nº247 — Estudo J na janela 2001-01 a 2025-12, com dado parcial (decidida depois da 1ª exportação do J e antes da leitura de qualquer resultado dele)
+
+**Prompt do usuário** (resumo): por que o J começou em 2016, se uma janela diferente em cada estudo atrapalha a
+comparação, e se as métricas de qualidade só são aplicáveis depois de 2016. A resposta: a janela de 2016 vinha da regra
+de início por cobertura da nº244 (janeiro do 1º ano com ≥ 70% das empresa-mês não financeiras avaliáveis, a régua da
+janela do H, nº224 ponto 21), aplicada com a exigência de **todos** os sinais calculáveis; o crescimento de 5 anos (7
+exercícios) e o fluxo de caixa da DFC empurravam o QMJ completo e o F-score para 2016. A decisão do usuário, em 11
+pontos:
+
+- **D1** — as 6 estratégias rodam em **2001-01 a 2025-12**, a janela do H e do I; **revoga** o início por cobertura da
+  nº244 (a regra de 70% continua valendo para o H, onde nasceu). Sem dado suficiente, a empresa não é aprovada; sem
+  aprovada, todo o caixa fica no CDI.
+- **D2** — QMJ completo = a média dos componentes calculáveis da empresa no mês, com pelo menos 1, sem data fixada à
+  mão; registrar a composição do começo da janela.
+- **D3** — componente = a média dos indicadores calculáveis, com **pelo menos 1** (a regra de AFP: "we simply average
+  the remaining ones"; escolha do usuário entre 1 e mais da metade).
+- **D4** — o ke nominal antes do Focus (até 2001-11) usa o IPCA de 12 meses já divulgado, a cadeia do juro real do H
+  (nº204).
+- **D5** — o F-score à parte: **aprovada com aprovados ÷ calculáveis ≥ 8/9, com pelo menos 7 calculáveis** (9 → ≥ 8;
+  8 → 8 de 8; 7 → 7 de 7); o substituto do fluxo de caixa pelo balanço continua proibido (nº241). O prompt original
+  ("7/9 … ≥ 5 de 7") misturava o corte antigo de F ≥ 7 com o F ≥ 8 congelado na nº244; a inconsistência foi apontada
+  antes de implementar, e o usuário escolheu a fração de 8/9.
+- **D6** — os componentes isolados ficam no caixa até haver aprovada, na mesma janela.
+- **D7** — o crescimento continua de 5 anos.
+- **D8** — a `CX` sorteia entre as mesmas avaliáveis da estratégia no mês, com a mesma regra de caixa e de venda (a
+  agenda de cada simulação); `A_ref`, CDI e Ibovespa; o H e o I como referência na mesma janela.
+- **D9** — Romano-Wolf na família das 6 em 2001–2025; a variante "nunca vende" como decidida na nº244.
+- **D10** — leitura descritiva pré-registrada, sem teste: por mês e estratégia, quantas empresas com 1–4 componentes,
+  com quantos sinais do F-score e quais; por subperíodo (2001–04, 2005–08, 2009–15, 2016–25).
+- **D11** — Hj1–Hj4 iguais, em 2001–2025, com a nota de que o QMJ muda de composição no tempo.
+
+**Ordem no tempo e transparência.** A decisão é **posterior** à exportação do J da nº246 (janela 2016) e **anterior** à
+leitura de qualquer resultado dele: nenhum arquivo de `results/J_qualidade/`, de `results/dados/J_*`, do notebook
+executado ou da interface foi aberto nesta sessão, e os subagentes da medição e da verificação (M2, V1, V2) tinham a
+proibição explícita de abri-los. As fumaças da nº245 (20 simulações, 1 cenário, janela 2016) gravaram tabelas com
+vereditos, como declarado lá; nada nelas foi usado para esta decisão. O motivo da mudança é a comparabilidade da
+janela com o H e o I, não o resultado.
+
+**Medição do dado, sem retorno** (M2, subagente; `estudo.cobertura_qualidade` e `estudo.composicao_qmj` refeitos à parte e
+iguais bit a bit). Universo de 2001: ~35 empresas não financeiras por mês (33 no mínimo); 2025: ~181.
+
+Avaliáveis (% das empresa-mês não financeiras do universo), por subperíodo:
+
+| subperíodo | não fin./mês | QMJ | F-score | Rent. | Cresc. | Segur. | Payout |
+|---|---|---|---|---|---|---|---|
+| 2001–04 | 37 | 90% (33 / 23) | 80% (29 / 1) | 90% (33 / 25) | 46% (17 / 14) | 90% (33 / 20) | 89% (32 / 12) |
+| 2005–08 | 82 | 91% (75 / 59) | 75% (61 / 8) | 91% (75 / 63) | 54% (44 / 36) | 91% (75 / 55) | 86% (70 / 38) |
+| 2009–15 | 119 | 96% (113 / 79) | 90% (107 / 6) | 95% (113 / 84) | 60% (71 / 45) | 96% (113 / 86) | 95% (112 / 47) |
+| 2016–25 | 158 | 98% (155 / 108) | 94% (150 / 15) | 98% (155 / 119) | 71% (112 / 63) | 98% (155 / 96) | 97% (154 / 78) |
+
+(entre parênteses: avaliáveis / aprovadas por mês, em média)
+
+- **QMJ por número de componentes** (% das avaliáveis): 2001–04: 0 com 1, 0,8 com 2, 48,0 com 3, 51,2 com 4; 2005–08:
+  0,2 / 6,1 / 34,4 / 59,3; 2009–15: 0 / 1,2 / 36,3 / 62,5; 2016–25: 0 / 0,6 / 27,6 / 71,8. As combinações: R+C+S+P e
+  R+S+P (o crescimento é o que falta) somam mais de 98% em todo subperíodo.
+- **A premissa de D2 ("2002–04 é praticamente só rentabilidade") não se confirma no dado**: "só rentabilidade" não
+  ocorre em nenhum mês, porque a segurança é calculável sempre que a rentabilidade é (o EM Score usa os mesmos campos
+  de balanço), e em 2002–04 56% das avaliáveis já têm os 4 componentes (os demonstrativos de dezembro vão até 1986 em
+  42 tickers). O que muda no começo é o crescimento (ausente em ~48% em 2001–04) e o número de indicadores por
+  componente (a estabilidade e o NPOP pedem 5 exercícios; o β, ~5 anos de preço). O `METODO.md` registra a composição
+  medida, não a premissa.
+- **F-score**: em 2001–04, 100% das avaliáveis têm 7 sinais (sem CFO e ACCRUAL: o 1º mês com CFO no universo é
+  2006-05); o 9 predomina a partir de 2006 (52,9%; ≥ 94% de 2009 em diante); o caso de 8 é sempre sem o EQ_OFFER
+  (2021–22, IPOs sem a quantidade de t−1). Aprovação: 5,3% com 7 sinais, 3,2% com 8, 9,3% com 9.
+- **Meses sem aprovada**: nenhum em RENTABILIDADE, CRESCIMENTO, SEGURANÇA, PAYOUT e QMJ; o **F-score fica 24 meses
+  seguidos sem aprovada (2002-05 a 2004-04, 8 rodadas trimestrais)** — todo o caixa no CDI pela regra.
+- **Grupo de sorteio da `CX`** (avaliáveis no universo): mínimo de 28 empresas (2001-04) em RENTABILIDADE, SEGURANÇA,
+  PAYOUT e QMJ; 17 no F-score; 10 no CRESCIMENTO (2001-01, igual a N; 36 meses abaixo de 20). Nenhum mês abaixo de 10.
+- **Regra antiga (todos os sinais) × nova**, empresa-mês avaliáveis em 2001–04: QMJ 632 → 1.569; F-score 0 → 1.401;
+  em 2016–25: QMJ 12.989 → 18.627; F-score 17.061 → 17.949.
+
+**Decisões de implementação** (R1, sem mudar regra nem hipótese):
+1. **Exclusão point-in-time.** Banco e seguradora saem pelo `Format` do **último exercício já divulgado** no mês, e a
+   empresa **sem exercício divulgado não é avaliável** em nenhuma estratégia (`InsumosQualidade.excluida`, [T, K]). Na
+   regra antiga isso não fazia diferença (todo componente pedia campos de balanço); com o mínimo de 1 indicador, a
+   segurança ficava avaliável só pelo β em 905 empresa-mês sem demonstrativo (14 tickers; 585 aprovações do QMJ só por
+   β < 1). O achado veio da auditoria de vieses (a perturbação depois de 2018-12 e de 2002-12 mudava a segurança e o
+   QMJ até t); o `Format` estático, lido da 1ª linha do demonstrativo, também deixa de ser usado na avaliação (ele é
+   constante por ticker no dado, `test_1_formato_constante_por_ticker`, mas não é point-in-time por construção).
+2. **F-score sem arredondamento**: aprovada com 9 × aprovados ≥ 8 × calculáveis (inteiros); o score do F-score passa a
+   ser a fração aprovados ÷ calculáveis.
+3. **A leitura na própria janela e os inícios por cobertura saem** (`inicios_por_cobertura`, `leitura_janela_propria`,
+   `janela_propria.csv`, o `inicio_estrategia` do config); entram `subperiodos.csv` (`estudo.tabela_subperiodos_j`: CAGR e
+   drawdown de cada variante simulada, do CDI e do Ibovespa, e as médias de avaliáveis e aprovadas, por subperíodo, no
+   cenário principal e no N padrão, sem teste) e `composicao_qmj.csv` (`estudo.composicao_qmj`); `cobertura.csv` ganha a
+   composição (por componente, com k indicadores; QMJ com k componentes; F-score com 7, 8 e 9 sinais).
+4. **`conferir_exportacao.py`** acusa `config_usado.json` fora da janela do `config.yaml` e a `janela_propria.csv`
+   obsoleta; o bloco de execução apaga essa tabela antes de exportar.
+5. **`subperiodos.csv`** traz, ao lado do CAGR e do drawdown, a composição média do subperíodo
+   (`estudo.composicao_subperiodos_j`: avaliáveis, aprovadas, as contagens "… com k …" e as combinações do QMJ);
+   `cobertura.csv` ganha "sem exercício divulgado" (entre as não financeiras do universo).
+6. **A `CX` do J usa o espelho do H sem mudança** (`tese.DecisorEspelho`, montado por simulação): copia quantas vendas,
+   quantas posições e a fração investida, mas sorteia as vendas entre as posições com negócio, sem a permanência de 12
+   meses, e reforça toda posição aberta com negócio, mesmo fora do universo ou do grupo avaliável. Fica escrito no
+   `METODO.md` (8.2), sem mudança de regra.
+
+**Achado de dado, pendente** (não corrigido aqui: é o pipeline de dado, a alinhar com o usuário): em 10 tickers o 1º
+exercício de dezembro em `load_demonstrativos` vem 3 ou mais anos depois da entrada no universo — SBSP3 (no universo
+desde 2001, demonstrativos só de 2023–25), CESP5/CESP6 (2020), CSUD3 (2023), MILS3 (2019), UNIP6 (2016), ISAE4 (2008),
+CLSC4 (2006), RADL3 (2015), TELB4 (2014). Parece troca de código ou de entidade na extração; não conferido na origem.
+No J essas empresas ficam não avaliáveis até o 1º exercício (decisão 1); o mesmo buraco pode afetar o H e o I.
+
+**Verificação**:
+- **T** (`test_estudo_j_spec.py`, a especificação refeita para a nº247) e testes de implementação (`test_estudo_j.py`):
+  componente com indicadores faltando; QMJ com 1, 2, 3 e 4 componentes; F-score com (calculáveis, aprovados) = (9, 8),
+  (9, 7), (8, 8), (8, 7), (7, 7), (7, 6), (6, 6); empresa sem dado ou financeira nunca aprovada; sem aprovada, o valor
+  do mês = o anterior × (1 + CDI) + aporte; a janela 2001; o ke antes do Focus; a composição soma as avaliáveis e a
+  média por subperíodo; a base de cada subperíodo; o `conferir_exportacao.py` acusa a janela antiga e a tabela obsoleta.
+- **V3** (`test_vieses_j.py`, 34 testes): a perturbação de todo dado posterior em **2018-12, 2024-03 e 2002-12** (a
+  data antes de 2004 é nova) deixa insumos, sinais, exclusão, avaliável, score e aprovada das 6 estratégias e as
+  decisões do motor bit a bit até t; o ke pela cadeia do H; a exclusão point-in-time refeita pelo `Format` do exercício
+  t (teste novo; falharia com a regra de antes, que deixava a empresa sem exercício avaliável pelo β).
+- **V1** (revisão do código contra o `METODO.md` atualizado, subagente): as 10 regras da nº247 e o resto do método
+  conferidos no código e no dado, sem divergência de regra. Achados:
+
+| Achado | Gravidade | Correção |
+|---|---|---|
+| A1: a nº247 citada no código e nos documentos sem entrada no `DECISOES.md` | alta (governança) | esta entrada |
+| A2: `subperiodos.csv` sem a composição média pré-registrada; o texto do notebook falava em subperíodo e agrupava por ano | média | decisão 5; o notebook agrupa por subperíodo |
+| A3: a docstring de `qualidade.py` ainda citava o início por cobertura | baixa | removido |
+| A4: "não financeiras" contava a empresa sem exercício sem dizer | baixa | coluna "sem exercício divulgado" |
+| A5: a `CX` reforça fora do universo e vende sem os 12 meses (o espelho do H), e o `METODO.md` dizia "a mesma regra de venda" | observação | escrito no `METODO.md` (decisão 6) |
+| A6: as tabelas de robustez mostram p de Romano-Wolf para as famílias de referência do H e do I | observação | o `METODO.md` diz que só o p bruto vale para elas |
+| A7: narrativa de mudança no `METODO.md` e no `config.yaml` | observação | removida (fica aqui) |
+| A8: o QMJ só com o payout, ou com o β e o payout (dezenas de empresa-mês) | observação | limitação no `METODO.md` |
+| A9: sem teste de `composicao_qmj` e de `tabela_subperiodos_j` | baixa | 2 testes |
+| A10: a descrição do config sem "pelo menos 7"; o nome da classe da `CX`; "unicaudal" na Hj1 do notebook | observação | texto corrigido |
+
+- **V2** (reimplementação independente a partir do `METODO.md`, sem ler o código, subagente): 24 empresa-mês (2001,
+  2002, 2005, 2008, 2010, 2019, 2020, 2021; QMJ com 1 a 4 componentes; F-score com 4, 7, 8 e 9 sinais, com 7 de 7 e 8 de 8
+  aprovadas; ke antes do Focus; 2 sem exercício; 1 banco; os empates em ½): 1.272 comparações; o universo inteiro do dado
+  bruto (~1,96 milhão de comparações) e a regra de agregação sobre os sinais do motor (702.772 comparações, 0
+  divergências). Nenhuma divergência de avaliável, score ou aprovada; a única diferença é o sinal BAB calculado na
+  empresa excluída (sem exercício), que não entra em nenhuma avaliação nem contagem (a composição conta só as
+  avaliáveis).
+- **Suítes**: a inteira (`pytest -q`, com o `data/` da nº239 e o `results/` da nº246): **825 passam e 1 é pulado** (a
+  reprodução da nº230), 10,2 min; os testes do J (T, implementação e V3): 203.
+- **Tempo** (`exportar_estudo.py --estudo J --cenarios …` com 500 simulações, a grade de N e `B3_PROCESSOS=6`, saída
+  fora de `results/`): Q_carteira_corretagem_a12000 659 s (com os verificadores rodando ao mesmo tempo) e
+  M_carteira_corretagem_a12000 469 s, contra 267 s e 303 s na janela de 2016 (nº245): de 1,6 a 2,5 vezes.
+- **Fumaça do bloco de execução** (modo `$FUMACA`, J, 1 cenário, 24 simulações, saída em `%TEMP%`): exportação 1 min, suíte rápida, nbconvert de teste e `conferir_exportacao.py`
+  ("exportação completa e consistente"), sem arquivo acima de 100 MB; `results/` intacto.
+
+Nenhum resultado foi lido; as saídas das fumaças e da medição de tempo ficaram fora de `results/` (nº194) e não foram
+abertas além da checagem de estrutura do `conferir_exportacao.py`. Pendente: rodar o bloco do J (exportação, auditoria,
+suíte, notebook, checagem) e, depois, a leitura formal de Hj1–Hj4 pelo critério da nº244.
