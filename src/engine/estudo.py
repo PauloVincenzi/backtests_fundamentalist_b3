@@ -241,7 +241,7 @@ class Contexto:
             sinais = qualidade_mod.calcular_sinais(ins.ex, ins.beta, ins.ke_nominal, ins.rf, ins.quantidade)
             self._qualidade["insumos"] = ins
             self._qualidade["sinais"] = sinais
-            self._qualidade["avaliacao"] = qualidade_mod.avaliar(sinais, ins.financeira)
+            self._qualidade["avaliacao"] = qualidade_mod.avaliar(sinais, ins.excluida)
         return self._qualidade["avaliacao"]
 
 
@@ -1534,30 +1534,66 @@ def tabela_hipoteses_i(res: ResultadoEstudo, n: int | None = None) -> pd.DataFra
 
 def cobertura_qualidade(ctx: Contexto) -> pd.DataFrame:
     """
-    Estudo J (nº244), sem retorno: por mês, as empresas do universo (1 classe por empresa), as não financeiras entre
-    elas e, por estratégia, as avaliáveis e as aprovadas no universo.
+    Estudo J (nº244, nº247), sem retorno: por mês, as empresas do universo (1 classe por empresa), as não financeiras e,
+    por estratégia, as avaliáveis e as aprovadas no universo; e a composição (nº247, D10): por componente do QMJ,
+    quantas empresas com k indicadores calculáveis; no QMJ completo, com k componentes; no F-score, com k sinais.
     """
     q = ctx.qualidade()
     esc = ctx.mascara(apenas_escolhidos=True)
-    fin = ctx._qualidade["insumos"].financeira
-    saida = {"universo": esc.sum(axis=1), "não financeiras": (esc & ~fin[None, :]).sum(axis=1)}
+    ins = ctx._qualidade["insumos"]
+    nao_fin = esc & ~ins.financeira[None, :]
+    saida = {"universo": esc.sum(axis=1), "não financeiras": nao_fin.sum(axis=1),
+             "sem exercício divulgado": (nao_fin & ins.excluida).sum(axis=1)}  # não avaliáveis em nenhuma (nº247)
     for e in qualidade_mod.ESTRATEGIAS:
         saida[f"avaliáveis {e}"] = (esc & q.avaliavel[e]).sum(axis=1)
         saida[f"aprovadas {e}"] = (esc & q.aprovada[e]).sum(axis=1)
+    for e, faixa in [(c, range(1, len(qualidade_mod.SINAIS[c]) + 1)) for c in qualidade_mod.COMPONENTES_QMJ] + [
+            ("QMJ", range(1, len(qualidade_mod.COMPONENTES_QMJ) + 1)),
+            ("FSCORE", range(qualidade_mod.MINIMO_SINAIS_FSCORE, qualidade_mod.SINAIS_FSCORE + 1))]:
+        unidade = "componentes" if e == "QMJ" else ("sinais" if e == "FSCORE" else "indicadores")
+        for k in faixa:
+            saida[f"{e} com {k} {unidade}"] = (esc & q.avaliavel[e] & (q.n_calculaveis[e] == k)).sum(axis=1)
     t = pd.DataFrame(saida, index=ctx.periodos)
     t.index.name = "mes"
     return t
 
 
-def inicios_por_cobertura(ctx: Contexto) -> dict[str, str | None]:
+def composicao_qmj(ctx: Contexto) -> pd.DataFrame:
     """
-    Estudo J (nº244), sem retorno: o início de cada estratégia pela regra da seção 8.1 do `METODO.md` — janeiro do 1º
-    ano com ≥ 70% das empresa-mês não financeiras do universo avaliáveis — sobre o contexto dado (a janela dele).
+    Estudo J (nº247, D10), sem retorno: por mês, quantas empresas avaliáveis no QMJ completo têm cada combinação de
+    componentes calculáveis (ex.: "RENTABILIDADE+SEGURANCA") — quais componentes compõem o QMJ de cada uma.
     """
     q = ctx.qualidade()
-    esc = ctx.mascara(apenas_escolhidos=True)
-    nao_fin = esc & ~ctx._qualidade["insumos"].financeira[None, :]
-    return {e: qualidade_mod.inicio_por_cobertura(q.avaliavel[e], nao_fin, ctx.periodos) for e in qualidade_mod.ESTRATEGIAS}
+    esc = ctx.mascara(apenas_escolhidos=True) & q.avaliavel["QMJ"]
+    nomes = qualidade_mod.COMPONENTES_QMJ
+    saida = {}
+    for bits in range(1, 2 ** len(nomes)):
+        n = (esc & (q.componentes_qmj == bits)).sum(axis=1)
+        if n.any():
+            saida["+".join(c for j, c in enumerate(nomes) if bits >> j & 1)] = n
+    t = pd.DataFrame(saida, index=ctx.periodos)
+    t.index.name = "mes"
+    return t
+
+
+def composicao_subperiodos_j(ctx: Contexto) -> pd.DataFrame:
+    """
+    Estudo J (nº247, D10), sem retorno: por subperíodo (`SUBPERIODOS_J`), a média mensal das avaliáveis e das aprovadas
+    de cada estratégia, da composição (as colunas "… com k …" de `cobertura_qualidade`) e das combinações de componentes
+    do QMJ (`composicao_qmj`).
+    """
+    cob, comp = cobertura_qualidade(ctx), composicao_qmj(ctx).add_prefix("QMJ só com ")
+    linhas = []
+    for ini, fim in SUBPERIODOS_J:
+        c, k = cob.loc[ini:fim], comp.loc[ini:fim]
+        linha = {"subperiodo": f"{ini[:4]}–{fim[:4]}"}
+        for e in qualidade_mod.ESTRATEGIAS:
+            linha[f"avaliáveis médias {e}"] = float(c[f"avaliáveis {e}"].mean())
+            linha[f"aprovadas médias {e}"] = float(c[f"aprovadas {e}"].mean())
+        linha.update({f"média {col}": float(c[col].mean()) for col in c.columns if " com " in col})
+        linha.update({f"média {col}": float(k[col].mean()) for col in k.columns})
+        linhas.append(linha)
+    return pd.DataFrame(linhas).set_index("subperiodo")
 
 
 def _estrategias_j(res: ResultadoEstudo) -> list[str]:
@@ -1658,39 +1694,36 @@ def tabela_hipoteses_j(res: ResultadoEstudo, n: int | None = None) -> pd.DataFra
     return t.copy()
 
 
-def leitura_janela_propria(res: ResultadoEstudo, progresso: bool = False) -> pd.DataFrame:
+SUBPERIODOS_J = (("2001-01", "2004-12"), ("2005-01", "2008-12"), ("2009-01", "2015-12"), ("2016-01", "2025-12"))
+
+
+def tabela_subperiodos_j(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
     """
-    Estudo J (nº244), leitura descritiva sem teste: cada estratégia na regra principal, rodada na própria janela
-    (`inicio_estrategia` do `config.yaml`), só no cenário principal e no N padrão, com a CX dela, o A_ref, o CDI e o
-    Ibovespa na mesma janela. O excesso e o p bruto vêm do mesmo teste da nº192, sem Romano-Wolf (não há família).
+    Estudo J (nº247, D10), leitura descritiva sem teste e sem critério, no cenário principal e no N padrão: o CAGR e o
+    drawdown máximo de cada estratégia (nas duas regras), da CX, do A_ref, do H e do I de referência, do CDI e do
+    Ibovespa em cada subperíodo (2001–04, 2005–08, 2009–15, 2016–25; a base é o mês anterior ao subperíodo, ou o 1º mês
+    de rodada), e a composição média das avaliáveis no período (`composicao_subperiodos_j`, sem retorno). Nenhuma
+    hipótese muda por ela.
     """
-    inicios = res.cfg.extra.get("inicio_estrategia", {})
+    n = n or res.cfg.n
     P = config_mod.CENARIO_PRINCIPAL
-    contextos: dict[str, Contexto] = {}
+    if P not in res.benchmarks:
+        return pd.DataFrame()
+    b = res.benchmarks[P]
+    inicio_rodada = res.inicio_efetivo.get(P, res.periodos[0])
+    series = {v.chave: res.resultados[(v.chave, P, n)].quota["mediana"] for v in res.simuladas()
+              if (v.chave, P, n) in res.resultados}
+    series.update({"CDI": b["quota_cdi"], "Ibovespa": b["quota_ibovespa"]})
+    composicao = composicao_subperiodos_j(res.contexto)
     linhas = []
-    for e in _estrategias_j(res):
-        inicio = inicios.get(e)
-        if not inicio:
-            continue
-        cfg_e = dataclasses.replace(res.cfg, periodo_inicio=inicio)
-        ctx_e = contextos.get(inicio) or preparar_contexto(cfg_e)
-        contextos[inicio] = ctx_e
-        if progresso:
-            print(f"  janela própria · {e} · desde {inicio}", flush=True)
-        r_e = rodar_estudo(cfg_e, variantes=[variante_qualidade(e), variante_espelho_qualidade(e)], cenarios=[P],
-                           contexto=ctx_e, referencia_aleatoria=True, guardar_holdings=False)
-        linha = {"estrategia": e, "inicio": inicio, "cenario": P}
-        for chave, nome in ((e, "estratégia"), (PREFIXO_CX + e, "CX"), (CHAVE_REFERENCIA, "A_ref")):
-            linha[f"CAGR {nome}"], linha[f"drawdown {nome}"] = _cagr_dd(r_e, chave, P, res.cfg.n)
-        b = r_e.benchmarks[P]
-        linha["CAGR CDI"] = _cagr_quota(r_e.recorte(P, b["quota_cdi"]))
-        linha["CAGR Ibovespa"] = _cagr_quota(r_e.recorte(P, b["quota_ibovespa"]))
-        for referencia, nome in ((REFERENCIA_CX, "CX"), ("CDI", "CDI")):
-            t = tabela_robustez(r_e, referencia, aporte=config_mod.APORTE_PRINCIPAL)
-            k = (P, r_e.variantes[0].rotulo)
-            if len(t) and k in t.index:
-                linha[f"excesso anualizado (log) sobre {nome}"] = float(t.loc[k, "excesso anualizado (log)"])
-                linha[f"p bruto sobre {nome}"] = float(t.loc[k, "p bootstrap (bruto)"])
+    for ini, fim in SUBPERIODOS_J:
+        base = max(str(pd.Period(ini, freq="M") - 1), inicio_rodada)
+        linha = {"subperiodo": f"{ini[:4]}–{fim[:4]}", "base": base, "fim": fim, "cenario": P}
+        for chave, q in series.items():
+            trecho = q.loc[base:fim]
+            linha[f"CAGR {chave}"] = _cagr_quota(trecho) if len(trecho) > 1 else np.nan
+            linha[f"drawdown {chave}"] = float(metrics.max_drawdown(trecho / trecho.iloc[0])) if len(trecho) > 1 else np.nan
+        linha.update(composicao.loc[linha["subperiodo"]].to_dict())
         linha["leitura"] = "descritiva"
         linhas.append(linha)
     return pd.DataFrame(linhas)
@@ -1924,14 +1957,14 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         tabela_comparacao_h(res).to_csv(dir_estudo / "comparacao_h.csv", index=False)
         tabela_hipoteses_i(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
         gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_h.csv", dir_estudo / "hipoteses.csv"]
-    if res.cfg.extra.get("tipo") == "qualidade":  # J (nº244): cobertura, regras, hipóteses e a leitura na própria janela
+    if res.cfg.extra.get("tipo") == "qualidade":  # J (nº244, nº247): cobertura e composição, regras, hipóteses e subperíodos
         cobertura_qualidade(res.contexto).to_csv(dir_estudo / "cobertura.csv")
         tabela_regras_j(res).to_csv(dir_estudo / "comparacao_regras.csv", index=False)
         tabela_hipoteses_j(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
         gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_regras.csv", dir_estudo / "hipoteses.csv"]
-        if res.cfg.extra.get("leitura_janela_propria", True) and res.cfg.extra.get("inicio_estrategia"):
-            leitura_janela_propria(res, progresso=True).to_csv(dir_estudo / "janela_propria.csv", index=False)
-            gravados.append(dir_estudo / "janela_propria.csv")
+        composicao_qmj(res.contexto).to_csv(dir_estudo / "composicao_qmj.csv")
+        tabela_subperiodos_j(res).to_csv(dir_estudo / "subperiodos.csv", index=False)
+        gravados += [dir_estudo / "composicao_qmj.csv", dir_estudo / "subperiodos.csv"]
     gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
     with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
         json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,
