@@ -2,17 +2,19 @@ estudo: J
 nome: "Qualidade absoluta, sem olhar preço (motor de tese)"
 tipo: qualidade
 descricao: >
-  Fundamentalista sistemático (nº242, nº244): qualidade empresa a empresa por
+  Fundamentalista sistemático (nº242, nº244, nº247): qualidade empresa a empresa por
   critério absoluto da literatura, sem olhar preço — o F-score de Piotroski
-  (aprovada com F ≥ 8) e o QMJ de Asness, Frazzini & Pedersen traduzido em
+  (aprovada com 8/9 dos sinais calculáveis, com pelo menos 7) e o QMJ de Asness, Frazzini & Pedersen traduzido em
   sinais binários contra limites econômicos (aprovado com a média dos sinais
-  acima de metade), nos 4 componentes isolados e no completo. Sorteia até N
+  acima de metade; com dado parcial, a média dos componentes e dos
+  indicadores calculáveis da empresa no mês, e o F-score pela fração dos sinais
+  calculáveis), nos 4 componentes isolados e no completo. Sorteia até N
   empresas entre as aprovadas, com peso máximo de 1/N e caixa no CDI quando
   nenhuma passa; vende quando a empresa perde a aprovação, só depois de 12
   meses. Variante: "nunca vende", como o A. Réguas: o aleatório com a mesma
   agenda de cada simulação, entre as avaliáveis; o aleatório A, CDI,
   Ibovespa, o núcleo do H e o I principal na mesma janela.
-periodo_inicio: "2016-01"   # o maior dos inícios abaixo: a janela comum das 6 (nº244, seção 8.1 do METODO.md)
+periodo_inicio: "2001-01"   # a janela do H e do I, para as 6 estratégias (nº247)
 periodo_fim: "2025-12"
 mecanismo_carteira: tese
 aliquota_ganho_capital: 0.15
@@ -34,13 +36,6 @@ estrategias:              # uma aba por estratégia (nº244); a 1ª variante é 
 regras:                   # principal: vende ao perder a aprovação (motor de tese); nunca_vende: o motor do A (variante)
   - principal
   - nunca_vende
-inicio_estrategia:        # janeiro do 1º ano com ≥ 70% das não financeiras do universo avaliáveis (medido desde 1997, sem retorno; nº245)
-  RENTABILIDADE: "2002-01"
-  CRESCIMENTO: "2015-01"
-  SEGURANCA: "2004-01"
-  PAYOUT: "2005-01"
-  QMJ: "2016-01"
-  FSCORE: "2009-01"
 referencias_h:            # o núcleo do H rodado dentro do J, venda no V_base, só no N padrão, fora das famílias
   - LR
   - GORDON
