@@ -774,6 +774,21 @@ def prazo_medio_permanencia(r: ResultadoVariante, periodos: list[str]) -> float:
     return float(np.mean(prazos)) if prazos else np.nan
 
 
+def variantes_da_rodada(cfg: config_mod.ConfigBacktest, variantes: list[Variante] | None = None,
+                        referencia_aleatoria: bool | None = None) -> list[Variante]:
+    """As variantes que `rodar_estudo` roda: as do estudo (ou as dadas), mais o `A_ref` em todo estudo que não é
+    aleatório e a rotação sorteada nos que usam o motor rotativo (nº181)."""
+    variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
+    if referencia_aleatoria is None:
+        referencia_aleatoria = cfg.extra.get("tipo", "aleatorio") != "aleatorio"
+    if referencia_aleatoria and all(v.chave != CHAVE_REFERENCIA for v in variantes):
+        variantes = variantes + [variante_referencia()]
+    rotativo = any(v.mecanismo == "rotativa" and v.chave not in CHAVES_REFERENCIA and not eh_referencia(v) for v in variantes)
+    if referencia_aleatoria and rotativo and all(v.chave != CHAVE_ROTACAO for v in variantes):
+        variantes = variantes + [variante_rotacao_sorteada(cfg)]
+    return variantes
+
+
 def rodar_estudo(
     cfg: config_mod.ConfigBacktest,
     variantes: list[Variante] | None = None,
@@ -800,14 +815,7 @@ def rodar_estudo(
     if dataclasses.replace(cfg, extra={}) != dataclasses.replace(ctx.cfg, extra={}):
         # as simulações usam ctx.cfg e as tabelas/benchmarks usam cfg: misturar daria comparação errada (nº176)
         raise ValueError("rodar_estudo: cfg diferente do cfg do contexto -- monte o contexto com o mesmo cfg (ou use Contexto.com_extra)")
-    variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
-    if referencia_aleatoria is None:
-        referencia_aleatoria = cfg.extra.get("tipo", "aleatorio") != "aleatorio"
-    if referencia_aleatoria and all(v.chave != CHAVE_REFERENCIA for v in variantes):
-        variantes = variantes + [variante_referencia()]
-    rotativo = any(v.mecanismo == "rotativa" and v.chave not in CHAVES_REFERENCIA and not eh_referencia(v) for v in variantes)
-    if referencia_aleatoria and rotativo and all(v.chave != CHAVE_ROTACAO for v in variantes):
-        variantes = variantes + [variante_rotacao_sorteada(cfg)]
+    variantes = variantes_da_rodada(cfg, variantes, referencia_aleatoria)
     cenarios = [config_mod.como_cenario(c) for c in (cenarios if cenarios is not None else config_mod.CENARIOS)]
     ns = list(ns) if ns is not None else [cfg.n]
     ns_corretagem = list(ns_corretagem) if ns_corretagem is not None else ns
@@ -835,6 +843,128 @@ def rodar_estudo(
                                                                 custo=c.custo, aporte=aporte_anual)
     return ResultadoEstudo(cfg=cfg, periodos=ctx.periodos, variantes=variantes, cenarios=cenarios, resultados=resultados,
                            benchmarks=bench, contexto=ctx, inicio_efetivo=inicio)
+
+
+# ---------------------------------------------------------------------------
+# Cache do resultado (nº249, D4): o notebook lê o que a exportação gravou com a mesma chave
+# ---------------------------------------------------------------------------
+
+CACHE_RESULTADOS_DIR = data_io.DATA_DIR / "cache" / "resultados"  # fora do git (data/ não é versionado)
+MOTOR_DIR = Path(__file__).resolve().parent
+
+
+def hash_motor() -> str:
+    """sha256 (16 hex) do código do motor: todo `.py` de `src/engine/`, com o caminho relativo — qualquer mudança no
+    código troca a chave do cache."""
+    h = __import__("hashlib").sha256()
+    for f in sorted(MOTOR_DIR.rglob("*.py")):
+        if "__pycache__" in f.parts:
+            continue
+        h.update(f.relative_to(MOTOR_DIR).as_posix().encode())
+        h.update(f.read_bytes())
+    return h.hexdigest()[:16]
+
+
+def impressao_dados() -> list:
+    """(caminho, tamanho, data de modificação) de cada `.parquet`/`.json` de `data/` (sem o cache, os backups e as
+    planilhas de extração): qualquer dado regravado troca a chave, além do sha da base final."""
+    saida = []
+    for f in sorted(data_io.DATA_DIR.rglob("*")):
+        rel = f.relative_to(data_io.DATA_DIR)
+        if (f.suffix not in (".parquet", ".json") or not f.is_file() or rel.parts[0] == "cache"
+                or rel.parts[0].startswith("_backup") or "atributos" in rel.parts):
+            continue
+        st = f.stat()
+        saida.append([rel.as_posix(), st.st_size, st.st_mtime_ns])
+    return saida
+
+
+def chave_cache(cfg: config_mod.ConfigBacktest, variantes: list[Variante] | None = None, cenarios: list | None = None) -> str:
+    """A chave do resultado (nº249, D4): o config, as variantes, os cenários, o sha da base final, o hash de
+    `src/engine/` e a impressão dos arquivos de dado. Mesma chave = mesmo resultado, bit a bit."""
+    variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
+    cenarios = [config_mod.como_cenario(c).nome for c in (cenarios if cenarios is not None else config_mod.CENARIOS)]
+    corpo = {"cfg": dataclasses.asdict(cfg), "variantes": [v.chave for v in variantes], "cenarios": cenarios,
+             "base": data_io.versao_base_final()["sha256_12_base_final"], "motor": hash_motor(), "dados": impressao_dados()}
+    texto = json.dumps(corpo, sort_keys=True, default=str, ensure_ascii=False)
+    return __import__("hashlib").sha256(texto.encode()).hexdigest()[:20]
+
+
+def _arquivo_cache(cfg: config_mod.ConfigBacktest) -> Path:
+    return CACHE_RESULTADOS_DIR / f"{cfg.estudo}.pkl"
+
+
+def gravar_cache_estudo(res: ResultadoEstudo, chave: str, ns: list[int] | None = None,
+                        ns_corretagem: list[int] | None = None, guardar_holdings: bool = True) -> Path | None:
+    """Grava o resultado (sem o contexto, sem as tabelas de robustez já calculadas e com as variantes pelas chaves: elas
+    guardam funções, refeitas na leitura) com a chave e os N rodados; 1 arquivo por estudo, o novo substitui o
+    anterior. Falha ao gravar só avisa (o cache é atalho, não resultado)."""
+    import pickle
+    ns = list(ns) if ns is not None else [res.cfg.n]
+    dados = {"chave": chave, "ns": ns, "ns_corretagem": list(ns_corretagem) if ns_corretagem is not None else ns,
+             "guardar_holdings": guardar_holdings, "n_sims": res.cfg.n_sims,
+             "variantes": [v.chave for v in res.variantes],
+             "res": dataclasses.replace(res, contexto=None, _robustez={}, variantes=[])}
+    destino = _arquivo_cache(res.cfg)
+    try:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        tmp = destino.with_suffix(".tmp")
+        with open(tmp, "wb") as f:
+            pickle.dump(dados, f, protocol=pickle.HIGHEST_PROTOCOL)
+        tmp.replace(destino)
+    except Exception as e:  # noqa: BLE001
+        print(f"cache do estudo {res.cfg.estudo} não gravado ({type(e).__name__}: {e})")
+        return None
+    return destino
+
+
+def ler_cache_estudo(cfg: config_mod.ConfigBacktest, chave: str, guardar_holdings: bool = True,
+                     variantes: list[Variante] | None = None) -> ResultadoEstudo | None:
+    """O resultado gravado com a mesma chave, só no N padrão (o da grade da exportação é, bit a bit, o de uma rodada só
+    no N padrão), com as variantes refeitas por `variantes_da_rodada`; None se não há arquivo, a chave difere ou o N
+    padrão não foi rodado nos dois custos."""
+    import pickle
+    arquivo = _arquivo_cache(cfg)
+    if not arquivo.exists():
+        return None
+    try:
+        with open(arquivo, "rb") as f:
+            dados = pickle.load(f)
+    except Exception as e:  # noqa: BLE001
+        print(f"cache do estudo {cfg.estudo} ilegível ({type(e).__name__}); re-simulando")
+        return None
+    if (dados.get("chave") != chave or cfg.n not in dados["ns"] or cfg.n not in dados["ns_corretagem"]
+            or dados.get("n_sims") != cfg.n_sims or (guardar_holdings and not dados.get("guardar_holdings"))):
+        return None
+    refeitas = variantes_da_rodada(cfg, variantes)
+    if [v.chave for v in refeitas] != dados.get("variantes"):
+        return None
+    res = dados["res"]
+    res.variantes = refeitas
+    res.resultados = {k: v for k, v in res.resultados.items() if k[2] == cfg.n}
+    return res
+
+
+def rodar_ou_ler_estudo(cfg: config_mod.ConfigBacktest, variantes: list[Variante] | None = None, cenarios: list | None = None,
+                        contexto: Contexto | None = None, guardar_holdings: bool = True) -> ResultadoEstudo:
+    """
+    O que o notebook chama (nº249, D4): o resultado gravado pela exportação (ou por uma rodada anterior do notebook)
+    com a mesma chave (`chave_cache`: config, variantes, cenários, sha da base, hash de `src/engine/`, dado), no N
+    padrão; se a chave não bate, roda o runner (`rodar_estudo`) e grava. As tabelas saem iguais nos dois caminhos.
+    """
+    ctx = contexto or preparar_contexto(cfg)
+    if dataclasses.replace(cfg, extra={}) != dataclasses.replace(ctx.cfg, extra={}):
+        raise ValueError("rodar_ou_ler_estudo: cfg diferente do cfg do contexto")
+    chave = chave_cache(cfg, variantes, cenarios)
+    res = ler_cache_estudo(cfg, chave, guardar_holdings, variantes)
+    if res is not None:
+        print(f"Resultado lido do cache ({_arquivo_cache(cfg).name}, chave {chave}): sem re-simular.")
+        res.contexto = ctx
+        return res
+    print(f"Sem resultado gravado com a chave {chave}: rodando o runner.")
+    res = rodar_estudo(cfg, variantes=variantes, cenarios=cenarios, contexto=ctx, guardar_holdings=guardar_holdings)
+    gravar_cache_estudo(res, chave, guardar_holdings=guardar_holdings)
+    return res
 
 
 # ---------------------------------------------------------------------------
