@@ -1350,3 +1350,371 @@ Domingues et al. (2022), Fama & French (1992), Hanauer & Lauterbach (2019), Hou,
   como fonte das adaptações brasileiras; não localizados nem lidos.
 - Asness, Frazzini & Pedersen, página SSRN 2312432 (versão revisada de jun/2017): vista só no resultado de busca; não
   lida.
+
+---
+
+# Estudo K — combinação de qualidade e valor (literatura; nada aqui é especificação)
+
+> Esta seção reúne a literatura sobre **combinar qualidade e valor**, base do estudo K: o valor justo do I aplicado só
+> entre as empresas aprovadas no portão de qualidade do J. No K, pela descrição recebida, os dois critérios são
+> **absolutos**:
+> - a qualidade é um portão por empresa: F-score ≥ 8 dos 9 sinais, ou o QMJ traduzido em sinais binários contra
+>   limites econômicos, aprovado com média > ½;
+> - o valor é a margem de segurança sobre o valor justo da própria empresa;
+> - nenhum dos dois é quantil ou ranking no corte transversal.
+>
+> A seção **não escolhe** medida, limite, ordem, universo nem janela do K. As regras de leitura são as do topo do
+> arquivo e as da seção do J (sem marca = afirmação do trabalho citado, com o local; **Inferência deste documento**;
+> **Cálculo deste documento**). As definições das medidas já estão na J.a (F-score na J.a.1, QMJ na J.a.2, GP/A na
+> J.a.3, critérios de Graham na J.a.6) e não se repetem; aqui entra só o que cada trabalho diz sobre a combinação.
+> Nenhum resultado do projeto e nenhuma entrada de resultado do `DECISOES.md` foram lidos.
+>
+> Para cada trabalho: (i) como qualidade e valor são combinados; (ii) se cada critério é absoluto ou relativo;
+> (iii) o resultado e o tratamento de custos; (iv) a amostra e o rebalanceamento; (v) a relevância para o K.
+
+## (K.a) Cada trabalho: combinação, natureza dos critérios, resultado, custos, amostra e relevância
+
+### K.a.1 — Piotroski (2000): F-score dentro das ações de valor
+
+Fonte: a da J.a.1 (PDF lido; doi:10.2307/2672906), seções 3, 4.4 e 8.
+- **Combinação**: filtro em sequência, **valor primeiro e qualidade dentro**.
+  - O universo de cada ano é o quintil de maior BM; dentro dele, o F-score separa alto (8–9) de baixo (0–1).
+  - O artigo não aplica o F-score fora desse quintil (J.a.1).
+- **Natureza**:
+  - valor **relativo** (quintil de BM, com os cortes do ano anterior);
+  - qualidade **absoluta** (cada sinal contra zero ou contra o ano anterior; corte fixo em 8–9).
+- **Resultado** (J.a.1, Tabela 3):
+  - o alto F rende 7,5 pp ao ano acima do quintil de valor inteiro, e alto − baixo, 23 pp;
+  - o ganho se concentra em pequenas e médias, de baixo giro e sem analistas;
+  - nas partições de **preço de ação alto** e de **alto volume**, o alto − baixo continua significante, mas a diferença
+    entre o alto F e todo o quintil de valor **não é significante**; no preço alto, a média e a mediana dessa diferença
+    são "(insignificantly) negative" (seção 4.4.1).
+- **Custos**: o artigo **não estima custo de transação**.
+  - Pelas partições de preço e de giro, argumenta que o ganho "not likely to disappear after accounting for a low
+    share price effect or additional transaction costs associated with stale prices or thinly traded securities"
+    (seção 4.4.1).
+  - Pesos iguais, compra e manutenção por 1 ano.
+- **Amostra e rebalanceamento**: EUA, exercícios de 1976 a 1996; formação no 5º mês depois do fim do exercício;
+  retenção de 1 ano (J.a.1).
+- **Relevância para o K**:
+  - é o caso mais próximo do K quanto à qualidade (portão absoluto, o mesmo corte 8–9), mas na ordem inversa: lá o
+    valor, relativo, vem primeiro e define o universo; no K, a qualidade vem primeiro e o valor é absoluto;
+  - **Inferência deste documento**: a evidência de que o portão de qualidade melhora a ponta comprada de valor vem
+    sobretudo das empresas menores e menos negociadas, que o universo NEFIN do projeto tende a deixar de fora; entre as
+    de preço alto e as mais negociadas, o artigo não mostra ganho significante da ponta comprada sobre o valor sem
+    filtro.
+
+### K.a.2 — Piotroski & So (2012): congruência entre o múltiplo e os fundamentos
+
+Fonte: *Review of Financial Studies* 25(9), 2841–2875 (doi:10.1093/rfs/hhs061, Crossref); texto lido numa cópia do PDF
+publicado (ver K.e), seções 1.1–1.4, 2, 4.1 e 6, e Tabela 2.
+- **Combinação**: **ordenação dupla independente** (interseção de grupos), não filtro em sequência.
+  - Cada ano, o BM vai a 3 grupos pelos percentis 30 e 70 da distribuição do ano anterior ("Glamour", "Middle",
+    "Value"), e o F-score a 3 grupos: baixo (≤ 3), médio (4–6) e alto (≥ 7) (seção 1.1).
+  - A estratégia **incongruente** compra valor com F alto e vende glamour com F baixo; a **congruente** compra valor
+    com F baixo e vende glamour com F alto.
+  - Os cortes de F são mais largos que os de Piotroski (2000), para ter mais observações; com os cortes originais, os
+    resultados "yield similar inferences" (nota 2). Tudo é robusto a quintis de BM e de F (nota 1).
+  - O texto define o grupo médio como 4–6; as legendas das tabelas dizem "between four to seven".
+- **Natureza**: valor **relativo** (percentis); qualidade **absoluta** (F-score com cortes fixos).
+- **Resultado** (Tabela 2: retornos de compra e manutenção de 12 meses ajustados ao tamanho, 137.304 empresa-ano):
+  - valor − glamour incondicional: 11,81 pp;
+  - incongruente: **22,64%** (t = 18,73); em 24 meses, 37,66%;
+  - congruente: **0,14%** (t = 0,13); em 24 meses, −2,29%;
+  - dentro do grupo de valor: alto F **8,26%**, grupo inteiro 6,32%, baixo F 2,21%; alto − baixo = **6,04 pp**
+    (t = 5,40);
+  - o efeito valor é mais forte entre as F baixas (16,59 pp) e médias (12,04 pp) que entre as altas (6,19 pp);
+  - a incongruente é positiva em 35 dos 39 anos, contra 27 do valor tradicional (seção 2);
+  - alfas mensais de 4 fatores, não tabulados (seção 4.1): 0,980% no grupo incongruente (t = 5,37), 0,603% no neutro
+    (t = 5,77) e −0,078% no congruente (t = −0,40);
+  - **cálculo deste documento**: a ponta comprada (valor com F alto) fica **1,94 pp** ao ano acima do grupo de valor
+    inteiro (8,26% − 6,32%), contra 22,64 pp do long-short.
+- **Custos**: não estimados. A carteira é refeita uma vez por ano "to reduce the cost of implementation associated
+  with portfolio rebalancing" (seção 1.3). Os retornos são médias por empresa (pesos iguais).
+- **Amostra e rebalanceamento**: EUA, 1972–2010, CRSP e Compustat; formação 4 meses depois do fim do exercício;
+  retenção de 1 e 2 anos; retornos de deslistagem por Shumway & Warther (1999) (seção 1.3).
+- **Relevância para o K**:
+  - o artigo trata a qualidade como a medida de se o múltiplo baixo é "merecido": valor com fundamento fraco é a
+    armadilha, e o efeito valor some onde preço e fundamento concordam (conclusão, seção 6). É o argumento do portão
+    de qualidade do K;
+  - **Inferência deste documento**: o ganho da ponta comprada, ~2 pp ao ano antes de custos e ajustado ao tamanho, é
+    uma fração pequena do long-short; o K, só comprado, só pode capturar essa fração, e com margem sobre o valor justo
+    no lugar do tercil de BM.
+- A leitura do texto resolve a pendência registrada na (f.2) do J: a medida de fundamentos é o F-score aplicado em
+  **todo** o espectro de BM (tercis), não só no quintil de valor.
+
+### K.a.3 — Novy-Marx (2013): lucratividade bruta junto com valor
+
+Fontes: as da J.a.3 (*JFE* 108(1), 1–28, doi:10.1016/j.jfineco.2013.01.003); números da versão NBER w15940 (abril de
+2010), seções 4.2–4.4 e Tabelas 7–10, PDF lido de novo.
+- **Combinação** — três formas no artigo:
+  - **mistura de carteiras** 50/50 das estratégias de lucratividade e de valor (seção 4.2);
+  - **ranking somado**: entre as 500 maiores não financeiras, média dos ranks de GP/A e de BM; compra 1 dólar de cada
+    uma das 150 de maior média e vende 1 dólar de cada uma das 150 de menor, isto é, pesos iguais (seção 4.3.1;
+    Tabela 7, Painel C);
+  - **ordenação dupla independente** em quintis de GP/A e de BM, com cortes da NYSE (seção 4.4; Tabelas 8–10).
+- **Natureza**: os dois critérios **relativos** (ranks, tercis e quintis).
+- **Resultado** (versão NBER, jul/1963–dez/2009, sem financeiras; pesos por valor, salvo o ranking somado):
+  - a mistura 50/50 rende 0,75% ao mês com desvio de 2,90%, t = 6,11 e Sharpe anual de 0,90;
+  - o ranking somado nas 500 maiores rende **0,64% ao mês** long-short (t = 5,21) e Sharpe de 0,76; **58% do lucro vem
+    da ponta comprada**;
+  - a ponta comprada desse ranking rende 0,78% ao mês de excesso, contra 0,68% do tercil de maior BM e 0,63% do de
+    maior GP/A; um terço de cada ponta gira por ano (Tabela 7);
+  - na ordenação dupla, o spread de valor dentro dos quintis de GP/A é de 0,71% ao mês em média, contra 0,42% do valor
+    incondicional; entre as grandes, 0,64% contra 0,29%; entre as pequenas, quase nada muda (0,87% contra 0,83%), e os
+    cantos de valor lucrativo das grandes têm poucas empresas (seção 4.4.1).
+- **Custos**: a versão lida **não trata custos de transação**. Para o GP/A isolado, Novy-Marx & Velikov dão 0,40% →
+  0,37% ao mês (J.a.3); para a combinação com valor, ver K.a.4.
+- **Amostra e rebalanceamento**: EUA, jul/1963–dez/2009; dado contábil defasado até junho; carteiras refeitas uma vez
+  por ano.
+- **Relevância para o K**:
+  - é o argumento de que uma medida de qualidade que favorece empresas caras (as lucrativas tendem a ter BM baixo)
+    complementa o valor;
+  - **Inferência deste documento**: o GP/A não é critério do K, e a combinação é sempre relativa; o artigo mostra que a
+    qualidade ajuda mais o valor entre as grandes, o padrão oposto ao do F-score em Piotroski (2000).
+
+### K.a.4 — Novy-Marx (c. 2013): "The quality dimension of value investing" — as combinações lado a lado
+
+Fonte: versão de trabalho sem data impressa (cita Novy-Marx, 2013, como "forthcoming"; amostra até dez/2012), PDF lido
+(Tabelas 1–5, notas 1–9 e conclusão). É a única fonte conferida que compara, com a mesma metodologia e **com custos**,
+as combinações de Graham, Greenblatt, F-score e GP/A.
+- **Combinação**: em todas as estratégias, **ranking somado**: média do rank do sinal de qualidade e do rank do sinal
+  de preço; a ponta comprada tem os 30% de maior média (seção 2):
+  - Graham: preço = média dos ranks de B/P e E/P; qualidade = rank do "G-score", de 0 a 5 (liquidez corrente > 2;
+    ativo circulante líquido > dívida de longo prazo; 10 anos de lucro positivo; 10 anos de retorno de caixa ao
+    acionista; LPA pelo menos ⅓ maior que 10 anos antes);
+    - o autor encurta os 20 anos de dividendos para 10, aceita recompras e ignora o porte (nota 2);
+    - usa a soma de ranks em vez do produto P/L × P/VPA, para evitar o patrimônio negativo (nota 1);
+  - Greenblatt: qualidade = rank do ROIC (EBIT ÷ capital tangível, isto é, capital de giro líquido + ativo fixo
+    líquido); preço = rank do EY (EBIT ÷ valor da firma), "as in Greenblatt (2010)";
+  - "Piotroski and So": rank do F-score + rank do B/P. **Inferência deste documento**: é a construção de Novy-Marx, não
+    a de Piotroski & So (2012), que usam tercis de BM × grupos de F (K.a.2);
+  - GP/A: rank do GP/A + rank do B/P.
+- **Natureza**: tudo **relativo** (ranks), inclusive os critérios de Graham, que no original são absolutos.
+- **Amostra, rebalanceamento e custos**:
+  - EUA, jul/1963–dez/2012; grandes ≈ as 1.000 maiores, pequenas ≈ as 2.000 seguintes; financeiras excluídas;
+    pesos por valor; carteiras refeitas no fim de junho (nota 3 e seção 2);
+  - custo pelo spread efetivo de Hasbrouck (2009) por ação, descrito como o de ordens a mercado de tamanho médio, que
+    subestima o impacto de ordens muito grandes (nota 5).
+- **Resultado** (só comprado; retorno ativo líquido de custos sobre o universo, em % ao ano; Tabelas 1–4):
+
+  | Estratégia | Grandes | Pequenas | Giro anual (grandes / pequenas) | Custo anual (grandes / pequenas) |
+  |---|---|---|---|---|
+  | Valor (B/P + E/P) | 2,3 | 2,7 | 31,8% / 32,9% | 0,2% / 0,4% |
+  | Graham (valor + G-score) | 1,2 | 2,2 | 33,0% / 25,1% | 0,2% / 0,3% |
+  | Greenblatt (EY + ROIC) | 1,9 | 2,1 | 31,0% / 28,2% | 0,2% / 0,3% |
+  | "Piotroski and So" (B/P + F) | 1,8 | 3,4 | 55,1% / 50,7% | 0,3% / 0,6% |
+  | GP/A + B/P | 3,1 | 3,9 | 29,1% / 25,8% | 0,2% / 0,3% |
+
+  - alfa da ponta comprada sobre o valor e o benchmark (Tabelas 1–3): Graham −0,1% (t = −0,17) nas grandes e 0,7%
+    (t = 1,84) nas pequenas; Greenblatt 1,2% (t = 1,82) e 0,3% (t = 0,46); "Piotroski and So" 0,6% (t = 1,15) e
+    **1,3% (t = 2,77)**;
+  - nos testes de abrangência long-short (Tabela 5), entre as grandes só Greenblatt, "Piotroski and So" e GP/A têm
+    alfa significante sobre o valor, e o GP/A explica todas as demais exceto "Piotroski and So" (alfa do GP/A sobre
+    ela de 5,3% ao ano, t = 4,48, contra 3,4%, t = 2,68, no sentido inverso); entre as pequenas, GP/A e "Piotroski
+    and So" explicam todas as outras, exceto uma à outra (seção 6);
+  - a qualidade de Graham reduz o poder do sinal na ponta comprada, sobretudo nas grandes, e ajuda só a escolher as
+    perdedoras pequenas (seção 2); o autor diz que as métricas de qualidade de Graham "have not reliably forecast
+    relative stock performance" (introdução);
+  - a nota 9 diz que valor e lucratividade também se combinam "at the portfolio level", com o ganho vindo sobretudo de
+    menor volatilidade, e que a integração no sinal capta mais;
+  - **cálculo deste documento**: a diferença de retorno ativo líquido em relação ao valor puro vai de **−1,1 pp**
+    (Graham, grandes) a **+1,2 pp** ao ano (GP/A, pequenas).
+- **Relevância para o K**:
+  - mostra que, com spread americano e rebalanceamento anual, as combinações custam pouco na ponta comprada (0,2%–0,6%
+    ao ano), mas a do F-score gira 51%–55% ao ano, contra ~32% do valor puro;
+  - mostra que a versão de Graham por ranks (a única cujos critérios originais são absolutos) **piora** a ponta
+    comprada;
+  - **Inferência deste documento**: nenhum dos testes usa portão absoluto; o resultado de Graham é o de um rank de
+    G-score, não o do filtro original; e o custo modelado é só o spread de ações americanas.
+
+### K.a.5 — Asness, Frazzini & Pedersen (2019): preço da qualidade e QARP
+
+Fontes: as da J.a.2 (*Review of Accounting Studies* 24(1), 34–112, doi:10.1007/s11142-018-9470-2); PDF da Springer
+lido de novo, seções 1, 5.6 e 6.1 e Fig. 12.
+- **Combinação**: **score conjunto**, "quality at a reasonable price" (QARP), descrito como generalização do GARP
+  (nota 3):
+  - sinal n·Quality − z(P/B), com a mesma construção de carteira do QMJ (seção 6.1);
+  - ou uma carteira combinada de QMJ e HML.
+- **Natureza**: **relativa** (z-scores de ranks no corte transversal, todo mês).
+- **Resultado**:
+  - o alfa do QARP é maior para n próximo de 1, nos EUA e no global (Fig. 12);
+  - a combinação de QMJ e HML de maior Sharpe põe ~63% no QMJ nos EUA e ~62% no global;
+  - o Sharpe do QARP, por sinais ou por carteiras, é "about 0.7" nos EUA e 0,9 no global, acima de qualidade ou valor
+    isolados;
+  - o QARP ajuda a evitar a "value trap", comprando o que é barato em relação à qualidade (seção 6.1);
+  - QMJ e HML são negativamente correlacionados (seção 1);
+  - o preço da qualidade varia no tempo (mínimo em fevereiro de 2000), e um preço baixo da qualidade prevê retorno
+    alto do QMJ (seção 5.6, Tabela 8).
+- **Custos**: o artigo **não trata custos de transação** nem giro.
+- **Amostra e rebalanceamento**: EUA de jul/1957 a dez/2016 e 24 desenvolvidos; long-short, pesos por valor,
+  refeitas todo mês (J.a.2).
+- **Relevância para o K**:
+  - o QARP é a forma "barato em relação à qualidade" de combinar, o oposto de um portão: uma empresa de qualidade
+    média entra se for barata o bastante;
+  - **Inferência deste documento**: o K não deixa um critério compensar o outro; a qualidade é condição necessária. O
+    valor justo, porém, já é função dos fundamentos da empresa, e a margem sobre ele mede "barato em relação ao que a
+    empresa vale" — parente do QARP, mas absoluto. A previsibilidade do QMJ pelo preço da qualidade sugere que o ganho
+    de exigir qualidade varia no tempo.
+
+### K.a.6 — Greenblatt: a Magic Formula
+
+Fontes:
+- livros: Greenblatt, *The Little Book That Beats the Market* (Wiley; registros de 2005 e 2006) e *The Little Book
+  That Still Beats the Market* (Wiley, 2010), referências conferidas no Open Library; **nenhum dos dois foi lido**;
+- a definição vem de Novy-Marx (c. 2013, K.a.4), que cita Greenblatt (2010, p. 47), e de Domingues et al. (2022,
+  seções 3.3 e 4), PDF lido de novo;
+- as regras de uso vêm da página do método (magicformulainvesting.com, "How it works", lida em 22/10/2026).
+- **Combinação**: **ranking somado**: ordena pelo ROIC (qualidade) e pelo EY (valor), soma as posições e compra as
+  primeiras da lista (Novy-Marx; Domingues et al., 2022). O objetivo citado é comprar "good companies... only at
+  bargain prices" (Greenblatt, 2010, p. 47, via Novy-Marx).
+- **Natureza**: **relativa** (ranking, com número fixo de ações).
+  - Na aplicação brasileira de Domingues et al. (2022) há filtros absolutos de elegibilidade: exclusão de EV/EBIT < 5
+    e de valor de mercado < R$ 160 milhões ("following the pioneer author's methodology"), e ROIC mínimo de 20%,
+    descrito como adaptação ao Brasil de um mínimo de 25% (o mínimo de 25% **não foi conferido** no livro).
+- **Regras de uso** (página do método): manter pelo menos 20 ações, comprar ao longo de 12 meses, reter cerca de 1 ano
+  e refazer. Domingues et al. dizem que o livro sugere 20 a 30 ações.
+- **Resultado**:
+  - o retorno publicado nos livros **não foi conferido**; Domingues et al. (2022) atribuem a Greenblatt 22,5% ao ano
+    em 1988–2004 "when no restrictions are considered on any filter" (fonte secundária);
+  - Novy-Marx (c. 2013): só comprada, retorno ativo líquido de 1,9% ao ano nas grandes (t = 2,59), razão de informação
+    de 0,37 e maior perda relativa de 23,0%, dois terços da do valor puro; nas pequenas, pior que o valor puro (K.a.4);
+  - Domingues et al. (2022), Brasil, 2006–2019: 21,92% ao ano e alfa de 2,68% ao ano em 5 fatores, com ~15 ações em
+    média (não 20–30) e sem menção a custos (Tema 4);
+  - Blackburn & Cakici (versão SSRN de 2017; resumo na Crossref): 1991–2016, América do Norte, Europa, Japão e Ásia; uma
+    Magic Formula modificada, com lucro bruto como medida de lucratividade, tem retornos anormais significantes em
+    todos os tamanhos e regiões; o resumo não fala de custos;
+  - Podgórski (2026), revisão (resumo): a fórmula supera os benchmarks na maioria dos mercados, mas o resultado depende
+    de custos de transação, que frequentemente consomem o alfa, de tamanho, de condição de mercado e de modificações; às
+    vezes estratégias só de earnings yield vão melhor.
+- **Custos**: das fontes conferidas, só Novy-Marx (c. 2013) estima custo: 0,2%–0,3% ao ano na ponta comprada, com giro
+  de 28%–31% ao ano.
+- **Relevância para o K**:
+  - é a combinação qualidade + valor mais difundida fora da academia, mas por ranking relativo e com N fixo: compra as
+    primeiras da lista mesmo quando nenhuma é barata em termos absolutos;
+  - **Inferência deste documento**: o K difere nos dois pontos — exige qualidade e margem absolutas e fica em caixa
+    quando nada passa; a evidência independente conferida é mista quanto ao ganho do componente de qualidade sobre o
+    earnings yield sozinho.
+
+### K.a.7 — Graham: investidor defensivo, qualidade e limite de preço
+
+Fontes: *The Intelligent Investor* **não lido** (ver J.a.6 e a f.2 do J). Fonte secundária acadêmica acrescentada:
+Novy-Marx (c. 2013, seção 2 e nota 1), que cita Graham (1973, 4ª edição revista, Harper & Row, p. 183). Nem a edição
+nem o capítulo foram verificados no livro; o capítulo 14 ("Stock Selection for the Defensive Investor") aparece só em
+fonte não acadêmica.
+- **Combinação**: **interseção de filtros absolutos**.
+  - Na citação de Novy-Marx, o investidor deve obter "(1) a minimum of quality in the past performance and current
+    financial position of the company, and also (2) a minimum of quantity in terms of earnings and assets per dollar of
+    price" (Graham, 1973, p. 183).
+  - Dos 7 critérios, 5 são de qualidade e 2 de preço.
+- **Natureza**: todos **absolutos**.
+  - Novy-Marx lista os critérios de preço como P/L que "typically should not exceed 15" e P/VPA que "typically should
+    not exceed 1½".
+  - Graham aceitaria violar um dos dois se o outro compensasse, desde que o produto nunca passasse de **22,5**
+    (nota 1).
+  - O critério de condição financeira aparece como liquidez corrente > 2 **e** ativo circulante líquido > dívida de
+    longo prazo.
+  - **Acréscimo à J.a.6, sem alterá-la**: o P/VPA ≤ 1,5, o produto ≤ 22,5 e a regra "ativo circulante líquido > dívida
+    de longo prazo", lá sem conferência em fonte acadêmica, aparecem em Novy-Marx (c. 2013); as médias de 3 anos no
+    P/L e no crescimento continuam sem conferência.
+- **Resultado**: nenhum backtest do próprio Graham foi conferido.
+  - Novy-Marx (c. 2013), com os critérios transformados em ranks (K.a.4): a qualidade de Graham reduz a ponta comprada
+    (1,2% contra 2,3% ao ano nas grandes; 2,2% contra 2,7% nas pequenas).
+  - Domingues et al. (2022), Brasil, critérios absolutos adaptados, compra quem passa em ≥ 6 de 7: 36,14% ao ano e alfa
+    de 4,76% ao ano em 5 fatores, ~10 ações, sem menção a custos (Tema 4 e J.a.6).
+- **Custos**: nenhum estimado para a regra absoluta; Novy-Marx estima 0,2%–0,3% ao ano para a versão por ranks.
+- **Relevância para o K**:
+  - é a única regra conferida com a forma do K: portão de qualidade absoluto, limite de preço absoluto e número
+    variável de posições;
+  - **Inferência deste documento**: o limite de preço de Graham é um múltiplo fixo, igual para todas as empresas,
+    enquanto o K usa a margem sobre o valor justo de cada uma; a evidência sobre a regra absoluta é só a brasileira de
+    Domingues et al., com 6 de 7 critérios, não 7 de 7.
+
+## (K.b) Tabela-resumo
+
+| Trabalho | Combinação | Qualidade | Valor | Custos | Amostra e rebalanceamento |
+|---|---|---|---|---|---|
+| Piotroski (2000) | sequência: valor primeiro, qualidade dentro | absoluta (F 8–9) | relativa (quintil de BM) | não estimados; argumento qualitativo | EUA, 1976–1996; anual, 1 ano, pesos iguais |
+| Piotroski & So (2012) | ordenação dupla (interseção de grupos) | absoluta (F ≥ 7 e ≤ 3) | relativa (tercis 30/70 de BM) | não estimados; refeita 1 vez por ano | EUA, 1972–2010; anual, pesos iguais, ajustado ao tamanho |
+| Novy-Marx (2013) | mistura 50/50; ranking somado; ordenação dupla | relativa (GP/A) | relativa (BM) | não tratados (versão lida) | EUA, 1963–2009; anual em junho; pesos por valor (o ranking somado, pesos iguais) |
+| Novy-Marx (c. 2013) | ranking somado, em todas as estratégias | relativa | relativa | spread efetivo de Hasbrouck e giro | EUA, 1963–2012; anual em junho, pesos por valor |
+| AFP (2019), QARP | score conjunto; ou carteira QMJ + HML | relativa (z mensal) | relativa (z do P/B) | não tratados | EUA 1957–2016 e 24 desenvolvidos; mensal, pesos por valor |
+| Greenblatt (Magic Formula) | ranking somado (ROIC + EY), N fixo | relativa | relativa | livros não lidos; ver K.a.4 | ≥ 20 ações, retenção de ~1 ano (página do método) |
+| Graham (defensivo) | interseção de filtros | absoluta | absoluta (P/L ≤ 15; P/VPA ≤ 1,5; produto ≤ 22,5) | sem backtest conferido | — |
+| **K (descrição recebida)** | portão de qualidade; a margem decide entre as aprovadas | **absoluta** (F ≥ 8; QMJ binário > ½) | **absoluta** (margem sobre o valor justo) | os do motor do projeto | Brasil, universo NEFIN |
+
+## (K.c) Síntese (descritiva; nada aqui escolhe parâmetro)
+
+**Ordem dos critérios**
+- A literatura conferida combina de três formas:
+  - valor primeiro, qualidade dentro: Piotroski (2000) e a carteira Piotroski de Domingues et al. (2022);
+  - interseção ou ordenação dupla: Piotroski & So (2012) e Graham;
+  - score conjunto, em que um critério compensa o outro: Novy-Marx (2013, c. 2013), o QARP de AFP (2019) e a Magic
+    Formula.
+- Nenhum trabalho conferido testa qualidade como portão absoluto com valor justo absoluto decidindo.
+- **Inferência deste documento**: com os dois critérios absolutos, o conjunto elegível é a interseção, e a ordem dos
+  filtros não muda quem passa. A ordem só importa:
+  - quando um critério é relativo dentro do conjunto deixado pelo outro (o quintil de BM de Piotroski é tirado de todo
+    o universo, não das aprovadas);
+  - ou quando passam mais empresas que as N vagas e um dos critérios ordena.
+  
+  No K, quem ordena é a margem: o valor decide entre as aprovadas. É a divisão de papéis de Piotroski (2000) e de
+  Graham (qualidade como condição, preço como escolha), e o contrário do score conjunto, em que qualidade alta
+  compensa preço alto.
+- O argumento comum é o da armadilha de valor: o barato com fundamento fraco tende a merecer o preço (Piotroski & So,
+  2012; AFP, 2019, seção 6.1; Novy-Marx, c. 2013, conclusão).
+- Onde exigir qualidade ajuda mais a ponta comprada de valor depende da medida: para o F-score, nas empresas pequenas e
+  pouco negociadas (Piotroski, 2000; Novy-Marx, c. 2013); para o GP/A, também entre as grandes (Novy-Marx, 2013,
+  c. 2013).
+
+**O que esperar depois de custos**
+- Só Novy-Marx (c. 2013) mede o custo da combinação: com rebalanceamento anual e spread efetivo americano, a ponta
+  comprada custa 0,2%–0,6% ao ano, e a combinação com o F-score gira mais (51%–55% ao ano, contra ~32% do valor puro).
+- O F-score isolado, em todo o universo, gira 7,24% ao mês e não rende nada líquido (Novy-Marx & Velikov, J.c).
+- Os demais trabalhos não estimam custo; a revisão de Podgórski (2026) diz que o custo frequentemente consome o alfa da
+  Magic Formula.
+- **Inferência deste documento**:
+  - o que a literatura sugere para o K, só comprado, é uma fração do long-short publicado: ~2 pp ao ano da ponta
+    comprada de valor com F alto acima do valor sem filtro em Piotroski & So (antes de custos, ajustado ao tamanho), e
+    de −1,1 a +1,2 pp ao ano de ganho da qualidade sobre o valor puro, na ponta comprada e depois de spread, em
+    Novy-Marx (c. 2013);
+  - no Brasil, o custo total estimado (1,22%–2,95%; Sanvicente, 2012) é maior que o spread americano usado nesses
+    testes, e o portão de qualidade, por mudar a cada balanço, acrescenta saídas que o valor sozinho não tem;
+  - o portão reduz o número de elegíveis, de modo que o K tende a passar mais tempo em caixa que o I;
+  - somado ao decaimento pós-publicação (Tema 6), o excesso plausível do K sobre o I vai de negativo a poucos pontos
+    percentuais ao ano, provavelmente abaixo do efeito mínimo detectável da seção (e).
+
+## (K.d) Referências do K
+
+Acréscimos às listas (f.1) e (f.2), no mesmo formato. Já presentes e não repetidas: Piotroski (2000), Piotroski & So
+(2012), Novy-Marx (2013), Asness, Frazzini & Pedersen (2019), Domingues et al. (2022), Novy-Marx & Velikov (2016),
+Sanvicente (2012) e Shumway & Warther (1999).
+- Piotroski & So (2012): texto lido agora numa cópia do PDF publicado (com a marca de download da *RFS*), em
+  https://gritcap.com/enoalroa/2020/10/Piotroski-and-So-Identifying-Expectation-Errors-in-Value-Glamour-Strategies-2012.pdf
+  (cópia de terceiro); resolve a pendência da (f.2) do J.
+- Piotroski (2000): PDF lido de novo em https://www.ivey.uwo.ca/media/3775523/value_investing_the_use_of_historical_financial_statement_information.pdf
+  (seção 4.4.1).
+- Domingues et al. (2022): PDF lido de novo (seções 3.3 e 4) em https://bbronline.com.br/index.php/bbr/article/download/719/1077.
+
+### (f.1) Conferidas — acréscimos do K
+
+- Blackburn, D. W., Cakici, N. (2017). *The magic formula: value, profitability, and the cross section of global stock returns*. Working paper, SSRN. doi:10.2139/ssrn.2956448 (resumo na Crossref). Publicado em *The Journal of Investment Management*, 19(2), 2021 (página do periódico; páginas e texto não conferidos)
+- Greenblatt, J. *How it works*. https://www.magicformulainvesting.com/Home/HowItWorks (página do método; lida em 22/10/2026)
+- Novy-Marx, R. (s.d., c. 2013). *The quality dimension of value investing*. Versão de trabalho, sem data impressa (cita Novy-Marx, 2013, como "forthcoming"; amostra até dez/2012). https://www.ivey.uwo.ca/media/3775548/novy-marx.pdf (PDF lido)
+- Podgórski, K. (2026). Assessing the effectiveness of Greenblatt's Magic Formula across international stock markets: literature review. *Research Papers in Economics and Finance*, 10(1), 7–25. doi:10.18559/ref.2026.1.2790 (resumo na página do periódico)
+
+### (f.2) Não conferidas — acréscimos do K (não sustentam nenhuma afirmação do texto)
+
+- Greenblatt, J. (2005/2006). *The Little Book That Beats the Market*. Wiley (ISBN 978-0-471-73306-5), e Greenblatt,
+  J. (2010). *The Little Book That Still Beats the Market*. Wiley (ISBN 978-0-470-62415-5). Referências conferidas no
+  Open Library; os livros não foram lidos. Ficam sem conferência os retornos publicados, o ROIC mínimo de 25%, os
+  filtros de tamanho e as exclusões de setores.
+- Graham, B. (1973). *The Intelligent Investor*, 4ª edição revista. Harper & Row. Citado por Novy-Marx (c. 2013,
+  p. 183 do livro); o livro não foi lido, e a edição, o capítulo e a página não foram verificados nele.
+- Gray, W. R., Carlisle, T. E. (2012). *Quantitative Value*. Wiley (registros de 2012 e 2013 no Open Library). O livro
+  não foi lido; a avaliação que ele faz da Magic Formula não sustenta nada no texto.
+- Davydov, D., Tikkanen, J., Äijö, J. (2016). Magic formula vs. traditional value investment strategies in the Finnish
+  stock market. *Nordic Journal of Business*, 65(3–4), 38–54. Referência listada por Podgórski (2026); o repositório da
+  Universidade de Vaasa bloqueou o acesso automatizado, e o resumo foi visto só no resultado de busca.
+- Hasbrouck, J. (2009), estimador de spread efetivo usado por Novy-Marx (c. 2013): citado só por meio de Novy-Marx; não
+  conferido.
