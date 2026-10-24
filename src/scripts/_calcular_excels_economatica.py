@@ -71,8 +71,8 @@ PAUSA_ENTRE_ARQUIVOS = 3       # s -- respiro para o Excel e para o servidor da 
 # LIMITE_ERRO das âncoras terminam com erro (ou, à parte, vazias).
 INTERVALO_CONFERENCIA = 2      # s
 ESTABILIDADE_FINAL = 4         # s
-ESTABILIDADE_VAZIAS = 15       # s
-ESPERA_MAXIMA = 400            # s -- teto por rodada de cálculo de um arquivo
+ESTABILIDADE_VAZIAS = 120      # s -- no253: o individual responde em rajadas com pausas de 20-40 s; 15 s desistia cedo
+ESPERA_MAXIMA = 900            # s -- teto por rodada de cálculo de um arquivo (no253: 400 -> 900)
 RODADAS_ERRO = 3
 LIMITE_ERRO = 0.5
 
