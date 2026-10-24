@@ -20250,3 +20250,19 @@ base corrigida antes de qualquer leitura de hipótese; A–C ficam com a exporta
 
 **Suíte inteira sobre a base corrigida** (24/10, depois da correção do teste): **845 passam e 1 é pulado** (a
 reprodução da nº230), 5,8 min — inclusive os testes point-in-time das nº235–nº247 (o item (d) do D2).
+
+### Decisão nº255 — Execução de 24/10/2026: reexportação de D a I na base corrigida (só fatos)
+
+- **Log**: `logs/reexport_DI_2026-10-24_1106.log` (fora do git). Início 11:06:51, fim 16:03:23: **4,94 h**, com
+  `B3_PROCESSOS = 6`; nenhum passo falhou.
+- **Duração**: exportação D 14 min, E 12, F 28,5, G 33,6, H 138,4, I 54,8; auditoria 0,2 min ("RESULTADO: OK");
+  suíte inteira 6,1 min (**845 passam, 1 pulado** — a reprodução da nº230); notebooks D 0,8 min, E 2,1, F 2,8, I 3,1.
+- **O cache do D4** (nº249, nº250): as 6 exportações gravaram o resultado em `data/cache/resultados/` e os 4 notebooks o
+  leram com a mesma chave — 0,8 a 3,1 min cada, contra 4,4 a 20,7 min na nº246 (o do J levou 220 min na nº248).
+- **`conferir_exportacao.py`** em D, E, F, G, H e I: exportação completa e consistente (30 cenários, o sha
+  `d1d14a6f1a3d` da base corrigida em todo `config_usado.json`, nenhum arquivo acima de 100 MB, `results/dados` e o
+  índice; nos notebooks D, E, F e I, todas as células executadas sem erro).
+- **Tamanho**: `results/H_valor_justo/` 161 MB; `results/dados/` 581 MB.
+- **A, B e C** ficam com a exportação de antes (não usam demonstrativos nas decisões, nº254). **J e K**: na próxima
+  execução, depois da implementação do K.
+- Nenhum resultado foi lido nesta entrada (D5 da nº249).
