@@ -101,7 +101,7 @@ ou do mercado, point-in-time, e são fixados e registrados antes de rodar —
 nunca ajustados pelo retorno; no máximo 1 variante de sensibilidade,
 reportada. Antes de implementar qualquer coisa da fase fundamentalista, ler
 `DECISOES.md` nº195–nº210, nº224 (os parâmetros do H, congelados) e
-nº230–nº234 (o I, congelado), nº242–nº244 e nº247 (o J, congelado), `references/VALOR_JUSTO_METODOS.md` e
+nº230–nº234 (o I, congelado), nº242–nº244 e nº247 (o J, congelado), nº249 (o K, congelado), `references/VALOR_JUSTO_METODOS.md` e
 `references/LITERATURA_ESTUDOS.md`.
 
 Premissas de valuation (nº204; tabela na seção 8 do relatório):
@@ -128,7 +128,9 @@ comparar com benchmark e com o aleatório A, métricas, exportação) é
 compartilhado e vive em `src/engine/` (`estudo.py` é o runner comum). Cada
 `cases/<estudo>/` tem o `config.yaml`, o `METODO.md` e o notebook, que **é a
 fonte** do estudo (escrito e editado direto, nunca gerado por script) e só
-monta o config, roda o runner e lê o resultado — nunca duplica lógica. Todo
+monta o config, roda o runner ou lê o resultado gravado com a mesma chave
+(config, sha da base, hash de `src/engine/` e dado: `estudo.rodar_ou_ler_estudo`,
+nº249) e lê o resultado — nunca duplica lógica. Todo
 código Python do projeto vive dentro de `src/` — o motor importável em `src/engine/`,
 utilitários em `src/scripts/`, testes em `src/tests/` — nunca em pastas soltas
 na raiz. Não criar gerador por estudo: `src/scripts/exportar_estudo.py
@@ -181,6 +183,10 @@ universo investível (critério do NEFIN, Etapa D do notebook do universo,
 `estudo.tabela_robustez`), a nº192. Os notebooks `_extrair_*`,
 `_construir_universo_*` e `_consolidar_dados` são o pipeline de dado: não
 apagar nem reescrever sem alinhar com o usuário.
+A sintaxe de uma fórmula da Economatica (atributo, período, opcional) não se
+adivinha — a função ignora o opcional que não conhece, sem erro: ela se gera
+na plataforma (coluna configurada → "Exportar para Excel Add-In"; catálogo,
+seção 1.6, nº252) e se confere numa sonda pequena antes da extração inteira.
 
 ## Testes
 
