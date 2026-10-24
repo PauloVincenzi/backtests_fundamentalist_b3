@@ -120,6 +120,10 @@ def main(argv: list[str] | None = None) -> None:
     t0 = time.time()
     res = estudo.rodar_estudo(cfg, cenarios=cenarios, ns=ns, n_sims_grade=args.n_sims_grade, progresso=True,
                               ns_corretagem=ns_corretagem)
+    if not overrides and not args.metricas and args.saida is None:  # o cache que o notebook lê (nº249, D4)
+        chave = estudo.chave_cache(cfg, None, cenarios)
+        if estudo.gravar_cache_estudo(res, chave, ns=ns, ns_corretagem=ns_corretagem):
+            print(f"cache gravado: {estudo.CACHE_RESULTADOS_DIR / (cfg.estudo + '.pkl')} (chave {chave})")
     destino = dir_results / pasta.name
     gravados = [] if args.sem_resultados else estudo.exportar_resultados(res, destino)
     if not (args.sem_graficos or args.sem_resultados):
