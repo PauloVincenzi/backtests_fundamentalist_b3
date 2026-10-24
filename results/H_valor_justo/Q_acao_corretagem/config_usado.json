@@ -18,9 +18,9 @@
   "remunerar_caixa_cdi": true,
   "universo_filtro": null,
   "versao_base_final": {
-    "sha256_12_base_final": "0463d5356819",
+    "sha256_12_base_final": "d1d14a6f1a3d",
     "versao_universo": "58d161d190aa",
-    "gerado_em": "2026-10-21T15:34:00",
+    "gerado_em": "2026-10-24T07:51:53",
     "n_linhas": 42960
   },
   "extra": {
@@ -147,5 +147,5 @@
   },
   "cenario": "Q_acao_corretagem",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-10-22T04:52:58.686772+00:00"
+  "gerado_em_utc": "2026-10-24T17:47:42.965668+00:00"
 }
