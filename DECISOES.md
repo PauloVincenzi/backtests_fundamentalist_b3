@@ -19978,3 +19978,275 @@ No J essas empresas ficam não avaliáveis até o 1º exercício (decisão 1); o
 Nenhum resultado foi lido; as saídas das fumaças e da medição de tempo ficaram fora de `results/` (nº194) e não foram
 abertas além da checagem de estrutura do `conferir_exportacao.py`. Pendente: rodar o bloco do J (exportação, auditoria,
 suíte, notebook, checagem) e, depois, a leitura formal de Hj1–Hj4 pelo critério da nº244.
+
+### Decisão nº248 — Execução de 22/10/2026: a exportação do J na janela 2001–2025 (nº247; só fatos)
+
+- **Log**: `logs/j247_2026-10-22_1154.log` (fora do git). Início 22/10 11:54:06, fim 21:45:05: **9,85 h**, com
+  `B3_PROCESSOS = 6`; nenhum passo falhou.
+- **Duração de cada passo**: exportação do J 365,2 min; auditoria da simulação 0,2 min ("RESULTADO: OK"); suíte
+  inteira 5,3 min (**825 passam, 1 pulado** — a reprodução da nº230); notebook do J 220,2 min; checagem < 1 min.
+- **`conferir_exportacao.py --estudo J --notebook`**: exportação completa e consistente (30 cenários, o sha
+  `0463d5356819` da base atual em todo `config_usado.json`, nenhum arquivo acima de 100 MB, `results/dados` e o índice,
+  o notebook executado sem erro); a varredura de `results/` não achou arquivo acima de 100 MB. A `janela_propria.csv`
+  da nº245 saiu antes da exportação.
+- **Tamanho**: `results/J_qualidade/` 94 MB; `results/dados/` 580 MB.
+- **Estimativa × real**: a nº247 estimou 5–7 h (de 1,6 a 2,5 vezes a janela de 2016, por 1 cenário Q e 1 M); a
+  exportação levou 3 vezes a da janela de 2016 (122 → 365 min) e o notebook 5 vezes (43,8 → 220 min).
+- **Commits**: os 11 de código e documentos da nº247 e os 3 de dado (`838a0ba` resultados do J, `d272747` os 31
+  arquivos `results/dados/J_*.js`, `715d123` o índice).
+- Nenhum resultado foi lido nesta entrada.
+
+### Decisão nº249 — A preparação do K (Etapas 0–4) e as decisões do usuário: o dado individual no buraco (P1b), o K congelado, o notebook lendo o resultado gravado e as leituras adiadas
+
+**Prompt do usuário** (resumo): antes de ler qualquer hipótese do J, preparar e congelar o K (nº201: valor justo só
+entre as aprovadas em qualidade), para que o filtro de qualidade e o método de valor não sejam escolhidos pelos
+resultados do J nem do I; em paralelo, diagnosticar o buraco de demonstrativos da nº247 e o tempo de execução. Regras:
+o caminho que mais evita sobreajuste; ninguém abre resultado do J, do I, do H nem de A–G até a especificação do K ser
+confirmada; point-in-time estrito; reaproveitar e testar todo bug.
+
+**Etapa 0 — inventário do que já foi lido** (subagente, só do `DECISOES.md`, sem relatar número nem veredito):
+leituras formais de A–H na nº236 (sobre a exportação da nº228, `d42b6fb45bf6`) e do I na nº238 (sobre a de 19/10);
+D–I foram reexportados na nº246 (`0463d5356819`) e a releitura deles está pendente; o J não teve leitura formal (as
+fumaças da nº245 gravaram tabelas com vereditos, declaradas não usadas; a exportação da nº247 não foi aberta). O H foi
+visto antes da especificação do I (nº225, nº226, nº228/229, declarado na nº229/230), e o K herda essa condição pelo
+valor justo do I. Entradas com números de resultado: nº168, nº169, nº172, nº173, nº176, nº177, nº183, nº184, nº221,
+nº225, nº226, nº236 e nº238.
+
+**Etapa 1 — o buraco de demonstrativos** (subagente, sem retorno): a causa não é troca de código nem descarte na
+consolidação. Os demonstrativos foram extraídos só na variante padrão (`consolid:sim*`), e esse pedido devolve
+**vazio o trimestre em que a empresa só publicou o balanço individual**, quando ela tem consolidado em algum outro
+trimestre — o contrário do que a nº141 supunha (o `*` só serve o individual a quem nunca consolida). Evidência: o
+`.xlsx` bruto já vem vazio (as contagens batem com `leitura_por_bloco.parquet`, a consolidação não descartou nada);
+quantidade de ações e preço existem desde 1996–98; mesmo CNPJ; as classes irmãs têm o mesmo corte. Casos: SBSP3 (no
+universo desde 2001, demonstrativos só desde 2023), CESP5/6 (2020), MILS3 (2019), CSUD3 (2023), CLSC4 (2006), UNIP6
+(2016), ISAE4 (2008), RADL3 (2015), TELB4 (2014–2017) e, com o mesmo padrão, CPLE6, CMIG4, OIBR4, PCAR4, BRKM5,
+TMAR6, VSTE3, PGMN3, CSMG3, POSI3 e outros; fins truncados (ASAI3, CRPG5, BRAP3/4) e dezembros faltando no meio
+(LREN3 1998–2004 e outros). Impacto (25 tickers, empresa-mês do universo): 1.785 sem valor justo no H e no I (4,8%) e
+1.184 sem avaliação no QMJ do J (3,2%); 9–12% do valor de mercado do universo em 2001–02; SBSP3, CESP, CLSC4, CSUD3 e
+TELB4 nunca avaliados no H nem no I. Exclusão não aleatória (energia e saneamento, pagadoras). Propostas: P0
+(confirmar numa planilha), P1/P1b (reextrair o individual; P1b só nos trimestres sem consolidado), P2 (mapear ticker,
+não se aplica), P3 (aceitar e registrar).
+
+**Etapa 2 — literatura de qualidade + valor**: seção "Estudo K" acrescentada a `references/LITERATURA_ESTUDOS.md`
+(Piotroski 2000; Piotroski & So 2012; Novy-Marx 2013 e o artigo sem data sobre a dimensão de qualidade do valor;
+Asness, Frazzini & Pedersen 2019; Greenblatt; Graham), com o que foi conferido e o que não foi. Nenhum trabalho
+conferido testa um filtro absoluto de qualidade com um valor justo absoluto decidindo; com os dois critérios absolutos,
+a ordem dos filtros não muda quem passa; depois de custos, a literatura aponta uma fração pequena dos ganhos
+publicados.
+
+**Etapa 3 — a proposta do K e o diagnóstico sem retorno** (contexto do J, que já calcula o valor combinado do I; não
+altera nenhuma regra, como na nº230):
+
+| | 2001–07 | 2008–15 | 2016–25 |
+|---|---|---|---|
+| candidatas do I principal por mês | 0,04 | 2,9 | 4,5 |
+| candidatas do K por mês | 0,04 | 2,1 | 3,4 |
+| meses sem candidata no K | 81 de 84 | 31 de 96 | 27 de 120 |
+| empresas distintas candidatas no K | 1 | 35 | 51 |
+| candidatas do I que passam no QMJ | 3 de 3 | 72,6% | 76,2% |
+| grupo de sorteio da `CX_K` por mês (mínimo) | 5,3 (1) | 25,9 | 32,9 |
+| candidatas I ∩ F-score por mês | 0 | 0,06 | 0,17 |
+
+Na janela inteira, 75% das candidatas do I passam no QMJ; 65 empresa-mês candidatas do I não têm QMJ avaliável.
+
+**Etapa 4 — tempo de execução**: perfil de 1 cenário do J (20 simulações, 1 processo): contexto 33 s, valor justo ~29 s
+(uma vez por contexto), a simulação ~40 ms por trajetória; a exportação é dominada pelo Monte Carlo (19 réguas e
+estratégias aleatórias × (500 + 9 × 100 simulações) × 30 cenários) e o notebook re-simula o N padrão dos 30 cenários.
+Implementado sem mudar número: `data_io._mes_texto` pelo numpy (~10× mais rápido; `test_data_io.py` exige o mesmo
+texto, com NaT, índice e dtype, também no dado). Testado e descartado: 9 processos em vez de 6 deixou o cenário mais
+lento (143 s × 95 s; a memória livre de 8,3 GB chegou a zero).
+
+**Decisões do usuário** (antes de qualquer leitura de resultado do J e do K):
+- **D1** — registrar os fatos da execução da nº247 (nº248).
+- **D2** — corrigir o dado pela **P1b**: reextrair a variante **individual** dos demonstrativos e usá-la **só nos
+  trimestres sem nenhuma linha consolidada** (nada fora do buraco muda). Sem P0 separado: a própria extração confirma;
+  se o individual vier vazio para SBSP3, CLSC4 e UNIP6 nos anos do buraco, a correção para e cai para a **P3**, e o log
+  diz isso. Reaproveitar o notebook de extração e as correções registradas (nº110–nº112). Testes: (a) trimestre com
+  linha consolidada nunca usa o individual; (b) sem consolidado usa; (c) a base corrigida é idêntica à atual fora do
+  buraco, coluna a coluna; (d) os testes point-in-time das nº235–nº247 continuam passando.
+- **D3** — **o K congelado** com a tabela da Etapa 3, exceto: **sem variante** F-score; a posição que **perde a
+  aprovação no QMJ vira tese quebrada**, depois de 12 meses (a permanência do H e do I) — pela filosofia (nº195: venda
+  pela tese ou fundamento pior) e pela coerência com o J principal, que vende ao perder a aprovação; nenhum parâmetro
+  novo; K − I mistura o filtro de entrada e essa regra de saída; **Hk2 e Hk3 testadas** (excesso anualizado > 0, p < 5%
+  unicaudal); **bancos e seguradoras fora** (K − I inclui essa exclusão). O K não é implementado nesta sessão.
+- **D4** — **o notebook lê o resultado gravado** (proposta (a) da Etapa 4): cache fora do git, com a chave config + sha
+  da base + hash de `src/engine/`; teste que exige tabelas idênticas às re-simuladas; chave diferente → re-simula; a
+  regra do `CLAUDE.md` passa a ser "o notebook roda o runner ou lê o resultado gravado com a mesma chave"; vale para
+  todos os notebooks de `cases/`.
+- **D5** — **as leituras de hipóteses ficam adiadas** até as reexportações na base corrigida (a do J inteira e a
+  releitura de D a I); ninguém abre resultado até lá; o K só é implementado depois do D2.
+- **D6** — commitar o que já foi verificado (a seção do K na literatura, a aceleração do `data_io` com o teste e o
+  `METODO.md` do K congelado), mostrando a lista antes e só com o usuário presente.
+
+**O K congelado** (`cases/K_qualidade_valor/METODO.md`): determinístico; o motor de tese do I sobre o valor combinado
+do I principal (k ≥ 2, cenários em ordem, D ≤ 3, L ≤ 1), com a entrada restrita às aprovadas no QMJ completo do J
+(nº244, nº247); candidata com P < V_cons,I e margem ≤ 90%, pela maior margem, até N = 10, peso ≤ 1/N, caixa no CDI;
+venda pela tese realizada (P ≥ V_base,I) ou quebrada — (a) k < 2, (b) V_base,I < V_cons,I da 1ª compra, (c) não
+aprovada no QMJ no mês —, (a)–(c) só depois de 12 meses; os 30 cenários, principal `Q_carteira_corretagem_a12000`,
+N = 10, janela 2001–2025; réguas dentro do K: `CX_K` (o mesmo grupo e a mesma agenda de caixa, 500 simulações), o I
+principal, o J principal (QMJ), `A_ref`, CDI e Ibovespa; família `qualidade_valor` (1 estratégia: o Romano-Wolf é o p
+bruto); **Hk1–Hk4**: excesso anualizado do K sobre `CX_K`, I principal, J principal e CDI > 0 com p < 5% unicaudal;
+leitura descritiva na sub-janela 2008–2025.
+
+### Decisão nº250 — Implementação do D4 (o cache do resultado) e do D2 (a variante individual), verificação e o bloco da noite (sem rodar a extração)
+
+**D4 — o cache** (`estudo.rodar_ou_ler_estudo`, `chave_cache`, `gravar_cache_estudo`, `ler_cache_estudo`):
+1. **Chave**: o config inteiro, as chaves das variantes, os cenários, o sha da base final, o hash (sha256) de todo
+   `.py` de `src/engine/` e a impressão (caminho, tamanho, data) de todo `.parquet`/`.json` de `data/` (sem o cache,
+   os backups e as planilhas). A impressão do dado é mais estrita que o pedido: os demonstrativos e os indicadores
+   financeiros são lidos direto pelo valor justo e pela qualidade, fora da base final.
+2. **O que é gravado**: o `ResultadoEstudo` sem o contexto, sem as tabelas de robustez já calculadas e com as variantes
+   pelas chaves (elas guardam funções; são refeitas na leitura por `variantes_da_rodada`, a mesma montagem do runner,
+   agora numa função só), 1 arquivo por estudo em `data/cache/resultados/<estudo>.pkl` (1–9 MB por cenário).
+3. **Quem grava**: a exportação completa (sem `--cenarios`, `--saida` nem overrides) e o notebook quando re-simula.
+4. **Quem lê**: o notebook, no N padrão. Conferido antes de implementar: o N padrão dentro da grade da exportação é, bit
+   a bit, o de uma rodada só no N padrão (0 diferenças em todo resultado, benchmark e início, no A e no J com as CX e 6
+   processos).
+5. Os 10 notebooks de `cases/` chamam `rodar_ou_ler_estudo` (1 linha cada); `CLAUDE.md` e `README.md` com a regra nova.
+6. **Testes** (`test_cache_resultados.py`): lido da exportação, sem chamar o runner, dá resultados, tabelas (resumo,
+   robustez, operacional) e CSVs exportados idênticos aos re-simulados; outro hash do motor re-simula; a chave muda com
+   config, cenários, base, motor e dado; sem o N padrão nos dois custos, com outras simulações ou sem as posições
+   guardadas, não lê. Gravação e leitura conferidas também no J, I, H, E, G e D.
+
+**D2 — a variante individual** (sem rodar a extração: ela precisa do Excel com a Economatica):
+1. **O texto do 12º argumento**: `consolidate=N`, da ajuda do campo "Optionals" do próprio suplemento ("Use this field
+   to set various other parameters (Ex : presentation=% or $, consolidate=N or Y)", recurso do
+   `Economatica.Excel.AddIn64.xll`) — não é chute (a nº125 proibiu adivinhar); a sonda da noite confere o cabeçalho e o
+   dado antes da extração inteira. Gravado em `_opcionais_economatica.py`.
+2. **A regra** (`src/scripts/_variantes_economatica.py`, importado pelos 2 notebooks, como o dos zeros estruturais):
+   `preferir_consolidado_por_linha` (por ticker × trimestre: com algum valor consolidado, só o consolidado; sem nenhum,
+   só o individual — valores e data de divulgação do mesmo balanço); `anular_zeros_por_variante` (achado: a anulação da
+   nº140 calcula as bordas sobre a base longa inteira, e o individual mudaria zeros consolidados fora do buraco; por
+   variante, o consolidado sai exatamente como antes); `blocos_vazios_que_travam` (achado: o bloco individual vazio
+   travaria a consolidação, que exige valor em todo bloco calculado; ele é ausência legítima).
+3. **Os 2 notebooks** (`_extrair_demonstrativos_*` e `_extrair_indicadores_financeiros_*`): a regra nova no lugar da
+   preferência célula a célula; os autotestes passam a exigir a regra por linha (um ticker sintético sem consolidado
+   nos 2 primeiros trimestres usa o individual inteiro, com a data de divulgação dele; o consolidado com erro numa
+   linha com consolidado não cai mais para o individual; o bloco individual vazio não trava); o markdown descreve a
+   regra. O notebook de indicadores de mercado não é reextraído (as 3 métricas de EV são dispensáveis, nº249 Etapa 1).
+4. **O executor** (`src/scripts/_individual_economatica.py`): roda as células de definição dos próprios notebooks (e
+   os autotestes deles) e expõe cada passo: autotestes, medição sem retorno (H, I, J), sonda (3 tickers do buraco + 4
+   de controle, 2 séries, 2 variantes), geração (recusa regerar ou apagar arquivo consolidado já calculado; simulado no
+   dado real: 570 arquivos individuais, 344 + 226, nenhum consolidado regerado, nenhum apagado), conferência do
+   cálculo, checagem do buraco, backup, consolidação e a base final. Código 3 = o individual vazio no buraco (P3);
+   2 = parar sem concluir (Excel, login, opcional recusado ou ignorado).
+5. **Testes** (`test_d2_individual.py`): (a) e (b) da regra, os zeros por variante, o bloco individual vazio; (c) a
+   comparação com o backup — demonstrativos e indicadores: toda linha antiga idêntica e linha nova só com valor do
+   individual; base final: preço, provento, quantidade e cadastro idênticos em toda parte e o resto idêntico em todo mês
+   cujo balanço não é uma linha nova (conferida sobre um backup da base atual: passa; com 1 célula alterada fora do
+   buraco, acusa).
+
+**Verificação antes da noite**: autotestes dos 2 notebooks e do `_consolidar_dados` (simulado) OK; geração simulada
+OK; a sonda gerada (a fórmula `=ECONOMATICA(B2,"Net Income","12m","D-0","1986-01-01","q",,,,,,"consolidate=N")`); a
+medição sem retorno roda; os testes do cache (5) e do D2 (8) passam; o bloco da noite em modo fumaça (sem Excel e sem
+gravar base: 8 min, todos os passos com código 0); a suíte inteira com todo o código novo, sobre a base atual: **841
+passam e 4 são pulados** (a reprodução da nº230 e as 3 comparações do D2, que pedem o backup da noite), 9,7 min. A
+suíte inteira roda de novo no fim do bloco, sobre a base corrigida.
+
+**Pendente**: rodar o bloco da noite (`logs/d2_*.log`); depois, as reexportações na base corrigida, a implementação do
+K e, só então, as leituras (D5).
+
+### Decisão nº251 — A sonda do D2: a função ECONOMATICA ignora o opcional do individual; o texto certo fica com o suporte da Economatica (sem mudança na base)
+
+**O que rodou** (23/10/2026, com o Excel ativado; `logs/d2_2026-10-23_0834.log`): o bloco da nº250 passou os autotestes,
+a medição de antes e a sonda — o Excel abriu, logou e calculou as 4 planilhas (7 de 7 fórmulas). A conferência parou
+com código 2: o cabeçalho do individual continuou `consolid:sim*`. Nada foi gerado na extração, consolidado nem gravado
+na base (a trava da nº250 funcionou antes das ~6 h de cálculo).
+
+**Diagnóstico**:
+- uma 2ª sonda (`sonda-opcoes`: 1 planilha por candidato, SBSP3 × Net Income 12m, o bloco padrão ao lado) testou 20
+  textos no 12º argumento (`consolidate=N`, `Consolidate=N`, `CONSOLIDATE=N`, `consolidate=No`, `consolidated=N`,
+  `consolidation=N`, `consolid=N`, `consolid=nao`, `consolid=não`, `consolid:nao`, `consolid:não`, `Consolidado=N`,
+  `Consolidado=Nao`, `Consolidado=Não`, `consolidado=nao`, `consolidated=false`, `consolidate=0`, `consolid=0`,
+  `individual=Y`, `Individual=S`): todos calculados sem erro, todos com o cabeçalho `consolid:sim*` e nenhum valor
+  antes de 2023 — a função aceita e ignora o opcional que não conhece;
+- o guia oficial do Add-in (quickguide.economatica.com, "Add-in Excel for Economatica") mostra que o `consolidate` é
+  opção da função `ECODATASET` para carteira de fundos ("consolidate = yes: If the fund has investments in shares of
+  other funds, all funds invested will be 'open'..."), não de balanço; para a `ECONOMATICA`, documenta só
+  `AdjustByCorporateActions` e as opções de índice e de fundos, e diz: "The syntax of this field is complex. Please
+  contact our support team"; o atributo vai "name only, not including parameters". O texto da ajuda que a nº250 usou
+  era o desse campo da `ECODATASET`.
+
+**Decisão**: `OPCIONAL_INDIVIDUAL` volta a `None` (nenhuma execução gera os 570 arquivos da variante individual com um
+texto que não funciona; a sonda devolve código 2 com `None`). O D2 continua de pé, à espera do texto que o suporte da
+Economatica informar; com ele, a sonda confere de novo antes da extração inteira. A condição da P3 da nº249 (o
+individual vazio nos anos do buraco) não foi observada: o individual não chegou a ser pedido. As planilhas das sondas
+ficam em `data/demonstrativos_financeiros_economatica/sonda_individual/` e `sonda_opcoes/` (fora do plano da extração).
+
+### Decisão nº252 — O opcional do balanço individual: `{"jtb.opcconscontr=3"}` (resposta do suporte da Economatica) e o método para descobrir a fórmula de qualquer termo
+
+**Resposta do suporte** (23/10/2026, ao usuário): *"{"jtb.opcconscontr=3"} — Esse é o opcional que tem que utilizar.
+Como descobrimos? a gente cria a coluna com a configuração desejada no sistema e copia e cola a fórmula no Excel."* As
+capturas do usuário mostram: na plataforma, a coluna "Receita" com "Definição dos parâmetros" → "Definição avançada" →
+Consolidado = **não** (as opções são `sim*`, `não*`, `sim`, `não`), cabeçalho `consolid:não`; no menu da coluna,
+"Exportar para Excel Add-In"; no Excel, a fórmula
+`=ECONOMATICA(EcoRange(...);"Revenues";"IN FISCAL YEAR";"LATEST";;;"ORIGINAL CURRENCY";"THOUSANDS";"false";"true";;{"jtb.opcconscontr=3"})`
+— o opcional é uma **constante de matriz** do Excel, entre chaves e sem aspas por fora, no 12º argumento (a mesma
+posição já usada).
+
+**Decisão**:
+1. `OPCIONAL_INDIVIDUAL = '{"jtb.opcconscontr=3"}'` (a opção estrita "não": o individual, sem cair no consolidado — a
+   regra por linha da nº249 só o usa no trimestre sem consolidado).
+2. `argumento_opcional` (em `_opcionais_economatica.py`): a matriz vai como está; o texto simples
+   (`AdjustByCorporateActions=No`), entre aspas, como antes. Os 3 notebooks de extração com variante passam a montar o
+   12º argumento por ela; os autotestes dos demonstrativos e dos indicadores financeiros exigem a fórmula com a matriz,
+   e `test_d2_individual.py` a função.
+3. **O método fica registrado** (catálogo, seção 1.6; `CLAUDE.md`): a fórmula exata de qualquer termo (atributo,
+   período, opcional) se gera na plataforma — tela de Screening, a coluna com a configuração desejada, "Exportar para
+   Excel Add-In" — e se confere numa sonda pequena antes da extração inteira; nunca se adivinha (a função ignora, sem
+   erro, o opcional que não conhece — nº251).
+4. O resto do D2 não muda: o bloco da nº250 roda de novo, e a sonda dele confere, antes da extração, o cabeçalho
+   (não pode ser `consolid:sim`) e o dado de SBSP3, CLSC4 e UNIP6 nos anos do buraco.
+
+**Verificação**: os autotestes dos 3 notebooks passam; a sonda gerada traz
+`=ECONOMATICA(B2,"Net Income","12m","D-0","1986-01-01","q",,,,,,{"jtb.opcconscontr=3"})`; os testes do D2 passam.
+
+### Decisão nº253 — A espera do cálculo para a variante individual (23/10/2026)
+
+A 1ª execução do bloco com o opcional da nº252 passou a sonda (cabeçalho `consolid:não`; o individual trouxe dado nos
+anos do buraco: SBSP3 213 valores, CLSC4 131, UNIP6 224, contra 0 do consolidado) e começou a extração. O usuário
+interrompeu ao ver planilhas fechando com 15–20% das fórmulas carregadas: o individual responde em rajadas, com pausas
+de 20–40 s sem nenhuma âncora nova, e o script dava o arquivo por pronto depois de 15 s parados com âncoras vazias
+(`ESTABILIDADE_VAZIAS`), sem salvar ("mais de 50% vazias"); um arquivo chegou a 541/541 só aos 125 s. Nada foi
+consolidado nem gravado na base. **Decisão**: `ESTABILIDADE_VAZIAS` 15 → 120 s e `ESPERA_MAXIMA` 400 → 900 s em
+`_calcular_excels_economatica.py` (a regra de salvar não muda: nada com mais de 50% vazias). O bloco é retomável: a
+geração não regera o que já existe e o cálculo pula o que já foi salvo. Com ~2–3 min por arquivo, os 570 arquivos podem
+levar mais de uma noite; o bloco para na conferência do cálculo se faltar arquivo e é só rodá-lo de novo.
+
+### Decisão nº254 — Execução de 23–24/10/2026: a variante individual extraída e a base corrigida (D2); o teste de comparação corrigido; o que muda nos estudos
+
+**Log**: `logs/d2_2026-10-23_2351.log` (fora do git), 23/10 23:51 → 24/10 07:52 (8,0 h). Passos (todos com código 0 até
+o (d)): autotestes 1,9 min; medição de antes 0,3; sonda (geração, cálculo e conferência) 6,2 min — cabeçalho
+`consolid:não`, o individual com dado nos anos do buraco; geração dos 570 arquivos 3,6 min; cálculo no Excel:
+demonstrativos 215,8 min, indicadores financeiros 176,3 min (com a espera da nº253, nenhum arquivo ficou para trás:
+conferência do cálculo OK na 1ª); checagem do buraco OK; backup (`data/_backup_d2_2026-10-24_0639`); consolidação dos 2
+notebooks 71,2 min; base final 1,4 min (sha `0463d5356819` → **`d1d14a6f1a3d`**). O bloco parou no (d): o teste da base
+final acusou mudança nas colunas da quantidade de ações (`QTD__*`) e nas de conferência (`CONF__DEM__*`, `CONF__IFIN__*`).
+
+**Diagnóstico e correção do teste** (o teste estava errado, não a base): a quantidade de ações de um ano fica pública na
+data do balanço daquele ano (nº143) e as conferências comparam com o balanço; onde antes não havia balanço, a quantidade
+usava o prazo de reserva (`sem_balanco_fallback_*`), e agora usa a data do balanço individual (`balanco_*`). Conferido:
+as 2.528 linhas com conferência alterada estão em meses cujo balanço é uma linha nova; as 2.529 com quantidade alterada,
+em meses cujo ano de referência ganhou balanço novo (188 com a quantidade vigente diferente, 0 de vazio para valor);
+nenhuma mudança fora disso, e preço, provento, cadastro e universo idênticos em toda parte. `test_d2_individual.py`
+passa a admitir `QTD__`, `CONF__DEM__` e `CONF__IFIN__` só nesses meses (critério estrito); os 9 testes passam.
+
+**O tamanho do buraco** (maior que o medido na nº249, que olhou só os 1ºs exercícios de dezembro): **20.425 trimestres
+novos nos demonstrativos (634 tickers; 3.304 de dezembro)** e 20.478 nos indicadores financeiros (635 tickers) — por
+década: 1980 1.889, 1990 10.260, 2000 5.977, 2010 1.557, 2020 742. São trimestres (sobretudo ITR dos anos 1990–2000) em
+que a empresa só publicou o individual: o pedido padrão os devolvia vazios, e a regra "o consolidado e, sem ele, o
+individual" da nº125 nunca funcionou — a variante individual nunca tinha sido extraída (`OPCIONAL_INDIVIDUAL = None`) e o
+`*` do cabeçalho não cai para o individual período a período (a premissa da nº141 estava errada).
+
+**Avaliáveis a mais no universo (empresa-mês, 2001–2025, sem retorno)**: J QMJ, rentabilidade e segurança +1.243
+(33.317 → 34.560); crescimento +1.637; payout +1.345; F-score +1.931; H LR +2.237 (31.003 → 33.240), Gordon +759, DCF
++1.333; I avaliável (k ≥ 2) +1.579 (23.721 → 25.300), I grupo com confiança +506 (8.786 → 9.292). Mais concentrado em
+2001–07 (ex.: crescimento 2.269 → 2.925).
+
+**O que muda nos estudos**: os que usam demonstrativos (D, E, F, G, H, I, J e o K) rodaram sobre uma base com esses
+trimestres faltando — o motor usava um balanço mais velho (o último divulgado) ou não avaliava a empresa; os valores que
+existiam não estavam errados. A, B e C não usam demonstrativos nas decisões. Pela nº249 (D5), D a J são reexportados na
+base corrigida antes de qualquer leitura de hipótese; A–C ficam com a exportação atual (precedente da nº239).
+
+**Suíte inteira sobre a base corrigida** (24/10, depois da correção do teste): **845 passam e 1 é pulado** (a
+reprodução da nº230), 5,8 min — inclusive os testes point-in-time das nº235–nº247 (o item (d) do D2).
