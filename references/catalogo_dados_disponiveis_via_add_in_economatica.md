@@ -174,18 +174,40 @@ Exceção confirmada com dado real (nº102): `#Trades` e `Volume$` só aceitam
 not supported". A quantidade de ações é **sempre** ajustada, sem opção
 (nº99); os dados por ação dos indicadores também saem ajustados (seção 7.2).
 
-**Consolidado × individual** (demonstrativos e indicadores — nº125): toda
+**Consolidado × individual** (demonstrativos e indicadores — nº125, nº249–nº252): toda
 série contábil vem com `consolid:sim*` no cabeçalho — o padrão é o
-consolidado, e o `*` já devolve o individual quando a empresa não consolida
-(nº130, item 4). O texto do 12º argumento que pede o balanço **individual**
-não é documentado e ainda não foi capturado. Ele fica em
-`OPCIONAL_INDIVIDUAL`, definido **num lugar só** —
-`src/scripts/_opcionais_economatica.py` — e lido pelos 3 notebooks que geram
-variante (demonstrativos, indicadores financeiros e indicadores de mercado).
-Enquanto for `None`, só a variante consolidada é gerada. Para capturar:
-inserir pelo assistente do Add-in um item contábil (ex. `Net Income` de
-`PETR4`) com **Consolidado = Não** e copiar o texto que o assistente grava no
-último argumento.
+consolidado. O `*` **não** devolve o individual período a período: ele só
+serve o individual à empresa que nunca consolida; o trimestre em que a
+empresa só publicou o individual vem **vazio** quando ela tem consolidado em
+outro trimestre (nº249). O balanço **individual** ("Consolidado = não" na
+plataforma, cabeçalho `consolid:não`) se pede com a **constante de matriz**
+`{"jtb.opcconscontr=3"}` no 12º argumento — entre chaves, sem aspas por fora
+(resposta do suporte, nº252):
+
+```
+=ECONOMATICA(B2,"Net Income","12m","D-0","1986-01-01","q",,,,,,{"jtb.opcconscontr=3"})
+```
+
+Textos como `consolidate=N`, `consolid=nao` ou `Consolidado=Não` são
+**ignorados sem erro** (nº251; o `consolidate` documentado é da `ECODATASET`,
+carteira de fundos). A plataforma tem 4 opções de Consolidado (`sim*`,
+`não*`, `sim`, `não`); só o código do `não` foi conferido. O opcional fica
+em `OPCIONAL_INDIVIDUAL`, definido **num lugar só** —
+`src/scripts/_opcionais_economatica.py`, com `argumento_opcional` (matriz
+como está; texto entre aspas) — e lido pelos 3 notebooks que geram variante.
+
+**Como descobrir a fórmula exata de qualquer termo** (atributo, período,
+opcional — o método do suporte, nº252): na plataforma da Economatica, abrir
+uma tela de Screening, **criar a coluna** com a configuração desejada
+("Definição dos parâmetros" → "Definição avançada": data, período,
+consolidado, moeda, análise...), clicar com o botão direito no cabeçalho da
+coluna → **"Exportar para Excel Add-In"** e colar no Excel: a fórmula traz o
+nome do atributo, o período e o opcional exatamente como a função aceita
+(ex. `=ECONOMATICA(EcoRange(...);"Revenues";"IN FISCAL YEAR";"LATEST";;;
+"ORIGINAL CURRENCY";"THOUSANDS";"false";"true";;{"jtb.opcconscontr=3"})`).
+O "Select attribute" do Add-in só dá o nome do atributo, sem os parâmetros.
+Nunca adivinhar o texto de um opcional: a função ignora o que não conhece e
+devolve o padrão, sem erro.
 
 ### 1.7 Erros e valores ausentes
 
