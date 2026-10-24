@@ -178,7 +178,7 @@ backtests_fundamentalist_b3/
 │                                        # lê results/dados/*.js
 ├── cases/                              # fonte de cada estudo (o notebook é a fonte, nunca gerado por script)
 │   ├── A_aleatorio_universo/           # Estudo A — régua: seleção aleatória, universo inteiro
-│   │   ├── A_backtests.ipynb           # monta o config, roda o runner do motor e lê o resultado
+│   │   ├── A_backtests.ipynb           # monta o config, roda o runner (ou lê o resultado gravado) e o lê
 │   │   ├── config.yaml                 # parâmetros do estudo
 │   │   └── METODO.md                   # o método atual, escrito a partir do código (rótulo, universo, sinal,
 │   │                                    #   compra, venda, dividendos, custos, réguas, parâmetros, limitações)
@@ -250,6 +250,8 @@ backtests_fundamentalist_b3/
 │   │   │                                                  # → data/base_final/
 │   │   ├── _opcionais_economatica.py                      # texto do 12º argumento consolidado/individual das fórmulas
 │   │   ├── _zeros_estruturais_economatica.py              # troca por ausência o zero de item inexistente no plano de contas
+│   │   ├── _variantes_economatica.py                      # consolidado por linha; individual só no trimestre sem consolidado
+│   │   ├── _individual_economatica.py                     # executor da extração da variante individual (sonda, geração, consolidação)
 │   │   └── _calcular_excels_economatica.py                # automatiza o cálculo dos .xlsx no Excel (pywin32/pyautogui)
 │   │
 │   └── tests/                          # pytest: caracterização do núcleo, motor com dado sintético, interface e,
@@ -365,7 +367,8 @@ também o dado da interface (`results/dados/`) e o `interface.html`.
 O cálculo dos `.xlsx` no Excel pode ser feito por
 `_calcular_excels_economatica.py --pasta <pasta de .xlsx>`. O texto que pede o
 balanço individual (variante dos passos 6–8) é definido em
-`_opcionais_economatica.py`.
+`_opcionais_economatica.py`; a variante individual entra só no trimestre sem
+nenhum valor consolidado (`_variantes_economatica.py`).
 
 Todas as extrações leem `data/universo_investivel/universo_final.parquet` —
 o universo de extração, um superconjunto do universo investível.
