@@ -72,6 +72,26 @@ def _iguais(a, b) -> bool:
     return bool(np.array_equal(a, b))
 
 
+# o K (nº249/nº256) acrescentou ao motor de tese a contagem das vendas pela perda da aprovação: no H, no I e no J ela
+# é sempre zero; contra o HEAD de antes dela, a coluna e a chave só são aceitas se forem zero (nada mais muda)
+COLUNA_K = "vendas_quebrada_qualidade_periodo"
+CHAVE_K_OPERACIONAL = "vendas_quebrada_qualidade"
+
+
+def _sem_coluna_k(h: pd.DataFrame, ref: pd.DataFrame) -> pd.DataFrame:
+    if COLUNA_K in h.columns and COLUNA_K not in ref.columns:
+        assert (h[COLUNA_K] == 0).all(), "a contagem do K não é zero fora do K"
+        return h.drop(columns=COLUNA_K)
+    return h
+
+
+def _sem_chave_k(d: dict, ref: dict) -> dict:
+    if CHAVE_K_OPERACIONAL in d and CHAVE_K_OPERACIONAL not in ref:
+        assert d[CHAVE_K_OPERACIONAL] == 0, "a contagem do K não é zero fora do K"
+        return {k: v for k, v in d.items() if k != CHAVE_K_OPERACIONAL}
+    return d
+
+
 def _difs(a: pd.DataFrame, b: pd.DataFrame) -> list[str]:
     """As colunas em que dois quadros diferem, com o 1º índice da diferença — nunca o valor (R3)."""
     if list(a.columns) != list(b.columns):
@@ -1081,13 +1101,13 @@ def test_6_h_reproduz_bit_a_bit_o_codigo_de_antes_do_i(contextos_h, head, cen):
                                             custo=cu, aporte=ap)
             nome = f"{metodo}/{venda}"
             ia, ib = ra.ilustrativa, rb.ilustrativa
-            falhas += [f"{nome}: historico {d}" for d in _difs(ia.historico, ib.historico)]
+            falhas += [f"{nome}: historico {d}" for d in _difs(_sem_coluna_k(ia.historico, ib.historico), ib.historico)]
             falhas += [f"{nome}: quota {d}" for d in _difs(ra.quota, rb.quota)]
             falhas += [f"{nome}: valor {d}" for d in _difs(ra.valor, rb.valor)]
             for campo in ("holdings_por_periodo", "selecionados_por_periodo", "vendas", "compra_das_abertas"):
                 if getattr(ia, campo) != getattr(ib, campo):
                     falhas.append(f"{nome}: {campo}")
-            if not _dict_igual(ra.operacional, rb.operacional):
+            if not _dict_igual(_sem_chave_k(ra.operacional, rb.operacional), rb.operacional):
                 falhas.append(f"{nome}: operacional")
             if not _iguais(ra.cagr_sims, rb.cagr_sims):
                 falhas.append(f"{nome}: cagr_sims")
@@ -1126,7 +1146,7 @@ def test_6_filtro_de_compra_todo_verdadeiro_ou_none_e_o_h_do_head(contextos_h, h
         ref = trajetorias["HEAD"]
         for nome in ("None", "verdadeiro"):
             r = trajetorias[nome]
-            falhas += [f"{metodo}/{venda} {nome}: {d}" for d in _difs(r.historico, ref.historico)]
+            falhas += [f"{metodo}/{venda} {nome}: {d}" for d in _difs(_sem_coluna_k(r.historico, ref.historico), ref.historico)]
             for campo in ("holdings_por_periodo", "selecionados_por_periodo", "vendas"):
                 if getattr(r, campo) != getattr(ref, campo):
                     falhas.append(f"{metodo}/{venda} {nome}: {campo}")
