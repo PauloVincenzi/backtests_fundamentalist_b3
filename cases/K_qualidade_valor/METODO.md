@@ -2,8 +2,8 @@
 
 > O método do estudo, congelado na nº249 antes do código e de qualquer leitura de resultado do J e do K, a partir do
 > roteiro da nº201 (K: valor justo só entre as empresas aprovadas em qualidade), do I congelado (nº230, nº232) e do J
-> congelado (nº244, nº247). A implementação e o `config.yaml` seguirão este texto. Sem resultados; o histórico de cada
-> escolha está em `DECISOES.md` (seção 11). Muda junto com qualquer mudança de regra do estudo (nº196).
+> congelado (nº244, nº247). A implementação (`tese.decisor_k`, `estudo.py`) e o `config.yaml` seguem este texto.
+> Sem resultados; o histórico de cada escolha está em `DECISOES.md` (seção 11). Muda junto com qualquer mudança de regra do estudo (nº196).
 
 ## 1. Rótulo
 
@@ -57,7 +57,8 @@ aprovação. Nenhum parâmetro novo.
 
 - **Candidata**: no grupo elegível do K, com **P < V_cons,I** e margem sobre V_cons,I **≤ 90%** (P ≥ 0,1·V_cons,I).
 - **Alvo de compra**: as posições abertas que continuam candidatas, mais as novas candidatas em ordem de **maior
-  margem sobre V_cons,I** (empate pela ordem do ticker), até **N = 10** empresas; sem obrigação de completar N; sem
+  margem sobre V_cons,I** (empate pela ordem do ticker), até **N = 10** empresas na carteira (toda posição aberta
+  ocupa uma vaga, candidata ou não, como no I); sem obrigação de completar N; sem
   candidata, nada é comprado. Uma posição vendida na rodada não é recomprada na mesma rodada.
 - **Peso máximo** de 1/N do patrimônio (posições + caixa) na rodada (`portfolio.alocar_com_teto`); o que não couber
   fica no CDI.
@@ -70,7 +71,8 @@ aprovação. Nenhum parâmetro novo.
 
 Avaliada nas rodadas, sempre por inteiro, ao preço do mês; sem negócio no mês, a venda espera a próxima rodada
 (nº167). Nunca pelo ranking.
-- **Tese realizada**: k ≥ 2 no mês e **P ≥ V_base,I** do mês.
+- **Tese realizada**: k ≥ 2 no mês e **P ≥ V_base,I** do mês; é conferida antes da tese quebrada e, valendo, é o motivo
+  da venda.
 - **Tese quebrada**: (a) **k < 2** no mês; (b) **V_base,I do mês < V_cons,I da 1ª compra**; ou (c) **a empresa não
   está aprovada no QMJ no mês** (perdeu a aprovação; sem dado suficiente para avaliar também não é aprovada, como no
   J). Só depois de **12 meses** desde a 1ª compra (a regra do H e do I, nº234: recompra não reinicia o prazo; venda
@@ -119,7 +121,9 @@ aporte da grade (nº219). Fora do modelo: emolumentos, spread, impacto e custód
 
 Bootstrap estacionário studentizado e Romano-Wolf, dentro do cenário e global por aporte. Família **`qualidade_valor`**:
 o K contra a `CX_K` (pareado, com o p de aleatorização, como no I), o I principal, o J principal (a quota mediana das
-simulações), CDI, Ibovespa e `A_ref`. Com uma só estratégia, o p de Romano-Wolf da família coincide com o p bruto.
+simulações), CDI, Ibovespa e `A_ref`. A exportação grava `robustez_vs_cx`, `robustez_vs_i`, `robustez_vs_j`,
+`robustez_vs_cdi` e `robustez_vs_aleatorio` por aporte; o Ibovespa fica no notebook, como no I. Com uma só
+estratégia, o p de Romano-Wolf da família coincide com o p bruto.
 
 ### 8.4 Hipóteses (registradas antes de rodar, nº249)
 
@@ -139,10 +143,12 @@ critério: a fração dos 30 cenários com excesso > 0.
 ### 8.5 Métricas próprias
 
 As do I (`estudo.tabela_operacional`: fração em caixa, meses sem posição, posições médias, margem média na compra,
-giro, imposto, corretagem, vendas pela tese realizada e pela tese quebrada, permanência), mais as posições abertas que
-venderam pela perda da aprovação no QMJ (tese quebrada c) e as que perderam a aprovação dentro dos 12 meses (quantas e
-por quanto tempo). **Cobertura** sem retorno (`cobertura.csv`): por mês,
-empresas do universo, no grupo com confiança do I, aprovadas no QMJ, no grupo do K, candidatas do I, candidatas do K e
+giro, imposto, corretagem, vendas pela tese realizada e pela tese quebrada — esta com a (c) à parte,
+`vendas_quebrada_qualidade` —, permanência) e, em `aprovacao_k.csv` (`estudo.tabela_aprovacao_k`, na trajetória do K),
+as vendas pela perda da aprovação no QMJ (tese quebrada c; com (a) ou (b) no mesmo mês, o motivo registrado é a
+quebrada do I, e a venda conta só nela), as empresas que ficaram em carteira sem a aprovação (dentro dos 12 meses,
+esperando a rodada ou esperando negócio) e os posição-mês sem aprovação. **Cobertura** sem retorno
+(`cobertura.csv`, `estudo.cobertura_k`): por mês, empresas do universo, no grupo com confiança do I, aprovadas no QMJ, no grupo do K, candidatas do I, candidatas do K e
 candidatas do I sem QMJ avaliável.
 
 ## 9. Parâmetros e onde mudar
@@ -150,7 +156,7 @@ candidatas do I sem QMJ avaliável.
 Nenhum parâmetro próprio: os da qualidade ficam em `qualidade.py` (os do J), os do valor justo em `valor_justo.py` e
 no `config.yaml` (`minimo_metodos`, `limite_divergencia`, `limite_largura`: os do I), o prazo da tese quebrada em
 `tese.PERMANENCIA_QUEBRADA_MESES`; `periodo_inicio`, `periodo_fim`, `n`, `aporte_anual`, `seed_base`, `n_sims` no
-`config.yaml`, como no I.
+`config.yaml`, como no I; `referencia_i` (`com_confianca`) e `referencia_j` (`QMJ`) ligam as réguas do I e do J.
 
 ## 10. Limitações próprias do estudo
 
@@ -164,8 +170,8 @@ no `config.yaml` (`minimo_metodos`, `limite_divergencia`, `limite_largura`: os d
   ainda abaixo do valor justo.
 - **QMJ com composição que muda no tempo** (seção 10 do J) e **valor combinado que salta** quando o conjunto de
   métodos muda (seção 10 do I).
-- **Demonstrativos que começam tarde** em alguns tickers da base: a empresa fica fora do J, e portanto do K, até o 1º
-  exercício divulgado.
+- **Balanço individual no trimestre sem consolidado**: o valor justo e a qualidade usam o consolidado e, no trimestre
+  em que a empresa só publicou o individual, o individual inteiro (nº249–nº254).
 - Todas as do I e do J.
 
 ## 11. Decisões que definem o estudo
