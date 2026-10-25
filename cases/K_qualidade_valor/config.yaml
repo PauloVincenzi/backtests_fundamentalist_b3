@@ -1,0 +1,31 @@
+estudo: K
+nome: "Qualidade + valor (motor de tese)"
+tipo: qualidade_valor
+descricao: >
+  Fundamentalista sistemático (nº249): o valor justo combinado do I principal
+  (mediana dos métodos do núcleo do H aplicáveis, pelo menos 2, cada um com os
+  cenários em ordem; divergência D ≤ 3 e largura L ≤ 1) só entre as empresas
+  aprovadas no QMJ completo do J. Compra com P abaixo do valor conservador
+  (margem até 90%), pela maior margem, até N empresas, com peso máximo de 1/N;
+  caixa no CDI quando nada passa; vende quando P alcança o valor base ou quando a
+  tese quebra (menos de 2 métodos, valor base abaixo do conservador da compra ou
+  perda da aprovação no QMJ), esta só depois de 12 meses. Bancos e seguradoras
+  ficam fora (o J não os avalia). Réguas: o aleatório com a mesma regra de caixa
+  no mesmo grupo, o I principal, o J principal, o aleatório A, CDI e Ibovespa.
+periodo_inicio: "2001-01"   # a janela do H, do I e do J (nº249)
+periodo_fim: "2025-12"
+mecanismo_carteira: tese
+aliquota_ganho_capital: 0.15
+n: 10                     # máximo de empresas na carteira; peso máximo de 1/N por posição
+aporte_anual: 4000.0      # R$/ano do nome sem sufixo; a grade de aporte (nº219) roda também 12.000 (o principal), 36.000 e 60.000
+seed_base: 42
+n_sims: 500               # simulações das réguas aleatórias (a CX_K, o J principal e o A_ref); o K roda 1
+dedupe_empresa: antes     # 1 classe por empresa (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
+deslistagem: sucessao     # nº180
+minimo_metodos: 2         # os limites do I principal (nº230): k ≥ 2
+limite_divergencia: 3.0   # D = máximo ÷ mínimo dos V_base ≤ 3
+limite_largura: 1.0       # L = (V_otim,I − V_cons,I)/V_base,I ≤ 1
+referencia_i: com_confianca   # o I principal (venda no V_base), só no N padrão, régua da Hk2
+referencia_j: QMJ             # o J principal (QMJ, regra principal), só no N padrão, régua da Hk3
