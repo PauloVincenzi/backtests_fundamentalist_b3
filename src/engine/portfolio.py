@@ -1238,8 +1238,9 @@ def simular_carteira_tese(
     vendida por isso. Corretagem por ordem no cenário `corretagem` (nº190), no custo de aquisição e na venda.
 
     Colunas próprias em `historico`: `vendas_regra_periodo` (vendas do decisor executadas), `vendas_realizada_periodo`,
-    `vendas_quebrada_periodo`, `compras_novas_periodo`, `margem_compra_soma_periodo` e `fracao_investida_periodo` (o
-    investido ÷ o caixa disponível da rodada; 0 sem caixa), além das do rotativo; com `diagnosticos` na decisão (o I),
+    `vendas_quebrada_periodo` (com a (c) do K), `vendas_quebrada_qualidade_periodo` (só a (c), nº249),
+    `compras_novas_periodo`, `margem_compra_soma_periodo` e `fracao_investida_periodo` (o investido ÷ o caixa disponível
+    da rodada; 0 sem caixa), além das do rotativo; com `diagnosticos` na decisão (o I),
     `<nome>_compra_soma_periodo` de cada um, somado nas compras novas como a margem (0 no mês sem compra).
     """
     rng = np.random.default_rng(seed)
@@ -1324,7 +1325,7 @@ def simular_carteira_tese(
         corretagem_compras = 0.0
         ordens_sem_valor = 0
         valor_vendido_regra = 0.0
-        vendas_regra = vendas_realizada = vendas_quebrada = 0
+        vendas_regra = vendas_realizada = vendas_quebrada = vendas_quebrada_qualidade = 0
         compras_novas = 0
         margem_soma = 0.0
         diagnostico_soma: dict[str, float] = {}
@@ -1356,7 +1357,8 @@ def simular_carteira_tese(
                 negocios += 1
                 vendas_regra += 1
                 vendas_realizada += motivo == "realizada"
-                vendas_quebrada += motivo == "quebrada"
+                vendas_quebrada += motivo in ("quebrada", "quebrada_qualidade")   # a (c) do K também é tese quebrada
+                vendas_quebrada_qualidade += motivo == "quebrada_qualidade"
                 if guardar_holdings:
                     vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": valor_venda, "compra": compra_de(i),
                                    "motivo": motivo})
@@ -1428,7 +1430,8 @@ def simular_carteira_tese(
             "perda_delistagem_periodo": perda_delistagem, "vendas_bloqueadas_sem_negocio": bloqueadas,
             "valor_vendido_regra_periodo": valor_vendido_regra, "negocios_periodo": negocios,
             "vendas_regra_periodo": vendas_regra, "vendas_realizada_periodo": vendas_realizada,
-            "vendas_quebrada_periodo": vendas_quebrada, "compras_novas_periodo": compras_novas,
+            "vendas_quebrada_periodo": vendas_quebrada, "vendas_quebrada_qualidade_periodo": vendas_quebrada_qualidade,
+            "compras_novas_periodo": compras_novas,
             "margem_compra_soma_periodo": margem_soma, "fracao_investida_periodo": fracao_investida,
             "saida_migrada_periodo": float(saidas.valor[saidas.migrar].sum()), "saida_vendida_periodo": valor_saidas_vendidas,
             "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
