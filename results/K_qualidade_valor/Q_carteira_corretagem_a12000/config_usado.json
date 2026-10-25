@@ -1,0 +1,52 @@
+{
+  "estudo": "K",
+  "n": 10,
+  "aporte_anual": 12000.0,
+  "seed_base": 42,
+  "n_sims": 500,
+  "periodo_inicio": "2001-01",
+  "periodo_fim": "2025-12",
+  "frequencia": "Q",
+  "tratamento_dividendo": "carteira",
+  "unidade": "nominal",
+  "deslistagem": "sucessao",
+  "custo": "corretagem",
+  "mecanismo_carteira": "tese",
+  "aliquota_ganho_capital": 0.15,
+  "dedupe_empresa": "antes",
+  "histerese_liquidez": 1.5,
+  "remunerar_caixa_cdi": true,
+  "universo_filtro": null,
+  "versao_base_final": {
+    "sha256_12_base_final": "d1d14a6f1a3d",
+    "versao_universo": "58d161d190aa",
+    "gerado_em": "2026-10-24T07:51:53",
+    "n_linhas": 42960
+  },
+  "extra": {
+    "nome": "Qualidade + valor (motor de tese)",
+    "tipo": "qualidade_valor",
+    "minimo_metodos": 2,
+    "limite_divergencia": 3.0,
+    "limite_largura": 1.0,
+    "referencia_i": "com_confianca",
+    "referencia_j": "QMJ",
+    "variantes": [
+      "K",
+      "CX_K",
+      "I_COM_CONFIANCA",
+      "J_QMJ",
+      "A_ref"
+    ],
+    "n_sims_por_variante": {
+      "K": 1,
+      "CX_K": 500,
+      "I_COM_CONFIANCA": 1,
+      "J_QMJ": 500,
+      "A_ref": 500
+    }
+  },
+  "cenario": "Q_carteira_corretagem_a12000",
+  "aporte_por_rodada": 3000.0,
+  "gerado_em_utc": "2026-10-25T12:45:27.292212+00:00"
+}

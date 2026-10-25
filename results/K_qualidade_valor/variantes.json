@@ -1,0 +1,42 @@
+[
+  {
+    "chave": "K",
+    "rotulo": "K · QMJ aprovado × I com confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "qualidade_valor"
+  },
+  {
+    "chave": "CX_K",
+    "rotulo": "Caixa espelhado · K",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "I_COM_CONFIANCA",
+    "rotulo": "I · Com confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_i"
+  },
+  {
+    "chave": "J_QMJ",
+    "rotulo": "J · QMJ completo · vende ao perder a aprovação",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_j"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
