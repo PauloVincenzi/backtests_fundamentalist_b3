@@ -17,6 +17,8 @@ fica separada dos outros motores (`selection.py`):
   estratégia de qualidade; vende a que perde a aprovação, só depois de 12 meses; não olha preço.
 - `DecisorEspelhoPorSimulacao` — a `CX_` do J: o `DecisorEspelho` com a agenda da mesma simulação da estratégia (a
   semente chega pelo `iniciar_semente` do motor).
+- `decisor_k` — o decisor do Estudo K (nº249): o do I com a entrada restrita às aprovadas no QMJ e a perda da aprovação
+  como tese quebrada (c), com a mesma permanência mínima.
 """
 from __future__ import annotations
 
@@ -39,7 +41,9 @@ class DecisorTese:
 
     `filtro_compra` (opcional, [T, K] bool): fora dele a empresa não é candidata — não é comprada nem recebe caixa —,
     e a venda (tese realizada e quebrada) não muda. No I é o grupo elegível da variante (nº230); no H_ord, a ordem dos
-    cenários do método (nº232). None é o H, sem mudança. `diagnostico_compra` (opcional, nome -> [T, K]): o valor de
+    cenários do método (nº232). None é o H, sem mudança. `quebra_aprovacao` (opcional, [T, K] bool, o K, nº249): True
+    onde a empresa não está aprovada no mês — a tese quebrada (c), com o mesmo prazo das outras; vende com o motivo
+    `quebrada_qualidade` quando (a) e (b) não valem. `diagnostico_compra` (opcional, nome -> [T, K]): o valor de
     cada matriz na compra nova vai para a decisão da rodada (no I: métodos aplicáveis, divergência e largura).
     """
 
@@ -52,6 +56,7 @@ class DecisorTese:
     permanencia_quebrada: int = PERMANENCIA_QUEBRADA_MESES
     filtro_compra: np.ndarray | None = None
     diagnostico_compra: dict | None = None
+    quebra_aprovacao: np.ndarray | None = None
 
     def __post_init__(self):
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -91,6 +96,8 @@ class _EstadoTese:
             quebra_valor = bool(r.aplicavel[t, i] and r.v_base[t, i] < self.v_cons_compra.get(i, -np.inf))
             if quebra_matriz or quebra_valor:
                 vender.append((i, "quebrada"))
+            elif r.quebra_aprovacao is not None and bool(r.quebra_aprovacao[t, i]):
+                vender.append((i, "quebrada_qualidade"))   # o K (nº249): perdeu a aprovação no QMJ
         saem = {i for i, _ in vender if self._negocia(t, i)}
         ficam = [i for i in abertas if i not in saem]
         cand = r.candidata[t] & self.universo[t] & (preco_t > 0)
@@ -265,3 +272,21 @@ def decisor_combinado(vc, venda: str = "base", confianca: bool = True) -> Deciso
                        filtro_compra=vc.grupo(confianca),
                        diagnostico_compra={"metodos": vc.k.astype(float), "divergencia": vc.divergencia,
                                            "largura": vc.largura})
+
+
+def decisor_k(vc, aprovada) -> DecisorTese:
+    """
+    O decisor do K (nº249) sobre um `valor_justo.ValorCombinado` e a aprovação do QMJ completo do J ([T, K]): candidata
+    no grupo com confiança do I e aprovada no QMJ, com P < V_cons,I e margem ≤ 90%, pela maior margem; tese realizada
+    com k ≥ 2 e P ≥ V_base,I; tese quebrada com (a) k < 2, (b) V_base,I < o V_cons,I da 1ª compra ou (c) não aprovada
+    no QMJ no mês, só depois de 12 meses. A ordem, D e L valem só na entrada (o filtro de compra), como no I.
+    """
+    from .valor_justo import TETO_MARGEM
+
+    aprovada = np.asarray(aprovada, dtype=bool)
+    v = vc.valores
+    return DecisorTese(v_cons=v["conservador"], v_base=v["base"], v_venda=v["base"], aplicavel=vc.avaliavel,
+                       preco_sinal=vc.preco, teto_margem=TETO_MARGEM, filtro_compra=vc.grupo(True) & aprovada,
+                       diagnostico_compra={"metodos": vc.k.astype(float), "divergencia": vc.divergencia,
+                                           "largura": vc.largura},
+                       quebra_aprovacao=~aprovada)
