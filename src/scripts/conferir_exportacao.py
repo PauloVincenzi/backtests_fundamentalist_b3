@@ -7,10 +7,12 @@ O QUE CONFERE, para o estudo pedido:
     `equity_curve` e `auditoria_ilustrativa`, todos com o mesmo sha da base final — o da base final atual;
   - as tabelas do estudo (`resumo_cenarios`, `vitorias_blocos`, `robustez_vs_cdi` por aporte e as próprias de cada tipo:
     no H, `cobertura` e `comparacao_quant`; no I, `cobertura`, `comparacao_h` e `hipoteses`; no J, `cobertura`,
-    `composicao_qmj`, `comparacao_regras`, `hipoteses`, `subperiodos` e `robustez_vs_cx`);
+    `composicao_qmj`, `comparacao_regras`, `hipoteses`, `subperiodos` e `robustez_vs_cx`; no K, `cobertura`,
+    `aprovacao_k`, `hipoteses`, `robustez_vs_cx`, `robustez_vs_i`, `robustez_vs_j` e `operacional`);
   - `results/dados/<L>_<cenário>.js` nos 30 cenários e `<L>_estudo.js`, e a entrada do estudo no `indice.js` com os 30;
   - no I (nº230, nº232): a tabela das hipóteses com Hi1–Hi4, Hi1-ord e Hi2-ord nas duas janelas, e nenhum veredito de
-    critério "indisponível" (sinal de cenário ou variante faltando); no J (nº244), com Hj1–Hj4 e sem "indisponível";
+    critério "indisponível" (sinal de cenário ou variante faltando); no J (nº244), com Hj1–Hj4 e sem "indisponível"; no
+    K (nº249), com Hk1–Hk4 nas duas janelas, sem "indisponível" no critério e só "descritiva" na sub-janela;
   - nenhum arquivo do estudo (em `results/<pasta>/` e `results/dados/<L>_*`) com mais de 100 MB (o limite do GitHub);
   - com `--notebook`: o notebook do estudo executado, sem célula com erro.
 
@@ -34,6 +36,7 @@ from engine import config, data_io  # noqa: E402
 
 HIPOTESES_I = ("Hi1", "Hi1-ord", "Hi2a", "Hi2b", "Hi2", "Hi2a-ord", "Hi2b-ord", "Hi2-ord", "Hi3", "Hi4")
 HIPOTESES_J = ("Hj1", "Hj2", "Hj3", "Hj4")
+HIPOTESES_K = ("Hk1", "Hk2", "Hk3", "Hk4")
 OBSOLETAS_J = ("janela_propria.csv",)  # a leitura na própria janela da nº245, substituída por `subperiodos.csv` (nº247)
 LIMITE_ARQUIVO_MB = 100  # o limite de arquivo do GitHub
 
@@ -83,6 +86,9 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
     if tipo == "qualidade":
         tabelas += ["cobertura.csv", "composicao_qmj.csv", "comparacao_regras.csv", "hipoteses.csv", "subperiodos.csv",
                     "robustez_vs_cx.csv", "operacional.csv"]
+    if tipo == "qualidade_valor":  # K (nº249)
+        tabelas += ["cobertura.csv", "aprovacao_k.csv", "hipoteses.csv", "robustez_vs_cx.csv", "robustez_vs_i.csv",
+                    "robustez_vs_j.csv", "operacional.csv"]
     if so_cenarios:  # a fumaça roda só alguns aportes: as tabelas de robustez são as desses aportes (nº219)
         aportes = {config.aporte_do_cenario(config.como_cenario(c), cfg.aporte_anual) for c in so_cenarios}
         sufixos = ["" if a == cfg.aporte_anual else f"_a{int(a)}" for a in sorted(aportes)]
@@ -107,11 +113,12 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
     else:
         erros.append("falta results/dados/indice.js")
 
-    if tipo == "valor_justo_combinado" and (dir_res / "hipoteses.csv").exists():
+    if tipo in ("valor_justo_combinado", "qualidade_valor") and (dir_res / "hipoteses.csv").exists():
         h = pd.read_csv(dir_res / "hipoteses.csv")
+        esperadas = HIPOTESES_I if tipo == "valor_justo_combinado" else HIPOTESES_K
         for janela in ("2001–2025 (critério)", "2008–2025 (descritiva)"):
             presentes = set(h.loc[h["janela"] == janela, "hipotese"])
-            faltam = [x for x in HIPOTESES_I if x not in presentes]
+            faltam = [x for x in esperadas if x not in presentes]
             if faltam:
                 erros.append(f"hipoteses.csv sem {faltam} na janela {janela}")
         criterio = h[(h["janela"] == "2001–2025 (critério)") & (h["veredito"] == "indisponível")]
@@ -151,7 +158,7 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--estudo", required=True, help="letra do estudo (A..J)")
+    p.add_argument("--estudo", required=True, help="letra do estudo (A..K)")
     p.add_argument("--notebook", action="store_true", help="confere também o notebook executado do estudo")
     p.add_argument("--raiz", type=Path, help="a raiz de results/ (a de exportar_estudo.py --saida; padrão: o repositório)")
     p.add_argument("--cenarios", nargs="+", help="só estes cenários (fumaça; padrão: os 30 da grade)")
