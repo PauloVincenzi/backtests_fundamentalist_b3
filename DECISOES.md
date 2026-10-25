@@ -20266,3 +20266,111 @@ reprodução da nº230), 5,8 min — inclusive os testes point-in-time das nº23
 - **A, B e C** ficam com a exportação de antes (não usam demonstrativos nas decisões, nº254). **J e K**: na próxima
   execução, depois da implementação do K.
 - Nenhum resultado foi lido nesta entrada (D5 da nº249).
+
+### Decisão nº256 — Estudo K implementado (nº249): decisões de implementação, verificação (T, V1, V2, V3), fumaça e o bloco da noite (sem exportar)
+
+A especificação congelada na nº249 (`cases/K_qualidade_valor/METODO.md`) foi implementada sem mudar regra, parâmetro,
+réguas nem hipótese. A exportação completa não rodou; `results/` não foi tocado (a fumaça e a medição de tempo gravaram
+em `%TEMP%`, nº194).
+
+**Transparência**: numa conferência de estrutura (cenário principal, 20 simulações, sem a grade completa, fora de
+`results/`), o script imprimiu, sem querer, a coluna de veredito da tabela de hipóteses do K. Não é resultado válido
+(1 cenário, 20 simulações) e nada dele foi usado; daí em diante as conferências imprimiram só a estrutura, e os
+subagentes tinham a proibição de imprimir ou afirmar número ou veredito.
+
+**O que mudou no código**:
+- `tese.py`: o `DecisorTese` ganha `quebra_aprovacao` ([T, K], True onde a empresa não está aprovada no mês): a tese
+  quebrada (c), avaliada depois de (a) e (b) e com o mesmo prazo de 12 meses, com o motivo `quebrada_qualidade`;
+  `decisor_k(vc, aprovada)` = o `decisor_combinado` do I com o filtro de compra `grupo(True) & aprovada` e a (c).
+- `portfolio.py`: o motor de tese conta a (c) dentro de `vendas_quebrada_periodo` e à parte em
+  `vendas_quebrada_qualidade_periodo` (coluna nova, zero em H, I e J).
+- `estudo.py`: `variante_k`, `grupo_k`, `variante_espelho_k` (a CX do I com o grupo do K e a agenda do K),
+  `variante_j_referencia` (o J principal só no N padrão, sem guardar agendas: `Variante.guarda_agenda`), o tipo
+  `qualidade_valor` em `variantes_do_estudo` (com a trava das réguas congeladas), as referências "I principal" e
+  "J principal" na `tabela_robustez` (só o K testado, sem aleatorização), `cobertura_k`, `tabela_aprovacao_k`,
+  `tabela_hipoteses_k` (Hk1–Hk4, robustez = fração dos 30 cenários com excesso > 0, contando cada cenário uma vez; a
+  sub-janela 2008–2025 descritiva) e o ramo do K na exportação (`cobertura.csv`, `aprovacao_k.csv`, `hipoteses.csv`,
+  `robustez_vs_cx`, `robustez_vs_i` e `robustez_vs_j` por aporte); `vendas_quebrada_qualidade` no operacional.
+- `conferir_exportacao.py`: o tipo do K (as tabelas e Hk1–Hk4 nas duas janelas).
+- `cases/K_qualidade_valor/config.yaml` e `K_backtests.ipynb` (markdown afirmativo; o notebook lê o resultado gravado,
+  nº249 D4).
+- `METODO.md` do K: o cabeçalho (implementação), 4 (toda posição aberta ocupa uma vaga, como no I), 5 (a tese realizada
+  antes da quebrada), 8.3 (os arquivos de robustez), 8.5 (as saídas e a precedência do motivo da (c)), 9 (as chaves das
+  réguas); METODO do J e do K, seção 10: a limitação "demonstrativos que começam tarde" vira "balanço individual no
+  trimestre sem consolidado" (o D2, nº249–nº254). Nenhuma regra muda.
+
+**Decisões de implementação** (R1):
+1. **Motivo da venda**: realizada > quebrada (a)/(b) > quebrada (c); a (c) conta à parte só quando é o único gatilho.
+2. **Vagas**: toda posição aberta ocupa uma das N vagas, candidata ou não (o `DecisorTese` do I).
+3. **A régua do J dentro do K** não guarda as 500 agendas por cenário (nenhuma CX as lê); as decisões são as do J
+   principal sozinho, bit a bit (V3).
+4. **As réguas são fixas** (o I com confiança e o J no QMJ): outro valor no config é erro.
+5. **A (c) "sem dado suficiente"**: a aprovação do J já é falsa quando o QMJ não é avaliável ("na dúvida, não aprova").
+
+**Verificação**:
+- Testes de implementação (`test_estudo_k.py`, 9): entrada no grupo, a (c) só depois de 12 meses (e a posição sem
+  caixa antes), a precedência, o decisor do I sem a (c), a contagem no motor, as variantes, a estrutura com dado, a
+  neutralidade da mudança do motor e a robustez das Hk contando 30 cenários.
+- **T** (`test_estudo_k_spec.py`, subagente, só a partir do METODO): 33 testes (28 sintéticos, 5 com dado), todos
+  passam; nenhuma divergência (4 falhas iniciais eram do próprio teste e foram corrigidas sem afrouxar o METODO).
+- **V1** (revisão contra o METODO, subagente): nenhuma divergência alta ou média. Achados baixos e correções:
+
+| Achado | Gravidade | Correção |
+|---|---|---|
+| A1: METODO do J e do K alterados sem entrada | baixa | esta entrada |
+| A2: a precedência do motivo da (c) só na docstring | baixa | METODO 8.5 |
+| A3: a robustez contra o I e o J só no `hipoteses.csv` | baixa | `robustez_vs_i` e `robustez_vs_j` por aporte; METODO 8.3 |
+| A4: `vendas_quebrada_qualidade` ausente (NaN) sem nenhuma venda (c) | baixa | sempre gravada (0) |
+| A5: as chaves das réguas fixas no código | baixa | trava no `variantes_do_estudo` (decisão 4) |
+| A6: testes faltando (robustez de 30, neutralidade, prazo) | baixa | 2 testes; o prazo pelo T |
+| A7: a docstring da perda da aprovação | observação | corrigida |
+| A8: a interface sem as hipóteses do K (o J também não) | observação | sem mudança |
+| A9: o help "(A..J)" | observação | "(A..K)" |
+| A10: a coluna nova em H, I e J e o hash do motor (os caches da nº255 deixam de valer) | observação | os notebooks re-simulam se rodados; os números não mudam |
+| A11: a CX_K com posições diferentes do K em 7 meses (vendas sem negócio, fim de série) | observação | herdado da CX do I |
+
+- **V2** (reimplementação independente, subagente): 0 divergência — 240 mil células do grupo (K e grupo com confiança
+  do I), as 7 colunas × 300 meses da cobertura, e as trajetórias Q e M (71 + 91 compras novas, 60 + 78 vendas pelos 3
+  motivos, 135 + 489 posição-rodada sem caixa); 24 casos (2008, 2015, 2020, 2024; perda da aprovação dentro e depois
+  dos 12 meses), todos iguais.
+- **V3** (`test_vieses_k.py`, subagente, reaproveitando as perturbações do J e do I): 13 testes, todos passam (164 s):
+  dado do futuro em 2018-12, 2024-03 e 2002-12 (valor combinado, aprovação, grupo, decisor, cobertura e as decisões do
+  K, da CX_K, do I e do J bit a bit até t; o futuro muda); a CX_K uniforme no grupo e com a agenda do K; nenhuma compra
+  fora do grupo nem sem aprovação; a (c) só depois de 12 meses; o J dentro do K igual ao J sozinho. Mutações (a
+  aprovação do mês seguinte; prazo de 3 meses) são pegas.
+- **Suítes**: rápida 429 + os novos; inteira: 894 passam + 6 falhas esperadas dos testes do I que comparam o motor com o
+  HEAD (a coluna e a chave novas, zero) — o teste passa a aceitar só elas e só quando zero; reconferidos, 900 passam e
+  1 é pulado (a reprodução da nº230).
+
+**Fumaça** (saída em `%TEMP%`): `exportar_estudo.py --estudo K --cenarios Q_carteira_corretagem_a12000 --n-sims 24
+--n-sims-grade 2` 67 s; `conferir_exportacao.py --estudo K --raiz ... --cenarios ...`: exportação completa e consistente
+(as tabelas do K presentes, sem olhar número). **Tempo** com 500 simulações e a grade de N, `B3_PROCESSOS=6`:
+`Q_carteira_corretagem_a12000` 135 s, `M_carteira_corretagem_a12000` 138 s (com ~60 s de contexto cada) → a exportação
+completa do K ≈ 45–55 min. O bloco da noite (exportação do J e do K, auditoria, suíte inteira, notebooks do J e do K,
+checagens, nenhum arquivo > 100 MB) passou na fumaça (K em 1 cenário, suíte rápida, nbconvert de teste, checagem).
+Estimativa da noite: J ≈ 6 h (365 min na nº248), K ≈ 50 min, auditoria < 1 min, suíte inteira ≈ 16 min, notebooks do J
+e do K ≈ 10 min (leem o cache), checagens < 1 min — **≈ 7,3 h**.
+
+Pendente: rodar o bloco; depois, as leituras (D5 da nº249): o J inteiro, a releitura de D a I (exportação da nº255) e o K.
+
+### Decisão nº257 — Execução de 25/10/2026: exportação do J e do K (só fatos)
+
+- **Log**: `logs/export_JK_2026-10-25_0104.log` (fora do git), `B3_PROCESSOS = 6`, base `d1d14a6f1a3d` (nº255). Início
+  01:04:10. Exportação do J (reexportação na base corrigida, com o motor do K) **193,8 min**, cache
+  `data/cache/resultados/J.pkl` (chave `89953d809d7ed34b8e91`); exportação do K **24,3 min**, cache `K.pkl` (chave
+  `1d4397c73fe5f237fb74`); auditoria da simulação OK (0,4 min). A estimativa da nº256 (J ≈ 6 h, K ≈ 50 min) ficou
+  acima do real.
+- **A suíte inteira falhou** (2 falhas em `test_estudo_i.py`, 45 erros em `test_vieses_i.py`, `FileNotFoundError` de
+  `cases/I_valor_justo_combinado/config.yaml`) e o bloco parou antes dos notebooks e das checagens. Causa: a pasta
+  `cases/I_valor_justo_combinado/` tinha sido apagada à mão (Lixeira do Windows, 24/10 às 21:10, entre a fumaça do bloco
+  e o início da noite; nenhum comando da sessão nem dos subagentes a apagou). Não é defeito de código: a pasta foi
+  restaurada do git (notebook e METODO idênticos byte a byte à cópia da Lixeira; o `config.yaml` só difere no fim de
+  linha) e nenhum teste novo entra.
+- **Retomada** (sem reexportar; `logs/resto_JK_2026-10-25_0939.log`): suíte inteira 930 passam e 1 é pulado (a
+  reprodução da nº230), 7,2 min; notebooks do J (4,6 min) e do K (1,4 min) com saída, lendo o cache, sem erro;
+  `conferir_exportacao.py --estudo J --notebook` e `--estudo K --notebook`: exportação completa e consistente (30
+  cenários, o sha da base em todos, `results/dados` e índice, notebook executado); nenhum arquivo em `results/` acima de
+  100 MB (`results/J_qualidade` 94 MB, `results/K_qualidade_valor` 27 MB, `results/dados` 597 MB no total).
+- Nenhum resultado foi aberto (R2 do prompt do K): só códigos de saída e as linhas de estado das checagens.
+
+Pendente: as leituras (D5 da nº249) — o J inteiro (Hj1–Hj4), a releitura de D a I (exportação da nº255) e o K (Hk1–Hk4).
