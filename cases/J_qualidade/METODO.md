@@ -267,8 +267,9 @@ o EM Score de 5,65, a tolerância de emissão de 10⁻⁴, 1 prejuízo em 5) fic
 - **F-score sem aprovada** por meses seguidos no começo da janela (a regra é 7 de 7): a estratégia fica no CDI.
 - **QMJ sem a rentabilidade**: a regra de pelo menos 1 componente admite o QMJ só com o payout, ou com a segurança
   (só o β) e o payout, na empresa sem os campos da rentabilidade e do EM Score — poucas dezenas de empresa-mês.
-- **Demonstrativos que começam tarde** em alguns tickers da base (o 1º exercício de dezembro anos depois da entrada no
-  universo): até o 1º exercício divulgado, a empresa não é avaliável em nenhuma estratégia.
+- **Balanço individual no trimestre sem consolidado**: a base usa o consolidado e, no trimestre em que a empresa só
+  publicou o individual, o individual inteiro (valores e data de divulgação do mesmo balanço; nº249–nº254). A
+  empresa sem nenhum exercício divulgado não é avaliável em nenhuma estratégia.
 - **Poucas avaliáveis no começo**: em 2001–2004 o universo tem ~30–40 empresas não financeiras, e cada estratégia
   avalia uma parte delas; a estratégia fica no CDI quando nenhuma é aprovada.
 - **Sem limite de idade do exercício t**, como no H: algumas dezenas de empresa-mês avaliáveis têm o exercício t de 4
