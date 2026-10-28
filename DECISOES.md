@@ -20374,3 +20374,395 @@ Pendente: rodar o bloco; depois, as leituras (D5 da nº249): o J inteiro, a rele
 - Nenhum resultado foi aberto (R2 do prompt do K): só códigos de saída e as linhas de estado das checagens.
 
 Pendente: as leituras (D5 da nº249) — o J inteiro (Hj1–Hj4), a releitura de D a I (exportação da nº255) e o K (Hk1–Hk4).
+
+## Sessão 33 (27/10/2026) — as leituras do D5 da nº249: o J, a releitura de D a I e o K
+
+**Prompt do usuário (resumo)**: fazer as leituras adiadas pela nº249 (D5) — o J inteiro (Hj1–Hj4), a releitura de D a I
+sobre a exportação da nº255 e o K (Hk1–Hk4) —, só leitura (nada re-simulado, nenhum código ou regra muda). Regras: L1
+o critério exatamente como registrado, citado e copiado antes do número; L2 só as categorias registradas para cada
+hipótese (positivo sem significância, onde o critério pede p < 5%, é refutada); L3 nenhuma hipótese nova, o que
+parecer interessante vai para "Propostas futuras", sem efeito sobre o congelado; L4 as descritivas pré-registradas
+sem teste e sem veredito; L5 conferir que cada tabela vem da exportação vigente, e parar se não. Etapa 4: um
+subagente que não viu as Etapas 1–3 refaz os vereditos a partir dos CSV.
+
+**L5 (conferido antes de ler)**: em `results/D_…` a `results/K_…`, os 30 `config_usado.json` de cada estudo têm o sha
+`d1d14a6f1a3d` (a base corrigida da nº254) e a janela do config; D a I foram gerados em 24/10/2026 entre 12:30 e 16:01
+(a execução da nº255), J e K em 25/10/2026 (a da nº257, regravados pelos notebooks com o cache). A, B e C seguem com a
+exportação da nº228 (sha `d42b6fb45bf6`), como a nº255 decidiu: só entram na H1 da nº219 e na tabela-síntese.
+
+### Decisão nº258 — Leitura formal das hipóteses do J (Hj1–Hj4), pelo critério das nº244 e nº247
+
+Cenário principal `Q_carteira_corretagem_a12000`, N = 10, janela 2001-01 a 2025-12 (nº247, D1), regra principal (venda
+ao perder a aprovação, depois de 12 meses); números de `hipoteses.csv`, `robustez_vs_*_a12000.csv`,
+`resumo_cenarios.csv`, `subperiodos.csv` e `composicao_qmj.csv` de `results/J_qualidade/`. O excesso é o anualizado
+(log) do bootstrap estacionário (nº192); o p é o de Romano-Wolf no cenário, na família indicada.
+
+**Critério** (nº244, copiado; a nº247, D9 e D11, mantém as quatro na janela 2001–2025, "com a nota de que o QMJ muda
+de composição no tempo"):
+- "**Hj1** (do usuário) — o QMJ completo supera a sua `CX` e o CDI (excesso > 0, p de Romano-Wolf < 5% unicaudal na
+  família `qualidade`; confirmada se as duas, parcial se uma, refutada se nenhuma)";
+- "**Hj2** — o mesmo para o F-score";
+- "**Hj3** — o CAGR do QMJ completo > a mediana dos CAGR dos 4 componentes (estimativa pontual; robustez: a fração dos
+  30 cenários)";
+- "**Hj4** — na regra "nunca vende", o QMJ completo e o F-score superam o `A_ref` (excesso > 0, p de Romano-Wolf < 5%
+  na família `nunca_vende`; confirmada se os dois, parcial se um, refutada se nenhum)".
+
+**Números e vereditos**:
+- **Hj1**:
+  - QMJ sobre a `CX_QMJ`: +2,30 pp, p 0,181 (global 0,303; bruto 0,058), IC95 [−0,59%; +4,77%] — não vale;
+  - QMJ sobre o CDI: −0,70 pp, p 0,694, IC95 [−8,62%; +6,88%] — não vale.
+  - **Refutada**.
+- **Hj2**:
+  - F-score sobre a `CX_FSCORE`: +2,95 pp, p 0,185 (global 0,360; bruto 0,067), IC95 [−0,97%; +6,84%] — não vale;
+  - F-score sobre o CDI: −0,19 pp, p 0,694, IC95 [−9,18%; +6,68%] — não vale.
+  - **Refutada**.
+- **Hj3**: CAGR do QMJ completo 10,63%, contra a mediana dos 4 componentes de 10,35% (rentabilidade 7,76%,
+  crescimento 9,35%, segurança 11,34%, payout 12,95%): +0,28 pp. **Confirmada** (estimativa pontual, sem teste); vale em
+  25 dos 30 cenários.
+- **Hj4**:
+  - QMJ nunca vende sobre o `A_ref`: +0,67 pp, p 0,407 (bruto 0,170), IC95 [−0,71%; +2,19%] — não vale;
+  - F-score nunca vende sobre o `A_ref`: −0,07 pp, p 0,678, IC95 [−6,70%; +7,84%] — não vale.
+  - **Refutada**.
+
+A robustez nos 30 cenários foi registrada só para a Hj3; nas outras ela não é reportada como parte da leitura.
+
+**Leituras descritivas pré-registradas** (sem teste, sem veredito):
+- **J_principal − J_nunca** (diferença de CAGR, nº244): QMJ −0,44 pp (10,63% × 11,07%); F-score +0,95 (11,20% × 10,25%);
+  rentabilidade −2,49; crescimento −2,13; segurança +0,52; payout −0,18.
+- **O J ao lado das réguas e das referências do H e do I rodadas dentro dele** (CAGR no principal): QMJ 10,63%, F-score
+  11,20%; `CX_QMJ` 8,11%, `CX_FSCORE` 7,96%; `A_ref` 10,33%; CDI investível 11,41%; Ibovespa 9,42%; H (V_base): LR 9,62%,
+  Gordon 10,89%, DCF 16,97%; I com confiança 12,87%. Drawdown máximo: QMJ 45,5%, F-score 50,0%, `A_ref` 46,7%, I 55,6%.
+- **Subperíodos ao lado da composição do QMJ** (nº247, D10; CAGR no principal; a base de cada subperíodo é o fim do
+  anterior, a do 1º é 2001-03):
+
+| | 2001–04 | 2005–08 | 2009–15 | 2016–25 |
+|---|---|---|---|---|
+| QMJ | 23,82% | 6,83% | 3,49% | 12,69% |
+| `CX_QMJ` | 17,24% | 4,80% | −0,29% | 12,38% |
+| F-score | 21,11% | 8,85% | 2,38% | 15,09% |
+| `CX_FSCORE` | 18,05% | 2,15% | 6,02% | 8,11% |
+| `A_ref` | 21,61% | 4,13% | 2,92% | 14,28% |
+| CDI | 18,02% | 13,96% | 9,91% | 9,07% |
+| Ibovespa | 15,49% | 7,81% | 1,50% | 13,69% |
+| QMJ avaliáveis / aprovadas por mês | 36,4 / 26,3 | 80,6 / 63,8 | 118,5 / 82,4 | 158,2 / 110,3 |
+| QMJ com 4 / 3 / 2 componentes | 24,9 / 11,3 / 0,2 | 51,2 / 25,3 / 3,9 | 75,4 / 41,8 / 1,2 | 115,8 / 42,0 / 0,3 |
+| F-score avaliáveis / aprovadas | 34,9 / 1,3 | 67,4 / 8,9 | 113,0 / 6,2 | 156,4 / 16,3 |
+| F-score com 7 / 8 / 9 sinais | 34,9 / 0 / 0 | 25,5 / 4,2 / 37,7 | 0,5 / 3,3 / 109,3 | 0,1 / 8,8 / 147,6 |
+
+  Com 3 componentes, o que falta é sempre o crescimento (R+S+P); a composição é a medida na nº247 sobre a base
+  corrigida.
+
+**Tabela-resumo**:
+
+| Hipótese | Critério (nº244) | Número | Veredito |
+|---|---|---|---|
+| Hj1 | QMJ > `CX` e > CDI, p RW < 5% (família `qualidade`) | +2,30 pp (p 0,181); −0,70 pp (p 0,694) | **Refutada** |
+| Hj2 | o mesmo para o F-score | +2,95 pp (p 0,185); −0,19 pp (p 0,694) | **Refutada** |
+| Hj3 | CAGR do QMJ > mediana dos 4 componentes (pontual) | 10,63% × 10,35%; 25 de 30 cenários | **Confirmada** |
+| Hj4 | QMJ e F-score nunca vende > `A_ref`, p RW < 5% (família `nunca_vende`) | +0,67 pp (p 0,407); −0,07 pp (p 0,678) | **Refutada** |
+
+**Verificação independente** (Etapa 4; nº261): o subagente, sem ver esta leitura, refez as quatro a partir de `robustez_vs_*_a12000.csv` e `resumo_cenarios.csv`, sem abrir o `hipoteses.csv`: os mesmos números e vereditos.
+
+### Decisão nº259 — Releitura das hipóteses de D a I sobre a exportação da nº255 (pelo critério das nº170, nº219, nº220, nº224, nº230 e nº232)
+
+As hipóteses lidas na nº236 (D–H) e na nº238 (I), relidas na base corrigida (`d1d14a6f1a3d`), com o mesmo critério e
+as mesmas convenções de leitura da nº236 (a nº170 nos 6 cenários brutos de R$ 4.000; "significativo" = p de
+Romano-Wolf da família no cenário < 5%, unicaudal; confirmada se vale em todos os itens e cenários do critério,
+parcial se vale em parte, refutada se em nenhum; sem critério numérico = "sem critério"; na H1, CDI e Ibovespa não são
+variantes). A, B e C não foram reexportados (nº255) e não são relidos.
+
+**Como a mudança é atribuída.** Há três exportações commitadas: **v0** (nº228 para D–H, sha `d42b6fb45bf6`, e a nº235
+para o I — a lida nas nº236 e nº238), **v1** (nº246, sha `0463d5356819`: o código da nº235 — data de decisão e
+quantidade — e a data de decisão no último pregão na base e nas premissas, nº239) e **v2** (nº255, sha `d1d14a6f1a3d`:
+o balanço individual no trimestre sem consolidado, nº254). O mesmo script de leitura, aplicado à v0, reproduz os
+números das nº236 e nº238 em todos os itens (a conferência do método); aplicado à v1 e à v2, separa o efeito das
+nº235/nº239 do da nº254. Nada foi re-simulado: as tabelas antigas vêm do git (`git archive` de `6decb53^` e
+`947608d^`).
+
+**Critério original** (copiado) e leitura:
+
+nº170 (teste comum: "excesso de CAGR sobre o aleatório A na mesma janela e cenário"; o Bonferroni deu lugar ao
+Romano-Wolf na nº192):
+- **D1** — "o timing não bate o A de forma significativa": p RW de 0,736 a 0,946 (antes 0,71 a 0,95). Confirmada →
+  **Confirmada**.
+- **D2** — "a espera em caixa (CDI) pode deixar D ligeiramente acima do A, sem significância": D − A de −0,21 a
+  −1,38 pp, negativo nos 6 (antes −0,18 a −1,22). Refutada → **Refutada**.
+- **E1** — "DY e P/VPA acima do A e significativos": acima nos 6 cada (DY +0,14 a +1,64 pp; P/VPA +0,79 a +2,04),
+  nenhum significante (p RW ≥ 0,494). Parcial → **Refutada**, pela regra L2 desta leitura ("positivo sem
+  significância, onde o critério exige p < 5%, é refutada"): o critério exige significância, e a nº236 tinha contado o
+  "acima" sem significância como parte. A mudança é da regra de leitura, não do dado: na v0 a E1 também seria refutada
+  pela L2.
+- **E2** — "P/L acima, não significativo": +0,58 a +1,59 pp, p RW de 0,456 a 0,756. Confirmada → **Confirmada**.
+- **E3** — "EV/EBITDA e EV/Receita acima do A": EV/EBITDA abaixo nos 6 (−0,83 a −0,32 pp; antes acima em 4 de 6,
+  −0,16 a +0,37); EV/Receita abaixo nos 6 (−1,60 a −1,16). Parcial (4 de 12) → **Refutada (0 de 12)**.
+- **E4** — "FCF Yield e PEG fracos": FCF Yield abaixo do A em 4 de 6 (−3,31 a +1,74 pp; antes abaixo nos 6); PEG acima
+  nos 6 (+0,05 a +0,59), sem significância. Parcial → **Parcial** (FCF fraco em 4 de 6; PEG não).
+- **E5** — "Lucro Residual sem expectativa firme": acima do A nos 6 (+0,98 a +1,90 pp), p RW ≥ 0,521. Sem critério →
+  **sem critério**.
+- **F1** — "a rotação com 15% de imposto rende menos que o E na mesma métrica na maioria das métricas": F < E em 5, 5,
+  4, 8, 5 e 4 das 8 (Q_nenhum, Q_acao, Q_carteira, M_nenhum, M_acao, M_carteira); maioria em 4 dos 6. Parcial →
+  **Parcial**.
+- **F2** — "a exceção possível é DY": F − E no DY de −3,55, −0,81, +0,44, −1,74, +1,19 e +3,03 pp (iguais às da v0: o DY
+  não usa demonstrativo). Sem critério → **sem critério**.
+
+nº219:
+- **H1** — "A perda da corretagem (CAGR bruto − CAGR com corretagem) cai à medida que o aporte sobe, em todos os
+  estudos e em todas as variantes (monotonicidade nos 4 aportes), e é maior no mensal que no trimestral e maior no F (e
+  no G) que no E, pelo número de ordens": cai, estrita, em 594 de 594; mensal > trimestral em 1.188 de 1.188; F > E em
+  180 de 192 e G > E em 177 de 192 (as mesmas contagens da v0, com valores diferentes). Parcial → **Parcial**.
+- **H2** — "No bruto, o aporte não muda a rentabilidade": 594 de 594. Confirmada → **Confirmada**.
+- **H3** — "O CDI e o Ibovespa investíveis ficam abaixo dos índices…": lida no A, que não foi reexportado; os números
+  da nº236 valem. Parcial → **Parcial** (sem releitura).
+
+nº220:
+- **G1** — "O G gira menos que o F na mesma métrica, cenário e aporte (giro anual e ordens menores), paga menos imposto
+  e menos corretagem em R$ e tem prazo médio de permanência maior e número médio de posições ≥ N — em todas as 8
+  métricas e todos os cenários": giro menor em 240 de 240; ordens e corretagem menores em 192 de 192; permanência maior
+  em 240; imposto menor em 153 (64%; antes 138); posições médias ≥ 10 em 210 (88%). Parcial → **Parcial**.
+- **G2** — "No bruto, o sinal esperado é negativo ou nulo na maioria das métricas … No corretagem, G − F sobe em
+  relação ao bruto em todas as métricas …, e mais nos aportes pequenos":
+  - bruto (`Q_carteira`): negativo em 3 de 8 (P/L −0,99 pp, EV/EBITDA −2,45, PEG −0,50), positivo em 5 (até +4,72 no
+    EV/Receita); p RW ≥ 0,30. Refutada no sinal pontual → **Refutada no sinal pontual**, sem significância;
+  - corretagem: sobe em 8 de 8 nos 4 aportes; aumento médio de +0,31, +0,17, +0,09 e +0,07 pp (R$ 4.000 a 60.000).
+    Confirmada → **Confirmada**.
+- **G3** — "G − ROT_ref(regra do G) positivo e significativo nas métricas que já batiam a rotação sorteada no F (P/L e
+  PEG em todos os cenários; EV/EBITDA e DY em parte); não significativo em P/VPA, EV/Receita, Lucro Residual e FCF
+  Yield": positivo e significativo em P/L em 10 dos 30 (antes 2), PEG em 0, DY em 6 (antes 5), EV/EBITDA em 0; P/VPA,
+  EV/Receita, Lucro Residual e FCF Yield em 0 cada. Parcial → **Parcial**.
+- **G4** — "Em 1997–2000, G e E quase coincidem (quase não há venda)": meses com venda por regra (Q_carteira) de 3 a 10
+  por métrica (FCF Yield 0); G − E no CAGR de 1997-03 a 2000-12 de −6,48 a +23,51 pp; só o FCF Yield coincide.
+  Refutada → **Refutada**.
+
+nº224 (cenário principal, janela do H):
+- **Hh1** — "a mediana dos CAGR dos 3 métodos do núcleo (venda no V_base) é maior que a média dos CAGR das 8 métricas do
+  E, e também do F e do G … Confirma: maior que os três. Refuta: menor que os três": 10,89% contra 12,32% (E), 13,35% (F)
+  e 13,55% (G); robustez 19, 15 e 14 de 30. Refutada → **Refutada**.
+- **Hh2** — "excesso anualizado > 0 sobre os dois [a `CX_ref` e o CDI], com p de Romano-Wolf < 5% (unilateral) na
+  família principal. Confirma: os 3 métodos contra as 2 réguas. Refuta: nenhum":
+  - DCF contra a `CX`: +6,27 pp, p RW 0,030 (global 0,044; aleatorização 0,014) — vale;
+  - DCF contra o CDI: +4,88 pp, p RW 0,272 — não;
+  - LR: +0,04 pp (p 0,727) contra a `CX` e −1,62 (p 0,762) contra o CDI; Gordon: −0,59 (p 0,730) e −0,47 (p 0,762).
+  - Parcial (1 de 6) → **Parcial (1 de 6)**.
+- **Hh3** — "o drawdown máximo de cada método do núcleo é menor que a mediana dos drawdowns máximos das 8 métricas do
+  E, e também do F e do G … Confirma: os 3 métodos contra os três estudos. Refuta: nenhum": Gordon 28,9% abaixo dos três
+  (E 50,6%, F 66,2%, G 58,7%); DCF 54,2% abaixo do F e do G e **acima do E** (antes 53,2% contra 57,2%); LR 83,9% acima
+  dos três. Parcial (2 de 3 métodos) → **Parcial** (5 de 9 pares: 1 método contra os três, 1 contra dois).
+- **Efeito da nº231** (descritivo, sem veredito; a medida da nº238, H × H_ord dentro do I, cenário principal): LR 9,62% →
+  12,67% de CAGR e 83,9% → 59,4% de drawdown; DCF 16,97% → 16,47% e 54,2% → 50,5%; Gordon igual (10,89%, 28,9%; não
+  inverte). A fração das compras invertidas (73% das aberturas do LR na nº231) não é refeita aqui: ela foi medida
+  re-simulando com registradores, e esta leitura não re-simula.
+
+nº230 e nº232 (I; cenário principal, com confiança, venda no V_base; "H" = o núcleo do H rodado dentro do I):
+- **Hi1** — "o CAGR do principal > a mediana dos CAGR de LR, Gordon e DCF do H, com a mesma venda (V_base) e o mesmo
+  cenário. Confirmada se maior; refutada se menor ou igual": 12,87% contra 10,89% (LR 9,62%, Gordon 10,89%, DCF 16,97%).
+  Confirmada → **Confirmada**. Robustez: 27 de 30 (antes 15); com venda no V_otim, 11,89% contra 10,89% (20 de 30).
+- **Hi1-ord** — o mesmo contra o H_ord: 12,87% contra 12,67% (LR 12,67%, Gordon 10,89%, DCF 16,47%). **Refutada →
+  Confirmada**. Robustez: 22 de 30 (antes 0); com venda no V_otim, 11,89% contra 12,54% (5 de 30).
+- **Hi2** — "Hi2a: o drawdown máximo do principal < a mediana dos drawdowns máximos do núcleo do H. Hi2b: o
+  desvio-padrão do CAGR do I … entre os 30 cenários < a mediana dos desvios-padrão do núcleo do H entre os mesmos 30.
+  Confirmada se as duas valem, parcial se uma, refutada se nenhuma": Hi2a 55,6% contra 54,2% (não vale); Hi2b 1,11%
+  contra 2,79% (vale). Parcial → **Parcial**. IC95 (sem critério): volatilidade −5,2 pp [−10,6; −0,7]; drawdown +1,4 pp
+  [−29,6; +14,1].
+- **Hi2-ord** — o mesmo contra o H_ord: Hi2a 55,6% contra 50,5% (não vale); Hi2b 1,11% contra 2,14% (vale). Parcial →
+  **Parcial**. IC95 da volatilidade −4,7 pp [−7,1; −0,3].
+- **Hi3** — "o excesso anualizado do principal sobre a sua `CX` e sobre o CDI > 0, com p de Romano-Wolf < 5% unicaudal
+  na família `combinado_base`. Confirmada se as duas valem, parcial se uma, refutada se nenhuma": contra a `CX` +1,98 pp,
+  p 0,166 (global 0,220; aleatorização 0,082); contra o CDI +1,30 pp, p 0,362. Refutada → **Refutada**.
+- **Hi4** — "o excesso anualizado sobre a própria `CX` da variante com confiança > o da variante sem confiança … p < 5%
+  unicaudal. Confirmada se a diferença é positiva com p < 5%; refutada no resto": −1,84 pp, p 0,950, IC95 [−4,92%;
+  +0,32%]. Refutada → **Refutada**.
+- **Descritiva 2008–2025** (sem critério): I 11,30% contra 8,53% da mediana do H e 10,75% da do H_ord; excesso sobre a
+  `CX` +2,76 pp (p 0,171) e sobre o CDI +1,58 pp (p 0,388); Hi4 −2,43 pp.
+
+**Por que dois vereditos mudaram** (pelo critério original, sem reinterpretar):
+- **E3** (Parcial → Refutada): o EV/EBITDA fica acima do A em 4 de 6 na v0 e na v1 (−0,15 a +0,40 pp) e abaixo nos 6 na
+  v2 (−0,83 a −0,32). A mudança é a da **nº254** (o balanço individual no trimestre sem consolidado, que muda o EBITDA e a
+  dívida das empresas do buraco e a ordem do ranking); a nº239 não a move.
+- **Hi1-ord** (Refutada → Confirmada): 12,32% × 13,08% na v0, 12,02% × 12,98% na v1, 12,87% × 12,67% na v2. A mudança
+  também é a da **nº254**: o I sobe 0,85 pp e o LR do H_ord, a mediana, cai 0,31 pp. A diferença final é pequena
+  (+0,20 pp), e a robustez é de 22 de 30.
+- Os outros vereditos não mudam; mudam detalhes reportados acima (o DCF passa a perder do E na Hh3 porque a mediana dos
+  drawdowns do E cai de 57,1% para 50,6% na v2; o P/L na G3 sobe de 2 para 10 cenários significativos na v2; a robustez
+  da Hi1 vai de 15 para 10 na v1 e para 27 na v2).
+- A **E1** muda pela regra L2 desta leitura, não pelo dado (acima).
+
+**Tabela-resumo**:
+
+| Hipótese | Veredito na nº236/nº238 | Veredito agora | Mudança |
+|---|---|---|---|
+| D1 | Confirmada | Confirmada | — |
+| D2 | Refutada | Refutada | — |
+| E1 | Parcial | **Refutada** | regra L2 da leitura |
+| E2 | Confirmada | Confirmada | — |
+| E3 | Parcial (4 de 12) | **Refutada (0 de 12)** | nº254 |
+| E4 | Parcial | Parcial | — |
+| E5, F2 | sem critério | sem critério | — |
+| F1 | Parcial | Parcial | — |
+| H1 | Parcial | Parcial | — |
+| H2 | Confirmada | Confirmada | — |
+| H3 | Parcial | Parcial (não relida: A não reexportado) | — |
+| G1 | Parcial | Parcial | — |
+| G2 bruto | Refutada (sinal pontual) | Refutada (sinal pontual) | — |
+| G2 corretagem | Confirmada | Confirmada | — |
+| G3 | Parcial | Parcial | — |
+| G4 | Refutada | Refutada | — |
+| Hh1 | Refutada | Refutada | — |
+| Hh2 | Parcial (1 de 6) | Parcial (1 de 6) | — |
+| Hh3 | Parcial | Parcial | — |
+| Hi1 | Confirmada | Confirmada | — |
+| Hi1-ord | Refutada | **Confirmada** | nº254 |
+| Hi2, Hi2-ord | Parcial | Parcial | — |
+| Hi3 | Refutada | Refutada | — |
+| Hi4 | Refutada | Refutada | — |
+
+**Verificação independente** (Etapa 4; o procedimento na nº261). As divergências e o que foi feito:
+- **G3**: o subagente contou P/L significativo em 10 dos 30 cenários e DY em 6; o script desta leitura, 16 e 9. **O erro
+  era do script**: os arquivos `robustez_vs_rotacao_aXXXX.csv` repetem os 6 cenários brutos, que ele contava 4 vezes.
+  Corrigido (deduplicado por cenário e série); na v0 e na v1 a contagem continua 2 e 5, porque nenhum bruto era
+  significativo, então a nº236 não tinha o defeito. O veredito (parcial) não muda.
+- **E1**: o subagente leu "acima e significativo" juntos (0 de 12) e chegou a refutada; esta leitura, pela nº236, tinha
+  parcial. Fica **refutada** pela regra L2 do prompt da leitura (ver a E1 acima).
+- **G4**: o subagente a classificou "sem critério" (não há tolerância numérica); fica **refutada**, a leitura
+  registrada na nº236 (L1: não trocar a leitura): com qualquer tolerância de 1 pp, 7 das 8 métricas ficam fora, e há
+  de 3 a 10 meses com venda por regra.
+- Os outros itens de D a I batem em número e veredito. Observações do subagente, sem mudar veredito: a H2 é verdadeira
+  por construção (o bruto roda só no aporte do config, nº218); na H1, contando só as estratégias próprias, 288 de 288 e
+  576 de 576; no D mensal, o excesso de CAGR (−1,25 a −1,38 pp) é maior em módulo que o excesso em log; o F de
+  `F/operacional.csv` e o "F · …" do G são iguais.
+- **Transparência**: na Hi4 (o bootstrap pareado só o motor calcula), o subagente podia ler só a linha da Hi4 do
+  `hipoteses.csv` do I; ele a imprimiu com a coluna do veredito. Usou dela a diferença e o p, e a diferença bate com
+  `robustez_vs_cx_a12000.csv` (1,977 − 3,817 = −1,84 pp).
+
+### Decisão nº260 — Leitura formal das hipóteses do K (Hk1–Hk4), pelo critério da nº249
+
+Cenário principal `Q_carteira_corretagem_a12000`, N = 10, janela 2001–2025; `hipoteses.csv`,
+`robustez_vs_{cx,i,j,cdi}_a12000.csv`, `resumo_cenarios.csv`, `operacional.csv` e `aprovacao_k.csv` de
+`results/K_qualidade_valor/`.
+
+**Critério** (nº249, D3 e a especificação congelada; `METODO.md` do K, 8.4, copiado): "No cenário principal. Cada uma:
+excesso anualizado do K sobre a referência > 0 com p < 5% (unicaudal) pelo bootstrap da seção 8.3; **confirmada** se as
+duas condições valem, **refutada** no resto. Robustez reportada, sem virar critério: a fração dos 30 cenários com
+excesso > 0." Hk1: "o K supera a `CX_K`"; Hk2: "o K supera o I principal"; Hk3: "o K supera o J principal"; Hk4: "o K
+supera o CDI". Família `qualidade_valor` com uma estratégia: o p de Romano-Wolf é o p bruto.
+
+**Números e vereditos**:
+- **Hk1** — K sobre a `CX_K`: +1,30 pp, p 0,232 (global 0,314; aleatorização 0,166; percentil 0,836), IC95 [−2,24%;
+  +4,50%]; excesso > 0 em 30 de 30 cenários. **Refutada**.
+- **Hk2** — K sobre o I principal: −0,65 pp, p 0,787, IC95 [−2,58%; +0,90%]; > 0 em 0 de 30. **Refutada**.
+- **Hk3** — K sobre o J principal: +1,35 pp, p 0,352, IC95 [−5,68%; +9,02%]; > 0 em 27 de 30. **Refutada**.
+- **Hk4** — K sobre o CDI: +0,65 pp, p 0,439, IC95 [−6,30%; +6,31%]; > 0 em 10 de 30. **Refutada**.
+- Como registrado na nº249 e no `METODO.md` (8.2 e 8.4): a Hk2 e a Hk3 misturam a escolha e o tempo em caixa (o K, o I
+  e o J ficam em caixa em meses diferentes); o K − I inclui também a exclusão de bancos e seguradoras e a regra de tese
+  quebrada pela perda da aprovação no QMJ (c). A escolha isolada é a Hk1. O excesso mínimo detectável com 80% de poder
+  contra a `CX_K` é de 3,99 pp ao ano.
+
+**Leituras descritivas pré-registradas** (sem teste, sem veredito):
+- **Sub-janela 2008-01 a 2025-12** (base em 2007-12): sobre a `CX_K` +1,80 pp (p 0,254); sobre o I −0,89 pp (p 0,796);
+  sobre o J +4,46 pp (p 0,114); sobre o CDI +0,69 pp (p 0,467).
+- **CAGR no principal**: K 12,14% (drawdown 50,0%, volatilidade 15,2%); `CX_K` 10,69% (29,4%); I 12,87% (55,6%); J
+  10,63% (45,5%); `A_ref` 10,33%; CDI investível 11,41%; Ibovespa 9,42%.
+- **Métricas operacionais** (K; entre parênteses o I principal): fração em caixa 68,7% (60,2%); meses sem posição
+  33,2% (31,2%); posições médias 3,12 (3,96); giro anual 0,26 (0,32); compras novas 71 (85); vendas pela tese realizada
+  33 (43); pela tese quebrada 27 (30), das quais 3 pela perda da aprovação (c) (0); margem média na compra 18,3%
+  (17,5%); 2,46 métodos, D médio 2,00 e L médio 0,42 nas compras; permanência média 13,0 meses (13,8); corretagem
+  R$ 1.102 e imposto R$ 66.784 (R$ 1.502 e R$ 98.552). Em `aprovacao_k.csv`: 10 empresas ficaram em carteira sem a
+  aprovação, em 23 posição-mês.
+
+**Tabela-resumo**:
+
+| Hipótese | Critério (nº249) | Número | Veredito |
+|---|---|---|---|
+| Hk1 | K > `CX_K`, p < 5% unicaudal | +1,30 pp, p 0,232 (30 de 30 cenários > 0) | **Refutada** |
+| Hk2 | K > I principal, p < 5% | −0,65 pp, p 0,787 (0 de 30) | **Refutada** |
+| Hk3 | K > J principal, p < 5% | +1,35 pp, p 0,352 (27 de 30) | **Refutada** |
+| Hk4 | K > CDI, p < 5% | +0,65 pp, p 0,439 (10 de 30) | **Refutada** |
+
+**Verificação independente** (Etapa 4; nº261): o subagente refez as quatro a partir de `robustez_vs_{cx,i,j,cdi}*`, sem abrir o `hipoteses.csv`: os mesmos números, a mesma robustez (30, 0, 27 e 10 de 30) e os mesmos vereditos.
+
+### Decisão nº261 — Síntese das hipóteses de A a K (vereditos vigentes) e propostas futuras posteriores aos resultados
+
+Vereditos vigentes: A–C pela nº236 (não reexportados); D–I pela nº259; J pela nº258; K pela nº260. "Cenário principal"
+= `Q_carteira_corretagem_a12000`, N = 10; nº170 nos 6 cenários brutos.
+
+| Estudo | Hipótese | Critério (resumo) | Veredito vigente |
+|---|---|---|---|
+| A | A1 | o aleatório perde do CDI nos 6 cenários | Parcial (2 de 6) |
+| A | A2 | perde do Ibovespa sem reinvestir e bate reinvestindo | Confirmada |
+| A | A3 | a frequência muda o CAGR em menos de 1 pp | Confirmada |
+| A | A4 | `acao` ≥ `carteira` | Confirmada |
+| B | B1 | dispersão grande entre setores | sem critério |
+| B | B2 | Utilidade Pública e Financeiro acima do A | Parcial (11 de 12) |
+| B | B3 | Consumo Cíclico, Bens Industriais e TI abaixo do A | Parcial (12 de 18) |
+| B | B4 | no máximo 2 setores significativos contra o A | Confirmada |
+| B | B5 | setores pequenos com rodadas de menos de N | Confirmada |
+| C | C1 | Dividendos bate Crescimento e o A em `carteira` e `acao` | Confirmada na estimativa pontual, sem significância |
+| C | C2 | em `nenhum` a vantagem cai muito ou inverte | Confirmada |
+| D | D1 | o timing não bate o A de forma significativa | Confirmada |
+| D | D2 | D ligeiramente acima do A, sem significância | Refutada |
+| E | E1 | DY e P/VPA acima do A e significativos | Refutada |
+| E | E2 | P/L acima, não significativo | Confirmada |
+| E | E3 | EV/EBITDA e EV/Receita acima do A | Refutada |
+| E | E4 | FCF Yield e PEG fracos | Parcial |
+| E | E5 | Lucro Residual sem expectativa firme | sem critério |
+| F | F1 | a rotação rende menos que o E na maioria das métricas | Parcial |
+| F | F2 | a exceção possível é o DY | sem critério |
+| custos | H1 | a perda da corretagem cai com o aporte; M > Q; F e G > E | Parcial |
+| custos | H2 | no bruto, o aporte não muda a rentabilidade | Confirmada |
+| custos | H3 | CDI e Ibovespa investíveis abaixo dos índices, na faixa prevista | Parcial |
+| G | G1 | o G gira menos, paga menos, fica mais, posições ≥ N | Parcial |
+| G | G2 bruto | G − F negativo ou nulo na maioria | Refutada (sinal pontual) |
+| G | G2 corretagem | G − F sobe em relação ao bruto, mais nos aportes pequenos | Confirmada |
+| G | G3 | G − rotação sorteada significativo em P/L e PEG, em parte em EV/EBITDA e DY | Parcial |
+| G | G4 | em 1997–2000, G e E quase coincidem | Refutada |
+| H | Hh1 | a mediana do núcleo > a média do E, do F e do G | Refutada |
+| H | Hh2 | cada método do núcleo > `CX` e CDI, p RW < 5% | Parcial (1 de 6) |
+| H | Hh3 | o drawdown de cada método < a mediana do E, do F e do G | Parcial |
+| I | Hi1 | CAGR do I > mediana do núcleo do H | Confirmada |
+| I | Hi1-ord | o mesmo contra o H_ord | Confirmada |
+| I | Hi2 | drawdown e dispersão entre cenários menores que os do H | Parcial |
+| I | Hi2-ord | o mesmo contra o H_ord | Parcial |
+| I | Hi3 | I > `CX` e CDI, p RW < 5% | Refutada |
+| I | Hi4 | a confiança acrescenta sobre a `CX`, p < 5% | Refutada |
+| J | Hj1 | QMJ > `CX` e CDI, p RW < 5% | Refutada |
+| J | Hj2 | F-score > `CX` e CDI, p RW < 5% | Refutada |
+| J | Hj3 | QMJ > mediana dos 4 componentes (pontual) | Confirmada |
+| J | Hj4 | QMJ e F-score nunca vende > `A_ref`, p RW < 5% | Refutada |
+| K | Hk1 | K > `CX_K`, p < 5% | Refutada |
+| K | Hk2 | K > I principal, p < 5% | Refutada |
+| K | Hk3 | K > J principal, p < 5% | Refutada |
+| K | Hk4 | K > CDI, p < 5% | Refutada |
+
+**O que os resultados dizem sobre a pergunta do projeto** (valuation fundamentalista bate o aleatório, o CDI e os
+quant?). No cenário principal, de 2001 a 2025, nenhuma estratégia fundamentalista (H, I, J e K) tem excesso
+significante, a 5% e unicaudal, ao mesmo tempo sobre o seu aleatório com a mesma regra de caixa e sobre o CDI. O único
+excesso significante sobre a própria régua aleatória é o do DCF do H: +6,27 pp sobre a `CX`, p de Romano-Wolf 0,030; contra
+o CDI ele é de +4,88 pp, com p 0,272. Os outros excessos testados sobre a régua aleatória (LR e Gordon do H, I, QMJ e
+F-score do J, K) ficam entre −0,59 pp e +2,95 pp, com p de 0,166 a 0,730. Sobre o CDI, os outros excessos testados vão
+de −1,62 pp a +1,30 pp, com p ≥ 0,362. Nos CAGR do cenário principal: CDI investível
+11,41%, Ibovespa 9,42% e `A_ref` 10,33%; a mediana do núcleo do H 10,89%; o I 12,87%; o K 12,14%; o QMJ do J 10,63%; as
+médias das 8 métricas do E, do F e do G na mesma janela, 12,32%, 13,35% e 13,55%, sem nenhuma métrica do E significante
+contra o A em nenhum dos 6 cenários brutos. O I e o K ficam em caixa (no CDI) em 60% e 69% do tempo. Comparações
+pontuais sem teste: o I fica acima da mediana do H (27 de 30 cenários) e do H_ord (22 de 30); a mediana do H fica
+abaixo das médias do E, do F e do G. O K fica abaixo do I em 30 dos 30 cenários e acima do J em 27. Os intervalos de 95%
+de todos os excessos testados das estratégias fundamentalistas sobre o CDI contêm o zero.
+
+**Propostas futuras (posteriores aos resultados)** — registradas sem efeito sobre nenhuma especificação congelada; cada
+uma, se adotada, é decisão nova, marcada como posterior aos resultados, e não reabre veredito:
+1. Refazer a medição da nº231 (a fração das compras invertidas do H) na base corrigida, com os registradores da nº231;
+   exige re-simular e ficou fora desta leitura.
+2. Descrever, sem retorno, quais empresas e meses do ranking do EV/EBITDA mudaram com o balanço individual (nº254), a
+   causa da mudança da E3.
+3. Decompor o K − I (descritivo, sem novo teste): a exclusão de bancos e seguradoras, o filtro de entrada no QMJ e a
+   tese quebrada (c), cada um isolado contra o I.
+4. O poder dos testes: o excesso mínimo detectável com 80% de poder é de ~4 pp ao ano contra a régua aleatória (3,99 pp
+   no K); estudos novos podem registrar esse número antes de rodar, ao lado da expectativa de magnitude (nº233).
+
+**Etapa 4 — verificação independente.** Um subagente que não viu as leituras recebeu só a lista das hipóteses
+com o critério literal e as convenções, e o caminho das tabelas, com a proibição de abrir o `DECISOES.md`, os
+`hipoteses.csv` (salvo a linha da Hi4 do I), os notebooks e os scripts desta leitura; calculou cada veredito a partir
+dos CSV (`scratchpad/verif/`, fora do repositório). Divergências: G3 (o erro era do script desta leitura, corrigido),
+E1 (resolvida pela regra L2) e G4 (mantida a leitura da nº236), descritas na nº259; nenhuma no J nem no K.
+
+**Como a leitura foi feita**: só leitura de `results/` e das versões anteriores do git; nada re-simulado, nenhum código,
+regra ou parâmetro mudou. O `README.md` só troca o "K (proposto)" pela descrição do K implementado na escada e ganha a
+pasta `cases/K_qualidade_valor/` na árvore (fato de panorama, nº256); o `CLAUDE.md` não muda.
