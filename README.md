@@ -48,7 +48,7 @@ carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado
 | 2 | H | Valor justo por método individual (lucro residual, Gordon e DCF por value drivers no núcleo; EPV, Bazin e Graham reportados), em 3 cenários (conservador, base, otimista), só onde a matriz de aplicabilidade permite; compra abaixo do valor conservador (margem até 90%), pela maior margem, até N empresas com peso máximo de 1/N, caixa quando nada passa; venda no valor base (ou otimista, na variante 2) ou pela tese quebrada, esta após 12 meses; réguas próprias: o aleatório com a mesma regra de caixa e o E, o F e o G rodados na mesma janela | fundamentalista sistemático |
 | 2b | I | Valor justo combinado: em cada cenário, a mediana dos métodos do núcleo aplicáveis (pelo menos 2, todos com os cenários em ordem); compra e venda as do H sobre o valor combinado; variante principal só entre as empresas em que os métodos concordam (máximo ÷ mínimo dos valores base ≤ 3) e a faixa entre cenários não passa do valor base, e uma variante sem esse filtro; réguas: o aleatório com a mesma regra de caixa de cada variante, o núcleo do H e o H_ord (o H exigindo a ordem dos cenários na compra) na mesma janela | fundamentalista sistemático |
 | 3 | J | Qualidade absoluta, sem olhar preço: o F-score de Piotroski (aprovada com F ≥ 8) e o QMJ de Asness, Frazzini & Pedersen traduzido em sinais binários contra limites econômicos (aprovado com a média acima de metade), nos 4 componentes isolados e no completo; sorteia até N empresas entre as aprovadas, com caixa quando nenhuma passa, e vende ao perder a aprovação (variante: nunca vende, como o A); réguas: o aleatório com a mesma agenda entre as avaliáveis, o A, o núcleo do H e o I na mesma janela | fundamentalista sistemático |
-| 4 | K (proposto) | Valor justo só entre as empresas aprovadas em qualidade | fundamentalista sistemático |
+| 4 | K | Valor justo combinado do I (com confiança, venda no valor base) só entre as empresas aprovadas no QMJ do J, sem bancos e seguradoras; perder a aprovação vira tese quebrada, após 12 meses; réguas: o aleatório com a mesma agenda no mesmo grupo, o I e o J principais na mesma janela | fundamentalista sistemático |
 
 A–D são réguas e condicionamentos; E, F e G são estudos quant de fator valor —
 a base de comparação, não o caminho final do projeto. Árvore de decisão e
@@ -190,8 +190,9 @@ backtests_fundamentalist_b3/
 │   ├── G_rotacao_venda_lenta/          # Estudo G — quant de comparação: o F com venda só fora do top 2N e após 12 meses
 │   ├── H_valor_justo/                  # Estudo H — fundamentalista sistemático: valor justo por método, motor de tese
 │   ├── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
-│   └── J_qualidade/                    # Estudo J — fundamentalista sistemático: qualidade absoluta (F-score e QMJ), sem preço
-│                                        # (B–J com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
+│   ├── J_qualidade/                    # Estudo J — fundamentalista sistemático: qualidade absoluta (F-score e QMJ), sem preço
+│   └── K_qualidade_valor/              # Estudo K — fundamentalista sistemático: valor justo do I entre as aprovadas no QMJ
+│                                        # (B–K com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
