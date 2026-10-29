@@ -21224,3 +21224,286 @@ universo; o que se testaria é se a assimetria de muitas pequenas compensa a med
 - **Proibido** no acompanhamento: mudar parâmetro, métrica, regra ou universo de uma estratégia congelada; trocar o
   principal; parar de reportar uma estratégia porque perdeu. Correção de bug de dado ou de código entra como decisão
   nova, com a estratégia re-rodada e as duas versões reportadas.
+
+## Sessão 35 (29/10/2026) — mudança de direção: o proprietário permanente (estudo P), posterior aos resultados de A–K
+
+**Prompt do usuário (resumo)**: depois do diagnóstico nº262–nº266, o usuário decidiu a direção do projeto: testar a
+tese de **proprietário permanente** de boas empresas (só compra, nunca vende por regra), com a carteira construída e
+reequilibrada só pelos aportes, registrada como mudança de direção **posterior** aos resultados de A–K; nada é apagado.
+Regras: R1 o caminho que mais evita sobreajuste — reaproveitar as definições congeladas antes dos resultados (o QMJ do
+J, o valor justo combinado do I, a mecânica do motor) e mudar só o que a tese exige (a venda e a alocação); nenhum
+critério novo de qualidade ou de valor; nenhum filtro afrouxado para preencher a carteira; no máximo 1 variante. R2
+nada de A–K é apagado nem alterado; nenhum principal muda; o DECISOES continua append-only. R3 nenhum resultado de
+estudo novo é aberto antes de a especificação estar congelada e confirmada; medições de dado sem retorno são
+permitidas. Etapa 0: os commits do diagnóstico. Etapa 1: o N nos estudos já feitos (verificação). Etapa 2: o registro
+da mudança de direção. Etapa 3: diagnóstico de acumulação e concentração sem retorno. Etapa 4: a especificação do P,
+sem implementar. Etapa 5: o plano para depois.
+
+**Etapa 0**: os commits propostos na sessão 34 foram feitos, com o script e o teste do diagnóstico juntos (exceção):
+`0c92861` (DECISOES nº262–nº266), `fb461e2` (consensos na literatura), `96b369c` (script e testes do diagnóstico),
+`9551188` (tabelas do diagnóstico), `8f6652b` (README). O `proximo_passo.md` (nota do usuário) ficou fora.
+
+### Decisão nº267 — O N nos estudos já feitos: a grade exportada, o que já foi lido e a recomendação (verificação; nada muda)
+
+**1.1 A grade de N exportada** (lida dos `results/dados/<estudo>_<cenário>.js`, campo `por_n` de cada variante; a
+grade é `estudo.NS_INTERFACE` = 1, 2, 3, 5, 7, 10, 15, 20, 30 e 40, nº167/nº171; o exportador roda a grade em todos
+os cenários, salvo `--so-n-padrao-corretagem`, que nenhuma exportação vigente usou):
+
+| Estudo | Variantes com a grade inteira (N = 15 e 20 incluídos), nos 30 cenários | Só no N = 10 |
+|---|---|---|
+| A, B, C, D | todas (A; os 10 setores; Crescimento e Dividendos; D) e o `A_ref` | — |
+| E | as 8 métricas e o `A_ref` | — |
+| F | as 8 métricas, `A_ref` e `ROT_ref` | — |
+| G | as 8 métricas, as 8 `F_`, `A_ref` e `ROT_ref` | — |
+| H | LR, Gordon, DCF, EPV (V_base e V_otim), Bazin, Graham, as 10 `CX_` e o `A_ref` | as 24 cópias `QE_/QF_/QG_`; as 3 de beta (só no principal) |
+| I | com e sem confiança (V_base e V_otim), as 4 `CX_` e o `A_ref` | as 6 `H_` e as 6 `HORD_` |
+| J | as 6 estratégias na regra principal e no "nunca vende", as 6 `CX_` e o `A_ref` | `H_LR`, `H_GORDON`, `H_DCF`, `I_COM_CONFIANCA` |
+| K | o K, a `CX_K` e o `A_ref` | `I_COM_CONFIANCA`, `J_QMJ` |
+
+Em cada N existem só as curvas (quota e valor, p10/p50/p90) e o resumo pontual (CAGR, volatilidade, drawdown, Sharpe,
+Sortino, Calmar e os excessos sobre CDI, A, rotação, F e CX); as aleatórias rodam **100 simulações** fora do N padrão
+(500 no N = 10). A **inferência** (bootstrap, p, IC, mínimo detectável, `robustez_vs_*.csv`) e as hipóteses existem
+**só no N = 10**. Os `METODO.md` de H, I, J e K citam a grade de N como robustez.
+
+**1.2 O que já foi lido**: nenhuma leitura formal da base atual usou a grade. As nº236, nº238 e nº258–nº261 leem só o
+N = 10 (o B5 e o G1 falam de "menos de N" e "posições ≥ N" com N = 10); os parágrafos de transparência (nº225, nº229,
+nº249) não citam outro N; o diagnóstico nº262–nº264 usa só o N = 10. Fora da base atual, a nº49 (sessão 7, base antiga,
+superada) leu N = 5, 10 e 15 do E e do F ("N é escolha de tese, não parâmetro a otimizar", nº48). A interface mostra a
+grade; se o usuário a viu ali, isso não está registrado.
+
+**1.3 Recomendação (pela R1, sem abrir resultado)**: como N = 15 e N = 20 já existem, **lê-los como robustez**, numa
+entrada própria marcada como posterior aos resultados, sem mudar nenhum veredito e sem inferência nova (só o resumo
+pontual que existe; as réguas aleatórias com 100 simulações); nada é reexportado. A leitura fica para quando o usuário
+pedir. Argumentos registrados:
+- nos estudos de valor e de qualidade com o motor de tese (H, I, J, K), que compram **até** N sem obrigação de
+  completar, um N maior reduz o peso máximo por posição (1/15 = 6,7%, 1/20 = 5%) e, com poucas candidatas (o K teve
+  3,1 posições em média, nº263), **aumenta o caixa** mais do que a diversificação: o que muda é sobretudo o tempo em
+  CDI, que a régua `CX_` copia;
+- **afrouxar filtros para preencher N** seria mudar a seleção depois de ver que ela deixa a carteira vazia — vetado pela
+  R1 da sessão;
+- nos quant (E, F, G), que sempre têm um top N, o N muda de fato a diversificação; se a pergunta interessar, a grade
+  já exportada responde, e nenhuma reexportação de A–K é proposta (dezenas de horas para uma pergunta que não é a
+  tese).
+
+### Decisão nº268 — Mudança de direção: o proprietário permanente (POSTERIOR aos resultados de A–K)
+
+**Natureza**: decisão do usuário tomada **depois** de ver os resultados de A–K (leituras nº236, nº238, nº258–nº261) e
+o diagnóstico nº262–nº266. Nada de A–K é apagado nem alterado; nenhum veredito e nenhum principal muda. O estudo que
+sai daqui (o P) **não é um teste independente** das escolhas já vistas; a forma de reduzir o sobreajuste é reaproveitar
+o que foi congelado antes dos resultados e fixar a especificação antes de rodar (nº270).
+
+**A tese do usuário** (nas palavras dele, resumidas): ser **proprietário permanente** — ou pelo maior tempo possível — de
+ótimos negócios, comprando com desconto ou, ao menos, no preço justo, nunca caro; o foco está na **entrada e nos
+aportes**, não na saída; **aportar mais nas quedas** quando o fundamento continua bom; horizonte de **10–15 anos** por
+posição; a frase atribuída a Charlie Munger (palestra na USC Business School, 1994; não conferida na fonte nesta
+sessão, citada como a formulação da tese, não como evidência): no longo prazo, o retorno de uma ação tende ao retorno
+sobre o capital (o ROE) do negócio que ela representa; preferência por **15–20 ativos**, aceitando desequilíbrio
+temporário na oportunidade, reequilibrado depois **pelos aportes**, nunca por venda.
+
+**Literatura de diversificação** (conferida nesta sessão; o que não pôde ser lido na fonte fica marcado):
+- **Evans, J. L. & Archer, S. H. (1968)**, "Diversification and the Reduction of Dispersion: An Empirical Analysis",
+  *Journal of Finance* 23(5), 761–767 — dados bibliográficos conferidos no RePEc; o resumo não está disponível ali e
+  o texto não foi lido (JSTOR e Wiley recusaram o acesso). O achado que costuma ser atribuído a ele (pouco ganho de
+  diversificação depois de ~10 ações) **não foi conferido**; a forma "a noção amplamente aceita de que os benefícios
+  da diversificação se esgotam com ~10 ações" aparece, essa sim, no resumo de Statman (1987).
+- **Statman, M. (1987)**, "How Many Stocks Make a Diversified Portfolio?", *Journal of Financial and Quantitative
+  Analysis* 22(3), 353–363 — resumo lido (RePEc): uma carteira bem diversificada de ações sorteadas precisa de **pelo
+  menos 30 ações** para o investidor que toma emprestado e **40** para o que empresta; contradiz a noção de ~10 ações.
+- **Domian, D. L., Louton, D. A. & Racine, M. D. (2007)**, "Diversification in Portfolios of Individual Stocks: 100
+  Stocks Are Not Enough", *The Financial Review* 42(4), 557–570 (doi 10.1111/j.1540-6288.2007.00183.x) — resumo lido
+  (RePEc): 1.000 ações grandes dos EUA, 20 anos de manutenção; o risco de ficar abaixo de uma meta de riqueza final
+  continua caindo **mesmo acima de 100 ações**; diversificar entre setores reduz um pouco o risco em carteiras pequenas,
+  aumentar o número de ações reduz mais.
+- **Brasil**: conferida só a monografia de especialização de **Duarte, T. P. (2024)**, "Avaliação da quantidade mínima
+  de ativos para um portfólio diversificado aplicado ao mercado brasileiro", FACE/UFMG (orientador A. A. Bressan;
+  hdl.handle.net/1843/76635) — resumo lido: **15 a 20 ativos** reduzem significativamente o risco não sistemático; é
+  monografia, não artigo revisado. **Não conferidos** (citados em fontes secundárias, sem leitura na fonte; não
+  sustentam nada): Ceretta & Costa Jr., "Quantas ações tornam um portfólio diversificado no mercado de capitais
+  brasileiro?"; Brito & Brito (2000); Oliveira & Paula (2008).
+- **No P, o número de empresas não é parâmetro** (a regra 1/n da nº270, 4.4): é **resultado**, comparado depois a essa
+  literatura (que mede o risco de carteiras sorteadas, não a seleção) e à preferência de 15–20 do usuário.
+
+**O que o projeto já testou sem venda, e por que nenhum é esta tese**:
+- **A** (aleatório no universo, nunca vende): sem qualidade, sem preço;
+- **E** (ranking por métrica, motor do A, nunca vende): compra o top N da rodada por um múltiplo, sem qualidade e sem
+  valor justo, e não reforça nas quedas por fundamento;
+- **J "nunca vende"** (sorteio entre aprovadas no QMJ, nunca vende): qualidade sem preço e sem preferência pelas
+  quedas.
+Nenhum junta **qualidade + disciplina de preço na entrada + nunca vender + aportar mais nas quedas**. O K junta
+qualidade e preço, mas vende na tese realizada e na quebrada e tem N = 10 com teto de 1/N.
+
+**Os achados que motivaram a direção** (nº263; **motivação posterior, não evidência** — descritivos, sem teste, uma
+trajetória): o filtro do QMJ na entrada ficou acima do I no principal (+1,15 pp) e empatou no mensal; vender ao perder
+a aprovação custou (−1,15 pp); a ação vendida no valor justo seguiu rendendo acima do universo no ano seguinte, em
+média (H +7,6%, I +5,3%, K +4,1%); e o I e o K tiveram de 46% a 63% do retorno vindo do CDI.
+
+**O que fica decidido não fazer**:
+- **não re-simular A–K sem venda**: seria uma grade sobre estratégias que não são a tese, somada às 60 já testadas (o
+  PBO do projeto já é 0,81, nº264);
+- **não criar critérios novos de "super qualidade"** (ROE mínimo, histórico de dividendos etc.): seriam escolhidos
+  depois de ver os resultados; a qualidade é o QMJ do J, congelado antes;
+- **não afrouxar filtros para preencher a carteira** (nº267, 1.3).
+
+**O rascunho do L da nº266 fica superado** por esta fase (o L vendia pela tese quebrada, tinha N = 10 e alocava em
+cascata pela margem); fica registrado, não é implementado. O M (80/20) e o teste para frente seguem como plano
+(nº271).
+
+### Decisão nº269 — Diagnóstico de acumulação e concentração do P, sem retorno (medição de dado; anterior à especificação congelada)
+
+**Natureza**: medição de dado **sem nenhum preço futuro nem retorno**, permitida pela R3; não altera nenhuma regra.
+Serve para o usuário decidir, **antes de congelar**, se aceita a concentração da fase de construção ou se escolhe a
+variante do teto (nº270, 4.8). As definições foram fixadas no código (`src/scripts/diagnostico_acumulacao_p.py`, com
+testes sintéticos da alocação em `src/tests/test_diagnostico_acumulacao_p.py`, 7 testes) antes de rodar; os números
+estão em `results/diagnostico_p/` (`resumo.csv`, `anual_*.csv`, `mensal_*.csv`, `aplicacoes_*.csv`).
+
+**Definições**:
+- **Grupo e entrada**: os do K (`estudo.grupo_k`; a candidata do I com o QMJ aprovado, como em `estudo.cobertura_k`),
+  com preço no mês; a variante (a): o mesmo grupo com P ≤ V_base,I e a guarda de margem ≤ 90% sobre V_cons,I.
+- **Alocação**: a regra 1/n proposta (nº270, 4.4), nunca vendendo; calendário trimestral do principal; aporte de
+  R$ 3.000 por rodada (R$ 12.000/ano; o peso a custo não depende do aporte).
+- **Método do peso, sem preço futuro**: cada posição vale o que custou (a soma das compras) e o caixa não rende — a
+  carteira com todos os preços constantes; proventos, CDI, corretagem e imposto ficam fora (são retorno ou dependem
+  dele). Peso = custo da posição ÷ (custos + caixa). O peso a custo não é o peso a mercado: uma posição que se
+  valoriza pesa mais do que aqui; é o peso que só a regra de alocação produz.
+- **Fim de série** (`portfolio.separar_saidas`, nº180): renomeado migra o custo; outra classe devolve o custo ao caixa;
+  a deslistagem de verdade (c) tira a posição e o custo (a perda total do motor). Qual empresa sai e quando é dado de
+  identidade, não retorno.
+- **Ilustração do teto** da variante (b): o mesmo percurso, com nenhuma compra levando a posição acima de 10% do
+  patrimônio (o que não cabe espera no caixa).
+
+**Resultados (principal, P < V_cons,I; entre parênteses, a variante (a), P ≤ V_base,I)**:
+
+| Ano | Empresas acumuladas | Em carteira (fim) | Candidatas novas no ano | Em carteira que voltam a ser candidatas | Caixa (fim) | Maior peso (fim) |
+|---|---|---|---|---|---|---|
+| 2001–03 | 0 (0) | 0 (0) | 0 (0) | 0 (0) | 100% (100%) | — |
+| 2004 | 1 (1) | 1 (1) | 1 (1) | 0 (0) | 19% (19%) | 81% (81%) |
+| 2007 | 1 (3) | 1 (2) | 0 (0) | 0 (0) | 54% (29%) | 46% (62%) |
+| 2009 | 8 (15) | 5 (11) | 6 (8) | 0 (2) | 6% (0%) | 78% (46%) |
+| 2012 | 12 (29) | 6 (21) | 1 (4) | 0 (5) | 0% (0%) | 42% (32%) |
+| 2015 | 33 (51) | 27 (43) | 11 (11) | 4 (4) | 0% (0%) | 22% (21%) |
+| 2019 | 34 (56) | 25 (42) | 0 (1) | 0 (4) | 10% (0%) | 15% (14%) |
+| 2022 | 52 (79) | 43 (63) | 11 (13) | 6 (5) | 0% (0%) | 12% (12%) |
+| 2025 | 67 (95) | 54 (73) | 4 (2) | 5 (7) | 0% (0%) | 10% (10%) |
+
+(a tabela completa, ano a ano, em `anual_principal.csv` e `anual_variante_a.csv`; "candidatas novas" = candidatas
+fora da carteira na rodada; "voltam" = em carteira, não candidatas na rodada anterior e candidatas nesta)
+
+| Medida | Principal | Variante (a) | Principal, teto de 10% | Variante (a), teto de 10% |
+|---|---|---|---|---|
+| Meses sem empresa / com 1 / com 2 / com 3 (de 300) | 38 / 57 / 3 / 0 | 38 / 23 / 25 / 6 | iguais ao principal | iguais à (a) |
+| 1º mês com posição; com ≥ 10; com ≥ 15 empresas | 2004-03; 2014-06; 2014-12 | 2004-03; 2009-03; 2011-03 | iguais | iguais |
+| Empresas médias 2001–07 / 2008–15 / 2016–25 | 0,5 / 8,0 / 35,2 | 0,8 / 19,3 / 53,2 | iguais | iguais |
+| Caixa médio 2001–07 / 2008–15 / 2016–25 | 62% / 9% / 1% | 52% / 1% / 0% | **96% / 39% / 3%** | **94% / 11% / 0%** |
+| Maior peso mediano 2001–07 / 2008–15 / 2016–25 | 50% / 45% / 14% | 65% / 37% / 13% | 5% / 10% / 9% | 7% / 10% / 8% |
+| Meses com o maior peso > 50% / > 25% / > 10% | 81 / 135 / 262 | 60 / 126 / 262 | 0 / 0 / 45 | 0 / 0 / 27 |
+| Empresas e N efetivo (1 ÷ Σ w², a custo) em 2025-12 | 54; 20,1 | 73; 28,3 | 54; 24,7 | 73; 34,2 |
+| Rodadas com compra; numa só empresa | 55; 21 | 73; 11 | 53; 16 | 71; 9 |
+| Maior aplicação numa empresa | 2008-12, ARCZ6: R$ 57.000 = 19 aportes, 59% do patrimônio | 2004-03, CNFB4: R$ 39.000 = 13 aportes, 100% | 5,7 aportes, 10% | 4,7 aportes, 9% |
+| Saídas forçadas: outra classe (custo ao caixa); deslistagem (c) | 5; 9 | 8; 16 | iguais | iguais |
+
+**Leitura (descritiva)**:
+- **A fase de construção é extremamente concentrada**: o grupo do K quase não tem candidata até 2008 (nº249); o
+  caixa acumulado de 2001–03 (12 aportes) vai inteiro para a primeira candidata (CNFB4, 2004-03: 100% do patrimônio),
+  e o de 2005–08 vai para a ARCZ6 em 2008-12 (59%). O principal passa 57 meses com uma empresa só e 81 meses com uma
+  posição acima de 50% do patrimônio (a custo). Só em 2014-12 a carteira chega a 15 empresas; dali em diante a regra
+  1/n dilui os pesos (maior peso de 22% em 2015 para 10% em 2025).
+- **Depois da construção, a carteira passa da preferência de 15–20**: como nada sai, as empresas se acumulam — 54 no
+  principal e 73 na variante (a) em 2025-12 (N efetivo a custo de 20 e 28). O número de empresas é resultado da regra,
+  não parâmetro (nº268).
+- **O teto de 10% não muda quem é comprado, só quanto**: prende o caixa no CDI na construção (96% em 2001–07, 39% em
+  2008–15 no principal) e elimina as posições acima de 25%.
+- **Saídas forçadas — achado que pede decisão antes de congelar**: as saídas de tipo (c) das empresas que passam pela
+  carteira são, em quase todos os casos, **reorganizações societárias conhecidas**, não falência — ARCZ6 (Aracruz,
+  incorporada na fusão que formou a Fibria, 2009), CNFB4 (Confab, OPA, 2012), SDIA4 (Sadia, fusão na BRF, 2009),
+  TMAR5 e TNLP4 (incorporadas na Oi, 2012), UOLL4 (OPA, 2012), CIEL3 (OPA, 2024), ENBR3 (OPA, 2023), BRML3, HGTX3,
+  ENAT3, CRFB3, ARTR3, APER3 e TCOC4; a falência visível é SLED4 (Saraiva). A nº180 trata toda (c) como **perda
+  total** (premissa conservadora, porque a base não tem o tipo do evento nem o fator). Numa carteira que nunca vende,
+  isso pesa muito mais que em A–K: no principal, a saída da ARCZ6 em 2009-12 levaria **53%** do patrimônio a custo e a
+  da CNFB4 em 2012-06, **52%**; na variante (a), a da TCOC4 em 2006-04, 33%. As identificações dos eventos acima são
+  conhecimento público, não dado da base; servem só para mostrar que o tipo (c) mistura reorganização com falência.
+
+### Decisão nº270 — Proposta de especificação do estudo P (proprietário); NÃO congelada, NÃO implementada
+
+**Natureza**: proposta posterior aos resultados de A–K (nº268), anterior a qualquer resultado do P; congela só com a
+confirmação do usuário das decisões no fim desta entrada. Rascunho em `cases/P_proprietario/METODO.md` (modelo do K,
+sem números de resultado). Implementação, depois da confirmação, no padrão do I/J/K: testes a partir do `METODO.md`,
+revisor, reimplementação independente, auditoria de vieses, fumaça e bloco PowerShell para a noite.
+
+| # | Ponto | Proposta | Fonte | Alternativa considerada | Por que evita sobreajuste |
+|---|---|---|---|---|---|
+| 4.1 | Grupo de compra | o do K, sem mudança: grupo com confiança do I ∩ aprovadas no QMJ completo; bancos e seguradoras fora | nº249 (K), nº230 (I), nº244/nº247 (J) | criar critério de "super qualidade" | definição congelada antes de qualquer resultado; nenhum critério novo |
+| 4.2 | Entrada (principal) | P < V_cons,I e margem ≤ 90%, com negócio no mês | nº249 (a candidata do K) | P ≤ V_base,I (variante (a), 4.8) | a mesma entrada do K, congelada antes |
+| 4.3 | Venda | **nenhuma por regra**; só as saídas forçadas do motor (nº180): renomeado migra, outra classe sai ao último preço, (c) **[D2]**; a posição que perde a aprovação ou a margem fica e só deixa de receber aporte | a tese (nº268); nº180 | as vendas do K (tese realizada e quebrada) | a única mudança de regra é a que a tese pede; nenhum parâmetro de venda |
+| 4.4 | Alocação | **regra 1/n, sem N**: n = empresas na carteira depois da compra (abertas ∪ candidatas); alvo = patrimônio ÷ n; (i) partes iguais às candidatas abaixo do alvo, até o alvo (`portfolio.alocar_com_teto`); (ii) a sobra em partes iguais entre todas as candidatas; sem candidata, caixa no CDI; nunca vende por peso; sem limite de número nem de peso no principal | a tese (nº268: reequilíbrio pelos aportes, desequilíbrio aceito na oportunidade) | (1) teto fixo de 1/N: cria um parâmetro (N) e prende caixa na construção; (2) limite de quantidade X: dependência do caminho — a primeira a chegar ocupa a vaga para sempre, porque nada sai | nenhum parâmetro; a divisão em partes iguais com limite é a do motor (nº224) |
+| 4.5 | Janela, universo, premissas, custos, imposto, cenários | os do K: 2001-01 a 2025-12; NEFIN, 1 classe por empresa; premissas do I; corretagem e 15% (só nas saídas forçadas vendidas); os 30 cenários; principal `Q_carteira_corretagem_a12000`; sem grade de N (o P não tem N) | nº249, nº219, nº187–nº190, nº227 | — | nada novo |
+| 4.6 | Réguas (dentro do P: mesma base, janela, regra 1/n e agenda de caixa e de aportes) | **`CX_P`**: copia da trajetória do P, por rodada, o número de compras novas, de reforços e a fração do caixa investida; sorteia as novas no grupo do K e os reforços entre as abertas com negócio; 500 simulações; nunca vende. **`Q_nunca`** **[D3]**: a mesma agenda, com as novas sorteadas entre as aprovadas no QMJ, sem olhar preço nem o grupo do I; 500 simulações. **K** original (N = 10, com venda), determinístico, referência. **`A_ref`**, **CDI**, **Ibovespa** | nº224/nº249 (a `CX_`), nº244 (o J) | `Q_nunca` sem agenda (todas as aprovadas, sempre investido) | réguas com a mesma mecânica isolam a escolha; P − K **mistura** a regra de venda, a de alocação e o tempo em caixa, e fica descritivo |
+| 4.7 | Hipóteses | **HP1** P > `CX_P`; **HP2** P > `Q_nunca`; **HP4** P > CDI: excesso anualizado > 0 com p < 5% unicaudal (bootstrap da nº192; família `proprietario`, 1 estratégia: Romano-Wolf = p bruto); confirmada se as duas condições valem, refutada no resto; robustez: fração dos 30 cenários com excesso > 0, sem critério. **P − K**: descritivo, sem teste | nº192, nº249 | mais hipóteses (P > I, P > J) | 3 testes escritos antes; o poder (abaixo) registrado antes, para o resultado não ser relido |
+| 4.8 | Variante única | **(a)** P ≤ V_base,I **ou** **(b)** teto de 10% **[D1]**; só uma é implementada | a tese do usuário (a); CVM 175 e UCITS (b) | as duas; outro teto | no máximo 1 variante (R1) |
+| 4.9 | Leituras descritivas pré-registradas | por safra (ano da 1ª compra): retorno anualizado de cada posição até o fim (ou a saída forçada) ao lado do ROE médio da empresa no período (LL ÷ PL, os campos do J) e a correlação (a frase de Munger); número de empresas, N efetivo e distribuição dos pesos no tempo × literatura e preferência de 15–20; fração em caixa; tempo de permanência; saídas forçadas por tipo e o valor perdido nas (c); fração do ganho das 5 maiores posições (nº262, 1.4) | nº268, nº262 | — | descritivas, sem teste e sem critério, escritas antes |
+
+**"Aportar mais nas quedas"** na regra 1/n: não há regra própria; acontece pela mecânica — a posição que cai fica abaixo
+do alvo e, se continua candidata, recebe primeiro pelo passo (i); e com preços caídos mais empresas aprovadas passam a
+ter margem e viram candidatas.
+
+**Implementação prevista (não feita)**: no motor de tese, uma opção de alocação "1/n" ao lado do teto de 1/N (o I, o
+J e o K não mudam de comportamento, mas o hash de `src/engine/` muda e invalida o cache dos notebooks de todos os
+estudos, que voltam a re-simular ou a ler uma nova exportação); um decisor sem venda (o do K sem venda e sem limite
+de N); o espelho `CX_P` com a agenda de novas e reforços; a `Q_nunca`; o runner com o tipo `proprietario`.
+
+**4.7 — Excesso mínimo detectável e poder, registrados antes** (80% de poder, 5% unicaudal; o erro do excesso do P não
+existe antes de rodar, por isso vem de estratégias já exportadas com mecânica parecida — resultados de A–K já lidos,
+nenhum resultado do P; poder = Φ(δ ÷ erro − 1,645), erro = mínimo ÷ (1,645 + 0,842)):
+
+| Hipótese | Aproximação do erro | Mínimo detectável | Poder para 1 / 2 / 3 pp |
+|---|---|---|---|
+| HP1 (P × `CX_P`) | K × `CX_K` (carteira pequena, mesma agenda) | 3,99 pp | 15% / 35% / 59% |
+| HP1, limite otimista | J "QMJ nunca vende" × `A_ref` (carteira larga, nunca vende) | 1,69 pp | 43% / 90% / 100% |
+| HP2 (P × `Q_nunca`) | J QMJ × `CX_QMJ` (sorteio pareado com a mesma agenda) | 3,29 pp | 19% / 45% / 73% |
+| HP4 (P × CDI) | K × CDI; J "QMJ nunca vende" × CDI | 7,81 a 10,52 pp | 9% / 16% / 25% a 8% / 12% / 17% |
+
+O P deve ficar entre os dois extremos da HP1: concentrado na construção (como o K) e largo depois (como o J "nunca
+vende"). A literatura (nº233, (e); Consensos 1–3 e 8 da nº265) põe o efeito plausível entre zero e poucos pp. **O
+desfecho mais provável de cada hipótese é "refutada" mesmo com efeito real**, sobretudo a HP4; um resultado não
+significante não distingue "sem efeito" de "efeito pequeno".
+
+**4.8 — As duas variantes lado a lado** (o diagnóstico é o da nº269, sem retorno):
+
+| | (a) Entrada no preço justo: P ≤ V_base,I | (b) Teto de segurança de 10% |
+|---|---|---|
+| O que muda | a entrada (quem é candidata) | a alocação (quanto cada uma recebe) |
+| Fonte | a tese do usuário ("com desconto ou, ao menos, no preço justo"); o V_base do I, congelado | Resolução CVM 175, Anexo Normativo I, art. 44, II (classe de cotas: até 10% do PL por emissor companhia aberta; texto consolidado lido; o art. 76, I permite à classe só de investidores profissionais não observar o limite); Diretiva 2009/65/CE (UCITS), art. 52(1)–(2): 5% por emissor, elevável a 10% com a soma das posições acima de 5% até 40% (lido no ESMA Single Rulebook; a condição de 40% não é adotada) |
+| Parâmetro novo | nenhum | 10% (regulatório, não da amostra) |
+| Construção (nº269) | 1 empresa em 23 meses (principal: 57); ≥ 10 empresas desde 2009-03 (principal: 2014-06); maior peso > 50% em 60 meses (principal: 81) | as mesmas empresas do principal; caixa médio de 96% em 2001–07 e 39% em 2008–15; nenhum mês com peso acima de 25% |
+| Fim da janela (nº269) | 73 empresas, N efetivo 28 | 54 empresas, N efetivo 25 |
+| Risco | mais empresas, com margem menor: a disciplina de preço fica mais fraca, e a diferença para a `CX_P` mede menos | o P vira CDI até ~2014, e o resultado volta a misturar caixa e escolha, como o K (nº263: 63% do retorno do K veio do CDI) |
+| Pergunta que responde | o preço justo basta, ou o desconto importa? | a concentração da construção custa ou rende? |
+
+**Decisões que precisam do usuário (antes de congelar)**:
+- **D1 — a variante única (4.8)**: (a) P ≤ V_base,I ou (b) teto de 10%. Pela nº269: sem teto, o principal aceita 57
+  meses com uma empresa só e duas posições acima de 50%; com o teto, o caixa fica preso até ~2014.
+- **D2 — a deslistagem (c) no P**: (i) manter a nº180 (perda total), como em A–K, sabendo que no P ela transforma duas
+  reorganizações (Aracruz e Confab) em perdas de ~50% do patrimônio cada; ou (ii) no P e em todas as réguas rodadas
+  dentro dele, **(c) sai ao último preço**, como a (b) da nº180 — o último preço de uma OPA ou incorporação fica perto
+  do valor pago, e a nº180 mediu que só 6 das 635 deslistagens têm colapso de preço antes (onde há colapso, o último
+  preço já o reflete). **Recomendação: (ii)**, decidida agora, antes de qualquer resultado do P, porque o viés da (i)
+  tem sinal conhecido e é de primeira ordem numa carteira que nunca vende; A–K não mudam; o K de referência rodado
+  dentro do P passa a diferir do K exportado (registrar). Reportar a contagem de saídas (c) e o valor delas.
+- **D3 — a `Q_nunca`**: com a agenda do P (recomendado; o pedido da sessão: "a mesma agenda de caixa e de aportes";
+  isola o preço com o tempo em caixa igual) ou sem agenda (todas as aprovadas, sempre investido: o concorrente
+  realista "comprar qualidade sempre", mas mistura o tempo em caixa).
+- **D4 — as hipóteses e o critério** (4.7): HP1, HP2 e HP4 como acima; P − K descritivo.
+- **D5 — a leitura de N = 15/20 de A–K como robustez** (nº267, 1.3): quando e se.
+- **D6 — o `CLAUDE.md`** (seção "Filosofia"), depois do congelamento: acrescentar o P (nº267–nº271) à lista de decisões
+  a ler e registrar que o P é a exceção, decidida, à venda pela tese da nº195.
+
+### Decisão nº271 — Plano para depois: o M e o teste para frente (só registro)
+
+- **O M (80/20)**, opcional, como na nº266: 80% em pagadoras perenes consolidadas e 20% em muitas small caps com peso
+  igual, com as definições fixadas antes de rodar; **hipótese registrada**: custo na parcela de small caps (Bali,
+  Cakici & Whitelaw, 2011; Barberis & Huang, 2008; Bessembinder, 2018; nº265) — a parcela de 20% rende menos que o
+  aleatório no mesmo universo. Só depois do P, e só se o usuário pedir.
+- **O teste para frente** (nº202, ponto 11; nº266): congelados desde 2026-01 o P principal (com a data do
+  congelamento, depois da confirmação da nº270) e os principais de E a K como na nº266 (as 8 métricas de E, F e G; o
+  núcleo do H com venda no V_base; o I com confiança; o QMJ do J; o K), com as réguas, o CDI e o Ibovespa; a carteira
+  de cada um registrada por trimestre no `DECISOES.md`, antes de ver o retorno do trimestre seguinte; o que o teste
+  pode e não pode dizer, e o que é proibido, como na nº266.
