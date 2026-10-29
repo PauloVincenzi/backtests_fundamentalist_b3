@@ -1955,3 +1955,71 @@ McLean & Pontiff (2016); Novy-Marx & Velikov (2016); Sanvicente (2012); Statman 
   documento sobre a Data Library.
 - Andrade (IFMG, 2008–2024), prêmio de −0,15% ao mês do Ibovespa sobre o CDI: trabalho de conclusão visto só no
   resultado de busca; não lido.
+
+---
+
+# Estudo P — diversificação e limite por emissor (nº268, nº270; posterior aos resultados de A–K; nada aqui escolhe parâmetro)
+
+> Seção escrita na sessão 35, junto com a mudança de direção para o proprietário permanente (nº268). As regras de
+> leitura são as do topo do arquivo: referência conferida numa fonte indicada ao lado; número só quando lido; o que não
+> pôde ser conferido fica em "Não conferidas" e não sustenta nada. No P, o número de empresas **não é parâmetro** (é
+> resultado da regra 1/n, nº270); esta literatura serve para comparar o resultado depois, não para fixar N.
+
+## P.1 — Quantas ações diversificam uma carteira
+
+- **Evans & Archer (1968)**: carteiras sorteadas de n ações e a dispersão delas. Dados bibliográficos conferidos no
+  IDEAS/RePEc; o resumo não está disponível ali e o texto não foi lido (JSTOR e Wiley recusaram o acesso). O achado
+  que costuma ser atribuído ao artigo (pouco ganho depois de ~10 ações) **não foi conferido**.
+- **Statman (1987)**, resumo lido no IDEAS/RePEc: "a well-diversified portfolio of randomly chosen stocks must include
+  at least 30 stocks for a borrowing investor and 40 stocks for a lending investor", o que contradiz a noção
+  amplamente aceita de que os benefícios se esgotam com ~10 ações.
+- **Domian, Louton & Racine (2007)**, resumo lido no IDEAS/RePEc: carteiras de 1.000 ações grandes dos EUA mantidas
+  por 20 anos; o risco de a riqueza final ficar abaixo de uma meta ("shortfall risk") continua caindo "even above 100
+  stocks"; diversificar entre setores reduz um pouco o risco das carteiras pequenas, aumentar o número de ações
+  reduz mais.
+- **Brasil — Duarte (2024)**, monografia de especialização (FACE/UFMG), resumo lido no repositório da UFMG: "a
+  quantidade de ativos entre 15 e 20 são suficientes para reduzir significativamente o risco não-sistemático". Não é
+  artigo revisado por pares.
+- **Inferência deste documento**: os três primeiros medem o risco de carteiras **sorteadas** e mantidas; a faixa de
+  15–20 do usuário fica abaixo do que Statman e Domian et al. pedem para diversificar uma carteira sorteada, e dentro
+  do que Duarte (2024) mede para o Brasil. Uma carteira **selecionada** pode ter risco diferente do da sorteada com o
+  mesmo número de ações (correlação entre as escolhidas).
+
+## P.2 — Limite por emissor na regulação (a fonte do teto da variante (b) da nº270)
+
+- **Resolução CVM 175 (2022), Anexo Normativo I, art. 44** (texto consolidado da CVM, PDF lido): a classe de cotas
+  observa limites de concentração por emissor de "até 20% (vinte por cento) do patrimônio líquido quando o emissor for
+  instituição financeira" (inciso I) e "até 10% (dez por cento) do patrimônio líquido quando o emissor for companhia
+  aberta" (inciso II). O art. 47 dá 60 dias, desde a 1ª integralização, para a classe aberta atingir os limites; o
+  art. 76, I permite à classe destinada só a investidores profissionais não observar os limites dos arts. 44, 45 e 70.
+- **Diretiva 2009/65/CE (UCITS), art. 52** (ESMA, Interactive Single Rulebook, lido): (1) até 5% dos ativos em valores
+  mobiliários de um mesmo emissor; (2) os Estados-Membros podem elevar o limite a 10%, desde que a soma das posições em
+  emissores acima de 5% não passe de 40% dos ativos.
+
+## P.3 — Referências do P
+
+### Conferidas
+
+- Domian, D. L., Louton, D. A., Racine, M. D. (2007). Diversification in portfolios of individual stocks: 100 stocks
+  are not enough. *The Financial Review*, 42(4), 557–570. doi:10.1111/j.1540-6288.2007.00183.x (resumo no IDEAS/RePEc)
+- Duarte, T. P. (2024). *Avaliação da quantidade mínima de ativos para um portfólio diversificado aplicado ao mercado
+  brasileiro*. Monografia (Especialização em Gestão Estratégica), FACE/UFMG. hdl.handle.net/1843/76635 (resumo no
+  repositório)
+- Evans, J. L., Archer, S. H. (1968). Diversification and the reduction of dispersion: an empirical analysis. *The
+  Journal of Finance*, 23(5), 761–767. doi:10.1111/j.1540-6261.1968.tb00315.x (só os dados bibliográficos, no
+  IDEAS/RePEc)
+- Statman, M. (1987). How many stocks make a diversified portfolio? *Journal of Financial and Quantitative Analysis*,
+  22(3), 353–363 (resumo no IDEAS/RePEc)
+- Comissão de Valores Mobiliários. Resolução CVM nº 175, de 23 de dezembro de 2022, Anexo Normativo I (texto
+  consolidado; conteudo.cvm.gov.br), arts. 44, 47 e 76
+- Diretiva 2009/65/CE do Parlamento Europeu e do Conselho (UCITS), art. 52 (ESMA, Interactive Single Rulebook)
+
+### Não conferidas (não sustentam nenhuma afirmação do texto)
+
+- Ceretta, P. S., Costa Jr., N. C. A. "Quantas ações tornam um portfólio diversificado no mercado de capitais
+  brasileiro?" — título visto só em busca; não localizado nem lido.
+- Brito & Brito (2000) e Oliveira & Paula (2008), estudos brasileiros sobre o número de ações, citados em fontes
+  secundárias; não lidos.
+- Munger, C. (1994). Palestra na USC Business School ("A Lesson on Elementary, Worldly Wisdom"): a frase de que o
+  retorno de longo prazo de uma ação tende ao retorno sobre o capital do negócio. Citada na nº268 como a formulação da
+  tese do usuário; não conferida na fonte.
