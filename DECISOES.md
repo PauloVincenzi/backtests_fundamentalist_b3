@@ -20766,3 +20766,461 @@ E1 (resolvida pela regra L2) e G4 (mantida a leitura da nº236), descritas na n�
 **Como a leitura foi feita**: só leitura de `results/` e das versões anteriores do git; nada re-simulado, nenhum código,
 regra ou parâmetro mudou. O `README.md` só troca o "K (proposto)" pela descrição do K implementado na escada e ganha a
 pasta `cases/K_qualidade_valor/` na árvore (fato de panorama, nº256); o `CLAUDE.md` não muda.
+
+## Sessão 34 (28/10/2026) — diagnóstico do projeto (posterior aos resultados), literatura de consenso e o rascunho do L
+
+**Prompt do usuário (resumo)**: depois das leituras nº258–nº261, entender o padrão dos resultados (por que os quant
+parecem melhores que os fundamentalistas; por que o K decepcionou) e decidir a continuação sem selecionar vencedores.
+Regras: R1 nenhum veredito muda, nenhuma estratégia nova roda, nada é re-simulado salvo onde pedido (a decomposição
+K − I e a fração de compras invertidas do H); R2 toda métrica de diagnóstico é definida e registrada aqui antes de ser
+calculada, e aplicada a todas as estratégias de uma vez; R3 tudo o que é posterior aos resultados é marcado. Etapa 0:
+os commits da leitura, com as decisões do usuário (E1 fica refutada pela regra L2; G4 fica refutada, como na nº236).
+Etapa 1: de onde vem o retorno. Etapa 2: robustez e sobreajuste do projeto inteiro. Etapa 3: seção "Consensos" na
+literatura (subagente). Etapa 4: rascunho do estudo L (a tese do usuário) e do plano de teste para frente, sem
+congelar nem implementar.
+
+### Decisão nº262 — Definições do diagnóstico do projeto (registradas antes de calcular; posteriores aos resultados)
+
+**Tudo nesta decisão e nas nº263–nº266 é posterior aos resultados** (as leituras nº258–nº261): descritivo, sem teste
+novo, sem veredito, sem efeito sobre nenhuma especificação congelada. Nenhuma métrica abaixo foi calculada antes deste
+registro.
+
+**Conjunto de estratégias** (o mesmo em todas as medidas; nenhuma escolhida pelo resultado): todas as estratégias e
+variantes exportadas de E a K, fora as réguas e as referências repetidas dentro de outro estudo — **60**:
+- E, F e G: as 8 métricas de cada (24);
+- H: LR, Gordon, DCF, EPV (cada uma com venda no V_base e no V_otim), Bazin, Graham e as 3 sensibilidades de beta do
+  núcleo (13; as de beta só existem no cenário principal);
+- H_ord (nº232, rodado dentro do I): LR, Gordon e DCF, com venda no V_base e no V_otim (6);
+- I: com e sem confiança, com venda no V_base e no V_otim (4);
+- J: QMJ, F-score, rentabilidade, crescimento, segurança e payout, na regra principal e no "nunca vende" (12);
+- K (1).
+Ficam fora: `A_ref`, `ROT_ref`, as `CX_`, e as cópias `QE_/QF_/QG_` (no H), `F_` (no G), `H_` e `HORD_` repetidos (no
+J e no K), `I_` e `J_` (no J e no K). O H_ord entra uma vez, pelo arquivo do I.
+
+**Janela comum**: as medidas usam a janela do H (a primeira rodada trimestral é 2001-03; retornos de 2001-04 a
+2025-12, 297 meses) para todos os estudos, inclusive E, F e G, que são recortados nela (eles rodam desde 1997). Exceção:
+o CSCV (2.2) usa 2002-01 a 2025-12 (288 meses), para os 16 blocos terem 18 meses cada; o Sharpe deflacionado usa a
+mesma janela do CSCV. **Cenário principal**: `Q_carteira_corretagem_a12000`, N = 10. **Robustez**: os 30 cenários,
+onde a medida sai das tabelas exportadas; onde exige o cache por posição (1.3 e 1.4) ou re-simular (1.5 e 1.6), o
+principal e o mensal correspondente (`M_carteira_corretagem_a12000`), porque as decisões dos motores determinísticos só
+dependem da frequência (nº231).
+
+**Fonte dos números**: as curvas exportadas (`equity_curve.parquet`: a quota, mediana das simulações nas aleatórias) e,
+onde a medida pede o caixa, as posições ou as vendas, a **trajetória ilustrativa** (`auditoria_ilustrativa.csv` e o
+cache `data/cache/resultados/<estudo>.pkl`, a mesma chave da exportação). Nas determinísticas a ilustrativa é a
+trajetória; no J (sorteio) é a simulação da semente 42, uma entre 500 — marcado onde aparece.
+
+**Etapa 1 — de onde vem o retorno** (descritivo):
+- **1.1 Exposição** (ilustrativa, mês a mês; V = `valor_carteira`, C = `caixa_ocioso_fim_periodo`, S = V − C, no fim
+  do mês anterior): retorno do mês r = `valor_antes_aporte` ÷ V − 1; ganho do caixa = `juros_caixa_periodo`; ganho da
+  parte investida = (`valor_antes_aporte` − V) − ganho do caixa (inclui proventos, corretagem e imposto).
+  - fração do tempo investido = fração dos meses com S > 0;
+  - fração do capital investido = média de S ÷ V;
+  - retorno anualizado da parte investida = o produto de (1 + ganho investido ÷ S) nos meses com S > 0, anualizado
+    pelo número desses meses; o do caixa, o mesmo com C nos meses com C > 0;
+  - contribuição ao retorno anual = 12 × média de (ganho investido ÷ V) e 12 × média de (ganho do caixa ÷ V); as duas
+    somam 12 × média de r, ao lado do CAGR (a diferença é o efeito da composição e da volatilidade).
+- **1.2 Escolha × exposição** (curvas exportadas, CAGR na janela comum): estratégia − CDI = (estratégia − régua) +
+  (régua − CDI). Régua = a aleatória com a mesma mecânica: `A_ref` no E e nos "nunca vende" do J; `ROT_ref` no F e no G;
+  a `CX_` da própria variante no H, no I, no J principal e no K. O H com beta e o H_ord não têm `CX` (nº224, nº232):
+  usam o `A_ref`, marcado. "Escolha" = estratégia − régua; "quando estar investido" = régua − CDI.
+- **1.3 Regra de venda** (cache, ilustrativa): giro anual e prazo médio de permanência (as fórmulas do motor:
+  `operacional_da_trajetoria` e `prazo_medio_permanencia`); para cada venda pelo decisor (tese realizada, tese quebrada,
+  (c) do K, regra do F/G, perda da aprovação no J), o retorno total da ação (preço + provento da série do cenário,
+  0 depois do fim da série) nos 12 e 36 meses seguintes, menos o da média igual das empresas do universo no mesmo mês
+  (1 classe por empresa) no mesmo prazo; reporta-se, por estratégia e motivo, o número de vendas com o prazo completo,
+  a mediana e a média do excesso e a fração > 0. **Posterior aos resultados**: mede se a venda corta vencedores; não é
+  regra nem critério.
+- **1.4 Concentração** (cache, ilustrativa): posições médias; contribuição de cada empresa = soma, nos meses, do peso
+  no fim do mês anterior (quantidade × preço ÷ V) × o retorno total da ação no mês, agregada por empresa (`ID_EMPRESA`);
+  peso das 5 maiores contribuições no total (soma de todas as empresas); o menor número de empresas, das maiores para as
+  menores, cuja soma chega a 50% do total (sem número quando o total é ≤ 0); o número de empresas que passaram pela
+  carteira.
+- **1.5 Decomposição do K − I** (proposta 3 da nº261; re-simulada, saída em `data/diagnostico_projeto/`, fora de
+  `results/`): o motor e o decisor do I principal (`tese.decisor_combinado`, com confiança, venda no V_base), com uma
+  mudança por vez — (i) **sem bancos e seguradoras** na entrada (o `excluida` do J tirado do filtro de compra); (ii)
+  **filtro do QMJ na entrada** (filtro de compra ∩ aprovada no QMJ; contém a (i), porque a aprovada nunca é banco nem
+  seguradora); (iii) **só a tese quebrada (c)** (perda da aprovação vende depois de 12 meses, sem o filtro de entrada) —,
+  mais o I e o K re-simulados como conferência (têm de reproduzir os CAGR exportados). Reporta-se, por variante, CAGR,
+  drawdown, fração em caixa, posições médias, compras e vendas por motivo, e as diferenças (i) − I, (ii) − (i),
+  K − (ii) (o efeito da (c) com o filtro) e (iii) − I.
+- **1.6 Fração das compras invertidas do H** (proposta 1 da nº261; re-simulada com um registrador em volta do
+  `abriu` do decisor, como na nº231, saída fora de `results/`): por variante do H com inversão possível (LR, DCF e EPV,
+  venda no V_base e no V_otim; o Gordon como conferência, que nunca inverte), as aberturas, as invertidas (V_cons >
+  V_base na compra, ou V_cons > V_otim na venda no V_otim), e as vendidas pela tese realizada em até 1 rodada. Só dado de
+  operação, nenhum retorno, como a nº231.
+
+**Etapa 2 — robustez e sobreajuste** (as 60 estratégias):
+- **2.1 Consistência contra o CDI** (curvas exportadas; CDI investível do cenário): para janelas móveis de 36 e de 60
+  meses (passo de 1 mês, dentro da janela comum), a fração das janelas em que o retorno acumulado da estratégia supera
+  o do CDI; e o **maior período abaixo do CDI** = a maior duração, em meses, em que a razão quota da estratégia ÷ quota
+  do CDI fica abaixo do seu máximo anterior (do pico até recuperá-lo, ou até o fim da janela, marcado "não recuperado").
+  Robustez: a mediana das 30 frações (as variantes de beta só no principal).
+- **2.2 Sobreajuste**:
+  - **PBO por CSCV** (Bailey, Borwein, López de Prado & Zhu, *Journal of Computational Finance*, 2017, Algoritmo 2.3,
+    conferido no texto): a matriz T × N dos excessos mensais sobre o CDI investível (T = 288, N = 60), S = 16 blocos
+    contíguos de 18 meses, as C(16, 8) = 12.870 combinações; em cada uma, a melhor estratégia no treino pelo Sharpe
+    (média ÷ desvio dos excessos mensais), o posto dela no teste (1 = pior, N = melhor), ω = posto ÷ (N + 1),
+    λ = ln(ω ÷ (1 − ω)); **PBO = fração das combinações com λ ≤ 0**. Robustez: o mesmo só nas fundamentalistas (H, H_ord,
+    I, J, K: 36) e só nas quant (E, F, G: 24), e nos 30 cenários (sem as de beta: N = 57).
+  - **Sharpe deflacionado** (Bailey & López de Prado, *Journal of Portfolio Management* 40(5), 2014, eq. 1–2 e
+    apêndice A.3, conferidos no texto) das 5 estratégias de maior Sharpe no principal: DSR = Z[(SR̂ − SR₀)·√(T − 1) ÷
+    √(1 − γ̂₃·SR̂ + (γ̂₄ − 1)/4·SR̂²)], com SR̂ o Sharpe mensal (não anualizado) dos excessos sobre o CDI, γ̂₃ a
+    assimetria e γ̂₄ a curtose (não o excesso de curtose) desses excessos, T = 288, e SR₀ = √V[{SR̂ₙ}]·((1 − γ)·Z⁻¹[1 −
+    1/N̂] + γ·Z⁻¹[1 − 1/(N̂·e)]) (γ de Euler-Mascheroni, V a variância dos Sharpe das 60); **N̂ = ρ̄ + (1 − ρ̄)·M** (eq. 9),
+    M = 60 e ρ̄ a correlação média fora da diagonal dos excessos mensais (eq. 8, pesos iguais). Conferência sintética
+    antes de usar: o exemplo numérico do artigo (DSR ≈ 0,90; ≈ 0,95 com N = 46).
+- **2.3 Excesso mínimo detectável** (80% de poder, 5% unicaudal): o que a exportação já calcula (`robustez.
+  minimo_detectavel`: (z₀,₉₅ + z₀,₈₀) × o erro HAC anualizado do excesso), lido de `robustez_vs_*_a12000.csv` no
+  principal, por estratégia, contra a régua (A no E, rotação no F e no G, `CX` no H, I, J e K) e contra o CDI, na
+  janela de inferência de cada estudo; por estudo, a mediana e a faixa. Nada novo é calculado.
+- **2.4 "Carteira de todos os principais"** (curvas exportadas, só descritiva): peso igual, rebalanceado todo mês,
+  entre 7 blocos — E, F e G (cada um, peso igual entre as 8 métricas, porque nenhum declara métrica principal), H (o
+  núcleo com venda no V_base: LR, Gordon e DCF, peso igual), I (com confiança, V_base), J (QMJ, regra principal) e K —,
+  dos retornos mensais das quotas, na janela comum. CAGR, volatilidade, drawdown, Sharpe sobre o CDI e as medidas da
+  2.1, ao lado do CDI, do Ibovespa e do `A_ref`. Não é investível como está (o rebalanceamento entre blocos não paga
+  custo; as quotas já pagam o seu); robustez: o CAGR nos 30 cenários.
+
+**Onde fica**: o código em `src/scripts/diagnostico_projeto.py` (fora de `src/engine/`, para não mudar o hash do motor
+nem invalidar o cache dos estudos), os testes sintéticos em `src/tests/test_diagnostico_projeto.py`, as tabelas das
+Etapas 1.1–1.4 e 2 em `results/diagnostico_projeto/`, as re-simulações (1.5 e 1.6) em `data/diagnostico_projeto/`.
+
+### Decisão nº263 — Diagnóstico, Etapa 1: de onde vem o retorno (descritivo; posterior aos resultados)
+
+Definições da nº262, aplicadas às 60 estratégias de uma vez; cenário principal e robustez como lá. Tabelas em
+`results/diagnostico_projeto/` (`1_1_…` a `1_4_…`); as re-simulações (1.5 e 1.6) em `data/diagnostico_projeto/`,
+fora de `results/`.
+
+**Correção da definição 1.1, antes de ler os números** (a única mudança na nº262): a conferência "CAGR da trajetória =
+CAGR exportado" falhou no H com corretagem (até −7 pp no LR mensal com R$ 4.000), porque o motor mede o custo da
+rodada (corretagem e imposto) contra o capital do instante do fluxo (`metrics.serie_retorno_periodo`, nº227), e não
+contra o patrimônio do mês anterior, como a fórmula registrada. A 1.1 passa a usar o retorno mensal do motor; o ganho
+do caixa continua os juros ÷ o patrimônio do mês anterior, e o da parte investida é o resto (preço, provento,
+corretagem e imposto). Com isso, o CAGR da trajetória bate com o exportado em todas as determinísticas (diferença ≤
+3·10⁻¹⁶). Nenhum número da 1.1 tinha sido lido além dessa conferência. O retorno geométrico da parte investida fica
+sem número no Gordon (H e H_ord), que passa meses com uma posição residual minúscula (o produto fica negativo); por
+isso a tabela traz também o retorno médio aritmético da parte investida (12 × a contribuição média ÷ a fração média
+investida), que pesa cada mês pelo capital investido.
+
+**Ressalva da janela comum** (achada ao calcular, sem mudar a definição): E, F e G rodam desde 1997, e o recorte em
+2001-03 começa com a carteira montada em 1997–2001. As médias das 8 métricas recortadas (E 13,2%, F 14,0%, G 14,1%)
+ficam 0,6 a 1,0 pp acima das cópias rodadas dentro do H a partir de 2001 (12,3%, 13,4%, 13,6%; as da Hh1), e o `A_ref`
+do E recortado rende 12,31% contra 10,33% do `A_ref` que começa em 2001. Dentro de cada estudo a comparação é
+coerente (a régua sai do mesmo arquivo); entre estudos, os números do E, do F e do G recortados têm esse viés para
+cima.
+
+**1.1 Exposição** (principal; mediana do estudo):
+
+| Estudo | Tempo investido | Capital investido | Retorno médio da parte investida | Contribuição das ações | Contribuição do CDI | Parte do CDI no retorno | CAGR |
+|---|---|---|---|---|---|---|---|
+| E | 100% | 99,6% | 15,3% | 15,3 pp | 0,05 pp | 0,3% | 13,4% |
+| F | 100% | 99,4% | 17,8% | 17,7 pp | 0,06 pp | 0,3% | 14,6% |
+| G | 100% | 99,5% | 17,0% | 17,0 pp | 0,06 pp | 0,4% | 14,6% |
+| H | 91% | 81,6% | 14,4% | 11,9 pp | 3,1 pp | 18% | 12,4% |
+| H_ord | 79% | 55,4% | 15,5% | 8,6 pp | 5,7 pp | 40% | 12,6% |
+| I | 72% | 45,5% | 17,7% | 8,2 pp | 6,7 pp | 46% | 13,9% |
+| J | 100% | 99,4% | 12,7% | 12,2 pp | 0,07 pp | 0,6% | 11,0% |
+| K | 67% | 31,1% | 15,2% | 4,7 pp | 7,9 pp | 63% | 12,1% |
+
+  As contribuições somam a média aritmética anual do retorno; o CAGR fica abaixo pela volatilidade. O I principal: 69%
+  do tempo e 40% do capital investido, 6,4 pp das ações e 7,2 pp do CDI; o K: 67% e 31%, 4,7 e 7,9 pp; o Gordon do H:
+  39% do tempo e 10% do capital, 0,6 e 10,2 pp. Robustez nos 30 cenários: as mesmas frações (I 47,5%, K 32,8% de
+  capital investido, medianas).
+  **O que mostra**: a parte investida rende na mesma faixa em todos os estudos (13% a 18% ao ano, aritmético); a
+  diferença de CAGR entre os quant e os fundamentalistas de tese vem de quanto do capital fica em ações. O I e o K têm
+  metade ou mais do retorno vindo do CDI.
+
+**1.2 Escolha × exposição** (principal; CAGR na janela comum; "escolha" = estratégia − régua aleatória com a mesma
+mecânica; "exposição" = régua − CDI; mediana do estudo, faixa entre as estratégias):
+
+| Estudo | Escolha | Exposição | Estratégia − CDI | Escolha > 0 nos 30 cenários | Exposição > 0 nos 30 |
+|---|---|---|---|---|---|
+| E (vs `A_ref` do E) | +1,1 pp (−1,0 a +2,3) | +0,9 pp | +2,0 pp | 73% | 63% |
+| F (vs `ROT_ref`) | +6,8 pp (+2,1 a +9,5) | −3,6 pp | +3,2 pp | 99% | 0% |
+| G (vs `ROT_ref`) | +6,5 pp (+2,2 a +9,0) | −3,2 pp | +3,2 pp | 100% | 0% |
+| H (vs `CX_`) | +3,0 pp (−0,7 a +7,1) | −1,6 pp (−2,9 a +0,1) | +1,0 pp | 79% | 9% |
+| H_ord (vs `A_ref`) | +2,3 pp (+0,6 a +6,1) | −1,1 pp | +1,2 pp | 85% | 13% |
+| I (vs `CX_`) | +3,1 pp (+1,5 a +4,3) | −0,6 pp (−1,0 a −0,2) | +2,5 pp | 100% | 0% |
+| J (vs `CX_` ou `A_ref`) | +1,0 pp (−0,9 a +5,2) | −1,1 pp (−3,6 a −1,1) | −0,5 pp | 74% | 7% |
+| K (vs `CX_K`) | +1,5 pp | −0,7 pp | +0,7 pp | 100% | 0% |
+
+  A exposição negativa diz que a régua aleatória com a mesma agenda de caixa rende menos que o CDI: ter ações sorteadas
+  naqueles meses custou em relação a ficar no CDI. No F e no G, a régua é a rotação sorteada, que paga o giro e o
+  imposto (−3,6 e −3,2 pp contra o CDI). O sinal da escolha é positivo na maior parte das estratégias e dos cenários
+  (73% a 100%), com a magnitude abaixo do mínimo detectável (nº264, 2.3).
+
+**1.3 Regra de venda** (posterior aos resultados; giro anual e prazo médio da ilustrativa; retorno da ação vendida
+nos 12 e 36 meses seguintes menos o da média igual do universo no mesmo prazo; vendas de todas as estratégias do
+estudo agrupadas; principal):
+
+| Estudo · motivo | Vendas | Média 12m | Mediana 12m | > 0 em 12m | Média 36m | Mediana 36m |
+|---|---|---|---|---|---|---|
+| F · regra | 2.309 | +5,4% | −1,8% | 48% | +16,7% | −12,2% |
+| G · regra | 1.235 | +2,5% | −5,0% | 46% | +18,3% | −13,8% |
+| H · tese realizada | 614 | +7,6% | −0,9% | 48% | +7,9% | −12,9% |
+| H · tese quebrada | 711 | −0,1% | −6,5% | 43% | −5,7% | −21,6% |
+| H_ord · realizada | 179 | +3,0% | −5,0% | 43% | −10,0% | −24,7% |
+| I · tese realizada | 162 | +5,3% | −2,2% | 48% | −2,9% | −26,6% |
+| I · tese quebrada | 143 | +24,2% | +9,9% | 59% | +20,7% | 0,0% |
+| J · perda da aprovação | 295 | +6,2% | −0,2% | 50% | +12,9% | −3,6% |
+| K · tese realizada | 33 | +4,1% | −9,5% | 43% | +2,0% | −19,4% |
+| K · tese quebrada (a, b) | 24 | +29,2% | +17,1% | 68% | +19,6% | +7,2% |
+| K · tese quebrada (c) | 3 | +94,9% | +85,8% | 67% | +144% | +116% |
+
+  Leitura: a mediana de uma ação isolada contra a média igual do universo é negativa por construção (a assimetria,
+  Consenso 6), e a média de uma ação sorteada é zero; a média é a comparação justa, com a mediana ao lado. Em média, a
+  ação vendida pela tese realizada rende mais que o universo no ano seguinte (H +7,6%, I +5,3%, K +4,1%; no mensal, H
+  +7,9%, I +4,0%, K −1,9%), e a vendida pela tese quebrada no I e no K rende bem mais (+24% e +29%, maioria
+  positiva), o que é compatível com vender depois de uma queda que depois se reverte. Amostras pequenas no K (33, 24
+  e 3 vendas), janelas sobrepostas e nenhum teste: é descrição, não evidência. Giro anual (mediana do estudo): E 0;
+  F 0,99; G 0,53; H 0,47; I 0,34; J 0,08 na regra principal (F-score 0,55) e 0 no nunca vende; K 0,26. Prazo médio de
+  permanência (mediana do estudo): F 9 meses; G 20; H 22; I 15; J 78 (QMJ) e 14 (F-score); K 13.
+
+**1.4 Concentração** (principal; contribuição de cada empresa = Σ peso × retorno do mês):
+
+| Estudo | Posições médias | Empresas que passaram | Peso das 5 maiores | Empresas para 50% do ganho |
+|---|---|---|---|---|
+| E | 57 | 60–188 | 44% | 6,5 |
+| F | 10 | 49–184 | 41% | 7,5 |
+| G | 11 | 35–161 | 41% | 7,5 |
+| H | 8,1 (Gordon 1,0) | 11–92 | 36% | 8 |
+| H_ord | 5,7 | 11–77 | 48% | 6 |
+| I | 4,6 | 61–71 | 39% | 7,5 |
+| J | 26 (10 na principal) | 37–231 | 39% | 8 |
+| K | 3,1 | 53 | 54% | 5 |
+
+  Em todos os estudos, entre 3 e 12 empresas respondem por metade do ganho (1 a 2 no Gordon), e as 5 maiores por 27% a 80% (mediana
+  ~40%; o Gordon, com o ganho total pequeno, passa de 100%). O K é o mais concentrado: 3 posições em média, 5 empresas
+  com metade do ganho. No mensal, os mesmos números (K: 5 empresas, 51%).
+
+**1.5 Decomposição do K − I** (re-simulada; o I e o K re-simulados reproduzem os CAGR exportados — 12,8673% e
+12,1378% no principal, 11,7430% e 11,1075% no mensal):
+
+| Variante | CAGR (principal) | Drawdown | Em caixa | Posições | Compras | Realizada / quebrada / (c) | CAGR (mensal) |
+|---|---|---|---|---|---|---|---|
+| I | 12,87% | 55,6% | 60,2% | 3,96 | 85 | 43 / 30 / 0 | 11,74% |
+| (i) I sem bancos e seguradoras | 12,14% | 55,6% | 62,8% | 3,69 | 82 | 40 / 30 / 0 | 11,14% |
+| (ii) I com o filtro do QMJ na entrada | 13,29% | 50,0% | 67,7% | 3,21 | 71 | 35 / 25 / 0 | 11,72% |
+| (iii) I só com a tese quebrada (c) | 12,51% | 52,2% | 61,5% | 3,83 | 91 | 39 / 40 / 13 | 11,11% |
+| K = (ii) + (c) | 12,14% | 50,0% | 68,7% | 3,12 | 71 | 33 / 27 / 3 | 11,11% |
+
+  Passos (principal; mensal entre parênteses): tirar bancos e seguradoras, **−0,73 pp** (−0,61); o filtro do QMJ sobre
+  o I sem bancos, **+1,15 pp** (+0,58); a tese quebrada (c) com o filtro, **−1,15 pp** (−0,61); total K − I, −0,73 pp
+  (−0,63). A (c) isolada sobre o I: −0,36 pp (−0,63). Leitura: o K perde do I pela saída dos bancos e seguradoras (que o
+  J não avalia) e pela venda na perda da aprovação; o filtro de entrada do QMJ, sozinho, ficou acima do I no principal
+  e empatou no mensal, com drawdown menor. Uma trajetória determinística, dependente do caminho (uma venda muda o caixa
+  e as compras seguintes); sem teste.
+
+**1.6 Fração das compras invertidas do H na base corrigida** (proposta 1 da nº261; re-simulada com o registrador da
+nº231; só dado de operação):
+
+| Variante | Principal: aberturas, invertidas (nº231 na base antiga) | Invertidas vendidas pela tese realizada em ≤ 1 rodada | Mensal: aberturas, invertidas |
+|---|---|---|---|
+| LR, venda no V_base (V_cons > V_base) | 201, **155 (77%)** (190, 138, 73%) | 35 (23%; antes 25%) | 278, 228 (82%) |
+| LR, venda no V_otim (V_cons > V_otim) | 225, **151 (67%)** (197, 118, 60%) | 67 (44%; antes 48%) | 366, 271 (74%) |
+| DCF, venda no V_base | 124, 20 (16%) (120, 17, 14%) | 11 (55%; antes 47%) | 133, 26 (20%) |
+| DCF, venda no V_otim | 103, 8 (8%) (105, 6, 6%) | 4 (50%; antes 50%) | 113, 13 (12%) |
+| EPV, venda no V_base | 126, 11 (9%) (119, 11, 9%) | 3 (27%; antes 18%) | 143, 13 (9%) |
+| EPV, venda no V_otim | 96, 0 (95, 0) | — | 127, 0 |
+| Gordon (as duas; conferência) | 12, 0 (11, 0) | — | 15, 0 |
+
+  Conferência: as aberturas registradas são iguais às compras novas do `operacional.csv` exportado nas 14 variantes
+  (principal e mensal). Na base corrigida, o defeito de especificação da nº231 continua e cresce um pouco no LR (77% das
+  aberturas com V_cons > V_base, antes 73%); o Gordon continua sem inverter. O H, o I (que exige a ordem na entrada,
+  nº230) e o H_ord não mudam; o número é só a atualização pedida pela proposta 1 da nº261.
+
+### Decisão nº264 — Diagnóstico, Etapa 2: robustez e sobreajuste do projeto inteiro (descritivo; posterior aos resultados)
+
+Definições da nº262, aplicadas às 60 estratégias de uma vez. Tabelas em `results/diagnostico_projeto/` (`2_1_…` a
+`2_4_…`); código em `src/scripts/diagnostico_projeto.py`. Antes de usar nos dados, as fórmulas do PBO e do Sharpe
+deflacionado foram conferidas no texto dos artigos (PDFs lidos nesta sessão) e testadas em
+`src/tests/test_diagnostico_projeto.py`: o DSR reproduz o exemplo numérico de Bailey & López de Prado (2014) — 0,9004
+com N = 100 e 0,9505 com N = 46 — e o limite de N ≈ 88 com retornos normais; o PBO dá ~0,5 em ruído puro e < 0,05 com
+uma estratégia de habilidade real; o N efetivo dá M com ρ̄ = 0 e 1 com ρ̄ = 1 (10 testes, todos passando).
+
+**2.1 Consistência contra o CDI investível** (cenário principal, janela 2001-03 a 2025-12):
+- Fração das janelas móveis em que a estratégia rende mais que o CDI, mediana do estudo (faixa entre as estratégias):
+  - 36 meses: E 0,52 (0,48–0,59); F 0,63 (0,51–0,74); G 0,62 (0,50–0,78); H 0,62 (0,52–0,68); H_ord 0,67
+    (0,62–0,74); I 0,62 (0,56–0,71); J 0,46 (0,38–0,52); K 0,54; `A_ref` 0,49; Ibovespa 0,45;
+  - 60 meses: E 0,56; F 0,64; G 0,60; H 0,59; H_ord 0,64; I 0,69; J 0,48; K 0,68; `A_ref` 0,53; Ibovespa 0,46.
+- **Maior período abaixo do CDI** (a razão quota ÷ CDI abaixo do seu máximo anterior): 24 das 62 séries (as 60 mais
+  o `A_ref` e o Ibovespa) passam 200 meses ou mais abaixo do pico relativo, e 60% não recuperam o pico até 2025-12.
+  O caso típico é um pico em 2008 sem recuperação até o fim: 211 meses no `A_ref`, no Ibovespa e em 5 das 8 métricas
+  do E; as 12 do J ficam de 211 a 297 meses abaixo, sem recuperar. O K fica 165 meses abaixo (sem recuperar), o I 166 (sem recuperar), o DCF do H 139
+  (recuperado), e o mínimo do conjunto é 75 meses (G · EV/Receita).
+- Robustez (mediana nos 30 cenários): as mesmas ordens de grandeza, com frações de 0,44 (J) a 0,65 (H_ord) em 36
+  meses.
+
+**2.2 Sobreajuste**:
+- **PBO por CSCV** (288 meses, S = 16, 12.870 combinações), no principal: **0,81** nas 60 estratégias; 0,62 nas 36
+  fundamentalistas; 0,83 nas 24 quant. Nos 30 cenários: mediana 0,79 (0,62–0,91) nas 60; 0,64 (0,36–0,72) nas
+  fundamentalistas; 0,82 (0,58–0,92) nas quant. A melhor no treino é, com mais frequência, o I sem confiança (12% das
+  combinações nas 60) e o DY do G (18% nas quant). PBO acima de 0,5 diz que a estratégia escolhida como a melhor numa
+  metade da história fica abaixo da mediana na outra metade na maioria das partições: a ordem entre as estratégias não
+  se mantém de um período para o outro.
+- **Sharpe deflacionado** das 5 de maior Sharpe no principal (Sharpe dos excessos mensais sobre o CDI; T = 288;
+  correlação média entre as 60 de 0,66 → **N̂ = 21,2** tentativas independentes; V dos Sharpe mensais 0,0010; SR₀ =
+  0,059 ao mês, 0,21 anualizado):
+
+| Estratégia | Sharpe anualizado | Assimetria | Curtose | DSR (N̂ = 21,2) | DSR (N = 60) |
+|---|---|---|---|---|---|
+| F · P/L | 0,35 | −0,15 | 4,37 | 0,76 | 0,69 |
+| G · DY | 0,35 | 0,53 | 5,74 | 0,77 | 0,69 |
+| F · EV/EBITDA | 0,32 | −0,36 | 4,45 | 0,72 | 0,64 |
+| H · DCF | 0,32 | −0,14 | 5,51 | 0,70 | 0,63 |
+| G · P/L | 0,31 | 0,04 | 3,89 | 0,69 | 0,61 |
+
+  Nenhuma chega a 0,95: a probabilidade de o Sharpe verdadeiro ser positivo, descontada a seleção entre 21 tentativas
+  efetivas, fica entre 69% e 77%.
+
+**2.3 Excesso mínimo detectável** (80% de poder, 5% unicaudal; da exportação; mediana do estudo, faixa entre as
+estratégias, na janela de inferência de cada estudo — 345 meses em E–G, 297 em H–K):
+
+| Estudo | Contra a régua | Contra o CDI | Excesso mediano observado (régua / CDI) |
+|---|---|---|---|
+| E (vs A) | 3,6 pp (3,1–8,9) | 11,4 pp (8,2–15,2) | +0,8 / +1,5 pp |
+| F (vs rotação) | 8,2 pp (6,4–11,5) | 13,4 pp (11,5–17,2) | +5,6 / +1,8 pp |
+| G (vs rotação) | 9,3 pp (7,0–12,6) | 12,6 pp (10,5–15,5) | +3,2 / +2,2 pp |
+| H (vs `CX`) | 5,7 pp (3,1–10,0) | 10,5 pp (4,1–16,7) | +2,9 / +0,9 pp |
+| I (vs `CX`) | 5,2 pp (4,6–6,1) | 9,2 pp (4,1–10,3) | +2,8 / +1,2 pp |
+| J (vs `CX`) | 4,3 pp (3,3–4,8) | 10,3 pp (9,0–11,6) | +2,6 / −0,4 pp |
+| K (vs `CX_K`) | 4,0 pp | 7,8 pp | +1,3 / +0,7 pp |
+
+  Contra a régua aleatória com a mesma agenda, o mínimo detectável fica entre 3 e 6 pp ao ano nos estudos de tese e de
+  qualidade; contra o CDI, entre 8 e 13 pp, porque a volatilidade das ações entra inteira no erro. Os excessos
+  medianos observados estão abaixo dos mínimos em todos os estudos.
+
+**2.4 "Carteira de todos os principais"** (peso igual entre os 7 blocos E, F, G, H, I, J e K, rebalanceada todo mês;
+principal; janela comum): CAGR 13,82%, volatilidade 17,5%, drawdown 51,0%, Sharpe sobre o CDI 0,21; acima do CDI em
+64% das janelas de 36 meses e 65% das de 60; o maior período abaixo do CDI, 120 meses (recuperado). Ao lado: CDI 11,41%;
+Ibovespa 9,43% (211 meses abaixo, sem recuperar); `A_ref` do E 12,31%. Nos 30 cenários: mediana 13,0% (5,3% a 14,0%),
+acima do CDI em 18 e acima do `A_ref` do E em 23. Sensibilidade (o E, o F e o G pelas cópias rodadas no H a partir de
+2001, sem a carteira montada desde 1997; `2_4_todos_os_principais_quant_desde_2001.csv`): 13,52% no principal, mediana
+12,2% nos 30, acima do CDI em 17 e acima do `A_ref` (de 2001) em 30. Não é investível como está (o rebalanceamento
+entre blocos não paga custo); é só descritiva.
+
+**Leitura descritiva (posterior aos resultados; não é veredito)**: o conjunto tem o perfil de muitas variações de uma
+mesma aposta (correlação média 0,66; 21 tentativas efetivas entre 60), sem nenhuma que se destaque depois de descontar
+a seleção (DSR ≤ 0,77) e com a ordem entre elas instável no tempo (PBO 0,6–0,8). Os testes do projeto não têm poder
+para os efeitos que a literatura considera plausíveis (Consensos 1, 2 e 8; nº233), e o CDI de 2001–2025 é uma régua
+contra a qual quase nada em ações (nem o mercado) ficou à frente de forma consistente depois de 2008.
+
+### Decisão nº265 — Literatura de consenso: seção "Consensos" em `references/LITERATURA_ESTUDOS.md` (Etapa 3; posterior aos resultados; documento, sem efeito sobre especificação)
+
+**O que foi feito**: um subagente acrescentou no fim de `references/LITERATURA_ESTUDOS.md` a seção "Consensos — o que a
+literatura estabelecida diz e o que implica para os resultados", com 10 temas; cada tema traz o achado, o tamanho do
+efeito com o local na fonte e a implicação para o projeto, marcada como leitura posterior aos resultados. As regras de
+leitura do documento valem (referência conferida na fonte; número só quando lido; cálculo próprio marcado; o não
+conferido em lista à parte). O subagente leu só esse arquivo; os números do projeto usados nas implicações foram os
+da nº261, passados no pedido. Revisão desta sessão: tirados da lista de não conferidas os números do SPIVA vistos só
+em resultado de busca (não conferidos, não devem aparecer).
+
+**Os 10 consensos, em uma linha** (detalhe e fonte no documento):
+1. Valor e qualidade têm prêmio de longo prazo, ruidoso e com secas longas: valor 3,7% ao ano nos EUA (t 1,83) e 6,2%
+   no global (Asness, Moskowitz & Pedersen, 2013); QMJ 0,29% ao mês (t 3,62); o HML americano caiu à metade na 2ª
+   metade de 1963–2019 e rendeu ~0 em 2001–2025, com perda acumulada de 58% em 2006–2020; o HML do NEFIN em
+   2001–2025, 6,0% ao ano (t 1,36) por valor e 8,1% (t 2,63) com pesos iguais (cálculos do documento).
+2. Decaimento: previsores publicados rendem 26% menos fora da amostra e 58% menos depois da publicação (McLean &
+   Pontiff, 2016); barreira t > 3 para achado novo (Harvey, Liu & Zhu, 2016).
+3. Custos: valor perde pouco com custo (0,47% → 0,42% ao mês), mas pesos iguais custam 2–3 vezes mais (Novy-Marx &
+   Velikov, 2016); custo total no Brasil de 1,22% a 2,95% (Sanvicente, 2012).
+4. Gestão ativa: alfas líquidos de −0,81% a −1,00% ao ano nos fundos americanos, com pouca habilidade verdadeira
+   (Fama & French, 2010); o SPIVA não pôde ser conferido.
+5. Previsão do mercado por múltiplos: falha dentro e fora da amostra (Welch & Goyal, 2008); o caixa do projeto
+   favoreceu porque o CDI rendeu mais que as ações no período, circunstância e não regra.
+6. Concentração: a maioria das ações rende menos que a letra do Tesouro e ~4% (EUA) ou ~2,4% (global) explicam toda a
+   riqueza criada (Bessembinder, 2018; Bessembinder et al., 2023).
+7. Ações "loteria" (MAX alto) rendem menos, mais de 1% ao mês entre decis extremos (Bali, Cakici & Whitelaw, 2011);
+   a assimetria positiva é sobreapreçada no modelo de Barberis & Huang (2008).
+8. Lei fundamental: IR = IC × TC × √N (Grinold, 1989; Clarke, de Silva & Thorley, 2002, TC de 0,3 a 0,8); com
+   3 posições (o K), um IR de 0,5 pede IC de 0,36 a 0,96 (cálculo do documento).
+9. Regra de venda: investidores vendem vencedoras cedo (efeito disposição, Shefrin & Statman, 1985; Odean, 1998:
+   vencedoras vendidas rendem +3,41 pp sobre as perdedoras mantidas no ano seguinte); gestores institucionais vendem
+   ~80 pb ao ano pior que uma venda sorteada (Akepanidtaworn et al., 2023). Buffett, Fisher e Graham não foram
+   conferidos na fonte primária e não sustentam nada.
+10. Prêmio de ações no Brasil: o mercado do NEFIN rendeu 13,09% contra 11,80% do DI em 2001–2025 (+1,29 pp, t 0,81;
+    −0,45 pp em 2013–2025; cálculo do documento); o prêmio de longo prazo de Araújo, Brito & Sanvicente (2021) é
+    contra a poupança, não comparável ao CDI.
+
+**Conferidas** 15 referências novas (lista no documento); **não conferidas** 7 (carta de Buffett de 1988, Fisher 1958,
+*The Intelligent Investor*, Grinold & Kahn, SPIVA, os números por metade do texto de Fama & French 2021, um TCC sobre
+o prêmio no Brasil), nenhuma sustentando afirmação.
+
+### Decisão nº266 — Rascunho do estudo L (a tese do usuário) e o plano de teste para frente (PROPOSTA POSTERIOR AOS RESULTADOS; não congelado, não implementado)
+
+**Natureza**: proposta posterior às leituras nº258–nº261 e ao diagnóstico nº263–nº264. O usuário formulou a tese do L
+depois de ver os resultados de A a K, e por isso o L **não é um teste independente** das escolhas já vistas. Nenhum
+parâmetro abaixo vem do retorno de um backtest, mas a escolha de testar esta combinação é posterior a ver que o K e o
+I ficaram em caixa 60–70% do tempo e que vender no V_base vende vencedoras. Para ser congelado, o L precisa de uma
+decisão nova do usuário, com o `METODO.md`, a especificação fechada e a leitura do critério antes de rodar.
+
+**A tese, como o usuário a pratica**: comprar empresas aprovadas em qualidade (o QMJ completo do J, nº244/nº247) quando
+há margem de segurança sobre o valor justo (o I principal: o grupo com confiança, P < V_cons,I, margem ≤ 90%, nº230);
+**nunca vender por preço**; vender só quando a tese quebra; direcionar os aportes às aprovadas com maior margem; caixa no
+CDI quando nada passa.
+
+**Proposta de regra** (tudo reaproveita peças já implementadas e congeladas; nada novo de valuation ou de qualidade):
+- **Universo e grupo elegível**: os do K (nº249): universo NEFIN, 1 classe por empresa, grupo com confiança do I ∩
+  aprovada no QMJ (bancos e seguradoras fora, porque o J não os avalia). Janela 2001–2025; cenário principal
+  `Q_carteira_corretagem_a12000`, N = 10.
+- **Compra (candidata)**: no grupo elegível, com negócio no mês, P < V_cons,I e margem ≤ 90% (a candidata do K).
+- **Venda**: só pela tese quebrada, depois de 12 meses da 1ª compra (a permanência do I): (a) a empresa sai do grupo
+  avaliável do I (k < 2); (b) V_base,I < o V_cons,I da 1ª compra; (c) perde a aprovação no QMJ. **Não há tese
+  realizada**: P ≥ V_base não vende. Imposto de 15% e corretagem como em todo motor de tese.
+- **Alocação do caixa da rodada** (aporte + proventos creditados + vendas líquidas + caixa parado), proposta exata:
+  1. ordenar as candidatas — as abertas que continuam candidatas (reforço) e as novas — pela margem, da maior para a
+     menor; as novas entram só até completar N posições abertas (as abertas sem margem continuam na carteira, sem
+     receber caixa);
+  2. **encher pela ordem até o teto**: cada candidata, na ordem, recebe o que falta para chegar a 1/N do patrimônio
+     (posições + caixa, na rodada), até acabar o caixa; a primeira que não couber inteira leva o resto;
+  3. o que sobra (nenhuma candidata, ou todas no teto) fica no CDI;
+  4. a posição que passa de 1/N pelo preço não é vendida por isso e não recebe caixa (a regra do H, nº224).
+  Por construção, compra mais nas crises: com o preço caído, mais empresas aprovadas têm margem, e o caixa parado vai
+  para elas, primeiro para as de maior margem. É a diferença mecânica para o K, que divide o caixa em partes iguais
+  entre as candidatas (`fracao` = 1, nº224) e vende na tese realizada.
+- **Régua aleatória com a mesma mecânica (`CX_L`)**: a agenda da trajetória do L em cada rodada (as vendas por regra,
+  o número de posições depois da rodada, a fração do caixa investida), com as compras sorteadas no grupo elegível do L
+  (sem olhar margem) e a mesma alocação "encher até o teto" numa **ordem sorteada**, 500 simulações (a `CX_K` da nº249,
+  com a alocação em cascata no lugar das partes iguais). Mede a escolha das ações e da ordem, com o tempo em caixa e o
+  giro iguais. Referências descritivas, sem teste: o K, o I e o J principais e o "QMJ nunca vende" do J (o sorteio
+  entre aprovadas sem venda, a régua mais próxima de "manter qualidade" sem olhar preço).
+- **1 hipótese** — **HL1**: no cenário principal, o excesso anualizado do L sobre a `CX_L` > 0 com p < 5% unicaudal
+  (bootstrap estacionário da nº192; família de uma estratégia, o p de Romano-Wolf é o p bruto). Confirmada se vale,
+  refutada no resto. Robustez reportada, sem virar critério: a fração dos 30 cenários com excesso > 0.
+- **Expectativa calibrada pelo poder (nº264, 2.3)**: o excesso mínimo detectável com 80% de poder contra a régua com a
+  mesma agenda foi de 3,99 pp ao ano no K e de 3,3 a 6,1 pp no I e no J. Com ~4 pp, o poder para um efeito verdadeiro
+  de 1 pp é de ~15%, de 2 pp ~35% e de 3 pp ~59% (cálculo: z de 1,645 e erro de 1,61 pp). A literatura (nº233, (e), e
+  a seção "Consensos") põe o efeito plausível entre zero e poucos pp. **O desfecho mais provável da HL1 é "refutada"
+  mesmo que o efeito exista**; um resultado não significante não distingue "sem efeito" de "efeito pequeno". Isso fica
+  registrado antes de rodar, para que o resultado não seja relido depois.
+- **Riscos registrados**: sem a tese realizada, o L tende a ficar mais investido e mais concentrado que o K (as
+  posições só saem por quebra; o reforço vai para as de maior margem); o drawdown deve ser maior que o do K; a
+  amplitude (N ≤ 10, só comprado) limita a razão de informação (Consenso 8).
+
+**Opcional para depois — estudo M (80/20)**: 80% do patrimônio em **pagadoras perenes consolidadas** e 20% em **muitas
+small caps com peso igual**, rebalanceado por regra fixa. A definir antes de rodar: "pagadora perene consolidada" por
+regra absoluta da empresa (ex.: provento pago em cada um dos últimos 10 anos e listada há 10 anos ou mais, aprovada no
+QMJ), "small cap" pelo tercil inferior de valor de mercado do universo, com N grande (ex.: 30) na parcela de 20%.
+**Hipótese registrada desde já**: a literatura (Bali, Cakici & Whitelaw, 2011; Barberis & Huang, 2008; Bessembinder,
+2018; seção "Consensos") espera **custo na parcela de loteria** — a parcela de 20% rende menos que o aleatório no mesmo
+universo; o que se testaria é se a assimetria de muitas pequenas compensa a mediana baixa, e a expectativa registrada
+é que não.
+
+**Plano de teste para frente** (nº202, ponto 11: regras congeladas e decisões registradas a partir de 2026):
+- **Congeladas desde 2026-01**, sem escolha pelo resultado: os principais declarados de cada estudo, os mesmos da 2.4 —
+  E, F e G (as 8 métricas de cada, porque nenhum declara métrica principal), o núcleo do H com venda no V_base (LR,
+  Gordon, DCF), o I com confiança (V_base), o QMJ do J na regra principal e o K —, com as réguas de cada um (`A_ref`,
+  `ROT_ref`, as `CX_`), o CDI e o Ibovespa investíveis; o L entra só se for congelado antes de rodar no histórico,
+  com a data do congelamento.
+- **Como acompanhar**: a cada trimestre, depois da atualização da base Economatica, rodar o motor com o `config.yaml`
+  e o código de cada estudo no estado do commit do congelamento (o hash de `src/engine/` e o sha da base gravados no
+  `config_usado.json`); registrar no `DECISOES.md`, por trimestre, a carteira de cada estratégia (as decisões, antes de
+  ver o retorno do trimestre seguinte) e, no ano, o retorno fora da amostra de cada uma contra a sua régua e o CDI.
+- **O que o teste para frente pode e não pode dizer**: com o erro do K, o mínimo detectável cai com √T: ~9 pp ao ano
+  com 5 anos, ~6 pp com 10, ~4,5 pp com 20 (cálculo). Por uma década ele **não testa significância**; ele confere a
+  execução (as regras rodam sem intervenção), mede o decaimento contra o histórico e acumula amostra. A leitura
+  formal fica para quando o mínimo detectável fora da amostra cair abaixo de ~4 pp, ou para um teste conjunto
+  (histórico + fora da amostra) registrado antes.
+- **Proibido** no acompanhamento: mudar parâmetro, métrica, regra ou universo de uma estratégia congelada; trocar o
+  principal; parar de reportar uma estratégia porque perdeu. Correção de bug de dado ou de código entra como decisão
+  nova, com a estratégia re-rodada e as duas versões reportadas.
