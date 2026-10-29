@@ -191,13 +191,16 @@ backtests_fundamentalist_b3/
 │   ├── H_valor_justo/                  # Estudo H — fundamentalista sistemático: valor justo por método, motor de tese
 │   ├── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
 │   ├── J_qualidade/                    # Estudo J — fundamentalista sistemático: qualidade absoluta (F-score e QMJ), sem preço
-│   └── K_qualidade_valor/              # Estudo K — fundamentalista sistemático: valor justo do I entre as aprovadas no QMJ
+│   ├── K_qualidade_valor/              # Estudo K — fundamentalista sistemático: valor justo do I entre as aprovadas no QMJ
+│   └── P_proprietario/                 # Estudo P (proposto, nº270; só o METODO.md em rascunho): proprietário permanente
+│                                        #   — a entrada do K, nunca vende, alocação 1/n pelos aportes
 │                                        # (B–K com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
 │   ├── diagnostico_projeto/            # diagnóstico do conjunto de estudos (exposição, venda, concentração, consistência
 │   │                                    #   contra o CDI, PBO, Sharpe deflacionado, mínimo detectável), descritivo
+│   ├── diagnostico_p/                  # acumulação e concentração do P proposto, sem retorno (nº269)
 │   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 3)
 │
 ├── src/
@@ -237,6 +240,7 @@ backtests_fundamentalist_b3/
 │   │   ├── auditoria_metricas_cegas.py                    # auditoria sob demanda: as 8 métricas refeitas das extrações brutas × motor
 │   │   ├── auditoria_simulacao.py                         # auditoria sob demanda: carteira de 1 ação e carteira em caixa × cálculo à mão
 │   │   ├── diagnostico_projeto.py                         # diagnóstico sob demanda do conjunto de estudos → results/diagnostico_projeto/
+│   │   ├── diagnostico_acumulacao_p.py                    # acumulação e concentração do P, sem retorno → results/diagnostico_p/
 │   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
 │   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
 │   │   ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
