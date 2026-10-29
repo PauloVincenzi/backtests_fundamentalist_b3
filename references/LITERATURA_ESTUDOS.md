@@ -1718,3 +1718,240 @@ Sanvicente (2012) e Shumway & Warther (1999).
   Universidade de Vaasa bloqueou o acesso automatizado, e o resumo foi visto só no resultado de busca.
 - Hasbrouck, J. (2009), estimador de spread efetivo usado por Novy-Marx (c. 2013): citado só por meio de Novy-Marx; não
   conferido.
+
+---
+
+# Consensos — o que a literatura estabelecida diz e o que implica para os resultados (posterior aos resultados; nada aqui é especificação)
+
+> Esta seção foi escrita **depois** das leituras nº258–nº261 do `DECISOES.md` e usa os resultados delas só na parte
+> **Implicação**, marcada como leitura posterior aos resultados. Nada aqui muda regra, parâmetro, régua ou hipótese
+> congelada de qualquer estudo; nenhuma implicação é proposta de mudança. As regras de leitura são as do topo do
+> arquivo e as da seção do J:
+> - cada referência foi conferida numa fonte (DOI na Crossref, resumo no OpenAlex ou no IDEAS, página do periódico,
+>   PDF, ou, para relatório e dado, a página oficial), indicada ao lado; as já conferidas nas seções anteriores são
+>   citadas pelo lugar onde estão, sem repetir a entrada;
+> - número só aparece quando lido na fonte, com o local; **cálculo deste documento** marca contas feitas aqui;
+>   **Inferência deste documento** marca leitura nossa;
+> - o que não pôde ser conferido está em "Não conferidas" e não sustenta nenhuma afirmação.
+>
+> Números do projeto usados nas implicações (cenário principal, com corretagem, aporte anual de R$ 12 mil, N = 10,
+> 2001–2025, CAGR): CDI investível 11,41%; Ibovespa 9,42%; aleatório (`A_ref`) 10,33%; mediana do núcleo do H 10,89%
+> (DCF 16,97%); I 12,87%; K 12,14%; QMJ do J 10,63%; médias das 8 métricas do E, F e G, 12,32%, 13,35% e 13,55%.
+> Nenhuma estratégia fundamentalista (H, I, J, K) teve excesso significante (5%, unicaudal, Romano-Wolf) ao mesmo
+> tempo sobre a régua aleatória com a mesma agenda de caixa e sobre o CDI; o DCF do H teve sobre a sua régua
+> (+6,27 pp, p = 0,030), não sobre o CDI; nenhuma métrica do E foi significante contra o aleatório. I e K ficam em
+> caixa 60% e 69% do tempo; o K tem ~3 posições em média; o excesso mínimo detectável com 80% de poder é de ~4 pp ao
+> ano contra a régua aleatória.
+
+## Consenso 1 — Os prêmios de valor e de qualidade existem no longo prazo, mas são ruidosos e têm secas longas
+
+- **Asness, Moskowitz & Pedersen (2013)**, *JF* 68(3). Valor e momento rendem prêmios em 8 mercados e classes de ativos
+  (conferência na (f.1), Tema 4). PDF lido (Tabela I, Painel A; terços extremos, pesos por valor, excesso anualizado):
+  valor nas ações dos EUA, jan/1972–jul/2011, **3,7% ao ano** (t = 1,83; Sharpe 0,29; alfa de 5,3%, t = 2,66); nas
+  ações globais (EUA, Reino Unido, Europa e Japão), **6,2% ao ano** (t = 3,60; Sharpe 0,57). Quase 40 anos de valor só
+  nos EUA não chegam a t = 1,96.
+- **Fama & French (2021)**, *RAPS* 11(1). Prêmios de valor bem menores na 2ª metade de jul/1963–jun/2019, mas a
+  volatilidade mensal impede rejeitar prêmios esperados iguais nas duas metades (resumo; conferência na (f.1),
+  Tema 6). Texto não lido. Na série HML da Data Library de French (cálculo deste documento): **0,41% ao mês**
+  (t = 2,98) em jul/1963–jun/1991, **0,21%** (t = 1,28) em jul/1991–jun/2019, **0,07%** (t = 0,39) em
+  jan/2001–dez/2025, e perda acumulada máxima de **58%** de dez/2006 a set/2020 (Arnott et al., 2021, Tema 6, dão 55%).
+- **Asness, Frazzini & Pedersen (2019)**, QMJ, *RAS* 24(1). Excesso de **0,29% ao mês** (t = 3,62) nos EUA e de
+  0,38% (t = 3,33) no global; alfa de 4 fatores de 0,60% e 0,61% (Tabela 4; conferência e detalhe na J.a.2). O preço
+  da qualidade varia no tempo, e um preço baixo prevê retorno alto do QMJ (seção 5.6; K.a.5).
+- **NEFIN-FEA/USP, fator HML brasileiro** (série mensal; cálculo deste documento, jan/2001–dez/2025): média de
+  **6,04% ao ano** (t = 1,36) no arquivo *value weighted* e de **8,10%** (t = 2,63) no *equally weighted*; os dois
+  são long-short de tercis de book-to-market, sem custos. Conferência: página e arquivos do NEFIN (Referências).
+- **Implicação (leitura posterior aos resultados)**: o excesso médio do E, F e G sobre o `A_ref` é de **+2,0, +3,0 e
+  +3,2 pp ao ano** (cálculo deste documento), da ordem do prêmio de valor publicado e abaixo dos ~4 pp detectáveis.
+  **Inferência deste documento**: 25 anos de um prêmio com essa razão sinal/ruído raramente dão significância (nem o
+  HML americano deu na 2ª metade); um resultado não significante é o esperado mesmo que o prêmio exista, e não
+  distingue "prêmio pequeno" de "sem prêmio".
+
+## Consenso 2 — O retorno das anomalias publicadas cai depois da publicação
+
+- **McLean & Pontiff (2016)**, *JF* 71(1). 97 previsores: **26% menores fora da amostra** e **58% menores depois da
+  publicação** (resumo; conferência na (f.1), Tema 6). Jacobs & Müller (2020, Tema 6) só acham queda confiável nos
+  EUA, e Chen & Zimmermann (2020, Tema 6) atribuem ao viés de publicação só 12,3%.
+- **Harvey, Liu & Zhu (2016)**, *RFS* 29(1). Com a mineração da literatura, um fator novo precisa de **t > 3,0**
+  (conferência na (f.1), Tema 7).
+- **Implicação (leitura posterior aos resultados)**: os critérios do projeto (múltiplos de valor, lucro residual,
+  F-score) foram publicados antes de 2001, e o QMJ circula desde 2013; a janela é, quase toda, pós-publicação.
+  **Inferência deste documento**: aplicar 26%–58% de desconto aos prêmios originais leva a esperança para a faixa de
+  0 a poucos pp ao ano da seção (e), que os resultados confirmam. O DCF do H, com p = 0,030 unicaudal, corresponde a
+  z ≈ **1,88** (cálculo deste documento), abaixo da barreira de 3,0 para um achado entre muitas variantes; o
+  Romano-Wolf do projeto já trata a multiplicidade dentro do estudo, não a de toda a escada de estudos.
+
+## Consenso 3 — Custos de transação comem boa parte das anomalias, mais as de giro alto e pesos iguais
+
+- **Novy-Marx & Velikov (2016)**, *RFS* 29(1). Valor (B/M, refeito 1 vez por ano, pesos por valor): bruto de **0,47% ao
+  mês**, custo de **0,05%**, líquido de **0,42%**; custo de ida e volta das estratégias com pesos iguais **2 a 3 vezes**
+  o das com pesos por valor; giro abaixo de 50% ao mês ainda deixa spread líquido significante (conferência e
+  locais na (f.1), Tema 5). O F-score isolado gira 7,24% ao mês e não rende nada líquido (J.c).
+- **Sanvicente (2012)**, *RBFin* 10(2). Custo total médio de transação no Brasil de **2,95% (1999)** a **1,22% (2009)**
+  (conferência na (f.1), Tema 5).
+- **Implicação (leitura posterior aos resultados)**: o cenário principal cobra corretagem; o custo total medido por
+  Sanvicente abrange mais que ela (seção (e)). **Inferência deste documento**: os excessos do F e do G (que giram) e
+  do J (que vende ao perder a aprovação) sobre o `A_ref` seriam menores com o custo total; como nenhum já é
+  significante, o custo não muda a leitura, só reforça que o excesso líquido plausível é pequeno.
+
+## Consenso 4 — A maioria dos gestores ativos não bate o índice depois de custos
+
+- **Fama & French (2010)**, *JF* 65(5). Fundos de ações americanos ativos, jan/1984–set/2006: a carteira agregada é
+  quase o mercado, e o custo aparece inteiro como retorno menor; interceptos de 3 e 4 fatores dos retornos líquidos,
+  com pesos iguais e por valor, de **−0,81% a −1,00% ao ano** (t de −2,05 a −3,02); brutos, de −0,05% a 0,39% e não
+  significantes (p. 1921); desvio-padrão do alfa verdadeiro bruto de ~**1,25% ao ano**, com menos de 16% dos fundos
+  acima de 1,25% (introdução). Conferência: resumo na Crossref; PDF lido (cópia em site de curso da Tuck).
+- **Borges & Martelanc (2015)**, *Revista de Administração (RAUSP)* 50(2). Brasil, metodologia de Fama & French com 10
+  mil fundos simulados: há habilidade em gerar alfa positivo, sobretudo nos fundos grandes. O resumo não traz o
+  tamanho do efeito. Conferência: resumo no OpenAlex.
+- **SPIVA (S&P Dow Jones Indices)**: não conferido (ver "Não conferidas"); nenhum número dele é usado aqui.
+- **Implicação (leitura posterior aos resultados)**: não bater o CDI e o `A_ref` de forma significante é o resultado
+  típico da gestão ativa medida com rigor, não uma anomalia do projeto. **Inferência deste documento**: o `A_ref` faz
+  o papel do contrafactual sem habilidade que Fama & French constroem por bootstrap; a evidência brasileira (Borges &
+  Martelanc) deixa aberta a existência de alguma habilidade, sem dizer quanto.
+
+## Consenso 5 — Múltiplos do mercado preveem mal o retorno agregado; timing por valuation é frágil
+
+- **Welch & Goyal (2008)**, *RFS* 21(4). Os previsores do prêmio de ações da literatura previram mal dentro e fora da
+  amostra "for 30 years now", são instáveis e não teriam ajudado a fazer timing (resumo; conferência na (f.1),
+  Tema 3). Campbell & Thompson (2008, Tema 3) acham ganho fora da amostra pequeno, com restrições de sinal.
+- **Implicação (leitura posterior aos resultados)**: H, I e K fazem timing implícito ao ir para o CDI quando nada
+  passa na margem (I e K em caixa 60% e 69% do tempo). **Inferência deste documento**: a régua com a mesma agenda de
+  caixa isola a escolha das ações do efeito do caixa; o caixa em si foi favorável no período porque o CDI (11,41%)
+  rendeu mais que o Ibovespa (9,42%) e que o `A_ref` (10,33%) — circunstância do período (Consenso 10), que a
+  literatura de timing não permite tomar como regra.
+
+## Consenso 6 — O retorno das ações é concentrado em poucas vencedoras
+
+- **Bessembinder (2018)**, *JFE* 129(3). EUA, CRSP desde 1926: a **maioria** das ações rende menos que a letra do
+  Tesouro de 1 mês ao longo da vida; as **4%** de melhor desempenho explicam o ganho líquido do mercado inteiro, e as
+  demais, juntas, empatam com a letra do Tesouro; a causa é a assimetria positiva, e o resultado ajuda a explicar por
+  que estratégias ativas pouco diversificadas costumam ficar abaixo da média (resumo no IDEAS). O resumo da escola
+  do autor dá **58%** abaixo da letra do Tesouro e 1.092 empresas (4,3% de ~26 mil) com toda a riqueza criada.
+- **Bessembinder, Chen, Choi & Wei (2023)**, *FAJ* 79(3). Mais de 64 mil ações globais, jan/1990–dez/2020: **55,2%**
+  das americanas e **57,4%** das não americanas rendem menos que a letra do Tesouro de 1 mês; **2,4%** das empresas
+  explicam toda a riqueza líquida criada (US$ 75,7 trilhões); fora dos EUA, **1,41%** (resumo na página da CFA
+  Institute). O resumo não traz número por país.
+- **Implicação (leitura posterior aos resultados)**: com N = 10 e, no K, ~3 posições em média, o resultado depende de
+  ter ou não as poucas grandes vencedoras. **Inferência deste documento**: a assimetria põe a mediana de carteiras
+  pequenas abaixo da média e aumenta a dispersão entre caminhos, o que reduz o poder (Consenso 8); ver também
+  Statman (1987, (f.1)): 10 ações não diversificam.
+
+## Consenso 7 — Ações "loteria" (assimetria positiva) rendem menos
+
+- **Bali, Cakici & Whitelaw (2011)**, *JFE* 99(2). Relação negativa e significante entre o maior retorno diário do mês
+  anterior (MAX) e o retorno esperado: a diferença entre os decis extremos de MAX passa de **1% ao mês**, bruta e
+  ajustada ao risco, com controles de tamanho, B/M, momento, reversão, liquidez e assimetria (resumo no IDEAS).
+- **Barberis & Huang (2008)**, *AER* 98(5). Com a ponderação de probabilidades da teoria do prospecto cumulativa, a
+  assimetria própria de um ativo é apreçada: um ativo de assimetria positiva pode ser sobreapreçado e render excesso
+  médio negativo (resumo na Crossref; modelo teórico, sem número empírico).
+- **Implicação (leitura posterior aos resultados)**: a régua aleatória sorteia entre todas as empresas escolhidas,
+  inclusive as de tipo loteria. **Inferência deste documento**: um critério que exclui empresas sem lucro ou caras
+  tende a evitar parte delas, o que jogaria a favor das estratégias contra o `A_ref`; o projeto não mede MAX, e a
+  literatura conferida não diz quanto desse efeito sobra num universo NEFIN de empresas líquidas.
+
+## Consenso 8 — Lei fundamental da gestão ativa: razão de informação = habilidade × transferência × √amplitude
+
+- **Grinold (1989)**, *JPM* 15(3). Lei fundamental: a razão de informação (IR) é o coeficiente de informação (IC, a
+  correlação entre previsão e retorno) vezes a raiz da amplitude (BR, o número de apostas independentes por ano).
+  Conferência: referência na Crossref; texto não lido; a fórmula, na versão generalizada **IR = IC × TC × √N**, foi
+  lida em Polakow & Gebbie (2008, eq. 1.1), que cita Grinold (1989) e Clarke, de Silva & Thorley (2002).
+- **Clarke, de Silva & Thorley (2002)**, *FAJ* 58(5). Restrições (só comprado, giro) entram como o coeficiente de
+  transferência (TC), um fator de escala na lei; na prática, TC de **0,3 a 0,8**; ex post, só a fração TC² da variação
+  do desempenho vem do sinal, e o resto é ruído das restrições (resumo no IDEAS e no OpenAlex).
+- **Implicação (leitura posterior aos resultados)**: a seção (e) estimou que 25 anos exigem IR ≈ 0,50 para 80% de
+  poder. Com IR = 0,50, o IC exigido é de **0,20 a 0,53** com BR = 10 e TC de 0,8 a 0,3; de **0,10 a 0,26** com
+  BR = 40; e de **0,36 a 0,96** com BR = 3 (cálculo deste documento; BR hipotético: o número de posições, ou posições ×
+  rebalanceamentos por ano). **Inferência deste documento**: carteiras só compradas, de poucas posições e com caixa
+  (o K, ~3 posições) têm amplitude e transferência baixas e precisariam de habilidade de previsão muito alta para um
+  excesso detectável; o resultado não significante é compatível com habilidade moderada.
+
+## Consenso 9 — Comprar e manter qualidade × vender no valor justo; o custo de vender as vencedoras cedo
+
+- **Buffett, Fisher e Graham**: a posição "manter para sempre" negócios excelentes (Buffett, carta de 1988; Fisher,
+  1958) contra vender quando o preço passa do valor (Graham) **não foi conferida** nas fontes primárias (ver "Não
+  conferidas") e não sustenta nada aqui.
+- **Shefrin & Statman (1985)**, *JF* 40(3). Propõem o efeito disposição — vender as vencedoras cedo e segurar as
+  perdedoras — dentro de contabilidade mental, aversão ao arrependimento e autocontrole; impostos não explicam sozinhos
+  o padrão (resumo na Crossref; sem número no resumo).
+- **Odean (1998)**, *JF* 53(5). 10 mil contas de uma corretora de desconto, 1987–1993: proporção de ganhos realizados de
+  **0,148** contra **0,098** de perdas (t = 35; Tabela I); as vencedoras vendidas rendem, no ano seguinte (252 pregões),
+  **3,41 pp** acima das perdedoras mantidas, em excesso sobre o índice CRSP (p ≈ 0,001; Tabela VI). Conferência:
+  resumo na Crossref; PDF lido no site do autor.
+- **Akepanidtaworn, Di Mascio, Imas & Schmidt (2023)**, *JF* 78(6). Gestores institucionais (carteiras de US$ 573
+  milhões em média) têm habilidade ao comprar, mas vendem pior que uma venda sorteada (resumo na Crossref). Na versão
+  NBER w29076 (2021; 783 carteiras, 2000–2016; introdução e Figura 1): compras batem a compra sorteada em ~**120 pb**
+  em 1 ano; vendas perdem ~**80 pb ao ano** para a venda sorteada; o efeito aparece mais nos gestores
+  fundamentalistas de carteiras ativas e concentradas.
+- **Implicação (leitura posterior aos resultados)**: H, I e K vendem quando o preço chega ao valor justo base — por
+  construção, vendem vencedoras; o J vende ao perder a aprovação, por fundamento. **Inferência deste documento**: a
+  literatura conferida mede o custo de vender vencedoras em investidores (não em regras de valor justo) e acha esse
+  custo; nenhum trabalho conferido testa "vender no valor justo" contra "manter a qualidade" no Brasil. A rotação
+  sorteada do projeto (`ROT_ref`) é parente da venda sorteada de Akepanidtaworn et al.; a comparação entre regras de
+  venda fica como leitura, sem mudar a regra congelada.
+
+## Consenso 10 — No Brasil, o prêmio das ações sobre o CDI foi pequeno e instável
+
+- **NEFIN-FEA/USP, fator de mercado** (Rm − Rf; carteira de mercado ponderada por valor das ações elegíveis pelo
+  critério do NEFIN, com preços ajustados por proventos; Rf derivada do swap DI de 30 dias; metodologia, seções 2.1, 3
+  e 5.1). Na página, jan/2001–set/2026: Rm − Rf de **1,26% ao ano** e Rf de **11,87%** (tabela-resumo, amostra
+  inteira). Cálculo deste documento na série mensal, jan/2001–dez/2025: mercado **13,09%** contra Rf **11,80%** ao ano
+  composto (+1,29 pp); excesso médio de 3,44% ao ano, volatilidade de 21,3%, **t = 0,81**; em 2013–2025, **−0,45 pp**
+  ao ano composto.
+- **Araújo, Brito & Sanvicente (2021; online em 2020)**, *International Journal of Finance & Economics* 26(4). Ibovespa,
+  1968–2019, em termos reais: retorno aritmético médio de **21,3% ao ano** e prêmio de **20,1%**, com desvio-padrão de
+  **67%** (resumo na Crossref). Na versão BCB WP 525 (jul/2020), o prêmio geométrico é de **5,91% ao ano** (Tabela II,
+  dados trimestrais), e o ativo "sem risco" é a **caderneta de poupança** (seção 2.1), não o CDI nem a Selic; o texto
+  diz que o prêmio é bem menor e menos volátil nas subamostras recentes (Apêndice A).
+- **Implicação (leitura posterior aos resultados)**: no período do projeto, o próprio mercado bateu o CDI por pouco
+  (NEFIN) ou perdeu dele (Ibovespa do projeto, 9,42% contra 11,41%), sem significância. **Inferência deste
+  documento**: para uma estratégia de ações bater o CDI de forma significante, a seleção teria de entregar sozinha
+  quase todo o excesso, num período em que o prêmio de mercado foi estatisticamente nulo; o juro real alto faz do CDI
+  uma régua exigente, e não bater as duas réguas ao mesmo tempo é o desfecho mais provável sob a literatura
+  conferida. O prêmio de longo prazo medido contra a poupança (Araújo et al.) não é comparável à régua CDI do projeto.
+
+## Referências dos consensos
+
+Já presentes nas listas (f.1) e citadas pelo lugar onde foram conferidas, sem repetir a entrada: Arnott, Harvey,
+Kalesnik & Linnainmaa (2021); Asness, Moskowitz & Pedersen (2013) — PDF lido agora em
+pages.stern.nyu.edu/~lpederse/papers/ValMomEverywhere.pdf (Tabela I); Asness, Frazzini & Pedersen (2019); Campbell &
+Thompson (2008); Chen & Zimmermann (2020); Fama & French (2021); Harvey, Liu & Zhu (2016); Jacobs & Müller (2020);
+McLean & Pontiff (2016); Novy-Marx & Velikov (2016); Sanvicente (2012); Statman (1987); Welch & Goyal (2008).
+
+### Conferidas
+
+- Akepanidtaworn, K., Di Mascio, R., Imas, A., Schmidt, L. D. W. (2023). Selling fast and buying slow: heuristics and trading performance of institutional investors. *The Journal of Finance*, 78(6), 3055–3098. doi:10.1111/jofi.13271 (resumo na Crossref; versão NBER w29076, 2021, doi:10.3386/w29076, PDF lido)
+- Araújo, E., Brito, R. D., Sanvicente, A. Z. (2021). Long-term stock returns in Brazil: volatile equity returns for U.S.-like investors. *International Journal of Finance & Economics*, 26(4), 6249–6263. doi:10.1002/ijfe.2118 (resumo na Crossref; versão Banco Central do Brasil, Working Paper 525, jul/2020, www.bcb.gov.br/pec/wps/ingl/wps525.pdf, PDF lido)
+- Bali, T. G., Cakici, N., Whitelaw, R. F. (2011). Maxing out: stocks as lotteries and the cross-section of expected returns. *Journal of Financial Economics*, 99(2), 427–446. doi:10.1016/j.jfineco.2010.08.014 (resumo no IDEAS)
+- Barberis, N., Huang, M. (2008). Stocks as lotteries: the implications of probability weighting for security prices. *American Economic Review*, 98(5), 2066–2100. doi:10.1257/aer.98.5.2066 (resumo na Crossref)
+- Bessembinder, H. (2018). Do stocks outperform Treasury bills? *Journal of Financial Economics*, 129(3), 440–457. doi:10.1016/j.jfineco.2018.06.004 (resumo no IDEAS; resumo da W. P. Carey School, wpcarey.asu.edu/sites/default/files/2021-10/do-stocks-outperform-treasury-bills.pdf, lido)
+- Bessembinder, H., Chen, T.-F., Choi, G., Wei, K. C. J. (2023). Long-term shareholder returns: evidence from 64,000 global stocks. *Financial Analysts Journal*, 79(3), 33–63. doi:10.1080/0015198X.2023.2188870 (Crossref; resumo na página da CFA Institute)
+- Borges, E. C., Martelanc, R. (2015). Sorte ou habilidade: uma avaliação dos fundos de investimento no Brasil. *Revista de Administração*, 50(2), 196–207. doi:10.5700/rausp1194 (resumo no OpenAlex)
+- Clarke, R., de Silva, H., Thorley, S. (2002). Portfolio constraints and the fundamental law of active management. *Financial Analysts Journal*, 58(5), 48–66. doi:10.2469/faj.v58.n5.2468 (resumo no OpenAlex e no IDEAS)
+- Fama, E. F., French, K. R. (2010). Luck versus skill in the cross-section of mutual fund returns. *The Journal of Finance*, 65(5), 1915–1947. doi:10.1111/j.1540-6261.2010.01598.x (resumo na Crossref; PDF lido em cópia de site de curso da Tuck, introdução e p. 1921)
+- French, K. R. Data Library: *Fama/French 3 Factors* (arquivo F-F_Research_Data_Factors_CSV.zip, gerado com a base CRSP de 202609). https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html (lido em 28/10/2026; série HML usada em cálculo deste documento)
+- Grinold, R. C. (1989). The fundamental law of active management. *The Journal of Portfolio Management*, 15(3), 30–37. doi:10.3905/jpm.1989.409211 (referência na Crossref; texto não lido; fórmula lida em Polakow & Gebbie, 2008)
+- NEFIN — Brazilian Center for Research in Financial Economics, FEA-USP. *Risk factors* (página e arquivos nefin_factors.csv, nefin_factors_monthly.csv e nefin_factors_equally_weighted_monthly.csv) e *Methodology* (nefin_methodology.pdf). https://nefin.com.br/data/risk-factors/ (lidos em 28/10/2026; séries até 08/09/2026)
+- Odean, T. (1998). Are investors reluctant to realize their losses? *The Journal of Finance*, 53(5), 1775–1798. doi:10.1111/0022-1082.00072 (resumo na Crossref; PDF lido em faculty.haas.berkeley.edu/odean, Tabelas I e VI)
+- Polakow, D., Gebbie, T. (2008). How many independent bets are there? *Journal of Asset Management*, 9(4), 278–288. doi:10.1057/jam.2008.26 (Crossref; versão arXiv physics/0601166v2 lida, eq. 1.1)
+- Shefrin, H., Statman, M. (1985). The disposition to sell winners too early and ride losers too long: theory and evidence. *The Journal of Finance*, 40(3), 777–790. doi:10.1111/j.1540-6261.1985.tb05002.x (resumo na Crossref)
+
+### Não conferidas
+
+- Buffett, W. E. Carta aos acionistas da Berkshire Hathaway de 1988 ("our favorite holding period is forever"). A página
+  oficial (berkshirehathaway.com/letters/1988.html) recusou a conexão, e a cópia do Internet Archive bloqueou o acesso
+  automatizado; a frase foi vista só em fontes secundárias. Não sustenta nada no texto.
+- Fisher, P. A. (1958). *Common Stocks and Uncommon Profits*. Harper. O Open Library registra edições da Harper a
+  partir de 1960 e da Wiley (1996, com outros escritos); o livro não foi lido, e a edição de 1958 não foi conferida.
+- Graham, B. *The Intelligent Investor*: ver a (f.2) do J e a do K. A regra "vender quando o preço passa do valor" não
+  foi conferida no livro.
+- Grinold, R. C., Kahn, R. N. *Active Portfolio Management*. Registros no Open Library (Probus/Irwin, 1995;
+  McGraw-Hill, 1999); o livro não foi lido.
+- SPIVA (S&P Dow Jones Indices): SPIVA Latin America Year-End 2025 e SPIVA U.S. A página e o PDF oficiais
+  (spglobal.com/spdji) devolveram acesso negado (HTTP 403). Os números do Brasil, vistos só em resultado de busca, não
+  foram conferidos e não são citados.
+- Fama & French (2021), números por metade da amostra no texto do artigo: o texto (periódico e SSRN) não estava
+  acessível; os números por metade citados na imprensa não foram usados, e os do Consenso 1 são cálculo deste
+  documento sobre a Data Library.
+- Andrade (IFMG, 2008–2024), prêmio de −0,15% ao mês do Ibovespa sobre o CDI: trabalho de conclusão visto só no
+  resultado de busca; não lido.
