@@ -196,6 +196,8 @@ backtests_fundamentalist_b3/
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
+│   ├── diagnostico_projeto/            # diagnóstico do conjunto de estudos (exposição, venda, concentração, consistência
+│   │                                    #   contra o CDI, PBO, Sharpe deflacionado, mínimo detectável), descritivo
 │   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 3)
 │
 ├── src/
@@ -234,6 +236,7 @@ backtests_fundamentalist_b3/
 │   │   ├── auditoria_point_in_time.py                     # auditoria sob demanda: nenhum insumo usado antes de ficar público
 │   │   ├── auditoria_metricas_cegas.py                    # auditoria sob demanda: as 8 métricas refeitas das extrações brutas × motor
 │   │   ├── auditoria_simulacao.py                         # auditoria sob demanda: carteira de 1 ação e carteira em caixa × cálculo à mão
+│   │   ├── diagnostico_projeto.py                         # diagnóstico sob demanda do conjunto de estudos → results/diagnostico_projeto/
 │   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
 │   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
 │   │   ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
@@ -452,5 +455,7 @@ Os números de cada ressalva e o relatório completo estão em `DECISOES.md`
   Damodaran) e fontes dos insumos de custo de capital:
   `references/VALOR_JUSTO_METODOS.md`.
 - Valor justo prevendo retorno, combinação de valuations, margem de segurança,
-  valor no Brasil, custos de anomalias, decaimento pós-publicação e
-  sobreajuste de backtest: `references/LITERATURA_ESTUDOS.md`.
+  valor no Brasil, custos de anomalias, decaimento pós-publicação,
+  sobreajuste de backtest e os consensos da literatura (prêmios e secas,
+  gestão ativa, concentração do retorno, regra de venda, prêmio de ações no
+  Brasil): `references/LITERATURA_ESTUDOS.md`.
