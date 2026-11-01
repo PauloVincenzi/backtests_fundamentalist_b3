@@ -22,6 +22,10 @@ o sufixo de classe do ticker (o que vem depois das 4 letras).
   Perda total, a premissa conservadora da nº2 — ou, com a regra
   `SUCESSAO_ULTIMO_PRECO` (nº272, o estudo P), venda ao último preço, como a (b).
 
+Com a opção `eventos_societarios: migrar` (nº280, robustez posterior, desligada por padrão), a (b) ou a (c) de um
+papel que está em `data/eventos_societarios.csv` migra para o(s) destino(s) pela razão documentada, e a parte em
+dinheiro vai para o caixa (`portfolio.trocas_documentadas`).
+
 A Economatica guarda o histórico de um papel renomeado sob o ticker atual, e o
 universo já mapeia os tickers antigos da B3 para ele (nº118, nº119, nº139), por
 isso (a) não tem nenhum caso na base atual; o mecanismo existe para uma
@@ -44,6 +48,44 @@ RENOMEADO, OUTRA_CLASSE, DESLISTADO = "a", "b", "c"
 JANELA_RENOMEACAO_MESES = 1
 RAZAO_PRECO_RENOMEACAO = 1.25
 SOBREVIDA_MINIMA_MESES = 3  # da distribuição medida antes de rodar (nº180): 35 irmãs morrem em até 3 meses
+
+
+ARQUIVO_EVENTOS = "eventos_societarios.csv"  # em data/, escrito à mão (nº280)
+COLUNAS_EVENTOS = ("origem", "classe", "evento", "data", "destino_1", "acoes_destino_1", "destino_2", "acoes_destino_2",
+                   "dinheiro_por_acao", "documento", "tipo_fonte", "link", "observacao")
+
+
+def carregar_eventos(caminho=None) -> pd.DataFrame:
+    """
+    A tabela das trocas documentadas (nº280): uma linha por evento de troca ou unificação de classe (i) ou de
+    incorporação por troca de ações (ii), com até dois papéis de destino, as ações de cada destino por ação de origem e
+    o dinheiro por ação de origem (0 sem parte em dinheiro), da fonte citada na linha. Só a opção
+    `eventos_societarios: migrar` a lê; sem ela, nada no motor muda.
+    """
+    from . import data_io
+
+    caminho = data_io.DATA_DIR / ARQUIVO_EVENTOS if caminho is None else caminho
+    ev = pd.read_csv(caminho, dtype={"origem": str, "destino_1": str, "destino_2": str})
+    faltam = [c for c in COLUNAS_EVENTOS if c not in ev.columns]
+    if faltam:
+        raise ValueError(f"{caminho}: colunas faltando {faltam}")
+    if ev["origem"].duplicated().any():
+        raise ValueError(f"{caminho}: origem repetida {sorted(ev.loc[ev['origem'].duplicated(), 'origem'])}")
+    if not ev["classe"].isin(["i", "ii"]).all():
+        raise ValueError(f"{caminho}: só eventos (i) e (ii) migram")
+    for col in ("acoes_destino_1", "acoes_destino_2", "dinheiro_por_acao"):
+        ev[col] = pd.to_numeric(ev[col])
+    ev["dinheiro_por_acao"] = ev["dinheiro_por_acao"].fillna(0.0)
+    if ev["destino_1"].isna().any() or not (ev["acoes_destino_1"] > 0).all() or (ev["dinheiro_por_acao"] < 0).any():
+        raise ValueError(f"{caminho}: todo evento precisa de destino_1 com ações > 0 e dinheiro ≥ 0")
+    if (ev["destino_2"].notna() != ev["acoes_destino_2"].notna()).any():
+        raise ValueError(f"{caminho}: destino_2 e acoes_destino_2 andam juntos")
+    return ev
+
+
+def destinos_dos_eventos(ev: pd.DataFrame) -> list[str]:
+    """Os papéis de destino da tabela (o mercado da simulação precisa tê-los para a troca acontecer)."""
+    return sorted(set(ev["destino_1"].dropna()) | set(ev["destino_2"].dropna()))
 
 
 def sufixo_classe(ticker: str) -> str:
