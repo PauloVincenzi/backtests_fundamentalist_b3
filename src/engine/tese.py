@@ -290,3 +290,122 @@ def decisor_k(vc, aprovada) -> DecisorTese:
                        diagnostico_compra={"metodos": vc.k.astype(float), "divergencia": vc.divergencia,
                                            "largura": vc.largura},
                        quebra_aprovacao=~aprovada)
+
+
+# ---------------------------------------------------------------------------
+# Estudo P (nº272): o proprietário — compra pela entrada do K, nunca vende, alocação 1/n no motor
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class DecisorProprietario:
+    """
+    O decisor do P (nº272): o alvo da rodada é toda candidata no universo com preço no mês — as abertas que continuam
+    candidatas (reforço) e as novas —, sem limite de número de empresas (o `n` do motor não vale) e sem ordem; nunca
+    vende (as saídas são só as forçadas do motor). `candidata` e `margem`: [T, K], alinhadas aos `dados` do motor; a
+    margem vai para o diagnóstico das compras novas.
+    """
+
+    candidata: np.ndarray
+    margem: np.ndarray
+
+    def iniciar(self, dados, mascara_universo, n, rng):
+        return _EstadoProprietario(self, mascara_universo)
+
+
+class _EstadoProprietario:
+    def __init__(self, regra: DecisorProprietario, universo: np.ndarray):
+        self.r = regra
+        self.universo = universo
+
+    def rodada(self, t, holdings, mes_compra, preco_t) -> DecisaoRodada:
+        cand = np.asarray(self.r.candidata[t], dtype=bool) & self.universo[t] & (preco_t > 0)
+        alvo = [int(i) for i in np.flatnonzero(cand)]
+        return DecisaoRodada(vender=[], alvo=alvo, fracao=1.0,
+                             margens={i: float(self.r.margem[t, i]) for i in alvo if holdings[i] <= 0})
+
+    def abriu(self, t, i, margem):
+        pass
+
+    def fechou(self, i):
+        pass
+
+    def migrou(self, origem, destino):
+        pass
+
+
+def decisor_proprietario(vc, aprovada, entrada: str = "conservador") -> DecisorProprietario:
+    """
+    O decisor do P (nº272) sobre um `valor_justo.ValorCombinado` e a aprovação do QMJ completo do J ([T, K]), no grupo
+    com confiança do I ∩ aprovadas: `entrada="conservador"` (o P) = a candidata do K, P < V_cons,I e margem ≤ 90%;
+    `entrada="base"` (a `P_BASE`, D1) = P ≤ V_base,I com a mesma guarda de margem sobre V_cons,I ≤ 90%. Margem =
+    1 − P/V_cons,I.
+    """
+    from .valor_justo import TETO_MARGEM
+
+    k = decisor_k(vc, aprovada)
+    if entrada == "conservador":
+        return DecisorProprietario(candidata=k.candidata, margem=k.margem)
+    if entrada != "base":
+        raise ValueError(f"entrada deve ser 'conservador' ou 'base': {entrada!r}")
+    with np.errstate(invalid="ignore"):
+        ate_base = vc.preco <= vc.valores["base"]
+        candidata = (np.isfinite(k.margem) & (k.margem <= TETO_MARGEM) & ate_base
+                     & vc.grupo(True) & np.asarray(aprovada, dtype=bool))
+    return DecisorProprietario(candidata=candidata, margem=k.margem)
+
+
+@dataclass
+class AgendaProprietario:
+    """A trajetória do P que a `CX_P` e a `QN_P` copiam, por mês: compras novas, reforços e fração investida."""
+
+    novas: np.ndarray
+    reforcos: np.ndarray
+    fracao: np.ndarray
+
+    @classmethod
+    def da_trajetoria(cls, historico: pd.DataFrame) -> "AgendaProprietario":
+        return cls(historico["compras_novas_periodo"].to_numpy(dtype=int), historico["reforcos_periodo"].to_numpy(dtype=int),
+                   historico["fracao_investida_periodo"].to_numpy(dtype=float))
+
+
+@dataclass
+class DecisorEspelhoProprietario:
+    """
+    A `CX_P` e a `QN_P` (nº272): em cada rodada, sorteia entre as abertas com negócio no mês tantos reforços quantos o P
+    fez e, entre as empresas da máscara do motor (o grupo do K na `CX_P`; as aprovadas no QMJ na `QN_P`) fora da
+    carteira, com negócio e preço no mês, tantas novas quantas o P comprou (menos, se não houver); investe a mesma
+    fração do caixa nesse alvo (a alocação 1/n é do motor); nunca vende.
+    """
+
+    agenda: AgendaProprietario
+
+    def iniciar(self, dados, mascara_universo, n, rng):
+        return _EstadoEspelhoProprietario(self.agenda, mascara_universo, rng, dados.preco_negociado)
+
+
+class _EstadoEspelhoProprietario:
+    def __init__(self, agenda: AgendaProprietario, mascara: np.ndarray, rng, negociado):
+        self.a = agenda
+        self.mascara = mascara
+        self.rng = rng
+        self.negociado = negociado
+
+    def rodada(self, t, holdings, mes_compra, preco_t) -> DecisaoRodada:
+        negocia = np.ones(len(holdings), dtype=bool) if self.negociado is None else np.asarray(self.negociado[t], dtype=bool)
+        abertas = np.flatnonzero((holdings > 0) & negocia & (preco_t > 0))
+        k = min(int(self.a.reforcos[t]), len(abertas))
+        reforco = [int(i) for i in self.rng.choice(abertas, size=k, replace=False)] if k else []
+        pool = np.flatnonzero(self.mascara[t] & (preco_t > 0) & negocia & (holdings <= 0))
+        k = min(int(self.a.novas[t]), len(pool))
+        novas = [int(i) for i in self.rng.choice(pool, size=k, replace=False)] if k else []
+        return DecisaoRodada(vender=[], alvo=reforco + novas, fracao=float(self.a.fracao[t]), margens={})
+
+    def abriu(self, t, i, margem):
+        pass
+
+    def fechou(self, i):
+        pass
+
+    def migrou(self, origem, destino):
+        pass
