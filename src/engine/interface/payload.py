@@ -51,6 +51,7 @@ _CHAVES_RESUMO = {
     "Excesso de CAGR sobre a rotação sorteada": "exc_rot",
     "Excesso de CAGR sobre o F (mesma métrica)": "exc_f",
     "Excesso de CAGR sobre o " + estudo.REFERENCIA_CX.lower(): "exc_cx",
+    "Excesso de CAGR sobre a " + estudo.REFERENCIA_QUALIDADE.lower(): "exc_qn",
     "Valor final mediano (R$)": "valor_final",
     "Aporte total (R$)": "aporte_total",
 }
@@ -136,11 +137,13 @@ def _fins_blocos(serie: pd.Series) -> list[str]:
     return [str(x) for x in b["fim"]] if len(b) else []
 
 
-def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos: list[str], indice_ticker: dict) -> dict:
+def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos: list[str], indice_ticker: dict,
+                 candidatas: np.ndarray | None = None) -> dict:
     """
     Compras de cada rodada e composição nos checkpoints, da simulação ilustrativa no N padrão. Em cada checkpoint, além
     das maiores posições: a carteira inteira, as posições novas desde o checkpoint anterior e as que saíram nesse
-    intervalo (venda por regra, venda ao último preço ou perda total) — índices dos tickers do estudo.
+    intervalo (venda por regra, venda ao último preço ou perda total) — índices dos tickers do estudo. Com `candidatas`
+    ([T, K], o P, nº272): também as posições da carteira que não são candidatas no mês (ficam, sem receber caixa).
     """
     r = res.resultados.get((chave, cenario, res.cfg.n))
     if r is None:
@@ -172,11 +175,14 @@ def _ilustrativa(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos
             total = float(il.historico.loc[p, "valor_carteira"])
             caixa = float(il.historico.loc[p, "caixa_ocioso_fim_periodo"])
             itens = [[indice_ticker.get(t, -1), _num(v)] for t, v in valores[:TOP_COMPOSICAO]]
-            composicao.append({
+            item = {
                 "periodo": p, "total": _num(total), "caixa": _num(caixa), "n_ativos": len(valores),
                 "itens": itens, "outros": _num(sum(v for _, v in valores[TOP_COMPOSICAO:])),
                 "carteira": idx(hold), "novas": idx(set(hold) - antes), "vendidas": idx(no_periodo - set(hold)),
-            })
+            }
+            if candidatas is not None:
+                item["nao_candidatas"] = idx(t for t in hold if not candidatas[idx_periodo[p], col[t]])
+            composicao.append(item)
     return {"selecionados": selecionados, "composicao": composicao}
 
 
@@ -218,6 +224,38 @@ def _valor_combinado_checkpoints(res: estudo.ResultadoEstudo, tickers: list[str]
             "limite_largura": vc.limite_largura, "por_mes": por_mes}
 
 
+def _proprietario(res: estudo.ResultadoEstudo, chave: str, cenario: str, periodos: list[str]) -> dict:
+    """
+    O P (nº272), descritivo, na trajetória da variante: a carteira mês a mês (posições, posições que não são candidatas,
+    N efetivo, maior peso, peso das 5 maiores, fração em caixa) alinhada a `periodos`, e as leituras pré-registradas
+    resumidas (correlação retorno × ROE, permanência, concentração do ganho, saídas forçadas, safras).
+    """
+    lt = estudo.leituras_p(res, chave, cenario)
+    if not lt:
+        return {}
+    c = lt["carteira"].reindex(periodos)
+    linha = lambda t: {k: (_num(v) if isinstance(v, (int, float, np.floating, np.integer)) else v)  # noqa: E731
+                       for k, v in t.iloc[0].to_dict().items()} if len(t) else {}
+    s = lt["saidas"]
+    return {
+        "posicoes": _serie(c["posições"]), "nao_candidatas": _serie(c["posições não candidatas"]),
+        "n_efetivo": _serie(c["N efetivo"]), "maior_peso": _serie(c["maior peso"]), "top5": _serie(c["peso das 5 maiores"]),
+        "caixa": _serie(c["fração em caixa"]),
+        "correlacao": linha(lt["correlacao"]), "permanencia": linha(lt["permanencia"]), "concentracao": linha(lt["concentracao"]),
+        "saidas": [{"ticker": r["ticker"], "mes": r["mes"], "tipo": str(r["tipo"]), "fracao": _num(r["fração do patrimônio anterior"]),
+                    "ganho": _num(r["ganho contra o custo"])} for _, r in s.iterrows()],
+        "safras": [[int(r["safra"]), int(r["posicoes"]), _num(r["retorno_mediano"]), _num(r["roe_mediano"])]
+                   for _, r in lt["safras"].iterrows()],
+    }
+
+
+def _tabela_lista(t: pd.DataFrame) -> list[dict]:
+    """Uma tabela pequena do motor como lista de dicionários (números com 5 algarismos, texto como está)."""
+    return [{k: (_num(v) if isinstance(v, (int, float, np.floating, np.integer)) and not isinstance(v, bool) else
+                 (None if v is None or (isinstance(v, float) and not math.isfinite(v)) else str(v)))
+             for k, v in r.items()} for r in t.to_dict(orient="records")]
+
+
 def _hipoteses(res: estudo.ResultadoEstudo) -> list[dict]:
     """A tabela das hipóteses do I (nº230, nº232), de `estudo.tabela_hipoteses_i`."""
     t = estudo.tabela_hipoteses_i(res)
@@ -255,6 +293,9 @@ def dados_estudo(res: estudo.ResultadoEstudo) -> dict:
     if res.cfg.extra.get("tipo") == "valor_justo_combinado":
         saida["valor_combinado"] = _valor_combinado_checkpoints(res, tickers)
         saida["hipoteses"] = _hipoteses(res)
+    if res.cfg.extra.get("tipo") == "proprietario":  # o P (nº272): as hipóteses e o P − K (descritivo) de todos os cenários
+        saida["hipoteses_p"] = _tabela_lista(estudo.tabela_hipoteses_p(res))
+        saida["comparacao_k"] = _tabela_lista(estudo.tabela_comparacao_k_p(res))
     return saida
 
 
@@ -301,7 +342,13 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
                 item["operacional"] = {k: _num(x) for k, x in r_padrao.operacional.items()}
                 item["operacional"]["prazo_medio_meses"] = _num(estudo.prazo_medio_permanencia(
                     r_padrao, res.periodos[res.periodos.index(inicio):]))
-            item.update(_ilustrativa(res, v.chave, cenario, periodos, indice_ticker))
+            if v.alocacao == "1n" and v.espelho_de is None:  # o P (nº272): carteira no tempo e as não candidatas
+                entrada = "base" if v.chave.endswith("_BASE") else "conservador"
+                item.update(_ilustrativa(res, v.chave, cenario, periodos, indice_ticker,
+                                         candidatas=estudo.candidatas_p(res.contexto, entrada)))
+                item["proprietario"] = _proprietario(res, v.chave, cenario, periodos)
+            else:
+                item.update(_ilustrativa(res, v.chave, cenario, periodos, indice_ticker))
         variantes.append(item)
     resumo_n = resumos[res.cfg.n]
     return {
@@ -348,7 +395,8 @@ def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pas
                                "vs_cdi": estudo.tabela_robustez(res, "CDI", aporte=a),
                                "vs_rot": estudo.tabela_robustez(res, "Rotação sorteada", aporte=a),
                                "vs_f": estudo.tabela_robustez(res, "F (mesma métrica)", aporte=a),
-                               "vs_cx": estudo.tabela_robustez(res, estudo.REFERENCIA_CX, aporte=a)}
+                               "vs_cx": estudo.tabela_robustez(res, estudo.REFERENCIA_CX, aporte=a),
+                               "vs_qn": estudo.tabela_robustez(res, estudo.REFERENCIA_QUALIDADE, aporte=a)}
                            for a in res.aportes()}
 
     de = dados_estudo(res)
