@@ -1,0 +1,29 @@
+estudo: P
+nome: "Proprietário permanente (motor de tese, alocação 1/n)"
+tipo: proprietario
+descricao: >
+  Proprietário permanente (nº272), decidido depois dos resultados de A–K: a
+  entrada do K (aprovadas no QMJ completo do J, no grupo com confiança do I,
+  com P abaixo do valor conservador do I e margem até 90%; variante: P até o
+  valor base do I), nunca vende por regra e aplica o caixa de cada rodada às
+  candidatas pela alocação 1/n (primeiro, em partes iguais, até patrimônio ÷ n
+  as que estão abaixo disso; depois, a sobra entre todas), sem N e sem peso
+  máximo; caixa no CDI quando nada passa; a deslistagem de verdade sai ao
+  último preço. Réguas: o aleatório no mesmo grupo e a qualidade sem preço,
+  as duas com a mesma agenda do P, o K e o aleatório A (os dois com a mesma
+  saída), CDI e Ibovespa.
+periodo_inicio: "2001-01"   # a janela do H, do I, do J e do K (nº272)
+periodo_fim: "2025-12"
+mecanismo_carteira: tese
+aliquota_ganho_capital: 0.15
+n: 10                     # o P não tem N; só o K de referência e o A_ref usam o N
+aporte_anual: 4000.0      # R$/ano do nome sem sufixo; a grade de aporte (nº219) roda também 12.000 (o principal), 36.000 e 60.000
+seed_base: 42
+n_sims: 500               # simulações das réguas aleatórias (CX_, QN_ e A_ref); o P, a P_BASE e o K_REF rodam 1
+dedupe_empresa: antes     # 1 classe por empresa (nº150, nº161)
+histerese_liquidez: 1.5
+remunerar_caixa_cdi: true # todo caixa parado rende CDI (nº160)
+deslistagem: sucessao_ultimo_preco   # nº272 (D2): a deslistagem de verdade (c) sai ao último preço, como a (b)
+minimo_metodos: 2         # os limites do I principal (nº230): k ≥ 2
+limite_divergencia: 3.0   # D = máximo ÷ mínimo dos V_base ≤ 3
+limite_largura: 1.0       # L = (V_otim,I − V_cons,I)/V_base,I ≤ 1
