@@ -18,9 +18,15 @@ O QUE CONFERE, para o estudo pedido:
   - nenhum arquivo do estudo (em `results/<pasta>/` e `results/dados/<L>_*`) com mais de 100 MB (o limite do GitHub);
   - com `--notebook`: o notebook do estudo executado, sem célula com erro.
 
+Com `--subpasta NOME` confere, em vez disso, uma robustez posterior (`exportar_estudo.py --subpasta`, nº280, nº282):
+`results/<pasta>/NOME/` com `robustez_posterior.json` (o rótulo e a opção trocada), os cenários pedidos com
+`config_usado.json` (a opção trocada e o sha da base atual), `resumo_cenarios`, **sem** `hipoteses.csv` e sem
+`leituras/`, `trocas.csv` não vazio quando a opção é a troca documentada, e nenhum arquivo acima de 100 MB.
+
 Uso:
     python src/scripts/conferir_exportacao.py --estudo I --notebook
     python src/scripts/conferir_exportacao.py --estudo J --raiz /tmp/x --cenarios Q_carteira_corretagem_a12000  # fumaça
+    python src/scripts/conferir_exportacao.py --estudo P --subpasta robustez_mig
 """
 from __future__ import annotations
 
@@ -163,13 +169,64 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
     return erros
 
 
+def conferir_robustez(letra: str, subpasta: str, raiz: Path | None = None, so_cenarios: list[str] | None = None) -> list[str]:
+    """Uma robustez posterior em `results/<pasta>/<subpasta>/` (nº280, nº282), sem ler nenhum número de resultado."""
+    raiz = Path(raiz or REPO_ROOT).resolve()
+    pastas = sorted((REPO_ROOT / "cases").glob(f"{letra}_*/config.yaml"))
+    if len(pastas) != 1:
+        return [f"esperava 1 pasta cases/{letra}_*/ com config.yaml, achei {len(pastas)}"]
+    cfg = config.ConfigBacktest.carregar_yaml(pastas[0])
+    d = raiz / "results" / pastas[0].parent.name / subpasta
+    marca = d / "robustez_posterior.json"
+    if not marca.exists():
+        return [f"falta {marca.relative_to(raiz)}"]
+    m = json.loads(marca.read_text(encoding="utf-8"))
+    erros = [] if m.get("rotulo") == subpasta else [f"robustez_posterior.json com o rótulo {m.get('rotulo')!r}"]
+    if (m.get("deslistagem"), m.get("eventos_societarios")) == (cfg.deslistagem, cfg.eventos_societarios):
+        erros.append("robustez_posterior.json sem nenhuma opção diferente do config congelado")
+    cenarios = so_cenarios or [c.nome for c in config.cenarios_da_grade(base=cfg.aporte_anual)]
+    sha_atual = data_io.versao_base_final()["sha256_12_base_final"]
+    for nome in cenarios:
+        arq = d / nome / "config_usado.json"
+        if not arq.exists():
+            erros.append(f"falta {arq.relative_to(raiz)}")
+            continue
+        c = json.loads(arq.read_text(encoding="utf-8"))
+        if (c.get("deslistagem"), c.get("eventos_societarios")) != (m.get("deslistagem"), m.get("eventos_societarios")):
+            erros.append(f"{nome}: config_usado.json com outra regra que a de robustez_posterior.json")
+        if c.get("versao_base_final", {}).get("sha256_12_base_final") != sha_atual:
+            erros.append(f"{nome}: sha da base final ≠ o da base atual {sha_atual}")
+    if (d / "resumo_cenarios.csv").exists():
+        faltam = set(cenarios) - set(pd.read_csv(d / "resumo_cenarios.csv")["cenario"])
+        erros += [f"resumo_cenarios.csv sem o cenário {n}" for n in sorted(faltam)]
+    else:
+        erros.append(f"falta {(d / 'resumo_cenarios.csv').relative_to(raiz)}")
+    erros += [f"{(d / x).relative_to(raiz)} não devia existir (robustez sem hipótese própria)"
+              for x in ("hipoteses.csv", "leituras") if (d / x).exists()]
+    if m.get("eventos_societarios") == "migrar":
+        trocas = d / "trocas.csv"
+        if not trocas.exists() or len(pd.read_csv(trocas)) == 0:
+            erros.append(f"{trocas.relative_to(raiz)} ausente ou vazio")
+    erros += [f"{f.relative_to(raiz)} com {f.stat().st_size / 1e6:.0f} MB" for f in d.rglob("*")
+              if f.is_file() and f.stat().st_size > LIMITE_ARQUIVO_MB * 1e6]
+    return erros
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--estudo", required=True, help="letra do estudo (A..K)")
     p.add_argument("--notebook", action="store_true", help="confere também o notebook executado do estudo")
     p.add_argument("--raiz", type=Path, help="a raiz de results/ (a de exportar_estudo.py --saida; padrão: o repositório)")
     p.add_argument("--cenarios", nargs="+", help="só estes cenários (fumaça; padrão: os 30 da grade)")
+    p.add_argument("--subpasta", help="confere a robustez posterior em results/<estudo>/SUBPASTA/ (nº280, nº282)")
     args = p.parse_args(argv)
+    if args.subpasta:
+        erros = conferir_robustez(args.estudo.upper(), args.subpasta, raiz=args.raiz, so_cenarios=args.cenarios)
+        print(f"Estudo {args.estudo.upper()} · {args.subpasta}: "
+              + ("robustez posterior completa e consistente" if not erros else f"{len(erros)} problema(s)"))
+        for e in erros[:25]:
+            print("  -", e)
+        return 1 if erros else 0
     erros = conferir(args.estudo.upper(), args.notebook, raiz=args.raiz, so_cenarios=args.cenarios)
     if erros:
         print(f"Estudo {args.estudo.upper()}: {len(erros)} problema(s)")
