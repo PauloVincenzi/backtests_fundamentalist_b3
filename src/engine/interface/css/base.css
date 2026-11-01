@@ -187,6 +187,8 @@ td.negativo { color: var(--negativo); }
 .amostra.comprado { background: var(--cor-comprado-wash); border-color: var(--cor-comprado); }
 .amostra.mantido { background: var(--accent-wash); border-color: var(--accent); }
 .amostra.vendido { background: transparent; border-color: var(--negativo); border-style: dashed; }
+.amostra.parado { background: var(--surface-3); border-color: var(--accent); border-style: dotted; }
+.amostra.saida { background: var(--aviso-wash); border-color: var(--aviso); border-style: dashed; }
 
 .grade-setores { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; padding-right: 4px; }
 .grupo-setor .nome-setor { font-weight: 700; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 4px; }
@@ -200,6 +202,8 @@ td.negativo { color: var(--negativo); }
 .ticker.comprado { background: var(--cor-comprado-wash); border-color: var(--cor-comprado); color: var(--cor-comprado); font-weight: 700; }
 .ticker.mantido { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); font-weight: 700; opacity: 1; border-style: solid; }
 .ticker.vendido { background: transparent; border-color: var(--negativo); color: var(--negativo); text-decoration: line-through; opacity: 1; border-style: dashed; }
+.ticker.parado { background: var(--surface-3); border-color: var(--accent); color: var(--accent); opacity: 1; border-style: dotted; }
+.ticker.saida { background: var(--aviso-wash); border-color: var(--aviso); color: var(--aviso); opacity: 1; border-style: dashed; font-weight: 700; }
 
 .linha-serie { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--border); }
 .linha-serie .marca-serie { width: 14px; height: 14px; }
