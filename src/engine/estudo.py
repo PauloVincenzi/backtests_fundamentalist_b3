@@ -46,8 +46,8 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 
-from . import (benchmarks, config as config_mod, custos, data_io, metrics, monte_carlo, portfolio, qualidade as qualidade_mod,
-               robustez, selection, tese, timing, universe, valor_justo, valuation)
+from . import (benchmarks, config as config_mod, custos, data_io, deslistagem, metrics, monte_carlo, portfolio,
+               qualidade as qualidade_mod, robustez, selection, tese, timing, universe, valor_justo, valuation)
 
 PERIODOS_POR_ANO = 12  # a marcação é sempre mensal (nº149)
 NS_INTERFACE = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40]  # grade de N da interface (D13, decisão nº167)
@@ -84,6 +84,16 @@ PREFIXO_J = "J_"
 FAMILIA_REFERENCIA_J = "referencia_j"
 REFERENCIA_I_PRINCIPAL = "I principal"
 REFERENCIA_J_PRINCIPAL = "J principal"
+# o P (nº272): o proprietário — a entrada do K, nunca vende, alocação 1/n; a variante P ≤ V_base,I; as réguas com a
+# agenda dele (a CX no grupo do K e a qualidade sem preço entre as aprovadas) e o K rodado dentro dele
+CHAVE_P = "P"
+ENTRADAS_P = {"conservador": CHAVE_P, "base": CHAVE_P + "_BASE"}
+FAMILIAS_P = {"conservador": "proprietario", "base": "proprietario_variante"}
+PREFIXO_QN = "QN_"
+FAMILIA_REFERENCIA_QUALIDADE = "referencia_qualidade"
+REFERENCIA_QUALIDADE = "Qualidade sem preço"
+CHAVE_K_REF = "K_REF"
+FAMILIA_REFERENCIA_K = "referencia_k"
 
 
 def eh_referencia(v) -> bool:
@@ -289,6 +299,8 @@ class Variante:
     # o motor de tese guarda a agenda da variante para a CX que a copia; a referência sem CX não guarda (o J dentro do
     # K, nº249: as 500 agendas por cenário não seriam liberadas)
     guarda_agenda: bool = True
+    # a alocação do motor de tese: "teto" (1/N, H–K) ou "1n" (o P, nº272)
+    alocacao: str = "teto"
 
 
 def variante_aleatoria(chave: str, rotulo: str, filtro=None, familia: str = "aleatorio") -> Variante:
@@ -482,6 +494,40 @@ def variante_j_referencia(estrategia: str = "QMJ") -> Variante:
                                so_n_padrao=True, guarda_agenda=False)
 
 
+def variante_proprietario(entrada: str = "conservador") -> Variante:
+    """
+    O P (nº272): o decisor proprietário (`tese.decisor_proprietario`) — a entrada do K (`conservador`) ou P ≤ V_base,I
+    (`base`, a variante) —, a alocação 1/n e nenhuma venda por regra; determinístico, sem grade de N.
+    """
+    rotulo = {"conservador": "P · proprietário · entrada abaixo do V_cons do I",
+              "base": "P · proprietário · entrada até o V_base do I (variante)"}[entrada]
+    return Variante(chave=ENTRADAS_P[entrada], rotulo=rotulo, mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True),
+                    selecionar=lambda ctx: tese.decisor_proprietario(ctx.valor_combinado(), ctx.qualidade().aprovada["QMJ"],
+                                                                     entrada),
+                    mecanismo="tese", deterministico=True, familia=FAMILIAS_P[entrada], so_n_padrao=True, alocacao="1n")
+
+
+def variante_espelho_proprietario(chave: str, regua: str) -> Variante:
+    """
+    As réguas do P com a agenda dele (nº272), 500 simulações, sem grade de N: `regua="cx"` sorteia as novas no grupo do K
+    (`CX_`); `regua="qualidade"` entre as aprovadas no QMJ, sem o grupo do I e sem olhar preço (`QN_`).
+    """
+    if regua == "cx":
+        return Variante(chave=PREFIXO_CX + chave, rotulo="Caixa espelhado · " + chave, mascara=grupo_k,
+                        selecionar=lambda ctx: None, mecanismo="tese", familia=FAMILIA_REFERENCIA_CX, espelho_de=chave,
+                        so_n_padrao=True, alocacao="1n")
+    return Variante(chave=PREFIXO_QN + chave, rotulo="Qualidade sem preço · mesma agenda · " + chave,
+                    mascara=lambda ctx: ctx.mascara(apenas_escolhidos=True) & ctx.qualidade().aprovada["QMJ"],
+                    selecionar=lambda ctx: None, mecanismo="tese", familia=FAMILIA_REFERENCIA_QUALIDADE, espelho_de=chave,
+                    so_n_padrao=True, alocacao="1n")
+
+
+def variante_k_referencia() -> Variante:
+    """O K (nº249) rodado dentro do P como referência descritiva (nº272): com a saída (c) do P, difere do K exportado."""
+    return dataclasses.replace(variante_k(), chave=CHAVE_K_REF, rotulo="K · referência (saída (c) ao último preço)",
+                               familia=FAMILIA_REFERENCIA_K, so_n_padrao=True, guarda_agenda=False)
+
+
 def variante_quant(estudo: str, metrica: str) -> Variante:
     """O E, o F ou o G na mesma métrica, rodado dentro do H na janela dele (nº224): comparação quant, fora da família."""
     mecanismo = "nunca_vende" if estudo == "E" else "rotativa"
@@ -604,6 +650,14 @@ def variantes_do_estudo(cfg: config_mod.ConfigBacktest) -> list[Variante]:
         if cfg.extra.get("referencia_j"):
             vs.append(variante_j_referencia(cfg.extra["referencia_j"]))
         return vs
+    if tipo == "proprietario":
+        # P (nº272): por entrada, a estratégia e as duas réguas com a agenda dela (depois dela: leem a trajetória); no fim,
+        # o K de referência e o A_ref; tudo só no N do config (o P não tem N)
+        vs = []
+        for entrada in ("conservador", "base"):
+            v = variante_proprietario(entrada)
+            vs += [v, variante_espelho_proprietario(v.chave, "cx"), variante_espelho_proprietario(v.chave, "qualidade")]
+        return vs + [variante_k_referencia(), dataclasses.replace(variante_referencia(), so_n_padrao=True)]
     raise ValueError(f"tipo de estudo desconhecido: {tipo!r}")
 
 
@@ -743,12 +797,18 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
     elif variante.mecanismo == "tese":
         motor = portfolio.simular_carteira_tese
         kw["aliquota_ganho_capital"] = cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO
+        if variante.alocacao != "teto":  # o P (nº272); H–K chamam o motor como antes
+            kw["alocacao"] = variante.alocacao
         if variante.espelho_de is not None:
             agenda = ctx._agendas.get((variante.espelho_de,) + chave_agenda)
             if agenda is None:
                 raise RuntimeError(f"{variante.chave}: rode antes a variante {variante.espelho_de} no mesmo cenário e N")
-            # a CX do J (nº244) copia a agenda da mesma simulação; a do H e a do I, a trajetória única da variante
-            sel = tese.DecisorEspelhoPorSimulacao(agenda) if isinstance(agenda, dict) else tese.DecisorEspelho(agenda)
+            # a CX do J (nº244) copia a agenda da mesma simulação; a do H e a do I, a trajetória única da variante; as
+            # réguas do P (nº272), a agenda de compras novas, reforços e fração dele
+            if isinstance(agenda, tese.AgendaProprietario):
+                sel = tese.DecisorEspelhoProprietario(agenda)
+            else:
+                sel = tese.DecisorEspelhoPorSimulacao(agenda) if isinstance(agenda, dict) else tese.DecisorEspelho(agenda)
             if isinstance(agenda, dict):  # as 500 agendas só servem a esta CX: liberadas (a grade inteira não cabe na memória)
                 ctx._agendas.pop((variante.espelho_de,) + chave_agenda)
     else:
@@ -762,7 +822,9 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
     ilustrativa = motor(dados, mascara, sel, n=n, m=m, seed=cfg.seed_base, reinvestir_dividendos=reinvestir,
                         guardar_holdings=guardar_holdings, remunerar_caixa_cdi=cdi, **kw)
     operacional = _operacional_mediano(mc, ctx.periodos[int(np.argmax(rod))]) if variante.mecanismo in ("rotativa", "tese") else {}
-    if variante.mecanismo == "tese" and variante.espelho_de is None and variante.guarda_agenda:
+    if variante.mecanismo == "tese" and variante.espelho_de is None and variante.guarda_agenda and variante.alocacao == "1n":
+        ctx._agendas[(variante.chave,) + chave_agenda] = tese.AgendaProprietario.da_trajetoria(ilustrativa.historico)
+    elif variante.mecanismo == "tese" and variante.espelho_de is None and variante.guarda_agenda:
         ctx._agendas[(variante.chave,) + chave_agenda] = (
             tese.Agenda.da_trajetoria(ilustrativa.historico) if variante.deterministico
             else {cfg.seed_base + int(i): tese.Agenda.da_trajetoria(g) for i, g in mc.groupby("sim", sort=True)})
@@ -1093,6 +1155,10 @@ def tabela_resumo(res: ResultadoEstudo, cenarios: list[str] | None = None, n: in
             if r_cx is not None and not eh_referencia(v):  # nº224: H − o aleatório com a mesma regra de caixa
                 linha["Excesso de CAGR sobre o " + REFERENCIA_CX.lower()] = linha["CAGR"] - _linha_metricas(
                     res.recorte(nome, r_cx.quota["mediana"]), cdi_r)["CAGR"]
+            r_qn = res.resultados.get((PREFIXO_QN + v.chave, nome, n or res.cfg.n))
+            if r_qn is not None and not eh_referencia(v):  # nº272: P − a qualidade sem preço com a mesma agenda
+                linha["Excesso de CAGR sobre a " + REFERENCIA_QUALIDADE.lower()] = linha["CAGR"] - _linha_metricas(
+                    res.recorte(nome, r_qn.quota["mediana"]), cdi_r)["CAGR"]
             linha["Valor final mediano (R$)"] = float(r.valor["mediana"].iloc[-1])
             linha.update(aporte)
             linhas[(nome, v.rotulo)] = linha
@@ -1147,12 +1213,12 @@ def tabela_vitorias_blocos(res: ResultadoEstudo, janela_meses: int = 12, n: int 
 
 
 REFERENCIAS_ROBUSTEZ = ("CDI", "Ibovespa", "Aleatório A", "Rotação sorteada", "F (mesma métrica)", REFERENCIA_CX,
-                         REFERENCIA_I_PRINCIPAL, REFERENCIA_J_PRINCIPAL)
+                         REFERENCIA_I_PRINCIPAL, REFERENCIA_J_PRINCIPAL, REFERENCIA_QUALIDADE)
 # referências que são uma variante rodada dentro do estudo (o K, nº249): a chave da série de referência
 REFERENCIAS_VARIANTE = {REFERENCIA_I_PRINCIPAL: PREFIXO_I + CHAVES_SELECAO["com_confianca"],
                         REFERENCIA_J_PRINCIPAL: PREFIXO_J + "QMJ"}
 # referências que mudam com a variante (nº220, nº224): a chave da régua é o prefixo + a chave da variante
-REFERENCIAS_PAREADAS = {"F (mesma métrica)": PREFIXO_F, REFERENCIA_CX: PREFIXO_CX}
+REFERENCIAS_PAREADAS = {"F (mesma métrica)": PREFIXO_F, REFERENCIA_CX: PREFIXO_CX, REFERENCIA_QUALIDADE: PREFIXO_QN}
 
 
 def _quota_referencia(res: ResultadoEstudo, nome: str, referencia: str, n: int):
@@ -2000,6 +2066,280 @@ def tabela_hipoteses_k(res: ResultadoEstudo, n: int | None = None) -> pd.DataFra
     return t.copy()
 
 
+# ---------------------------------------------------------------------------
+# Estudo P (nº272): cobertura, hipóteses, leituras descritivas e P − K
+# ---------------------------------------------------------------------------
+
+
+def candidatas_p(ctx: Contexto, entrada: str = "conservador") -> np.ndarray:
+    """[T, K] bool: as candidatas do P (ou da `P_BASE`) no universo, com preço no mês — o alvo do decisor (nº272)."""
+    d = tese.decisor_proprietario(ctx.valor_combinado(), ctx.qualidade().aprovada["QMJ"], entrada)
+    with np.errstate(invalid="ignore"):
+        com_preco = np.nan_to_num(ctx.valor_combinado().preco, nan=0.0) > 0
+    return np.asarray(d.candidata, dtype=bool) & ctx.mascara(apenas_escolhidos=True) & com_preco
+
+
+def cobertura_p(ctx: Contexto) -> pd.DataFrame:
+    """Estudo P (nº272), sem retorno: por mês, o universo, o grupo elegível (o do K) e as candidatas do P e da `P_BASE`."""
+    esc = ctx.mascara(apenas_escolhidos=True)
+    t = pd.DataFrame({"universo": esc.sum(axis=1), "grupo elegível": grupo_k(ctx).sum(axis=1),
+                      "candidatas do P": candidatas_p(ctx, "conservador").sum(axis=1),
+                      "candidatas da P_BASE": candidatas_p(ctx, "base").sum(axis=1)}, index=ctx.periodos)
+    t.index.name = "mes"
+    return t
+
+
+def tabela_hipoteses_p(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
+    """
+    As hipóteses do P pelo critério registrado (nº272), no cenário principal: HP1, HP2 e HP4 = excesso anualizado (log) do
+    P sobre a `CX_P`, a `QN_P` e o CDI > 0 com p < 5% (unicaudal; o Romano-Wolf da família `proprietario`, de uma só
+    estratégia, é o p bruto); confirmada se as duas condições valem, refutada no resto. Robustez, sem virar critério: a
+    fração dos 30 cenários com excesso > 0. P − K fica em `tabela_comparacao_k_p` (descritiva).
+    """
+    n = n or res.cfg.n
+    if ("hipoteses_p", n) in res._robustez:
+        return res._robustez[("hipoteses_p", n)].copy()
+    P = config_mod.CENARIO_PRINCIPAL
+    if (CHAVE_P, P, n) not in res.resultados:
+        return pd.DataFrame()
+    rotulo = {v.chave: v.rotulo for v in res.variantes}[CHAVE_P]
+    familia = FAMILIAS_P["conservador"]
+    linhas = []
+    for h, referencia, rot in (("HP1", REFERENCIA_CX, "CX_P"), ("HP2", REFERENCIA_QUALIDADE, "QN_P"), ("HP4", "CDI", "CDI")):
+        t = tabela_robustez(res, referencia, n=n, aporte=config_mod.APORTE_PRINCIPAL)
+        base = {"hipotese": h, "componente": f"P sobre {rot}",
+                "criterio": f"excesso anualizado (log) do P sobre {rot} > 0 com p < 5% (unicaudal; Romano-Wolf da família "
+                            f"{familia} no cenário)"}
+        k = (P, rotulo)
+        if not len(t) or k not in t.index:
+            linhas.append({**base, "veredito": "indisponível"})
+            continue
+        r = t.loc[k]
+        exc, p_rw = float(r["excesso anualizado (log)"]), float(r["p Romano-Wolf (cenário)"])
+        obs = (f"p bruto {float(r['p bootstrap (bruto)']):.4f}; IC95 [{float(r['IC95 inferior']):.2%}; "
+               f"{float(r['IC95 superior']):.2%}]; mínimo detectável {float(r['excesso mínimo detectável (80%)']):.2%}")
+        positivos = total = 0
+        for aporte in res.aportes():
+            ta = tabela_robustez(res, referencia, n=n, aporte=aporte)
+            if not len(ta) or rotulo not in ta.index.get_level_values("serie"):
+                continue
+            for (cen, _), linha_a in ta.xs(rotulo, level="serie", drop_level=False).iterrows():
+                if res.aporte(cen) == aporte:   # cada cenário uma vez (os brutos estão em todas as famílias)
+                    total += 1
+                    positivos += bool(linha_a["excesso anualizado (log)"] > 0)
+        obs += f"; excesso > 0 em {positivos} de {total} cenários (robustez)"
+        vale = bool(exc > 0 and p_rw < 0.05) if np.isfinite(exc) and np.isfinite(p_rw) else None
+        linhas.append({**base, "excesso P": exc, "p": p_rw, "p global": float(r["p Romano-Wolf (global)"]),
+                       "observação": obs, "veredito": "indisponível" if vale is None else ("confirmada" if vale else "refutada")})
+    linhas.append({"hipotese": "nota", "componente": "P − K e a P_BASE",
+                   "criterio": "descritivos, sem teste (nº272): P − K mistura a regra de venda, a de alocação e o tempo em caixa",
+                   "veredito": "leitura"})
+    t = pd.DataFrame(linhas)
+    res._robustez[("hipoteses_p", n)] = t
+    return t.copy()
+
+
+def _posicoes_da_trajetoria(r: ResultadoVariante, periodos: list[str]) -> list[dict]:
+    """Cada posição da trajetória (nada sai por regra): mês da 1ª compra, mês da saída forçada (ou None, aberta no fim),
+    o motivo, o valor de saída e o custo."""
+    pos = {p: i for i, p in enumerate(periodos)}
+    linhas = [{"ticker": v["ticker"], "compra": v["compra"], "saida": v["periodo"], "motivo": v["motivo"],
+               "valor_saida": v["valor"], "custo": v.get("custo", np.nan)}
+              for v in r.ilustrativa.vendas if v.get("compra") in pos]
+    linhas += [{"ticker": t, "compra": c, "saida": None, "motivo": "aberta", "valor_saida": np.nan, "custo": np.nan}
+               for t, c in r.ilustrativa.compra_das_abertas.items() if c in pos]
+    return linhas
+
+
+def _segmentos_da_posicao(dados: portfolio.DadosPainelVetorizado, k: int, s: int, fim: int,
+                          mantidos: Callable[[int], set]) -> list[tuple[int, int, int]]:
+    """
+    Os trechos (índice do papel, mês inicial, mês final) de uma posição de `s` a `fim` que termina no papel `k`: se ela
+    chegou a `k` por migração de um papel renomeado (a, nº180), o trecho do antigo vem antes — até o último mês com preço
+    dele (u), com o novo a partir de u + 1, o mês em que o motor migra pelo valor ao último preço. O antigo é o que a
+    carteira tinha em u (`mantidos(t)`: os índices em carteira no mês t), o que separa a migração da compra direta do
+    novo. O retorno da posição é o produto dos retornos dos trechos.
+    """
+    trechos, atual, ate = [], k, fim
+    while dados.tipo_saida is not None:
+        antigos = []
+        for o in np.flatnonzero((dados.sucessor == atual) & (dados.tipo_saida == deslistagem.RENOMEADO)):
+            vida = np.flatnonzero(dados.presente[:, o])
+            if len(vida) and s <= vida[-1] < ate and int(o) in mantidos(int(vida[-1])):
+                antigos.append((int(o), int(vida[-1])))
+        if not antigos:
+            break
+        o, u = antigos[0]
+        trechos.insert(0, (atual, u + 1, ate))
+        atual, ate = o, u
+    trechos.insert(0, (atual, s, ate))
+    return trechos
+
+
+def leituras_p(res: ResultadoEstudo, chave: str = CHAVE_P, cenario: str | None = None, n: int | None = None) -> dict:
+    """
+    As leituras descritivas pré-registradas do P (nº272, seção 8.5 do `METODO.md`), na trajetória de `chave` no
+    `cenario` (o principal por padrão), sem teste:
+    - `posicoes`: cada posição — 1ª compra (safra = o ano), fim (o último mês com preço antes da saída forçada, ou o fim
+      da janela), meses, retorno anualizado da ação pela série `AJUSTADO` (preço com proventos reinvestidos) da 1ª
+      compra ao fim, e o ROE médio da empresa no período (a média mensal do LL ÷ PL do último exercício divulgado, PL > 0);
+    - `safras`: por ano da 1ª compra, o número de posições e as medianas do retorno e do ROE;
+    - `correlacao`: Pearson e Spearman entre o retorno anualizado e o ROE médio, nas posições com 12 meses ou mais;
+    - `permanencia`: média e mediana dos meses de permanência e a fração das posições ainda abertas no fim;
+    - `carteira`: mês a mês, posições, posições que não são candidatas, N efetivo (1 ÷ Σ w², pesos a mercado das
+      posições), maior peso e peso das 5 maiores no patrimônio, fração em caixa;
+    - `contribuicao` e `concentracao`: por empresa, a soma, nos meses, do peso no fim do mês anterior × o retorno total
+      da ação no mês (nº262, 1.4), e a fração do total das 5 maiores;
+    - `saidas`: as saídas forçadas — tipo (a, b, c), mês, valor de saída, fração do patrimônio do mês anterior, custo e
+      ganho contra o custo.
+    """
+    n = n or res.cfg.n
+    cenario = cenario or config_mod.CENARIO_PRINCIPAL
+    r = res.resultados.get((chave, cenario, n))
+    ctx = res.contexto
+    if r is None or ctx is None:
+        return {}
+    tratamento = config_mod.como_cenario(cenario).tratamento
+    periodos = res.periodos
+    col = {t: k for k, t in enumerate(ctx.tickers)}
+    empresa = ctx.empresa_por_indice()
+    ajustado = ctx.dados("acao").preco
+    dados = ctx.dados(tratamento)
+    ctx.qualidade()
+    ins = ctx._qualidade["insumos"]
+    pl, ll = np.asarray(ins.ex["PL"][:, :, -1], dtype=float), np.asarray(ins.ex["LL"][:, :, -1], dtype=float)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        roe = np.where(pl > 0, ll / np.where(pl > 0, pl, 1.0), np.nan)
+    ipos = {p: i for i, p in enumerate(periodos)}
+    T = len(periodos)
+
+    def mantidos(t: int) -> set:
+        return {col[tk] for tk in r.ilustrativa.holdings_por_periodo.get(periodos[t], {})}
+
+    posicoes = []
+    for p in _posicoes_da_trajetoria(r, periodos):
+        k, s = col[p["ticker"]], ipos[p["compra"]]
+        fim = T - 1 if p["saida"] is None else ipos[p["saida"]] - 1   # a saída forçada é no mês seguinte ao último preço
+        meses = (T - 1 if p["saida"] is None else ipos[p["saida"]]) - s   # a permanência vai até o mês da saída
+        # o papel renomeado (a) leva a 1ª compra do antigo: o retorno e o ROE encadeiam os dois (V1 da nº274)
+        segmentos = _segmentos_da_posicao(dados, k, s, fim, mantidos)
+        ret = np.nan
+        if fim > s and all(ajustado[b, j] > 0 and ajustado[e, j] > 0 for j, b, e in segmentos):
+            ret = float(np.prod([ajustado[e, j] / ajustado[b, j] for j, b, e in segmentos])) ** (12 / (fim - s)) - 1
+        trecho = np.concatenate([roe[b: e + 1, j] for j, b, e in segmentos])
+        roe_medio = float(np.nanmean(trecho)) if np.isfinite(trecho).any() else np.nan
+        posicoes.append({"ticker": p["ticker"], "empresa": empresa[k], "safra": int(p["compra"][:4]), "compra": p["compra"],
+                         "fim": periodos[fim], "motivo do fim": p["motivo"], "meses": meses, "retorno anualizado": ret,
+                         "ROE médio": roe_medio})
+    posicoes = pd.DataFrame(posicoes, columns=["ticker", "empresa", "safra", "compra", "fim", "motivo do fim", "meses",
+                                               "retorno anualizado", "ROE médio"])
+    saida = {"posicoes": posicoes}
+    saida["safras"] = posicoes.groupby("safra").agg(
+        posicoes=("ticker", "size"), retorno_mediano=("retorno anualizado", "median"),
+        roe_mediano=("ROE médio", "median")).reset_index()
+    ok = posicoes[(posicoes["meses"] >= 12) & posicoes["retorno anualizado"].notna() & posicoes["ROE médio"].notna()]
+    saida["correlacao"] = pd.DataFrame([{
+        "posições (≥ 12 meses)": len(ok),
+        "Pearson": float(ok["retorno anualizado"].corr(ok["ROE médio"])) if len(ok) > 2 else np.nan,
+        "Spearman": float(ok["retorno anualizado"].corr(ok["ROE médio"], method="spearman")) if len(ok) > 2 else np.nan}])
+    saida["permanencia"] = pd.DataFrame([{
+        "posições": len(posicoes), "meses médios": float(posicoes["meses"].mean()) if len(posicoes) else np.nan,
+        "meses medianos": float(posicoes["meses"].median()) if len(posicoes) else np.nan,
+        "fração aberta no fim": float((posicoes["motivo do fim"] == "aberta").mean()) if len(posicoes) else np.nan}])
+
+    entrada = "base" if chave.endswith("_BASE") else "conservador"
+    cand = candidatas_p(ctx, entrada)
+    h = r.ilustrativa.historico
+    linhas, contrib = [], {}
+    w_ant = None
+    for t, periodo in enumerate(periodos):
+        carteira = r.ilustrativa.holdings_por_periodo.get(periodo, {})
+        idx = np.array([col[tk] for tk in carteira], dtype=int)
+        un = np.array(list(carteira.values()), dtype=float)
+        val = un * dados.preco[t, idx] if len(idx) else np.zeros(0)
+        v_total = float(h.loc[periodo, "valor_carteira"])
+        if w_ant:
+            for k, w in w_ant.items():
+                p0 = dados.preco[t - 1, k]
+                if not dados.presente[t, k] or p0 <= 0:
+                    continue   # saída forçada: vira caixa ao último preço (retorno 0 no mês)
+                ret_k = (dados.preco[t, k] * dados.fator_continuidade[t, k] + dados.dividendo_por_acao[t, k]) / p0 - 1
+                contrib[empresa[k]] = contrib.get(empresa[k], 0.0) + w * ret_k
+        w_ant = {int(k): float(v) / v_total for k, v in zip(idx, val)} if v_total > 0 else {}
+        investido = float(val.sum())
+        w_inv = val / investido if investido > 0 else np.zeros(0)
+        w_pat = np.sort(val / v_total)[::-1] if v_total > 0 and len(val) else np.zeros(0)
+        linhas.append({"mes": periodo, "posições": len(idx),
+                       "posições não candidatas": int((~cand[t, idx]).sum()) if len(idx) else 0,
+                       "N efetivo": float(1.0 / np.sum(w_inv ** 2)) if len(w_inv) else 0.0,
+                       "maior peso": float(w_pat[0]) if len(w_pat) else 0.0,
+                       "peso das 5 maiores": float(w_pat[:5].sum()) if len(w_pat) else 0.0,
+                       "fração em caixa": float(h.loc[periodo, "caixa_ocioso_fim_periodo"]) / v_total if v_total > 0 else np.nan})
+    saida["carteira"] = pd.DataFrame(linhas).set_index("mes")
+    c = pd.Series(contrib, dtype=float).sort_values(ascending=False)
+    total = float(c.sum())
+    t_c = c.rename("contribuição").to_frame()
+    t_c.index.name = "empresa"
+    t_c["fração do total"] = t_c["contribuição"] / total if total > 0 else np.nan
+    saida["contribuicao"] = t_c.reset_index()
+    saida["concentracao"] = pd.DataFrame([{"empresas com contribuição": len(c), "contribuição total": total,
+                                           "fração das 5 maiores": float(c.iloc[:5].sum() / total) if total > 0 else np.nan}])
+
+    saidas = []
+    for v in r.ilustrativa.vendas:
+        if v["motivo"] not in ("fim_de_serie", "perda_total") or v["periodo"] not in ipos:
+            continue
+        t = ipos[v["periodo"]]
+        k = col[v["ticker"]]
+        anterior = float(h["valor_carteira"].iloc[t - 1]) if t > 0 else np.nan
+        tipo = dados.tipo_saida[k] if dados.tipo_saida is not None else deslistagem.DESLISTADO
+        custo = float(v.get("custo", np.nan))
+        saidas.append({"ticker": v["ticker"], "mes": v["periodo"], "tipo": tipo, "compra": v.get("compra"),
+                       "valor de saída": v["valor"], "fração do patrimônio anterior": v["valor"] / anterior if anterior > 0 else np.nan,
+                       "custo": custo, "ganho contra o custo": v["valor"] - custo})
+    # a migração (a) não é venda e não fica em `vendas`: sai das posições do mês anterior (V1 da nº274)
+    for t in range(1, T):
+        for tk, un in r.ilustrativa.holdings_por_periodo.get(periodos[t - 1], {}).items():
+            k = col[tk]
+            if dados.presente[t, k] or dados.tipo_saida is None or dados.tipo_saida[k] != deslistagem.RENOMEADO:
+                continue
+            suc = int(dados.sucessor[k])
+            if suc < 0 or not dados.presente[t, suc] or not dados.preco[t, suc] > 0:
+                continue   # sem preço do sucessor no mês a (a) é vendida e já está acima
+            valor = float(un) * float(dados.preco[t - 1, k])
+            anterior = float(h["valor_carteira"].iloc[t - 1])
+            saidas.append({"ticker": tk, "mes": periodos[t], "tipo": deslistagem.RENOMEADO, "compra": None,
+                           "valor de saída": valor, "fração do patrimônio anterior": valor / anterior if anterior > 0 else np.nan,
+                           "custo": np.nan, "ganho contra o custo": np.nan})
+    saida["saidas"] = pd.DataFrame(saidas, columns=["ticker", "mes", "tipo", "compra", "valor de saída",
+                                                    "fração do patrimônio anterior", "custo", "ganho contra o custo"])
+    return saida
+
+
+def tabela_comparacao_k_p(res: ResultadoEstudo, n: int | None = None) -> pd.DataFrame:
+    """P − K (nº272), descritiva, por cenário: CAGR, drawdown e fração em caixa do P, da `P_BASE` e do `K_REF` (o K
+    rodado dentro do P, com a saída (c) ao último preço) e as diferenças de CAGR P − K."""
+    n = n or res.cfg.n
+    resumo = tabela_resumo(res, n=n)
+    rotulos = {v.chave: v.rotulo for v in res.variantes}
+    linhas = []
+    for nome in res.nomes_cenarios():
+        linha = {"cenario": nome, "aporte anual (R$)": res.aporte(nome)}
+        for chave in (CHAVE_P, ENTRADAS_P["base"], CHAVE_K_REF):
+            r = res.resultados.get((chave, nome, n))
+            if r is None or chave not in rotulos or (nome, rotulos[chave]) not in resumo.index:
+                continue
+            m = resumo.loc[(nome, rotulos[chave])]
+            linha[f"CAGR {chave}"] = float(m["CAGR"])
+            linha[f"drawdown {chave}"] = float(m["Drawdown máximo"])
+            linha[f"fração em caixa {chave}"] = r.operacional.get("fracao_caixa", np.nan)
+        for chave in (CHAVE_P, ENTRADAS_P["base"]):
+            if f"CAGR {chave}" in linha and f"CAGR {CHAVE_K_REF}" in linha:
+                linha[f"{chave} − K (CAGR)"] = linha[f"CAGR {chave}"] - linha[f"CAGR {CHAVE_K_REF}"]
+        linhas.append(linha)
+    return pd.DataFrame(linhas)
+
+
 SUBPERIODOS_J = (("2001-01", "2004-12"), ("2005-01", "2008-12"), ("2009-01", "2015-12"), ("2016-01", "2025-12"))
 
 
@@ -2243,7 +2583,7 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         for referencia, arquivo in (("CDI", "robustez_vs_cdi"), ("Aleatório A", "robustez_vs_aleatorio"),
                                     ("Rotação sorteada", "robustez_vs_rotacao"), ("F (mesma métrica)", "robustez_vs_f"),
                                     (REFERENCIA_CX, "robustez_vs_cx"), (REFERENCIA_I_PRINCIPAL, "robustez_vs_i"),
-                                    (REFERENCIA_J_PRINCIPAL, "robustez_vs_j")):
+                                    (REFERENCIA_J_PRINCIPAL, "robustez_vs_j"), (REFERENCIA_QUALIDADE, "robustez_vs_qualidade")):
             t = tabela_robustez(res, referencia, aporte=aporte)
             if len(t) or referencia == "CDI":
                 t.to_csv(dir_estudo / f"{arquivo}{sufixo}.csv")
@@ -2277,6 +2617,18 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         tabela_aprovacao_k(res).to_csv(dir_estudo / "aprovacao_k.csv", index=False)
         tabela_hipoteses_k(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
         gravados += [dir_estudo / "cobertura.csv", dir_estudo / "aprovacao_k.csv", dir_estudo / "hipoteses.csv"]
+    if res.cfg.extra.get("tipo") == "proprietario":  # P (nº272): cobertura, hipóteses, P − K e as leituras descritivas
+        cobertura_p(res.contexto).to_csv(dir_estudo / "cobertura.csv")
+        tabela_hipoteses_p(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
+        tabela_comparacao_k_p(res).to_csv(dir_estudo / "comparacao_k.csv", index=False)
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "hipoteses.csv", dir_estudo / "comparacao_k.csv"]
+        dir_leituras = dir_estudo / "leituras"
+        dir_leituras.mkdir(parents=True, exist_ok=True)
+        for chave in ENTRADAS_P.values():
+            for nome, t in leituras_p(res, chave).items():
+                arquivo = dir_leituras / f"{nome}_{chave}.csv"
+                t.to_csv(arquivo, index=(nome == "carteira"))
+                gravados.append(arquivo)
     gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
     with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
         json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,
