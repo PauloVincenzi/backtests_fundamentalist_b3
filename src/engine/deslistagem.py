@@ -19,7 +19,8 @@ o sufixo de classe do ticker (o que vem depois das 4 letras).
   estudo.
 - **(c) deslistagem de verdade**: o resto — falência, fechamento de capital,
   incorporação por outra empresa (a base não tem o tipo do evento nem o fator).
-  Perda total, a premissa conservadora da nº2.
+  Perda total, a premissa conservadora da nº2 — ou, com a regra
+  `SUCESSAO_ULTIMO_PRECO` (nº272, o estudo P), venda ao último preço, como a (b).
 
 A Economatica guarda o histórico de um papel renomeado sob o ticker atual, e o
 universo já mapeia os tickers antigos da B3 para ele (nº118, nº119, nº139), por
@@ -35,7 +36,8 @@ import pandas as pd
 
 PERDA_TOTAL = "perda_total"
 SUCESSAO = "sucessao"
-REGRAS = (SUCESSAO, PERDA_TOTAL)
+SUCESSAO_ULTIMO_PRECO = "sucessao_ultimo_preco"  # nº272: a (c) sai ao último preço; desligada por padrão (A–K: SUCESSAO)
+REGRAS = (SUCESSAO, PERDA_TOTAL, SUCESSAO_ULTIMO_PRECO)
 
 RENOMEADO, OUTRA_CLASSE, DESLISTADO = "a", "b", "c"
 
