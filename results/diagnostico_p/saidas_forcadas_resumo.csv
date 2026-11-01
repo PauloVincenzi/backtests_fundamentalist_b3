@@ -1,0 +1,9 @@
+variante,classe,classe (texto),posições,peso a custo somado,maior peso a custo,tickers
+P,i,troca ou unificação de classe da mesma empresa,5,0.08655006977448208,0.03148148148148148,VCPA4 ELPL4 VALE5 VVAR11 CPLE6
+P,ii,"incorporação ou fusão por troca de ações, destino listado",4,0.5880614657210401,0.5428571428571428,SDIA4 ARCZ6 TMAR5 ENAT3
+P,iii,oferta de compra em dinheiro (OPA) ou resgate em dinheiro,4,0.33128782627102893,0.28888888888888886,UOLL4 CNFB4 CIEL3 APER3
+P,iv,falência ou recuperação,1,0.0026687598116169543,0.0026687598116169543,SLED4
+P_BASE,i,troca ou unificação de classe da mesma empresa,8,0.10771414994228727,0.02257383966244726,VCPA4 STBP11 ELPL4 SUZB5 VALE5 VVAR11 VIVT4 CPLE6
+P_BASE,ii,"incorporação ou fusão por troca de ações, destino listado",8,0.49124382270146655,0.3333333333333333,TCOC4 SDIA4 ARCZ6 TMAR5 TNLP4 HGTX3 BRML3 ENAT3
+P_BASE,iii,oferta de compra em dinheiro (OPA) ou resgate em dinheiro,7,0.34583407779023745,0.28888888888888886,UOLL4 CNFB4 ARTR3 ENBR3 CIEL3 APER3 CRFB3
+P_BASE,iv,falência ou recuperação,1,0.0018701597547751395,0.0018701597547751395,SLED4
