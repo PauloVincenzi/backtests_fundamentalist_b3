@@ -21992,3 +21992,345 @@ por esta leitura**.
 
 **Pendente**: a decisão do usuário sobre a nº277 (manter a limitação ou abrir a tabela manual de razões); depois, a
 leitura formal das HP1, HP2 e HP4.
+
+## Sessão 38 (01/11/2026) — a leitura formal do P, a variante `P_MIG`, as datas de início e o viés da perda total em A, E e J (POSTERIOR aos resultados do P)
+
+**Prompt do usuário (resumo)**: o P foi exportado e as Etapas 1–4 das nº275–nº278 estão feitas; fechar o P e as
+robustezes pendentes. Regras: o P congelado (nº272) é o objeto das hipóteses e nada do que segue muda os vereditos
+dele; tudo o que é novo é marcado como POSTERIOR aos resultados do P; point-in-time estrito; um bug corrigido = um
+teste. Etapa 0: os commits pendentes (sessões 36–37 e a noite), um por arquivo, sem o `proximo_passo.md` (feitos: 29
+commits, de `deslistagem.py` a `DECISOES.md`). Etapa 1: a leitura formal das HP1, HP2 e HP4 pelo critério literal da
+nº272, as leituras descritivas pré-registradas e a conferência por um subagente que não viu a leitura. Etapa 2: as
+decisões sobre a nº277 (a tabela manual das razões de troca, a migração documentada como variante de robustez
+`P_MIG`/`P_BASE_MIG`, o imposto pela regra da Receita ou a hipótese conservadora), registradas antes de implementar.
+Etapa 3: a sensibilidade à data de início (2001 a 2015), descritiva, com a definição registrada antes. Etapa 4: o viés
+da perda total em A, E e J "nunca vende" (a proposta da nº272, D2): a medição sem retorno e a robustez com a (c) ao
+último preço. Entrega: implementação, testes (rápida e inteira), fumaça no scratchpad e um bloco PowerShell para a
+noite; commits propostos, sem commitar.
+
+### Decisão nº279 — Leitura formal das hipóteses do P (HP1, HP2, HP4), pelo critério da nº272
+
+Cenário principal `Q_carteira_corretagem_a12000`, janela 2001–2025, exportação da noite de 29/10/2026 (nº274);
+`hipoteses.csv`, `robustez_vs_{cx,qualidade,cdi,aleatorio}*.csv`, `resumo_cenarios.csv`, `operacional.csv`,
+`comparacao_k.csv` e `leituras/` de `results/P_proprietario/`.
+
+**Critério** (nº272, D4, copiado literalmente): "**D4 — as hipóteses**, no cenário principal, sobre o P: **HP1** P >
+`CX_P`; **HP2** P > `QN_P`; **HP4** P > CDI — excesso anualizado (log) > 0 com p < 5% unicaudal (bootstrap da nº192;
+família `proprietario`, uma estratégia: o p de Romano-Wolf é o p bruto); confirmada se as duas condições valem,
+refutada no resto; robustez sem critério: a fração dos 30 cenários com excesso > 0."
+
+**Números e vereditos**:
+- **HP1** — P sobre a `CX_P`: excesso anualizado (log) +2,41 pp, p 0,213 (global 0,269; aleatorização 0,116; percentil
+  0,886), IC95 [−3,59%; +8,24%]; excesso > 0 em 30 de 30 cenários. **Refutada**.
+- **HP2** — P sobre a `QN_P`: +4,15 pp, p 0,121 (global 0,165; aleatorização 0,080; percentil 0,922), IC95 [−2,57%;
+  +11,47%]; > 0 em 30 de 30. **Refutada**.
+- **HP4** — P sobre o CDI (investível): +6,02 pp, p 0,0535 (global 0,075), IC95 [−1,28%; +13,79%]; > 0 em 30 de 30.
+  **Refutada** (p acima de 5% por 0,0035). Nos outros cenários, sem virar critério: p < 5% em 7 dos 30 (os
+  `Q_acao_corretagem` dos 4 aportes, p 0,043; os `M_acao_corretagem` de 12, 36 e 60 mil, p ≈ 0,048).
+- O excesso mínimo detectável com 80% de poder, medido agora na própria série (o de antes, nº272, era aproximado por
+  K e J): 7,87 pp (HP1), 8,68 pp (HP2), 10,00 pp (HP4). Como registrado antes de rodar, "o desfecho mais provável de
+  cada hipótese é 'refutada' mesmo com efeito real"; os três excessos ficam positivos em todos os 30 cenários e abaixo
+  do mínimo detectável.
+
+**Tabela-resumo**:
+
+| Hipótese | Critério (nº272) | Número | Veredito |
+|---|---|---|---|
+| HP1 | P > `CX_P`, p < 5% unicaudal | +2,41 pp, p 0,213 (30 de 30 cenários > 0) | **Refutada** |
+| HP2 | P > `QN_P`, p < 5% | +4,15 pp, p 0,121 (30 de 30) | **Refutada** |
+| HP4 | P > CDI, p < 5% | +6,02 pp, p 0,0535 (30 de 30) | **Refutada** |
+
+**Verificação independente**: um subagente que não abriu `hipoteses.csv` nem esta leitura juntou os 4 arquivos de cada
+régua (`robustez_vs_cx*`, `robustez_vs_qualidade*`, `robustez_vs_cdi*`), conferiu os 30 cenários, a família
+`proprietario` com 1 teste por cenário e o p de Romano-Wolf igual ao bruto, e refez as três: os mesmos números (4
+casas), a mesma robustez (30, 30 e 30 de 30) e os mesmos vereditos; P − K recalculado das colunas de CAGR (diferença
+máxima 1e-16). **Nenhuma divergência.** Observação dele, sem efeito: em `robustez_vs_cx*.csv` a coluna de CAGR se chama
+"diferença de CAGR vs Aleatório com a mesma regra de caixa" (o nome da `CX_` de H–K), embora a régua do P se chame
+"Caixa espelhado · P"; é o rótulo genérico da tabela, nada muda.
+
+**Leituras descritivas pré-registradas** (nº272, `METODO.md` 8.5; sem teste, sem veredito):
+- **CAGR no principal** (drawdown máximo): P 18,33% (−43,5%; volatilidade 23,2%); `CX_P` 15,50% (−39,8%); `QN_P` 13,52%
+  (−37,3%); `P_BASE` 15,36% (−58,0%); `CX_P_BASE` 14,99%; `QN_P_BASE` 12,85%; `K_REF` 12,60% (−50,0%); `A_ref` 13,34%
+  (−46,2%); CDI investível 11,41%; Ibovespa 9,42% (−50,0%). A `P_BASE` sobre as réguas dela, sem teste: `CX_P_BASE`
+  +0,32 pp (p 0,465), `QN_P_BASE` +2,20 pp (p 0,250), CDI +3,48 pp (p 0,219).
+- **Operação** (P; entre parênteses a `P_BASE`): 68 compras novas (97), nenhuma venda por regra, 201 ordens (434),
+  corretagem R$ 1.113 (R$ 2.520), imposto R$ 72.820 (R$ 45.941, só das saídas forçadas), 16,9 posições médias (27,9),
+  caixa médio 18,4% (13,8%), 12,1% dos meses sem posição (os 38 de 2001-01 a 2004-02).
+- **Por posição e safra** (`posicoes_P.csv`, `safras_P.csv`): 68 posições; retorno anualizado mediano 12,7% (ROE médio
+  mediano 9,4%). Correlação entre o retorno anualizado e o ROE médio nas posições com 12 meses ou mais: **Pearson 0,25 e
+  Spearman 0,48** no P (61 posições), 0,23 e 0,44 na `P_BASE` (91). Por safra (P; posições, retorno mediano, ROE
+  mediano): 2004 1, 25,0%, 20,3%; 2008 1, 50,9%, −247%; 2009 6, 37,7%, 9,9%; 2010 1, −2,6%, 13,8%; 2011 2, 18,1%, 10,7%;
+  2012 1, 18,0%, 17,0%; 2013 2, 6,4%, 1,1%; 2014 8, 5,4%, 5,9%; 2015 11, 9,1%, 9,1%; 2018 1, −11,6%, −4,5%; 2020 5,
+  16,0%, 16,8%; 2021 2, 29,9%, −3,4%; 2022 11, 12,7%, 8,9%; 2023 7, 38,8%, 6,2%; 2024 5, −37,6%, 9,7%; 2025 4, −37,6%,
+  9,0% (as safras de 2024–25 têm poucos meses: o retorno anualizado delas é instável).
+- **Carteira no tempo**: a da nº278 (o reequilíbrio só pelos aportes não reequilibrou; maior posição acima de 50% em 156
+  dos 262 meses com posição; 54 posições e N efetivo 9,2 em 2025-12).
+- **Permanência**: P, média 73,4 meses, mediana 48, 79% das posições ainda abertas no fim; `P_BASE`, 84,9, 69 e 75%.
+- **Saídas forçadas** (as 14 da nº276, a mercado): as duas grandes são a ARCZ6 (2009-12, 39,9% do patrimônio do mês
+  anterior, ganho de R$ 46.873 contra o custo) e a CNFB4 (2012-06, 46,7%, ganho de R$ 186.363); depois, CIEL3 (5,9%),
+  CPLE6 (4,4%) e UOLL4 (3,7%); a SLED4 (falência) sai com R$ 34 contra R$ 3.861 de custo. Na `P_BASE`, a maior é a
+  CNFB4 (65,1%), depois TCOC4 (19,0%) e TMAR5 (5,4%).
+- **Concentração do ganho**: no P, 66 empresas contribuem e **as 5 maiores trazem 86,9% do total** — CNFB4 (Confab)
+  40,6%, ISAE4 (ISA CTEEP) 28,6%, CLSC4 (Celesc) 7,7%, CMIG4 (Cemig) 5,2%, ARCZ6 (Aracruz) 4,7%; na `P_BASE`, 94 e 81,0%
+  — CNFB4 48,1%, UNIP6 13,8%, ISAE4 8,6%, CPFE3 6,8%, TAEE11 3,7%.
+- **P − K** (o `K_REF`, nos 30 cenários): P − K > 0 em 30 de 30 (mínimo +2,64 pp, mediana +5,85 pp, máximo +6,58 pp;
+  +5,73 pp no principal); `P_BASE` − K > 0 em 20 de 30 (−0,71 a +3,73 pp; os 10 negativos são os `nenhum`). O K passa
+  67% do tempo em caixa (o P, 17%): P − K mistura a regra de venda, a de alocação e o tempo em caixa (nº272).
+
+**Leitura**: as três hipóteses do P são refutadas pelo critério congelado; o excesso é positivo em todos os 30
+cenários nas três, e a HP4 fica a 0,0035 do limite. O que o número esconde está nas leituras: 87% do ganho vem de 5
+empresas e 69% de duas (Confab, que saiu por OPA, e ISA CTEEP), e por anos a maior posição passou de metade do
+patrimônio (nº278). Nada aqui muda a especificação do P nem os vereditos de A–K.
+
+### Decisão nº280 — As decisões do usuário sobre a nº277: a tabela manual das razões de troca e a variante de robustez `P_MIG` (POSTERIOR aos resultados do P; registrada antes de implementar)
+
+**Natureza**: decisão do usuário depois da exportação **e depois da leitura formal do P (nº279)**; tudo o que segue é
+robustez posterior, descritiva. O P congelado (nº272) continua o objeto das hipóteses, e os vereditos da nº279 não
+mudam.
+
+**As decisões** (do prompt da sessão 38):
+1. **A tabela** `data/eventos_societarios.csv`, escrita à mão, uma linha por evento dos tipos (i) troca ou unificação
+   de classe e (ii) incorporação ou fusão por troca de ações do P e da `P_BASE` (nº276), com a razão documentada, a
+   parte em dinheiro dos eventos mistos e a fonte (link, documento e data). Versionável só se for pequena e sem dado
+   proprietário (é: ~20 linhas de documentos públicos — entra no `.gitignore` como exceção nomeada, como o
+   `data/README.md`). A Oi conferida no documento de 2012. **Evento sem documento fica como venda ao último preço**, e
+   isso é registrado.
+2. **O tratamento**: os eventos da tabela migram a posição para o papel de destino pela razão documentada (como a (a)
+   da nº180: não é venda, não paga corretagem; o custo e o mês da 1ª compra acompanham a posição); a parte em dinheiro
+   dos mistos entra no caixa.
+3. **O imposto**: a regra da Receita para a pessoa física, com fonte; na falta de fonte clara, a hipótese conservadora
+   do usuário (sem realização na parte em ações; realização na parte em dinheiro), registrada.
+4. **Variante de robustez posterior** `P_MIG` (e `P_BASE_MIG`), com as réguas rodadas com a mesma regra de eventos.
+   **Não substitui o P congelado e não tem hipótese própria**: só leitura descritiva ao lado do P.
+5. **Opção do motor desligada por padrão**; A–P reproduzem bit a bit com ela desligada (teste de regressão).
+
+**O imposto — o que achei** (pesquisa desta sessão):
+- **Incorporação de ações (art. 252 da Lei 6.404)**: a posição da Receita é que a substituição das ações é alienação, com
+  ganho de capital tributável pela diferença entre o valor da operação e o custo — a Solução de Consulta Cosit nº
+  224/2014 é a citada (e a nº 88/2017, para não residente). Não abri o texto oficial, só resumos de terceiros (Machado
+  Meyer, "Tributação na operação de incorporação de ações: a visão do Carf",
+  https://www.machadomeyer.com.br/pt/inteligencia-juridica/publicacoes-ij/tributario-ij/tributacao-na-operacao-de-incorporacao-de-acoes-a-visao-do-carf;
+  Capital Aberto, 10/2021, https://capitalaberto.com.br/legislacao-mercados/2021/10/incidencia-de-ir-sobre-incorporacao-de-acoes-gera-embate).
+  A jurisprudência diverge: o Carf acompanha a Receita; acórdãos de TRF (4ª e 3ª Regiões) afastam a tributação do
+  acionista pessoa física por não haver realização de renda ("mera substituição de títulos", mantido o custo original;
+  VLF Advogados, https://vlf.adv.br/noticia_aberta.php?id=1139).
+- **Troca ou unificação de classe da mesma empresa** (conversão de PN em ON): não achei regra nem solução de consulta da
+  Receita; a prática de levar o custo da ação antiga para a nova não tem fonte normativa que eu tenha encontrado.
+- **Conclusão**: não há fonte clara e incontroversa aplicável aos dois tipos — na incorporação de ações a regra da
+  Receita existe mas é contestada, e o "valor da operação" de cada evento (o que a incorporadora atribui às ações) não
+  está na tabela nem na base. Fica a **hipótese conservadora do usuário**: sem realização na parte em ações (o custo
+  passa para o destino); a parte em dinheiro realiza ganho ou perda contra a fração do custo que ela representa (pelo
+  valor, no mês da troca, do dinheiro e da parte em ações a preço de mercado) e entra no imposto do mês (15%, com
+  compensação, nº187). Registro para o leitor: em relação ao retorno, tributar na troca (a tese da Receita) seria mais
+  severo que esta hipótese, que adia o imposto da parte em ações até uma venda que, no P, não acontece.
+
+**Como a tabela vira posição** (a definição, antes do código):
+- A razão da tabela é em **ações** (destino por ação de origem, na data do evento). O motor guarda **unidades da série
+  de preço** do cenário (`EX_DIVIDENDO` ou `AJUSTADO`, que reescrevem o passado a cada evento): unidades no destino =
+  razão × f_origem(u) ÷ f_destino(t), com f = série ÷ preço bruto no mês, u o último mês com preço da origem e t = u + 1
+  o mês da troca (o f do destino é o do último mês com preço até t); o dinheiro = R$ por ação × f_origem(u) por unidade.
+  A troca usa só o número de ações documentado; o preço bruto entra apenas para converter ações em unidades.
+- A troca acontece no mês t se todos os destinos estão na vida de preço com preço em t; se algum não está (ou não está
+  no mercado da simulação), a posição sai como hoje (venda ao último preço), e isso é contado.
+- Point-in-time: a razão é pública antes do último pregão da origem (fato relevante, protocolo ou aviso), e o motor só
+  a usa no mês seguinte ao último preço.
+- O alcance: a tabela cobre os eventos (i) e (ii) do P e da `P_BASE` e os que a própria migração faz o `P_MIG` alcançar
+  (uma posição migrada para um papel que depois sai por (i) ou (ii); a tabela é completada até não aparecer evento novo
+  nas duas trajetórias do principal). As réguas usam a mesma tabela; um evento que só uma régua alcança e que não está
+  na tabela sai ao último preço — limitação registrada (a tabela foi montada a partir das saídas do P).
+- A exportação da variante não grava `hipoteses.csv` nem as leituras de posição (que supõem a saída ao último preço) e
+  grava `trocas.csv` (cada troca documentada executada no principal, com o valor em ações e em dinheiro).
+
+**Resultado do P congelado**: não muda (a opção é desligada por padrão; `P_MIG` é outra exportação).
+
+### Decisão nº281 — Sensibilidade do P à data de início: definição (descritiva; registrada antes de calcular; POSTERIOR aos resultados do P)
+
+**O que se mede**: o P, a `P_BASE`, a `CX_P` e a `QN_P` (100 simulações cada; as duas réguas da `P_BASE` rodam junto,
+também com 100), o `K_REF`, o `A_ref` (100 simulações), o CDI e o Ibovespa, **só no cenário principal**
+(`Q_carteira_corretagem_a12000`), com início em janeiro de cada ano de **2001 a 2015** e fim em 2025-12 — 15 janelas. Em
+cada janela, a carteira começa vazia e recebe R$ 12.000/ano a partir do início (o mesmo aporte nominal); as réguas
+copiam a agenda do P **daquela** janela.
+- **Mesma regra, mesmo sinal**: o config do P com `periodo_inicio` trocado; nada mais muda. Conferido antes (sem
+  retorno): com início em 2010, o universo, o grupo do K e as candidatas do P e da `P_BASE` são idênticos aos da janela
+  de 2001 em todos os meses comuns (0 diferença); o script repete a conferência em cada ano e para se houver diferença.
+- **Medidas, por ano de início**: o CAGR (do 1º mês de rodada ao fim; nas aleatórias, a distribuição entre as 100
+  simulações: p5, mediana e p95); o excesso de CAGR sobre o CDI investível (diferença de CAGR, como em
+  `resumo_cenarios.csv`); o excesso do P (e da `P_BASE`) sobre a `CX_P` (`CX_P_BASE`) simulação a simulação (p5, mediana,
+  p95) e a posição do P na distribuição da régua (a fração das simulações abaixo dele, descritiva); o **maior peso** do
+  P e da `P_BASE`: a mediana, nos meses com posição, do peso da maior posição no patrimônio, o máximo e o valor em
+  2025-12. **Entre os anos de início**: mínimo, mediana e máximo de cada medida e o número de inícios com excesso > 0.
+- **Nenhuma inferência nova, nenhum veredito muda** (sem bootstrap, sem p). Código em
+  `src/scripts/sensibilidade_inicio_p.py`, tabelas em `results/sensibilidade_inicio_p/`; roda na noite.
+
+### Decisão nº282 — O viés da perda total em A, E e J "nunca vende": definição (a proposta da nº272, D2; registrada antes de medir; POSTERIOR aos resultados de A–K)
+
+**Pergunta** (nº272, D2): nos estudos que nunca vendem, a deslistagem de verdade (c) é perda total (nº180, a regra de
+A–K), e a nº276 mostrou que, no P, quase todas as (c) eram incorporações e OPAs. Quanto isso pesa no A, no E e no J
+"nunca vende"?
+1. **Medição sem retorno**: o motor do A (o mesmo de A, E e J "nunca vende") rodado com o preço constante (1 em toda a
+   vida de preço do papel, sem provento, sem CDI, sem custo): as unidades viram custo, e a seleção é exatamente a da
+   simulação real (o sorteio usa as mesmas sementes e a máscara não depende do preço da simulação; o ranking do E e a
+   aprovação do J vêm do contexto). Calendário trimestral, N = 10, janela de cada estudo (A e E 1997–2025; J
+   2001–2025). Por evento (c) que atinge uma posição: o ticker, o mês e o **peso a custo** (custo da posição ÷ custo
+   total + caixa no mês anterior). Por variante: número de eventos, peso a custo somado, o maior e — nas aleatórias (A,
+   J "nunca vende", 500 simulações) — a média por simulação e a distribuição. Resultado em `results/vies_perda_total/`.
+2. **Classificação (i)–(iv)** das (c) como na nº276, com a fonte de cada uma, dos tickers que concentram o peso
+   (ordenados pelo peso a custo somado entre variantes e simulações, até cobrir a maior parte dele); o resto fica "não
+   classificado", com o peso que tem.
+3. **Robustez posterior**: A, E e J rodados com `deslistagem: sucessao_ultimo_preco` (a (c) ao último preço, como no
+   P) no cenário principal e nos 6 brutos, exportados à parte (`results/<pasta do estudo>/robustez_c_ultimo_preco/`,
+   sem `hipoteses.csv`, sem interface, sem cache); a leitura é descritiva, ao lado dos vereditos vigentes (nº236,
+   nº258, nº259, nº261), **sem mudá-los**. O J roda inteiro (a regra principal também tem (c)); o foco é a "nunca
+   vende".
+
+### Decisão nº283 — A tabela das trocas documentadas e a opção `eventos_societarios: migrar` implementadas (nº280; robustez posterior, sem rodar a exportação)
+
+**A tabela** (`data/eventos_societarios.csv`, 19 linhas, versionada pela exceção do `.gitignore`; colunas: origem,
+classe, evento, data, até dois destinos com as ações por ação de origem, dinheiro por ação, documento, tipo de fonte
+— primária ou imprensa —, link e observação):
+
+| Origem | Classe | Destino (ações por ação) | Dinheiro por ação | Fonte |
+|---|---|---|---|---|
+| TCOC4 | (ii) | VIVO4 3,0830 | — | 6-K da Telesp Celular Part. à SEC (2006) |
+| VCPA4 | (i) | FIBR3 0,91 | — | 20-F da Fibria de 2009 |
+| SDIA4 | (ii) | BRFS3 0,132998 | — | fato relevante de 19/05/2009 (imprensa) |
+| ARCZ6 | (ii) | FIBR3 0,1347 | — | 20-F da Fibria de 2009 |
+| TMAR5 | (ii) | **OIBR3 0,3904 + OIBR4 4,0034** | — | protocolo Coari/BRT de 26/08/2011, cláusulas 3.1 e 3.1.2; fato relevante de 27/02/2012 |
+| TNLP4 | (ii) | **OIBR3 0,1879 + OIBR4 1,9262** | — | fato relevante de 17/08/2011, item 4; fato relevante de 27/02/2012 |
+| STBP11 | (i) | STBP3 5 | — | imprensa |
+| ELPL4 | (i) | ELPL3 1 | — | imprensa |
+| SUZB5 | (i) | SUZB3 1 | — | comunicado externo B3 009/2017-DN |
+| VALE5 | (i) | VALE3 0,9342 | — | 6-K da Vale à SEC (2017) |
+| VVAR11 | (i) | BHIA3 3 | — | notícia da B3 |
+| VIVT4 | (i) | VIVT3 1 | — | ofício circular B3 149/2020-PRE |
+| HGTX3 | (ii) | SOMA3 1,625107 | R$ 9,630957 | fato relevante Hering/Soma de 16/04/2021, item 3 |
+| ENAT3 | (ii) | BRAV3 0,809225 | — | imprensa |
+| CPLE6 | (i) | CPLE3 1 | R$ 0,7749 (resgate da PNC) | imprensa (duas fontes) |
+| VIVO4 | (ii) | VIVT4 1,55 | — | comunicado da Telefónica de 25/03/2011; 6-K |
+| FIBR3 | (ii) | SUZB3 0,4613 | R$ 50,20 | imprensa (valor final, 10/01/2019); demonstrações da Suzano (relação ajustada) |
+| SOMA3 | (ii) | AZZA3 0,121695988348 | — | imprensa (fechamento de 01/08/2024) |
+| BRFS3 | (ii) | MBRF3 0,8521 | — | imprensa (fechamento de 22/09/2025) |
+
+- **A Oi conferida no documento de 2012** (o protocolo assinado em 26/08/2011, aprovado nas AGEs de 27/02/2012, e o
+  fato relevante dessa data): **a razão da nº276 (4,4537 OIBR4 por TMAR5; 2,1428 por TNLP4) não era a executada** — pelo
+  limite de ações sem voto, cada TMAR5 recebeu 0,3904 OIBR3 **e** 4,0034 OIBR4 (10,11% e 89,89% das relações anunciadas)
+  e cada TNLP4, 0,1879 OIBR3 e 1,9262 OIBR4. As relações já descontavam a bonificação em ações resgatáveis de R$ 2,543282
+  por ação paga só aos acionistas da BRT anteriores à incorporação (negociação ex a partir de 30/03/2012) — o que explica
+  a razão de preço 17% abaixo da documentada medida na nº276 (o preço da BRT antes do ex embutia o resgate).
+- **Os quatro de baixo** (VIVO4, FIBR3, SOMA3, BRFS3) não são saídas do P nem da `P_BASE`: são os eventos que a própria
+  migração faz alcançar (a TCOC4 vira VIVO4, que sai em 2011; a VCPA4 e a ARCZ6 viram FIBR3, que sai em 2019; a HGTX3
+  vira SOMA3, que sai em 2024; a SDIA4 vira BRFS3, que sai em 2025). Com eles, a tabela fecha: nas trajetórias do
+  principal, todo o resto que sai ao último preço é (iii) ou (iv) — UOLL4, CNFB4, ELPL3 (OPA da Enel), SLED4, CIEL3,
+  APER3, ARTR3, ENBR3, CRFB3 e STBP3 (OPA da CMA CGM) — mais a BRML3.
+- **Sem documento, fica como venda ao último preço**: a **BRML3** (só na `P_BASE`, 0,2% a custo): o fato relevante de
+  29/04/2022 traz o total (R$ 1,25 bilhão e 326.339.911 ações da Aliansce Sonae), mas não achei o documento com o valor
+  por ação de fechamento (a razão de 0,3940 da nº276 e os R$ 1,509163 por ação corrigidos pelo CDI vêm de fontes
+  secundárias, não conferidas).
+- **Ressalvas registradas**: 8 linhas têm só imprensa como fonte (marcadas na coluna `tipo_fonte`); na HGTX3 o valor em
+  dinheiro é o do anúncio, sujeito aos ajustes do acordo (a relação em ações foi confirmada no fechamento); na CPLE6 o
+  resgate é pago em 19/01/2026, depois da janela, e entra no caixa no mês da troca.
+
+**A implementação** (opção desligada por padrão; nada muda em A–P sem ela):
+- `config.EVENTOS_SOCIETARIOS` e o campo `eventos_societarios` (`nenhum` | `migrar`); `deslistagem.carregar_eventos`
+  (valida colunas, classes (i)/(ii), razão > 0, destino e razão juntos, origem única) e `destinos_dos_eventos`.
+- `portfolio.trocas_documentadas` (a conversão de ações em unidades da série, nº280) → `DadosPainelVetorizado.troca`;
+  `separar_saidas` põe a troca na frente da venda ao último preço e da perda total quando todos os destinos têm preço no
+  mês; `trocas_do_mes` e `custo_das_trocas` (a hipótese conservadora do imposto: a parte em dinheiro realiza contra a
+  fração do custo que representa no valor do mês; o resto do custo vai aos destinos pelo valor). Os três motores: o do
+  A (unidades e dinheiro, sem imposto), o rotativo e o de tese (o dinheiro entra como venda — ganho, imposto do mês,
+  sem corretagem —, as ações levam o custo e o mês da 1ª compra, e o decisor recebe `migrou`); a troca fica nas
+  `vendas` da trajetória com o motivo `troca_documentada`; o histórico ganha `saida_trocada_periodo` só com a tabela.
+- `estudo`: com a opção, o contexto lê a tabela e põe os destinos no mercado da simulação; a exportação de uma robustez
+  posterior (`cfg.extra["robustez_posterior"]`) não grava `hipoteses.csv` (I, J, K, P) nem as leituras do P, grava
+  `robustez_posterior.json` e, com a troca, `trocas.csv` (`estudo.tabela_trocas`).
+- `exportar_estudo.py`: `--deslistagem`, `--eventos-societarios` e `--subpasta` (obrigatória com as duas; grava em
+  `results/<estudo>/<subpasta>/`, sem interface e sem cache); `conferir_exportacao.py --subpasta` confere uma robustez
+  posterior sem ler número (a marca, a regra trocada em cada `config_usado.json`, o sha da base, os cenários, a ausência
+  de `hipoteses.csv` e de `leituras/`, `trocas.csv` não vazio, nenhum arquivo acima de 100 MB).
+- `P_MIG` e `P_BASE_MIG` são o P e a `P_BASE` dessa exportação (`results/P_proprietario/robustez_mig/`), com as réguas
+  (`CX_`, `QN_`, `K_REF`, `A_ref`) na mesma regra de eventos.
+
+**Conferência no dado real** (sonda no principal, sem ler retorno; só a trajetória das trocas): as trocas acontecem no
+mês seguinte ao último preço de cada origem (P: VCPA4, SDIA4, ARCZ6, TMAR5, ELPL4, VALE5, VVAR11, FIBR3, ENAT3, BRFS3 e
+CPLE6; `P_BASE`: também TCOC4, VIVO4, TNLP4, STBP11, SUZB5, VIVT4, HGTX3 e SOMA3); as razões em unidades refletem os
+eventos posteriores da série do destino (ex.: 0,12 unidade de BHIA3 por VVAR11 = 3 ações ÷ o grupamento 25:1 de 2024;
+2 unidades de VIVT3 por VIVT4 = o desdobramento posterior). A razão entre o valor no mês da troca e o valor ao último
+preço vai de 0,83 a 1,45: é a razão documentada contra o último preço da origem, mais um mês de preço do destino (a
+ARCZ6: a razão documentada dava 11% acima do último preço da ARCZ6, e a FIBR3 subiu 30% em dezembro de 2009).
+
+**Testes**: `test_eventos_societarios.py` (a validação da tabela e da opção; a conversão em unidades com f ≠ 1 nos dois
+lados e dinheiro; destino fora do mercado; a troca na frente da venda e da perda e o recuo para a venda sem preço do
+destino; o motor do A, o de tese — nas duas alocações — e o rotativo com a resposta à mão: unidades, caixa, ganho só na
+parte em dinheiro, imposto, custo e mês da 1ª compra no destino, `migrou`; sem a tabela, os motores iguais bit a bit;
+o exportador exige `--subpasta`): 12 testes; sem a mudança em `portfolio.py`, 8 falham (os outros conferem a tabela, o
+config e o exportador). `test_vies_perda_total.py`: o evento (c) e o peso a custo da medição, à mão. `test_regressao_opcoes_p.py`
+estendido ao P e à `P_BASE` (re-simulados no principal com o motor novo, iguais bit a bit à quota exportada, com
+`eventos_societarios: nenhum`).
+
+### Decisão nº284 — O viés da perda total em A, E e J "nunca vende", sem retorno: a medição e a classificação (nº282, partes 1 e 2)
+
+`src/scripts/vies_perda_total.py` → `results/vies_perda_total/` (`eventos.csv`, `resumo_por_variante.csv`,
+`por_ticker.csv`, `por_classe.csv`, `por_variante_e_classe.csv`); 500 simulações nas aleatórias. Nenhum retorno lido.
+"Peso a custo somado" = a soma, nos eventos (c) de uma trajetória, do peso a custo de cada posição no mês anterior à
+saída — quanto do patrimônio a custo vira perda total ao longo da janela (não é fração do patrimônio final).
+
+| Estudo · variante | Eventos (c) por simulação | Peso a custo somado (média; p95) | Maior evento (mediana; máximo) |
+|---|---|---|---|
+| A | 83,5 | 59,5%; 65,2% | 2,8%; 4,3% |
+| E (8 métricas, determinísticas) | 26 a 58 | 29,5% (lucro residual) a 66,2% (EV/receita) | 3,7% a 9,3% |
+| J QMJ "nunca vende" | 64,7 | 64,2%; 70,5% | 4,3%; 8,0% |
+| J F-score "nunca vende" | 34,8 | 96,5%; 98,2% | 23,9% (a CMET4 em 2006, com 13 posições) |
+| J outros componentes "nunca vende" | 50 a 66 | 54,7% a 73,1% | 4,5% a 10,0%; 7,0% a 10,0% |
+
+Toda simulação de todas as variantes tem pelo menos um evento (c). São 115 tickers distintos (A 115, E 91, J 98).
+
+**Classificação (i)–(iv)** (como na nº276, com a fonte de cada uma em `CLASSIFICACAO` do script e em `por_ticker.csv`):
+os tickers, ordenados pelo peso a custo somado entre variantes e simulações, foram classificados até cobrir **64,6% do
+peso**; o resto (35,4%, 88 tickers, entre eles EBTP4, GETI4 e PTIP4 entre os 20 maiores, por falta de fonte que
+confirmasse o evento) fica "não classificado". Do peso total: **(ii) incorporação por troca de ações 47,6%** (20
+tickers: TCOC4, CMET4, ARCZ6, BRTP4, CSTB4, TNEP4, TNLP4, TMCP4, TMAR5, TMAR6, CESP5/6, CRTP5, TLCP4, SDIA4, JBSS3, ENAT3,
+VIVO4, FIBR3, BRFS3), **(iii) OPA em dinheiro 16,4%** (ACES4, CNFB4, CRUZ3, ENBR3, CIEL3, ARTR3), **(iv) falência 0,7%**
+(SLED4). Do peso classificado, ~1% é perda econômica de verdade. Por variante (pontos do peso somado; (ii) / (iii) /
+(iv) / não classificado): A 24,1 / 6,0 / 0,2 / 29,1; QMJ "nunca vende" 32,2 / 10,2 / 0,4 / 21,5; F-score "nunca vende"
+67,8 / 15,1 / 0,0 / 13,5; E de 7,9 a 32,5 / 2,7 a 19,4 / 0,0 a 2,8 / 10,1 a 30,2.
+
+**Leitura** (descritiva; nenhum veredito muda): nos três estudos que nunca vendem, a perda total da (c) atinge dezenas
+de posições por trajetória e, somada no tempo, mais da metade do patrimônio a custo; o que dá para classificar é quase
+todo incorporação ou OPA, não falência. É o viés de sinal que a nº272 (D2) apontou, e o tamanho dele no retorno é o que
+a robustez com a (c) ao último preço (nº282, parte 3) vai mostrar, ao lado dos vereditos vigentes.
+
+### Decisão nº285 — Entrega da sessão 38: testes, fumaças, o bloco da noite e os commits propostos (sem commitar)
+
+**Testes**: suíte rápida, 538 passam; suíte inteira, **1056 passam e 1 é pulado** (a reprodução da nº230), 34 min (com a fumaça do bloco rodando ao mesmo tempo) (antes, nº274: 1006 passam e 1 pulado). Novos:
+`test_eventos_societarios.py`, `test_vies_perda_total.py`; estendido: `test_regressao_opcoes_p.py` (P e `P_BASE`, além
+de A–K, bit a bit com as opções desligadas).
+
+**Fumaças** (saída no scratchpad ou em `%TEMP%`; números não lidos, só estrutura): `exportar_estudo.py --estudo P
+--eventos-societarios migrar --subpasta robustez_mig` em 2 cenários com 4 simulações → 21 arquivos só fora do
+repositório (nenhum arquivo novo em `results/`, `interface.html` ou `data/cache/` do repositório — o incidente da
+nº194), sem `hipoteses.csv` nem `leituras/`, com `trocas.csv` e `robustez_posterior.json`; `conferir_exportacao.py
+--subpasta` passa nos cenários rodados e acusa os que faltam; `sensibilidade_inicio_p.py --anos 2001 2002 --n-sims 4`
+→ as 5 tabelas, a conferência do sinal com 0 diferença em 2002, e `--conferir` passa e acusa anos faltando;
+`vies_perda_total.py --n-sims 3` e depois a medição inteira (nº284). O bloco da noite em modo fumaça (P_MIG em 1
+cenário, datas de início 2014–2015, A e E com a (c) ao último preço em 1 cenário, 4 simulações, suíte rápida, as
+checagens, a conferência de que o congelado não mudou e a varredura de 100 MB): passou de ponta a ponta em 0,11 h (todas as checagens, inclusive a do congelado intacto, verdes); a sintaxe conferida pelo
+parser do PowerShell.
+
+**O bloco da noite** (entregue ao usuário; `$ErrorActionPreference = 'Stop'`, `Start-Transcript` em `logs\`,
+`$LASTEXITCODE` depois de cada passo, hora de início e fim de cada um e o total): (a) `P_MIG` nos 30 cenários; (b) as
+datas de início (15 janelas, principal, 100 simulações); (c) A, E e J com a (c) ao último preço no principal e nos 6
+brutos; (d) a suíte inteira; (e) as checagens (`conferir_exportacao.py --subpasta` em P, A, E e J;
+`sensibilidade_inicio_p.py --conferir`); (f) `git diff --quiet` em `results/` de A, E, J e P, `results/dados` e
+`interface.html` (o congelado não pode mudar); (g) nenhum arquivo acima de 100 MB em `results\`. Estimativa com 6
+processos: `P_MIG` ~20 min (o P levou 21 min), datas de início ~60 min (45–90), A/E/J ~40 min (o J com 30 cenários e a
+grade de N levou 122 min; aqui 7 cenários, sem grade), suíte ~20–35 min, checagens < 2 min — **~2,5 h** (2–3,5 h).
+
+**Commits propostos** (um por arquivo; nenhum feito): `.gitignore`; `data/eventos_societarios.csv`; `data/README.md`;
+`config.py`; `deslistagem.py`; `portfolio.py`; `estudo.py`; `exportar_estudo.py`; `conferir_exportacao.py`;
+`sensibilidade_inicio_p.py`; `vies_perda_total.py`; `test_eventos_societarios.py`; `test_vies_perda_total.py`;
+`test_regressao_opcoes_p.py`; `results/vies_perda_total/`; `cases/P_proprietario/METODO.md`; `README.md`; `CLAUDE.md`;
+`DECISOES.md`. Depois da noite: `results/P_proprietario/robustez_mig/`, `results/sensibilidade_inicio_p/` e
+`results/<A, E, J>/robustez_c_ultimo_preco/`.
+
+**Pendente** (próxima sessão, depois da noite): a leitura descritiva de `P_MIG` ao lado do P, das datas de início e da
+robustez de A, E e J — sem inferência nova e sem mudar veredito.
