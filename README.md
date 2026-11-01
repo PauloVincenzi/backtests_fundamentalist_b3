@@ -49,6 +49,7 @@ carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado
 | 2b | I | Valor justo combinado: em cada cenário, a mediana dos métodos do núcleo aplicáveis (pelo menos 2, todos com os cenários em ordem); compra e venda as do H sobre o valor combinado; variante principal só entre as empresas em que os métodos concordam (máximo ÷ mínimo dos valores base ≤ 3) e a faixa entre cenários não passa do valor base, e uma variante sem esse filtro; réguas: o aleatório com a mesma regra de caixa de cada variante, o núcleo do H e o H_ord (o H exigindo a ordem dos cenários na compra) na mesma janela | fundamentalista sistemático |
 | 3 | J | Qualidade absoluta, sem olhar preço: o F-score de Piotroski (aprovada com F ≥ 8) e o QMJ de Asness, Frazzini & Pedersen traduzido em sinais binários contra limites econômicos (aprovado com a média acima de metade), nos 4 componentes isolados e no completo; sorteia até N empresas entre as aprovadas, com caixa quando nenhuma passa, e vende ao perder a aprovação (variante: nunca vende, como o A); réguas: o aleatório com a mesma agenda entre as avaliáveis, o A, o núcleo do H e o I na mesma janela | fundamentalista sistemático |
 | 4 | K | Valor justo combinado do I (com confiança, venda no valor base) só entre as empresas aprovadas no QMJ do J, sem bancos e seguradoras; perder a aprovação vira tese quebrada, após 12 meses; réguas: o aleatório com a mesma agenda no mesmo grupo, o I e o J principais na mesma janela | fundamentalista sistemático |
+| 5 | P | Proprietário permanente (a tese do usuário, decidida depois dos resultados de A–K): a entrada do K (aprovadas no QMJ, preço abaixo do valor conservador do I; variante: até o valor base), **nunca vende por regra**, e o caixa de cada rodada vai às candidatas pela alocação 1/n (primeiro as que estão abaixo de patrimônio ÷ n, depois o resto entre todas), sem N e sem peso máximo; a deslistagem sai ao último preço; réguas: o aleatório no mesmo grupo e a qualidade sem preço, as duas com a mesma agenda, o K e o A na mesma janela | proprietário: fundamentalista na entrada, sem venda |
 
 A–D são réguas e condicionamentos; E, F e G são estudos quant de fator valor —
 a base de comparação, não o caminho final do projeto. Árvore de decisão e
@@ -192,15 +193,15 @@ backtests_fundamentalist_b3/
 │   ├── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
 │   ├── J_qualidade/                    # Estudo J — fundamentalista sistemático: qualidade absoluta (F-score e QMJ), sem preço
 │   ├── K_qualidade_valor/              # Estudo K — fundamentalista sistemático: valor justo do I entre as aprovadas no QMJ
-│   └── P_proprietario/                 # Estudo P (proposto, nº270; só o METODO.md em rascunho): proprietário permanente
-│                                        #   — a entrada do K, nunca vende, alocação 1/n pelos aportes
-│                                        # (B–K com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
+│   └── P_proprietario/                 # Estudo P — proprietário permanente: a entrada do K, nunca vende, alocação 1/n
+│                                        # (B–P com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
 │   ├── diagnostico_projeto/            # diagnóstico do conjunto de estudos (exposição, venda, concentração, consistência
 │   │                                    #   contra o CDI, PBO, Sharpe deflacionado, mínimo detectável), descritivo
-│   ├── diagnostico_p/                  # acumulação e concentração do P proposto, sem retorno (nº269)
+│   ├── diagnostico_p/                  # acumulação e concentração do P proposto e as saídas forçadas dele, sem retorno
+│   ├── leitura_grade_n/                # N = 10, 15 e 20 de A–K, leitura descritiva
 │   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 3)
 │
 ├── src/
@@ -241,6 +242,9 @@ backtests_fundamentalist_b3/
 │   │   ├── auditoria_simulacao.py                         # auditoria sob demanda: carteira de 1 ação e carteira em caixa × cálculo à mão
 │   │   ├── diagnostico_projeto.py                         # diagnóstico sob demanda do conjunto de estudos → results/diagnostico_projeto/
 │   │   ├── diagnostico_acumulacao_p.py                    # acumulação e concentração do P, sem retorno → results/diagnostico_p/
+│   │   ├── medir_saidas_forcadas_p.py                     # as saídas forçadas do P: o evento, o que a base tem e o peso a custo
+│   │   │                                                  # → results/diagnostico_p/
+│   │   ├── leitura_grade_n.py                             # leitura descritiva de N = 10, 15 e 20 de A–K → results/leitura_grade_n/
 │   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
 │   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
 │   │   ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
