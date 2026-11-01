@@ -167,6 +167,11 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
   principal**: `config.CENARIO_PRINCIPAL` (`Q_carteira_corretagem_a12000`,
   N = 10); o resto é robustez, e tudo é reportado. Com corretagem, CDI e
   Ibovespa são as réguas investíveis (nº219).
+- **Robustez posterior não regrava o congelado**: um estudo rodado com uma
+  opção trocada depois dos resultados (`exportar_estudo.py --deslistagem` ou
+  `--eventos-societarios`) grava só em `results/<estudo>/<subpasta>/`, sem
+  `hipoteses.csv`, sem interface e sem cache, e é lido como descritivo ao lado
+  dos vereditos vigentes (nº280, nº282).
 - **Comparação de primeira classe**: excesso sobre o aleatório A na mesma
   janela e no mesmo cenário (o runner acrescenta `A_ref` a todo estudo que não
   é o A), ao lado de CDI e Ibovespa; estudo com o motor rotativo leva também a
@@ -188,7 +193,9 @@ série e a guarda de ajuste inconsistente. Antes de mexer no fim de série
 (`deslistagem.py` e a saída das posições em `portfolio.py`), ler a nº180 e a
 nº272 (a opção `deslistagem: sucessao_ultimo_preco`, em que a deslistagem de
 verdade sai ao último preço em vez de perda total: desligada por padrão, A–K
-usam `sucessao`); na
+usam `sucessao`) e a nº280 (a opção `eventos_societarios: migrar`, a troca
+documentada de `data/eventos_societarios.csv`: desligada por padrão, A–P usam
+`nenhum`); na
 forma de ranking das métricas (`valuation.py`), a nº179; no JCP líquido, a
 nº188; em custos, imposto e quota (`custos.py`, motores), as nº187–nº190; no
 universo investível (critério do NEFIN, Etapa D do notebook do universo,
@@ -221,8 +228,8 @@ entra com um teste que falharia sem a correção.
   `python src/scripts/exportar_estudo.py --so-interface`. Nada de CDN nem
   recurso remoto: abre offline.
 - `data/` não é versionado (`.gitignore` ignora tudo exceto
-  `data/README.md`) — dados são grandes, binários e/ou reproduzíveis da
-  origem. Nunca remover essa regra do `.gitignore` nem forçar
+  `data/README.md` e a tabela escrita à mão `data/eventos_societarios.csv`,
+  nº280) — dados são grandes, binários e/ou reproduzíveis da origem. Nunca remover essa regra do `.gitignore` nem forçar
   (`git add -f`) arquivo de dado para dentro do repositório sem alinhar
   antes com o usuário.
 
