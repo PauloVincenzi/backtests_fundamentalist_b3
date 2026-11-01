@@ -3,6 +3,8 @@
 # O README é o único arquivo de data/ que fica no repositório.
 data/*
 !data/README.md
+# nº280: a tabela das trocas documentadas, pequena e escrita à mão de documentos públicos (decisão do usuário)
+!data/eventos_societarios.csv
 
 # Python
 __pycache__/
