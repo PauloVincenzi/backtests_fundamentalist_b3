@@ -69,7 +69,16 @@
   function referenciaRotacao(dado) {
     return dado.variantes.filter(function (v) { return v.chave === "ROT_ref"; })[0];
   }
+  // o P (nº272) não tem N: o N do config só vale para o K de referência e o aleatório A rodados dentro dele
+  function textoN(dado, n) {
+    return B3.semN(dado) ? "o P não tem N (o K de referência e o aleatório A: N = " + n + ")" : "N = " + n;
+  }
   function rotuloVariante(v, curto) {
+    if (B3.semN(dadoAtual) && (v.chave === "A_ref" || v.chave === "K_REF")) {  // as réguas com N e venda, no P
+      var n = dadoAtual.n_padrao;
+      if (v.chave === "A_ref") return curto ? "Aleatório A (N = " + n + ")" : "Aleatório A (mesma janela, N = " + n + ", sorteio)";
+      return curto ? "K de referência (N = " + n + ")" : v.rotulo + " · N = " + n + ", vende pela tese";
+    }
     if (v.chave === "A_ref") return curto ? "Aleatório A" : "Aleatório A (mesma janela)";
     if (v.chave === "ROT_ref") return curto ? "Rotação sorteada" : v.rotulo;
     if (curto && v.chave.indexOf("CX_") === 0) return "Caixa espelhado";
@@ -143,6 +152,7 @@
     // nº190: o cenário com corretagem pode ter sido exportado só no N padrão
     var soPadrao = ns.length === 1 && (info.ns || []).length > 1;
     var rotuloN = function (v) {
+      if (B3.semN(dado)) return String(v) + " — só o K de referência e o aleatório A (o P não tem N)";
       return String(v) + (v === dado.n_padrao ? " (padrão)" : "") + (soPadrao ? " — só o N padrão neste cenário" : "");
     };
     slider.max = String(ns.length - 1);
@@ -214,7 +224,7 @@
       ["cenário", dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "")],
       ["aporte", B3.rotuloAporte(aporteEfetivo(dado))],
       ["rodadas", String(dado.rodada.filter(function (x) { return x; }).length) + " de R$ " + fmt.num2(dado.aporte_por_rodada * fatorAporte(dado))],
-      ["N padrão", String(dado.n_padrao)],
+      B3.semN(dado) ? ["N", "sem N (" + dado.n_padrao + " só no K de referência e no aleatório A)"] : ["N padrão", String(dado.n_padrao)],
       ["simulações", simulacoes(dado, v)],
       ["base final", (dado.proveniencia || {}).sha256_12_base_final || "—"],
       ["gerado em", ((dado.proveniencia || {}).gerado_em || "").slice(0, 10)],
@@ -252,7 +262,7 @@
     var ref = referenciaA(dado);
     if (atual === TODAS) {
       return dado.variantes.filter(function (v) {
-        if (v.pendente || ehReguaF(v) || v.familia === "referencia_quant" || v.chave.indexOf("CX_") === 0) return false;
+        if (v.pendente || ehReguaF(v) || v.familia === "referencia_quant" || v.chave.indexOf("CX_") === 0 || v.chave.indexOf("QN_") === 0) return false;
         if (FAMILIAS_H_NO_I.indexOf(v.familia) >= 0) return false;  // I: o núcleo do H e o H_ord estão no painel do I
         if (!v.venda || v.venda === estado.venda) return true;
         // H com a venda no V_otim: Bazin e Graham têm valor único, a variante do V_base vale pelas duas
@@ -263,6 +273,8 @@
     var f = dado.variantes.filter(function (v) { return v.chave === "F_" + atual; })[0];
     if (f) out.push(f.chave);  // no G (nº220): o F na mesma métrica, a régua da regra de venda
     if (existe(dado, "CX_" + atual)) out.push("CX_" + atual);  // no H (nº224): o aleatório com a mesma regra de caixa
+    if (existe(dado, "QN_" + atual)) out.push("QN_" + atual);  // no P (nº272): a qualidade sem preço com a mesma agenda
+    if (existe(dado, "K_REF") && atual !== "K_REF") out.push("K_REF");  // no P: o K rodado dentro dele (descritivo)
     if (ref && ref.chave !== atual) out.push(ref.chave);
     var rot = referenciaRotacao(dado);
     if (rot && rot.chave !== atual) out.push(rot.chave);
@@ -283,7 +295,7 @@
     document.getElementById("leg-quota").textContent =
       "Base 1,0 no 1º mês de rodada (" + fmt.mes(dado.periodos[0]) + "). " +
       (todas ? "Medianas de todas as variantes." : "Mediana e faixa p10–p90 das simulações (variantes determinísticas não têm faixa); ") +
-      "N = " + n + ". Arraste para dar zoom; clique na legenda para esconder uma série.";
+      textoN(dado, n) + ". Arraste para dar zoom; clique na legenda para esconder uma série.";
 
     // excesso sobre A
     var ref = referenciaA(dado), refN = porN(ref, n);
@@ -297,7 +309,7 @@
         series: chaves.filter(function (c) { return c !== ref.chave; }).map(function (c) {
           var v = dado.variantes.filter(function (x) { return x.chave === c; })[0];
           var d = porN(v, n);
-          return d ? { nome: v.rotulo, dados: B3.razao(d.quota.p50, refN.quota.p50), cor: corVariante(dado, c) } : null;
+          return d ? { nome: rotuloVariante(v), dados: B3.razao(d.quota.p50, refN.quota.p50), cor: corVariante(dado, c) } : null;
         }).filter(Boolean),
       });
     }
@@ -342,8 +354,8 @@
     var cagrA = ref && ref.resumo ? ref.resumo.cagr : null;
     var rot = porN(referenciaRotacao(dado), n);
     var cagrRot = rot && rot.resumo ? rot.resumo.cagr : null;
-    document.getElementById("resumo-cenario").textContent = "· " + dado.cenario.rotulo + " · N = " + n;
-    var linhas = [], temAleat = false, temCx = false;
+    document.getElementById("resumo-cenario").textContent = "· " + dado.cenario.rotulo + " · " + textoN(dado, n);
+    var linhas = [], temAleat = false, temCx = false, temQn = false;
     dado.variantes.forEach(function (v) {
       var d = porN(v, n);
       if (!d) return;
@@ -352,9 +364,10 @@
       if (fmt.ok(rob.p_aleat)) temAleat = true;
       var ehA = v.chave === "A" || v.chave === "A_ref";
       if (r.exc_cx !== undefined && r.exc_cx !== null) temCx = true;
+      if (r.exc_qn !== undefined && r.exc_qn !== null) temQn = true;
       linhas.push({
         serie: rotuloVariante(v), _marca: corVariante(dado, v.chave), _classe: v.referencia || v.chave === "A" ? "destaque" : "",
-        cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cx: r.exc_cx, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
+        cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cx: r.exc_cx, exc_qn: r.exc_qn, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
         sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null,
         p: n === dado.n_padrao ? rob.p_rw : null,
         p_aleat: n === dado.n_padrao ? rob.p_aleat : null,
@@ -381,6 +394,9 @@
     }
     if (temCx) {
       colunas.push({ chave: "exc_cx", rotulo: "− caixa espelhado", titulo: "Excesso de CAGR sobre o aleatório com a mesma regra de caixa da variante: as mesmas vendas, posições e fração investida, com empresas sorteadas entre as avaliáveis pelo método (nº224)", formato: fmt.pctSinal, classe: C.sinal });
+    }
+    if (temQn) {
+      colunas.push({ chave: "exc_qn", rotulo: "− qualidade sem preço", titulo: "Excesso de CAGR sobre a qualidade sem preço com a mesma agenda do P: as mesmas compras novas, reforços e fração investida, com as novas sorteadas entre as aprovadas no QMJ (nº272)", formato: fmt.pctSinal, classe: C.sinal });
     }
     C.tabela(document.getElementById("tabela-resumo"), colunas.concat([
       { chave: "exc_cdi", rotulo: "− CDI", titulo: "Excesso de CAGR sobre o CDI", formato: fmt.pctSinal, classe: C.sinal },
@@ -454,7 +470,7 @@
     if (painel.hidden) return;
     var v = dado.variantes.filter(function (x) { return x.chave === chave; })[0] || {};
     document.getElementById("aporte-cenario").textContent = "· " + (v.rotulo || "") + " · " + B3.ROTULO_FREQ[estado.freq].toLowerCase() +
-      " · " + B3.ROTULO_DIV[estado.div].toLowerCase() + " · N = " + dado.n_padrao;
+      " · " + B3.ROTULO_DIV[estado.div].toLowerCase() + " · " + textoN(dado, dado.n_padrao);
     Promise.all(existentes.map(function (c) { return B3.carregar(estudo + "_" + c); })).then(function (todos) {
       if (estudo !== estado.estudo) return;
       var porNome = {};
@@ -741,6 +757,110 @@
     }), null);
   }
 
+  // ---- o P (nº272): carteira no tempo, réguas, hipóteses e leituras descritivas ----
+  function desenharP(dado, de) {
+    var painel = document.getElementById("painel-p");
+    var vs = dado.variantes.filter(function (v) { return v.proprietario && !v.referencia; });
+    painel.hidden = !vs.length;
+    if (!vs.length) return;
+    var atual = varianteAtual(dado);
+    var v = vs.filter(function (x) { return x.chave === atual; })[0] || vs[0];
+    var p = v.proprietario || {};
+    document.getElementById("p-cenario").textContent = "· " + v.rotulo + " · " + dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "");
+    G.linhasTempo("g-p-empresas", {
+      periodos: dado.periodos, log: false, formatoY: function (x) { return fmt.ok(x) ? fmt.num2(x).replace(/,\d+$/, "") : "—"; },
+      series: [
+        { nome: "Posições", dados: p.posicoes || [], cor: B3.corPaleta(0) },
+        { nome: "N efetivo (1 ÷ Σ w²)", dados: p.n_efetivo || [], cor: B3.corPaleta(1) },
+        { nome: "Posições que não são candidatas (sem aporte)", dados: p.nao_candidatas || [], cor: B3.corPaleta(2), tracejado: true },
+      ],
+    });
+    G.linhasTempo("g-p-peso", {
+      periodos: dado.periodos, log: false, formatoY: fmt.pct,
+      series: [
+        { nome: "Maior posição", dados: p.maior_peso || [], cor: B3.corPaleta(0) },
+        { nome: "5 maiores", dados: p.top5 || [], cor: B3.corPaleta(1) },
+        { nome: "Caixa (CDI)", dados: p.caixa || [], cor: B3.css("--cor-cdi"), tracejado: true },
+      ],
+    });
+    // réguas: o P, a CX_ e a QN_ dele, o K de referência, o A_ref, CDI e Ibovespa (N padrão)
+    var n = dado.n_padrao;
+    var linhas = [v.chave, "CX_" + v.chave, "QN_" + v.chave, "K_REF", "A_ref"].map(function (c) {
+      var x = dado.variantes.filter(function (y) { return y.chave === c; })[0];
+      var r = x ? ((porN(x, n) || {}).resumo || {}) : null;
+      return r ? { serie: rotuloVariante(x), cagr: r.cagr, dd: r.dd, vol: r.vol, exc_cdi: r.exc_cdi, _classe: c === v.chave ? "" : "benchmark",
+                   caixa: (x.operacional || {}).fracao_caixa } : null;
+    }).filter(Boolean);
+    ["cdi", "ibovespa"].forEach(function (b) {
+      var r = dado.benchmarks[b].resumo || {};
+      linhas.push({ serie: b === "cdi" ? "CDI" : "Ibovespa", _classe: "benchmark", cagr: r.cagr, dd: r.dd, vol: r.vol, exc_cdi: r.exc_cdi });
+    });
+    C.tabela(document.getElementById("tabela-p"), [
+      { chave: "serie", rotulo: "Série" },
+      { chave: "cagr", rotulo: "CAGR", formato: fmt.pct },
+      { chave: "exc_cdi", rotulo: "− CDI", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "dd", rotulo: "Drawdown", formato: fmt.pct },
+      { chave: "vol", rotulo: "Vol.", formato: fmt.pct },
+      { chave: "caixa", rotulo: "Em caixa", titulo: "Fração média do patrimônio no CDI", formato: fmt.pct },
+    ], linhas, null);
+    // hipóteses (cenário principal; não dependem dos controles)
+    var hip = (de && de.hipoteses_p) || [];
+    document.getElementById("p-hipoteses-vazio").hidden = hip.length > 0;
+    C.tabela(document.getElementById("tabela-p-hip"), [
+      { chave: "hipotese", rotulo: "Hipótese" },
+      { chave: "componente", rotulo: "Parte", texto: true },
+      { chave: "excesso P", rotulo: "Excesso", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "p", rotulo: "p", titulo: "Romano-Wolf da família proprietario no cenário (uma estratégia: o p bruto)", formato: fmt.num3 },
+      { chave: "veredito", rotulo: "Veredito", texto: true },
+      { chave: "observação", rotulo: "Observação", texto: true },
+      { chave: "criterio", rotulo: "Critério registrado", texto: true },
+    ], hip.map(function (h) { var l = {}; Object.keys(h).forEach(function (k) { l[k] = h[k]; }); l._classe = h.hipotese === "nota" ? "sutil" : ""; return l; }), null);
+    // P − K em todos os cenários (descritivo)
+    var comp = (de && de.comparacao_k) || [];
+    C.tabela(document.getElementById("tabela-p-k"), [
+      { chave: "cenario", rotulo: "Cenário", texto: true },
+      { chave: "CAGR P", rotulo: "CAGR P", formato: fmt.pct },
+      { chave: "CAGR P_BASE", rotulo: "CAGR P_BASE", formato: fmt.pct },
+      { chave: "CAGR K_REF", rotulo: "CAGR K", formato: fmt.pct },
+      { chave: "P − K (CAGR)", rotulo: "P − K", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "P_BASE − K (CAGR)", rotulo: "P_BASE − K", formato: fmt.pctSinal, classe: C.sinal },
+      { chave: "fração em caixa P", rotulo: "Caixa P", formato: fmt.pct },
+      { chave: "fração em caixa K_REF", rotulo: "Caixa K", formato: fmt.pct },
+    ], comp.map(function (c) { var l = {}; Object.keys(c).forEach(function (k) { l[k] = c[k]; }); l._classe = c.cenario === dado.cenario.nome ? "destaque" : ""; return l; }), null);
+    // leituras descritivas pré-registradas (sem teste)
+    var corr = p.correlacao || {}, perm = p.permanencia || {}, conc = p.concentracao || {};
+    var fmtInt = function (x) { return fmt.ok(x) ? String(Math.round(x)) : "—"; };
+    var porTipo = {};
+    (p.saidas || []).forEach(function (s) { porTipo[s.tipo] = (porTipo[s.tipo] || 0) + 1; });
+    C.tabela(document.getElementById("tabela-p-leituras"), [
+      { chave: "leitura", rotulo: "Leitura (descritiva)", texto: true },
+      { chave: "valor", rotulo: "Valor", texto: true },
+    ], [
+      { leitura: "Retorno anualizado × ROE médio (posições ≥ 12 meses): Pearson / Spearman", valor: fmt.num2(corr.Pearson) + " / " + fmt.num2(corr.Spearman) + " (" + fmtInt(corr["posições (≥ 12 meses)"]) + " posições)" },
+      { leitura: "Permanência: meses médios / medianos; fração aberta no fim", valor: fmt.num2(perm["meses médios"]) + " / " + fmt.num2(perm["meses medianos"]) + "; " + fmt.pct(perm["fração aberta no fim"]) },
+      { leitura: "Fração do ganho das 5 maiores empresas", valor: fmt.pct(conc["fração das 5 maiores"]) + " (" + fmtInt(conc["empresas com contribuição"]) + " empresas)" },
+      { leitura: "Saídas forçadas por tipo (a renomeado, b outra classe, c deslistagem ao último preço)", valor: Object.keys(porTipo).sort().map(function (t) { return t + ": " + porTipo[t]; }).join(" · ") || "nenhuma" },
+    ], null);
+    // as saídas forçadas (fim de série, nº180 e nº272), uma a uma: o tipo e o motivo, nunca "vendida pela regra"
+    C.tabela(document.getElementById("tabela-p-saidas"), [
+      { chave: "ticker", rotulo: "Ticker" },
+      { chave: "mes", rotulo: "Mês da saída", texto: true },
+      { chave: "tipo", rotulo: "Tipo", texto: true },
+      { chave: "motivo", rotulo: "Motivo (o que a base diz)", texto: true },
+      { chave: "fracao", rotulo: "Fração do patrimônio", titulo: "Valor da posição ÷ patrimônio no mês anterior à saída (a mercado)", formato: fmt.pct },
+      { chave: "ganho", rotulo: "Ganho contra o custo", formato: fmt.pctSinal, classe: C.sinal },
+    ], (p.saidas || []).map(function (s) {
+      var sf = B3.SAIDA_FORCADA[s.tipo] || { rotulo: s.tipo, motivo: "" };
+      return { ticker: s.ticker, mes: fmt.mes(s.mes), tipo: sf.rotulo, motivo: sf.motivo, fracao: s.fracao, ganho: s.ganho };
+    }), null);
+    C.tabela(document.getElementById("tabela-p-safras"), [
+      { chave: "safra", rotulo: "Safra (1ª compra)" },
+      { chave: "n", rotulo: "Posições", formato: fmtInt },
+      { chave: "ret", rotulo: "Retorno anualizado mediano", formato: fmt.pct },
+      { chave: "roe", rotulo: "ROE médio mediano", formato: fmt.pct },
+    ], (p.safras || []).map(function (s) { return { safra: String(s[0]), n: s[1], ret: s[2], roe: s[3] }; }), null);
+  }
+
   // o valor combinado de cada empresa no checkpoint (I): [índice, bits dos métodos, V_cons,I, V_base,I, V_otim,I, D, L, P, marcas]
   function combinadoNoCheckpoint(de, periodo) {
     var vc = de && de.valor_combinado;
@@ -793,7 +913,7 @@
     var ck = comp[periodosCk.indexOf(estado.checkpoint)];
     var fator = fatorAporte(dado);
     document.getElementById("checkpoint-resumo").textContent =
-      v.rotulo + " · N = " + dado.n_padrao + " · " + ck.n_ativos + " posições · " + fmt.reais(ck.total * fator) +
+      v.rotulo + " · " + (v.proprietario ? "sem N" : "N = " + dado.n_padrao) + " · " + ck.n_ativos + " posições · " + fmt.reais(ck.total * fator) +
       (ck.caixa > 0 ? " (caixa " + fmt.reais(ck.caixa * fator) + ")" : "");
     var comb = combinadoNoCheckpoint(de, ck.periodo);
     var linhas = ck.itens.map(function (it) {
@@ -803,7 +923,7 @@
       if (c) { linha.metodos = c.metodos; linha.vc = c.vc; linha.vb = c.vb; linha.vo = c.vo; linha.d = c.d; linha.l = c.l; }
       return linha;
     });
-    if (ck.outros > 0) linhas.push({ ticker: "outras " + (ck.n_ativos - ck.itens.length), nome: "", setor: "", valor: ck.outros * fator, peso: ck.outros / ck.total, _fim: true });
+    if (ck.outros > 0) linhas.push({ ticker: "outras " + (ck.n_ativos - ck.itens.length), nome: "(todas aparecem na grade ao lado)", setor: "", valor: ck.outros * fator, peso: ck.outros / ck.total, _fim: true });
     var colunasComp = [
       { chave: "ticker", rotulo: "Ticker" },
       { chave: "nome", rotulo: "Empresa", texto: true },
@@ -825,11 +945,20 @@
 
     // grade do universo no mês do checkpoint e, do checkpoint anterior até ele: compra (posição nova), mantido e vendido
     var est = estadosNoMes(de, ck.periodo);
-    var status = {};
+    var status = {}, saidaDe = {};
     if (ck.carteira) {
       (ck.carteira || []).forEach(function (k) { status[k] = "mantido"; });
+      (ck.nao_candidatas || []).forEach(function (k) { status[k] = "parado"; });  // o P (nº272): fica, sem aporte
       (ck.novas || []).forEach(function (k) { status[k] = "comprado"; });
-      (ck.vendidas || []).forEach(function (k) { status[k] = "vendido"; });
+      // o que saiu desde o checkpoint anterior: no P (sem venda por regra), a saída forçada do fim de série com o tipo
+      // da nº180; nos outros estudos o payload não separa a venda pela regra do fim de série
+      var saidasP = v.proprietario ? (v.proprietario.saidas || []) : null;
+      var ckAnterior = periodosCk[periodosCk.indexOf(ck.periodo) - 1] || null;
+      (ck.vendidas || []).forEach(function (k) {
+        var s = saidasP && de.tickers[k] ? B3.saidaForcadaDe(saidasP, de.tickers[k].t, ckAnterior, ck.periodo) : null;
+        status[k] = s && B3.SAIDA_FORCADA[s.tipo] ? "saida" : "vendido";
+        if (s) saidaDe[k] = s;
+      });
     } else {  // dado exportado antes da grade de vendas: só as compras da rodada do mês
       var i = dado.periodos.indexOf(ck.periodo);
       ((v.selecionados || {})[String(i)] || []).forEach(function (k) { status[k] = "comprado"; });
@@ -847,9 +976,12 @@
       var chips = el("div", { classe: "grade-tickers" });
       ks.forEach(function (k) {
         var tk = de.tickers[k];
-        var s = status[k] ? " " + status[k] : "";
-        var dica = tk.t + " — " + tk.nome + (status[k] ? " · " + { comprado: "compra", mantido: "mantido", vendido: "vendido" }[status[k]] : "") +
-          (!est[k] ? " · fora do universo no mês" : "");
+        var sf = saidaDe[k] && B3.SAIDA_FORCADA[saidaDe[k].tipo];
+        var s = status[k] ? " " + status[k] + (sf ? " saida-" + saidaDe[k].tipo : "") : "";
+        var dica = tk.t + " — " + tk.nome + (status[k] ? " · " + (sf ? sf.rotulo + " em " + fmt.mes(saidaDe[k].mes) :
+          { comprado: "compra", mantido: "mantido", parado: "mantido, não é candidata (sem aporte)",
+            vendido: v.proprietario ? "saiu da carteira" : "saiu da carteira (venda pela regra ou saída forçada no fim de série)" }[status[k]]) : "") +
+          (!est[k] ? " · fora do universo no mês" : "") + (sf ? "\n" + sf.motivo : "");
         var c = textoCombinado(comb, k);
         if (c) {
           dica += "\nmétodos: " + c.metodos + " · V_cons,I " + fmt.num2(c.vc) + " · V_base,I " + fmt.num2(c.vb) + " · V_otim,I " +
@@ -888,6 +1020,7 @@
     desenharG(dado);
     desenharH(dado);
     desenharI(dado, de);
+    desenharP(dado, de);
     desenharCenarios(dado);
     if (de) desenharCarteira(dado, de);
   }
