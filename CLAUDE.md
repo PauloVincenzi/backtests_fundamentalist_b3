@@ -101,8 +101,14 @@ ou do mercado, point-in-time, e são fixados e registrados antes de rodar —
 nunca ajustados pelo retorno; no máximo 1 variante de sensibilidade,
 reportada. Antes de implementar qualquer coisa da fase fundamentalista, ler
 `DECISOES.md` nº195–nº210, nº224 (os parâmetros do H, congelados) e
-nº230–nº234 (o I, congelado), nº242–nº244 e nº247 (o J, congelado), nº249 (o K, congelado), `references/VALOR_JUSTO_METODOS.md` e
+nº230–nº234 (o I, congelado), nº242–nº244 e nº247 (o J, congelado), nº249 (o K, congelado), nº267–nº272 (o P,
+congelado), `references/VALOR_JUSTO_METODOS.md` e
 `references/LITERATURA_ESTUDOS.md`.
+
+**Exceção registrada à venda pela tese (nº268, nº272): o estudo P
+(proprietário permanente) nunca vende por regra** — compra pela entrada do K
+e só sai pelas saídas forçadas do fim de série. É a única exceção; todo outro
+estudo fundamentalista vende pela tese.
 
 Premissas de valuation (nº204; tabela na seção 8 do relatório):
 - toda premissa é **de mercado** (igual para todas as empresas na mesma data,
@@ -136,6 +142,10 @@ utilitários em `src/scripts/`, testes em `src/tests/` — nunca em pastas solta
 na raiz. Não criar gerador por estudo: `src/scripts/exportar_estudo.py
 --estudo X [--freq M|Q] [--dividendo nenhum|acao|carteira] [--custo bruto|corretagem]` regera
 `results/<estudo>/`, `results/dados/` e o `interface.html` para qualquer estudo.
+O motor de tese tem duas alocações: o teto de 1/N (H–K) e a **alocação 1/n**
+(nº272: n = posições abertas ∪ candidatas da rodada; primeiro, partes iguais
+até patrimônio ÷ n, depois a sobra entre todas as candidatas; nunca vende por
+peso) — mecânica disponível a qualquer estudo, escolhida no decisor.
 
 Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
 
@@ -175,7 +185,10 @@ nº159–nº172: qual série serve a qual uso (bruta para nível e múltiplo;
 `EX_DIVIDENDO`/`AJUSTADO` para retorno — nunca uma série que já embute o
 provento junto do provento creditado), a conversão do provento para a base da
 série e a guarda de ajuste inconsistente. Antes de mexer no fim de série
-(`deslistagem.py` e a saída das posições em `portfolio.py`), ler a nº180; na
+(`deslistagem.py` e a saída das posições em `portfolio.py`), ler a nº180 e a
+nº272 (a opção `deslistagem: sucessao_ultimo_preco`, em que a deslistagem de
+verdade sai ao último preço em vez de perda total: desligada por padrão, A–K
+usam `sucessao`); na
 forma de ranking das métricas (`valuation.py`), a nº179; no JCP líquido, a
 nº188; em custos, imposto e quota (`custos.py`, motores), as nº187–nº190; no
 universo investível (critério do NEFIN, Etapa D do notebook do universo,
