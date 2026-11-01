@@ -129,7 +129,9 @@ class Contexto:
 
     def dados(self, tratamento: str) -> portfolio.DadosPainelVetorizado:
         if tratamento not in self._dados:
-            d = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento, self.cfg.deslistagem)
+            eventos = deslistagem.carregar_eventos() if self.cfg.eventos_societarios == "migrar" else None  # nº280
+            d = portfolio.construir_dados_vetorizados(self.mercado, self.periodos[0], tratamento, self.cfg.deslistagem,
+                                                      eventos=eventos)
             assert d.periodos[-1] == self.periodos[-1]
             if self.cfg.extra.get("neutralizar_saltos"):  # sensibilidade, nunca o padrão (nº172)
                 d, _ = portfolio.neutralizar_saltos(d, float(self.cfg.extra.get("limiar_salto", portfolio.LIMIAR_SALTO_SENSIBILIDADE)))
@@ -266,7 +268,10 @@ def preparar_contexto(cfg: config_mod.ConfigBacktest, inicio_metricas: str | Non
     inicio_metricas = inicio_metricas or cfg.extra.get("inicio_metricas") or cfg.periodo_inicio
     inicio_universo = min(cfg.periodo_inicio, inicio_metricas)
     uni = universe.construir_universo(inicio_universo, cfg.periodo_fim, histerese=cfg.histerese_liquidez)
-    mercado = portfolio.carregar_mercado(uni.tickers(apenas_escolhidos=False), cfg.periodo_fim)
+    tickers = uni.tickers(apenas_escolhidos=False)
+    if cfg.eventos_societarios == "migrar":  # nº280: os destinos da troca documentada precisam estar no mercado
+        tickers = sorted(set(tickers) | set(deslistagem.destinos_dos_eventos(deslistagem.carregar_eventos())))
+    mercado = portfolio.carregar_mercado(tickers, cfg.periodo_fim)
     periodos = list(pd.period_range(cfg.periodo_inicio, cfg.periodo_fim, freq="M").astype(str))
     return Contexto(cfg=cfg, universo=uni, mercado=mercado, periodos=periodos, inicio_metricas=inicio_metricas)
 
@@ -2530,6 +2535,27 @@ def eventos_em_posicoes(res: ResultadoEstudo, tipos=("CISAO", "SUBSCRICAO")) -> 
 # ---------------------------------------------------------------------------
 
 
+def tabela_trocas(res: ResultadoEstudo, cenario: str | None = None, n: int | None = None) -> pd.DataFrame:
+    """
+    nº280: as trocas documentadas executadas na trajetória de cada variante determinística (ou ilustrativa) do cenário
+    (padrão: o principal, se rodou; senão o 1º): origem, mês, destinos, dinheiro recebido e o valor no mês da troca.
+    """
+    nomes = res.nomes_cenarios()
+    cenario = cenario or (config_mod.CENARIO_PRINCIPAL if config_mod.CENARIO_PRINCIPAL in nomes else nomes[0])
+    linhas = []
+    for v in res.simuladas():
+        r = res.resultados.get((v.chave, cenario, res.cfg.n if n is None else n))
+        if r is None:
+            continue
+        for x in r.ilustrativa.vendas:
+            if x.get("motivo") == "troca_documentada":
+                linhas.append({"variante": v.chave, "cenario": cenario, "origem": x["ticker"], "mes": x["periodo"],
+                               "compra": x.get("compra"), "destinos": "+".join(x["destinos"]),
+                               "dinheiro": x["dinheiro"], "valor no mês da troca": x["valor"]})
+    return pd.DataFrame(linhas, columns=["variante", "cenario", "origem", "mes", "compra", "destinos", "dinheiro",
+                                         "valor no mês da troca"])
+
+
 def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     """
     `results/<estudo>/<cenario>/`: `config_usado.json` (com o sha da base final
@@ -2541,6 +2567,9 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     dir_estudo = Path(dir_estudo)
     gravados = []
     versao = data_io.versao_base_final()
+    # uma robustez posterior (nº280, nº282: o config congelado com uma opção trocada) não tem hipótese própria: não grava
+    # `hipoteses.csv` nem as leituras de posição do P, e deixa a marca em `robustez_posterior.json`
+    posterior = res.cfg.extra.get("robustez_posterior")
     resumo = tabela_resumo(res)
     for nome in res.nomes_cenarios():
         d = dir_estudo / nome
@@ -2602,34 +2631,53 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     if res.cfg.extra.get("tipo") == "valor_justo_combinado":  # I (nº230, nº232): cobertura, comparação com o H, hipóteses
         cobertura_valor_combinado(res.contexto).to_csv(dir_estudo / "cobertura.csv")
         tabela_comparacao_h(res).to_csv(dir_estudo / "comparacao_h.csv", index=False)
-        tabela_hipoteses_i(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
-        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_h.csv", dir_estudo / "hipoteses.csv"]
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_h.csv"]
+        if not posterior:
+            tabela_hipoteses_i(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
+            gravados.append(dir_estudo / "hipoteses.csv")
     if res.cfg.extra.get("tipo") == "qualidade":  # J (nº244, nº247): cobertura e composição, regras, hipóteses e subperíodos
         cobertura_qualidade(res.contexto).to_csv(dir_estudo / "cobertura.csv")
         tabela_regras_j(res).to_csv(dir_estudo / "comparacao_regras.csv", index=False)
-        tabela_hipoteses_j(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
-        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_regras.csv", dir_estudo / "hipoteses.csv"]
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_regras.csv"]
+        if not posterior:
+            tabela_hipoteses_j(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
+            gravados.append(dir_estudo / "hipoteses.csv")
         composicao_qmj(res.contexto).to_csv(dir_estudo / "composicao_qmj.csv")
         tabela_subperiodos_j(res).to_csv(dir_estudo / "subperiodos.csv", index=False)
         gravados += [dir_estudo / "composicao_qmj.csv", dir_estudo / "subperiodos.csv"]
     if res.cfg.extra.get("tipo") == "qualidade_valor":  # K (nº249): cobertura, perda da aprovação e hipóteses
         cobertura_k(res.contexto).to_csv(dir_estudo / "cobertura.csv")
         tabela_aprovacao_k(res).to_csv(dir_estudo / "aprovacao_k.csv", index=False)
-        tabela_hipoteses_k(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
-        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "aprovacao_k.csv", dir_estudo / "hipoteses.csv"]
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "aprovacao_k.csv"]
+        if not posterior:
+            tabela_hipoteses_k(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
+            gravados.append(dir_estudo / "hipoteses.csv")
     if res.cfg.extra.get("tipo") == "proprietario":  # P (nº272): cobertura, hipóteses, P − K e as leituras descritivas
         cobertura_p(res.contexto).to_csv(dir_estudo / "cobertura.csv")
-        tabela_hipoteses_p(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
         tabela_comparacao_k_p(res).to_csv(dir_estudo / "comparacao_k.csv", index=False)
-        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "hipoteses.csv", dir_estudo / "comparacao_k.csv"]
-        dir_leituras = dir_estudo / "leituras"
-        dir_leituras.mkdir(parents=True, exist_ok=True)
-        for chave in ENTRADAS_P.values():
-            for nome, t in leituras_p(res, chave).items():
-                arquivo = dir_leituras / f"{nome}_{chave}.csv"
-                t.to_csv(arquivo, index=(nome == "carteira"))
-                gravados.append(arquivo)
+        gravados += [dir_estudo / "cobertura.csv", dir_estudo / "comparacao_k.csv"]
+        if not posterior:
+            tabela_hipoteses_p(res).to_csv(dir_estudo / "hipoteses.csv", index=False)
+            gravados.append(dir_estudo / "hipoteses.csv")
+        if res.cfg.eventos_societarios == "migrar":  # nº280: as trocas documentadas executadas
+            tabela_trocas(res).to_csv(dir_estudo / "trocas.csv", index=False)
+            gravados.append(dir_estudo / "trocas.csv")
+        if not posterior:
+            dir_leituras = dir_estudo / "leituras"
+            dir_leituras.mkdir(parents=True, exist_ok=True)
+            for chave in ENTRADAS_P.values():
+                for nome, t in leituras_p(res, chave).items():
+                    arquivo = dir_leituras / f"{nome}_{chave}.csv"
+                    t.to_csv(arquivo, index=(nome == "carteira"))
+                    gravados.append(arquivo)
     gravados += [dir_estudo / "resumo_cenarios.csv", dir_estudo / "vitorias_blocos.csv"]
+    if posterior:
+        with open(dir_estudo / "robustez_posterior.json", "w", encoding="utf-8") as f:
+            json.dump({"rotulo": posterior, "deslistagem": res.cfg.deslistagem,
+                       "eventos_societarios": res.cfg.eventos_societarios,
+                       "nota": "robustez posterior aos resultados, descritiva: sem hipótese própria e sem veredito"},
+                      f, ensure_ascii=False, indent=2)
+        gravados.append(dir_estudo / "robustez_posterior.json")
     with open(dir_estudo / "variantes.json", "w", encoding="utf-8") as f:
         json.dump([{"chave": v.chave, "rotulo": v.rotulo, "mecanismo": v.mecanismo, "deterministico": v.deterministico,
                     "pendente": v.pendente, "familia": v.familia} for v in res.variantes], f, ensure_ascii=False, indent=2)
