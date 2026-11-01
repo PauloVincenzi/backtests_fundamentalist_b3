@@ -1,9 +1,10 @@
 # data/
 
 Este diretório existe no repositório, mas **seu conteúdo não é versionado
-no git** (ver `.gitignore` na raiz: `data/*` com exceção deste arquivo).
-Este `README.md` é o único arquivo de `data/` que fica no GitHub — serve
-só para o diretório não sumir/parecer vazio para quem clona o repositório.
+no git** (ver `.gitignore` na raiz: `data/*` com exceção deste arquivo e
+de `eventos_societarios.csv`). Este `README.md` serve para o diretório não
+sumir/parecer vazio para quem clona o repositório; a tabela de eventos é a
+única exceção de dado (pequena, escrita à mão de documentos públicos).
 
 ## O que fica aqui e por que não versionar
 
@@ -39,6 +40,12 @@ só para o diretório não sumir/parecer vazio para quem clona o repositório.
   notebook do universo.
 - `setor_mapping.csv` — mapa setorial da era CVM (o motor atual usa
   `src/engine/setores.py`).
+- `eventos_societarios.csv` — **versionado** (nº280): a tabela escrita à
+  mão das trocas documentadas (troca de classe e incorporação por troca de
+  ações) que a opção `eventos_societarios: migrar` usa (a robustez posterior
+  `P_MIG`): origem, até dois destinos com as ações por ação de origem, o
+  dinheiro por ação, e a fonte de cada linha (documento, tipo, link). Evento
+  sem documento não entra (sai ao último preço).
 
 São arquivos grandes, binários, de fonte licenciada (Economatica) ou
 reprodutíveis da origem — não cabem no histórico do git.
