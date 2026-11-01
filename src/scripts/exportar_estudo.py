@@ -22,6 +22,12 @@ corretagem ao N padrão, como era na nº194). As variantes vêm de
 `cases/<estudo>/config.yaml` (`estudo.variantes_do_estudo`), as mesmas que o
 notebook do estudo roda.
 
+`--deslistagem` e `--eventos-societarios` rodam o config congelado com a opção trocada, como **robustez posterior**
+(nº280, nº282): exigem `--subpasta NOME`, gravam em `results/<estudo>/NOME/` sem `hipoteses.csv` (nem as leituras do
+P), sem a interface e sem o cache do notebook, e deixam `robustez_posterior.json`. Ex.:
+    python src/scripts/exportar_estudo.py --estudo P --eventos-societarios migrar --subpasta robustez_mig
+    python src/scripts/exportar_estudo.py --estudo A --deslistagem sucessao_ultimo_preco --subpasta robustez_c_ultimo_preco         --cenarios Q_carteira_corretagem_a12000 Q_nenhum Q_acao Q_carteira M_nenhum M_acao M_carteira
+
 `--saida RAIZ` troca a raiz de tudo o que é gravado: `RAIZ/results/<estudo>/`,
 `RAIZ/results/dados/` e `RAIZ/interface.html` (o diretório do dado é argumento
 de `payload.escrever_dados`, e trocar a constante do módulo não o desvia —
@@ -78,6 +84,11 @@ def main(argv: list[str] | None = None) -> None:
                    help="não regrava results/<estudo>/ (o notebook do estudo já grava; útil para só gerar o dado da interface)")
     p.add_argument("--sem-interface", action="store_true", help="não roda a grade de N nem grava results/dados/")
     p.add_argument("--so-interface", action="store_true", help="só regera o interface.html da raiz")
+    p.add_argument("--deslistagem", choices=config.DESLISTAGEM,
+                   help="robustez posterior (nº282): a regra de fim de série no lugar da do config; exige --subpasta")
+    p.add_argument("--eventos-societarios", choices=config.EVENTOS_SOCIETARIOS,
+                   help="robustez posterior (nº280): 'migrar' = a troca documentada de data/eventos_societarios.csv; exige --subpasta")
+    p.add_argument("--subpasta", help="grava em results/<estudo>/SUBPASTA/ (as robustezes posteriores)")
     args = p.parse_args(argv)
 
     raiz = (args.saida or REPO_ROOT).resolve()
@@ -92,7 +103,17 @@ def main(argv: list[str] | None = None) -> None:
 
     pasta = pasta_do_estudo(args.estudo)
     overrides = {"n_sims": args.n_sims} if args.n_sims else {}
+    posterior = {k: v for k, v in (("deslistagem", args.deslistagem), ("eventos_societarios", args.eventos_societarios))
+                 if v is not None}
+    if posterior and not args.subpasta:
+        p.error("--deslistagem/--eventos-societarios são robustez posterior: diga a --subpasta (o resultado congelado não é regravado)")
+    if args.subpasta and not posterior:
+        p.error("--subpasta só com --deslistagem ou --eventos-societarios")
+    overrides.update(posterior)
     cfg = config.ConfigBacktest.carregar_yaml(pasta / "config.yaml", **overrides)
+    if posterior:  # nº280, nº282: sem hipótese própria, sem interface, sem cache
+        cfg.extra["robustez_posterior"] = args.subpasta
+        args.sem_interface = True
     if args.metricas:  # no H (nº224), os métodos de valor justo; no I (nº230), as variantes de seleção
         chave = {"valor_justo": "metodos", "valor_justo_combinado": "selecoes",
                  "qualidade": "estrategias"}.get(cfg.extra.get("tipo"), "metricas")
@@ -124,7 +145,7 @@ def main(argv: list[str] | None = None) -> None:
         chave = estudo.chave_cache(cfg, None, cenarios)
         if estudo.gravar_cache_estudo(res, chave, ns=ns, ns_corretagem=ns_corretagem):
             print(f"cache gravado: {estudo.CACHE_RESULTADOS_DIR / (cfg.estudo + '.pkl')} (chave {chave})")
-    destino = dir_results / pasta.name
+    destino = dir_results / pasta.name / args.subpasta if args.subpasta else dir_results / pasta.name
     gravados = [] if args.sem_resultados else estudo.exportar_resultados(res, destino)
     if not (args.sem_graficos or args.sem_resultados):
         gravados += viz.salvar_graficos_estudo(res, destino / "graficos")
