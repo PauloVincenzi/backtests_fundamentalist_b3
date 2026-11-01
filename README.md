@@ -197,11 +197,14 @@ backtests_fundamentalist_b3/
 │                                        # (B–P com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
-│   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo)
+│   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo); as robustezes
+│   │                                    #   posteriores numa subpasta (robustez_*/, sem hipóteses, com robustez_posterior.json)
 │   ├── diagnostico_projeto/            # diagnóstico do conjunto de estudos (exposição, venda, concentração, consistência
 │   │                                    #   contra o CDI, PBO, Sharpe deflacionado, mínimo detectável), descritivo
 │   ├── diagnostico_p/                  # acumulação e concentração do P proposto e as saídas forçadas dele, sem retorno
 │   ├── leitura_grade_n/                # N = 10, 15 e 20 de A–K, leitura descritiva
+│   ├── sensibilidade_inicio_p/         # o P com início em cada ano de 2001 a 2015, descritivo
+│   ├── vies_perda_total/               # a deslistagem de verdade (c) em A, E e J "nunca vende", sem retorno
 │   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 3)
 │
 ├── src/
@@ -236,7 +239,8 @@ backtests_fundamentalist_b3/
 │   │
 │   ├── scripts/                        # utilitários que rodam localmente, fora do motor importável
 │   │   ├── exportar_estudo.py                             # exportador genérico: --estudo X [--freq] [--dividendo] [--aporte] [--saida];
-│   │   │                                                  # grava results/<estudo>/, results/dados/ e o interface.html
+│   │   │                                                  # grava results/<estudo>/, results/dados/ e o interface.html;
+│   │   │                                                  # --deslistagem/--eventos-societarios --subpasta: robustez posterior
 │   │   ├── auditoria_point_in_time.py                     # auditoria sob demanda: nenhum insumo usado antes de ficar público
 │   │   ├── auditoria_metricas_cegas.py                    # auditoria sob demanda: as 8 métricas refeitas das extrações brutas × motor
 │   │   ├── auditoria_simulacao.py                         # auditoria sob demanda: carteira de 1 ação e carteira em caixa × cálculo à mão
@@ -245,6 +249,9 @@ backtests_fundamentalist_b3/
 │   │   ├── medir_saidas_forcadas_p.py                     # as saídas forçadas do P: o evento, o que a base tem e o peso a custo
 │   │   │                                                  # → results/diagnostico_p/
 │   │   ├── leitura_grade_n.py                             # leitura descritiva de N = 10, 15 e 20 de A–K → results/leitura_grade_n/
+│   │   ├── sensibilidade_inicio_p.py                      # o P com cada ano de início, descritivo → results/sensibilidade_inicio_p/
+│   │   ├── vies_perda_total.py                            # a (c) em A, E e J "nunca vende", a custo e sem retorno
+│   │   │                                                  # → results/vies_perda_total/
 │   │   ├── _construir_universo_investivel_cotahist.ipynb  # 1º a rodar: universo (COTAHIST → identidade na Economatica → auditoria)
 │   │   ├── _extrair_cotacoes_economatica.ipynb            # extrai Cotações (preço/volume) via Excel Add-in da Economatica
 │   │   ├── _extrair_proventos_economatica.ipynb           # extrai Proventos via Excel Add-in e os estrutura (tipo, R$/ação, fator)
@@ -270,7 +277,8 @@ backtests_fundamentalist_b3/
 │                                        # marcados `dados`, conferências contra a base real (pulam sem data/)
 │
 ├── data/                                # não versionado (.gitignore) — grande, binário e/ou reproduzível da origem
-│   ├── README.md                       # o único arquivo versionado de data/: o que fica aqui e como reobter
+│   ├── README.md                       # versionado: o que fica aqui e como reobter
+│   ├── eventos_societarios.csv         # versionado: as trocas documentadas (razão e fonte) da opção eventos_societarios
 │   ├── B3_COTAHIST/                    # arquivos anuais da B3 (entrada do universo investível)
 │   ├── universo_investivel/            # saída de _construir_universo_investivel_cotahist.ipynb: etapas A/B, universo de
 │   │   │                                # extração, elegibilidade anual do NEFIN (Etapa D), funil, manifest e histórico
