@@ -108,6 +108,28 @@
         <p class="descricao" id="i-hipoteses-vazio" hidden>Sem o cenário principal neste dado: as hipóteses não foram calculadas.</p>
         <div class="tabela-wrap" id="tabela-i-hip"></div>
       </section>
+      <section class="painel" id="painel-p" hidden>
+        <h2>Proprietário: carteira no tempo × réguas <span class="sutil" id="p-cenario"></span></h2>
+        <p class="descricao">O P (nº272) nunca vende por regra: compra pela entrada do K e aplica o caixa de cada rodada às candidatas pela alocação 1/n (primeiro até patrimônio ÷ n as que estão abaixo disso, depois a sobra entre todas); as posições que deixam de ser candidatas ficam, sem aporte. Abaixo, mês a mês, na trajetória da variante escolhida: o número de posições, o N efetivo e as posições sem aporte; o peso da maior posição, das 5 maiores e do caixa (pesos a mercado).</p>
+        <div class="grafico" id="g-p-empresas"></div>
+        <div class="grafico" id="g-p-peso"></div>
+        <p class="descricao">Réguas rodadas dentro do P, na mesma janela e cenário: − caixa espelhado (as mesmas compras novas, reforços e fração investida, com as novas sorteadas no grupo do K; 500 simulações), − qualidade sem preço (a mesma agenda, com as novas sorteadas entre as aprovadas no QMJ; 500 simulações), o K de referência (com a saída (c) ao último preço: difere do K exportado), o aleatório A, CDI e Ibovespa.</p>
+        <div class="tabela-wrap" id="tabela-p"></div>
+        <h3>Hipóteses (cenário principal)</h3>
+        <p class="descricao">O critério registrado antes de rodar (nº272): excesso anualizado > 0 com p &lt; 5% unicaudal. Não dependem dos controles acima.</p>
+        <p class="descricao" id="p-hipoteses-vazio" hidden>Sem o cenário principal neste dado: as hipóteses não foram calculadas.</p>
+        <div class="tabela-wrap" id="tabela-p-hip"></div>
+        <h3>P − K em todos os cenários (descritivo, sem teste)</h3>
+        <p class="descricao">P − K mistura a regra de venda, a de alocação e o tempo em caixa. Destacado: o cenário escolhido.</p>
+        <div class="tabela-wrap" id="tabela-p-k"></div>
+        <h3>Leituras descritivas pré-registradas (sem teste)</h3>
+        <p class="descricao">Na trajetória da variante escolhida, no cenário escolhido. Retorno da posição: a ação pela série com proventos reinvestidos, da 1ª compra ao fim da janela ou ao último preço; ROE médio: a média mensal do lucro ÷ patrimônio do último exercício divulgado no mesmo período (a leitura da frase de Munger). Nenhuma delas é critério.</p>
+        <div class="tabela-wrap" id="tabela-p-leituras"></div>
+        <h3>Saídas forçadas (fim de série, não são vendas por regra)</h3>
+        <p class="descricao">O P não vende por regra: uma posição só sai quando o papel para de negociar (nº180, com a (c) ao último preço, nº272). O tipo vem da identidade da base — (b) outra classe da mesma empresa continua listada, (c) nenhuma continua —; o evento societário (troca de classe, incorporação, OPA, falência) não está na base.</p>
+        <div class="tabela-wrap" id="tabela-p-saidas"></div>
+        <div class="tabela-wrap" id="tabela-p-safras"></div>
+      </section>
       <section class="painel">
         <h2>A variante nos 6 cenários de frequência e dividendo</h2>
         <p class="descricao" id="leg-cenarios">Quota mediana no N escolhido; cada cenário medido a partir da sua 1ª rodada. Cor = frequência; traço = tratamento do dividendo.</p>
@@ -116,7 +138,7 @@
 
       <section class="painel">
         <h2>Carteira ilustrativa e universo</h2>
-        <p class="descricao">Simulação com a seed base, no N padrão. Composição nos checkpoints (dezembro de cada ano e o último mês); a grade mostra o universo do mês e, do checkpoint anterior até este, o que foi comprado (posição nova), mantido e vendido (por regra, ao último preço por fim de série, ou perdido).</p>
+        <p class="descricao">Simulação com a seed base, no N padrão (a trajetória única nas variantes determinísticas; o P não tem N). Composição nos checkpoints (dezembro de cada ano e o último mês): a tabela lista as maiores posições e soma o resto em "outras"; a grade mostra o universo do mês e, do checkpoint anterior até este, o que foi comprado (posição nova), mantido e o que saiu (vendido pela regra, ao último preço por fim de série, ou perdido). No P, que não vende por regra, o que sai é a saída forçada do fim de série, marcada com o tipo.</p>
         <div class="controles-internos">
           <div class="campo"><label class="rotulo-campo" for="sel-checkpoint">Checkpoint</label><select id="sel-checkpoint"></select></div>
           <div class="campo"><span class="rotulo-campo">Resumo</span><span class="num" id="checkpoint-resumo">—</span></div>
@@ -125,8 +147,10 @@
           <div class="tabela-wrap baixa" id="tabela-composicao"></div>
           <div>
             <div class="legenda">
-              <span class="item"><span class="amostra vendido"></span>vendido</span>
+              <span class="item"><span class="amostra vendido"></span>saiu (venda pela regra ou fim de série)</span>
+              <span class="item"><span class="amostra saida"></span>saída forçada do fim de série (o P: tipo e motivo na dica)</span>
               <span class="item"><span class="amostra mantido"></span>mantido</span>
+              <span class="item"><span class="amostra parado"></span>mantido sem aporte (o P: deixou de ser candidata)</span>
               <span class="item"><span class="amostra comprado"></span>compra</span>
               <span class="item"><span class="amostra estado-1"></span>elegível (outra classe da empresa é a usada)</span>
               <span class="item"><span class="amostra estado-2"></span>elegível (classe usada)</span>
