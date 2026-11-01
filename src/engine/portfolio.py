@@ -130,6 +130,8 @@ class DadosPainelVetorizado:
     # (-1 sem sucessor). None nos dois = toda saída é perda total (a regra antiga, `deslistagem.PERDA_TOTAL`)
     tipo_saida: np.ndarray | None = None
     sucessor: np.ndarray | None = None
+    # nº272 (o P): a deslistagem de verdade (c) vende ao último preço, como a (b), em vez de perda total
+    vender_deslistado: bool = False
 
     def __post_init__(self):
         if self.preco_inclui_proventos and np.any(np.asarray(self.dividendo_por_acao) != 0):
@@ -509,7 +511,7 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
         dividendo = np.where(presente, mercado.provento_ex * np.nan_to_num(razao_base_ajustada(mercado), nan=0.0), 0.0)
 
     tipo_saida = sucessor = None
-    if regra_deslistagem == deslistagem.SUCESSAO and mercado.saidas is not None:
+    if regra_deslistagem in (deslistagem.SUCESSAO, deslistagem.SUCESSAO_ULTIMO_PRECO) and mercado.saidas is not None:
         pos = {t: k for k, t in enumerate(mercado.tickers)}
         tipo_saida = np.full(K, "", dtype=object)
         sucessor = np.full(K, -1, dtype=int)
@@ -539,6 +541,7 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
         serie_preco=serie,
         tipo_saida=tipo_saida,
         sucessor=sucessor,
+        vender_deslistado=regra_deslistagem == deslistagem.SUCESSAO_ULTIMO_PRECO,
     )
 
 
@@ -634,6 +637,8 @@ def separar_saidas(dados: DadosPainelVetorizado, holdings: np.ndarray, t: int) -
     com_sucessor = (tipo == deslistagem.RENOMEADO) & (suc >= 0)
     com_sucessor[com_sucessor] &= dados.presente[t, suc[com_sucessor]] & (dados.preco[t, suc[com_sucessor]] > 0)
     vender = ((tipo == deslistagem.RENOMEADO) & ~com_sucessor) | (tipo == deslistagem.OUTRA_CLASSE)
+    if dados.vender_deslistado:  # nº272: a (c) vende ao último preço, como a (b)
+        vender = vender | (tipo == deslistagem.DESLISTADO)
     return Saidas(idx, valor, com_sucessor, vender, ~(com_sucessor | vender))
 
 
@@ -1210,6 +1215,28 @@ def alocar_com_teto(caixa: float, espaco: np.ndarray) -> np.ndarray:
     return dado
 
 
+def alocar_1n(investir: float, patrimonio: float, valores: np.ndarray, alvo: list) -> np.ndarray:
+    """
+    A alocação 1/n do estudo P (nº272, seção 4.3 do `METODO.md` do P): quanto cada ativo do `alvo` recebe, na ordem do
+    `alvo`. `valores` [K] = o valor a mercado de cada posição; n = posições abertas (valor > 0) ∪ o alvo; (i) partes
+    iguais às do alvo abaixo de `patrimonio` ÷ n, cada uma até lá (`alocar_com_teto`); (ii) a sobra em partes iguais
+    entre todo o alvo, mesmo acima de `patrimonio` ÷ n.
+    """
+    alvo = [int(i) for i in alvo]
+    if not alvo or investir <= 0:
+        return np.zeros(len(alvo))
+    valores = np.asarray(valores, dtype=float)
+    aberta = valores > 0
+    aberta[alvo] = True
+    espaco = patrimonio / int(aberta.sum()) - valores[alvo]
+    dado = alocar_com_teto(investir, espaco)
+    sobra = float(investir) - float(dado.sum())
+    # resíduo de arredondamento do passo (i) não é sobra: viraria micro-ordem em todo o alvo (T da nº274)
+    if sobra > 1e-9 * max(1.0, float(investir)):
+        dado = dado + sobra / len(alvo)
+    return dado
+
+
 def simular_carteira_tese(
     dados: DadosPainelVetorizado,
     mascara_universo: np.ndarray,
@@ -1223,6 +1250,7 @@ def simular_carteira_tese(
     remunerar_caixa_cdi: np.ndarray | None = None,
     rebalancear: np.ndarray | None = None,
     corretagem: custos.Corretagem | None = None,
+    alocacao: str = "teto",
 ) -> ResultadoSimulacao:
     """
     O motor de tese (nº201, nº224), ao lado dos dois de antes (nº48). `selecionar` é um decisor (`tese.DecisorTese`,
@@ -1236,6 +1264,8 @@ def simular_carteira_tese(
     partes iguais entre o `alvo`, com o **peso máximo de 1/N do patrimônio** (posições + caixa, na rodada) por posição
     (`alocar_com_teto`); o resto fica no CDI. A posição no teto não recebe compra; a que passa dele pelo preço não é
     vendida por isso. Corretagem por ordem no cenário `corretagem` (nº190), no custo de aquisição e na venda.
+    `alocacao="1n"` (o P, nº272): no lugar do teto de 1/N, a alocação 1/n (`alocar_1n`), e o histórico ganha
+    `reforcos_periodo` (posições já abertas que receberam ordem na rodada).
 
     Colunas próprias em `historico`: `vendas_regra_periodo` (vendas do decisor executadas), `vendas_realizada_periodo`,
     `vendas_quebrada_periodo` (com a (c) do K), `vendas_quebrada_qualidade_periodo` (só a (c), nº249),
@@ -1243,6 +1273,8 @@ def simular_carteira_tese(
     da rodada; 0 sem caixa), além das do rotativo; com `diagnosticos` na decisão (o I),
     `<nome>_compra_soma_periodo` de cada um, somado nas compras novas como a margem (0 no mês sem compra).
     """
+    if alocacao not in ("teto", "1n"):
+        raise ValueError(f"alocacao deve ser 'teto' ou '1n': {alocacao!r}")
     rng = np.random.default_rng(seed)
     T, K = dados.preco.shape
     # o espelho por simulação (a CX do J, nº244) precisa saber de qual simulação copiar a agenda: recebe a semente
@@ -1286,12 +1318,14 @@ def simular_carteira_tese(
         custo_migrado = custo_base[migrados].copy()
         compra_migrada = mes_compra[migrados].copy()
         if guardar_holdings:
+            # o P (nº272) registra também o custo de aquisição da posição que sai (as leituras da seção 8.5)
+            custo_saida = (lambda i: {"custo": float(custo_base[i])}) if alocacao == "1n" else (lambda i: {})
             for i, valor in zip(vendidos, saidas.valor[saidas.vender]):
                 vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": float(valor), "compra": compra_de(i),
-                               "motivo": "fim_de_serie"})
+                               "motivo": "fim_de_serie", **custo_saida(i)})
             for i in perdidos:
                 vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": 0.0, "compra": compra_de(i),
-                               "motivo": "perda_total"})
+                               "motivo": "perda_total", **custo_saida(i)})
         for i in np.concatenate([vendidos, perdidos]):
             estado.fechou(int(i))
         holdings[saidas.indices] = 0.0
@@ -1326,7 +1360,7 @@ def simular_carteira_tese(
         ordens_sem_valor = 0
         valor_vendido_regra = 0.0
         vendas_regra = vendas_realizada = vendas_quebrada = vendas_quebrada_qualidade = 0
-        compras_novas = 0
+        compras_novas = reforcos = 0
         margem_soma = 0.0
         diagnostico_soma: dict[str, float] = {}
         fracao_investida = 0.0
@@ -1378,9 +1412,12 @@ def simular_carteira_tese(
             investir = max(0.0, min(1.0, float(decisao.fracao))) * caixa_investivel
             gasto = 0.0
             if alvo and investir > 0:
-                teto = patrimonio / n
-                espaco = np.array([teto - holdings[i] * preco_t[i] for i in alvo])
-                partes = alocar_com_teto(investir, espaco)
+                if alocacao == "1n":  # o P (nº272): n = abertas ∪ alvo, sem teto
+                    partes = alocar_1n(investir, patrimonio, holdings * preco_t, alvo)
+                else:
+                    teto = patrimonio / n
+                    espaco = np.array([teto - holdings[i] * preco_t[i] for i in alvo])
+                    partes = alocar_com_teto(investir, espaco)
                 for i, parte in zip(alvo, partes):
                     if parte <= 0:
                         continue
@@ -1397,6 +1434,7 @@ def simular_carteira_tese(
                     ordens_periodo += 1 if corretagem is not None else 0
                     negocios += 1
                     gasto += parte
+                    reforcos += not nova
                     if nova:
                         compras_novas += 1
                         margem = decisao.margens.get(i, np.nan)
@@ -1432,6 +1470,7 @@ def simular_carteira_tese(
             "vendas_regra_periodo": vendas_regra, "vendas_realizada_periodo": vendas_realizada,
             "vendas_quebrada_periodo": vendas_quebrada, "vendas_quebrada_qualidade_periodo": vendas_quebrada_qualidade,
             "compras_novas_periodo": compras_novas,
+            **({"reforcos_periodo": reforcos} if alocacao == "1n" else {}),
             "margem_compra_soma_periodo": margem_soma, "fracao_investida_periodo": fracao_investida,
             "saida_migrada_periodo": float(saidas.valor[saidas.migrar].sum()), "saida_vendida_periodo": valor_saidas_vendidas,
             "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
