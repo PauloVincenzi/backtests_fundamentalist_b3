@@ -21507,3 +21507,488 @@ significante não distingue "sem efeito" de "efeito pequeno".
   núcleo do H com venda no V_base; o I com confiança; o QMJ do J; o K), com as réguas, o CDI e o Ibovespa; a carteira
   de cada um registrada por trimestre no `DECISOES.md`, antes de ver o retorno do trimestre seguinte; o que o teste
   pode e não pode dizer, e o que é proibido, como na nº266.
+
+## Sessão 36 (29/10/2026) — o P congelado, a leitura de N = 15/20 de A–K e a implementação do P
+
+**Prompt do usuário (resumo)**: as decisões sobre a nº270 — D1 a variante única é (a), P ≤ V_base,I; D2 a saída do tipo
+(c) da nº180 no P é ao último preço, como a (b), no P e em todas as réguas rodadas dentro dele, implementada como opção
+do motor desligada por padrão (A–K não mudam, com teste de regressão bit a bit); D3 a `Q_nunca` com a agenda do P; D4
+as hipóteses HP1, HP2 e HP4 como propostas, P − K descritivo; D5 ler N = 15 e 20 de A–K como robustez, só depois de o
+P congelado; D6 o `CLAUDE.md` só com regra permanente. Os 6 commits da sessão 35 (feitos: `1ca0951`, `02ab488`,
+`4c1480e`, `3323b92`, `f3e0bdf`, `e426d99`). Etapa 1: congelar o P. Etapa 2: a leitura de N = 15/20. Etapa 3: a
+implementação. Etapa 4: a verificação independente (V1, V2, V3). Etapa 5: testes, fumaça, registro e o bloco da noite.
+As regras R1–R3 da sessão 35 continuam valendo; nenhum resultado do P é aberto além da fumaça.
+
+### Decisão nº272 — Especificação do estudo P congelada (D1–D4), antes do código e de qualquer resultado do P
+
+**Natureza**: congelamento da proposta da nº270 com as decisões do usuário, **posterior** aos resultados de A–K (nº268)
+e **anterior** a qualquer código das regras e a qualquer resultado do P. O método está em
+`cases/P_proprietario/METODO.md` (versão final, sem a marca de rascunho); o que segue é o resumo e o que muda em
+relação à nº270.
+
+**O P congelado**: determinístico; o grupo e a entrada do K (grupo com confiança do I ∩ aprovadas no QMJ completo;
+P < V_cons,I e margem ≤ 90%, com o preço bruto do mês); **nenhuma venda por regra**; a **alocação 1/n** (n = posições
+abertas ∪ candidatas da rodada; alvo W ÷ n; (i) partes iguais às candidatas abaixo do alvo, até o alvo; (ii) a sobra em
+partes iguais entre todas as candidatas; sem candidata, caixa no CDI; sem N, sem peso máximo, sem venda por peso); as
+saídas forçadas da nº180 com a (c) ao último preço; janela 2001–2025, os 30 cenários, principal
+`Q_carteira_corretagem_a12000`, sem grade de N.
+
+**D1 — a variante única é (a), `P_BASE`: P ≤ V_base,I** (com a mesma guarda de margem sobre V_cons,I ≤ 90%). Motivo do
+usuário: é parte da tese ("com desconto ou, ao menos, no preço justo") e não cria parâmetro. **A (b), o teto de 10%
+(Resolução CVM 175 e UCITS), fica registrada como alternativa considerada e descartada**: pelo diagnóstico sem retorno
+(nº269) prenderia o caixa no CDI até ~2014 (96% em 2001–07, 39% em 2008–15) e voltaria a misturar caixa e escolha, como
+no K.
+
+**D2 — a saída (c) no P é ao último preço.** Como a (b) da nº180: vende ao último preço, realiza ganho ou perda contra o
+custo, entra no imposto do mês (15% com compensação), paga a corretagem de venda, e o líquido volta ao caixa e é
+reaplicado pela regra 1/n. Vale no P, na `P_BASE` e em todas as réguas rodadas dentro do P (`CX_`, `QN_`, `K_REF`,
+`A_ref`; no motor do A, que não tem imposto, a (c) vira caixa como a (b) dele). Motivo: a perda total tem viés de sinal
+conhecido e, numa carteira que nunca vende, chega a ~50% do patrimônio por evento (nº269: Aracruz, Confab, Sadia,
+Telemar, Cielo e EDP são reorganizações); uma falência com negociação até o fim já sai perto de zero pelo último preço.
+- **Implementação**: opção do motor **desligada por padrão** — a regra de deslistagem `sucessao_ultimo_preco` ao lado
+  de `sucessao` (o padrão de A–K) e `perda_total`; A–K não mudam, com teste de regressão bit a bit.
+- **O `K_REF` rodado dentro do P passa a diferir do K exportado** (só pela saída (c)); a diferença é registrada.
+- **Proposta futura (não executar)**: avaliar o mesmo viés nos estudos que nunca vendem ou seguram muito (A, E, J
+  "nunca vende") e decidir se A–K são reexportados com a opção ligada.
+
+**D3 — a `Q_nunca` (chave `QN_P`) usa a agenda de caixa e de aportes do P**: por rodada, o mesmo número de compras
+novas e de reforços e a mesma fração investida, com as novas sorteadas entre as aprovadas no QMJ (sem olhar preço nem o
+grupo do I) e a alocação 1/n; 500 simulações. A `CX_P` é igual, com as novas sorteadas no grupo elegível do P. As duas
+réguas da `P_BASE` copiam a agenda dela.
+
+**D4 — as hipóteses**, no cenário principal, sobre o P: **HP1** P > `CX_P`; **HP2** P > `QN_P`; **HP4** P > CDI —
+excesso anualizado (log) > 0 com p < 5% unicaudal (bootstrap da nº192; família `proprietario`, uma estratégia: o p de
+Romano-Wolf é o p bruto); confirmada se as duas condições valem, refutada no resto; robustez sem critério: a fração dos
+30 cenários com excesso > 0. P − K e a `P_BASE`: descritivos. **O poder, registrado antes de rodar** (nº270, 4.7, com o
+erro de estratégias já exportadas; nenhum resultado do P):
+
+| Hipótese | Aproximação do erro | Mínimo detectável (80%) | Poder para 1 / 2 / 3 pp |
+|---|---|---|---|
+| HP1 | K × `CX_K` | 3,99 pp | 15% / 35% / 59% |
+| HP1, limite otimista | J "QMJ nunca vende" × `A_ref` | 1,69 pp | 43% / 90% / 100% |
+| HP2 | J QMJ × `CX_QMJ` | 3,29 pp | 19% / 45% / 73% |
+| HP4 | K × CDI; J "QMJ nunca vende" × CDI | 7,81 a 10,52 pp | 9% / 16% / 25% a 8% / 12% / 17% |
+
+O desfecho mais provável de cada hipótese é "refutada" mesmo com efeito real, sobretudo a HP4.
+
+**Consequências da construção, aceitas como fiéis à tese** (nº269, pesos a custo, sem retorno): no principal, 38 meses
+sem empresa (2001-01 a 2004-02), 57 meses com uma empresa só, **81 meses com uma posição acima de 50% do patrimônio**,
+15 empresas só em 2014-12; no fim, **54 empresas em 2025-12, N efetivo ~20**, acima da preferência de 15–20. O número de
+empresas é resultado da regra, não parâmetro, e não é corrigido depois.
+
+**Detalhes fixados no `METODO.md` além da nº270** (antes do código):
+- chaves: `P`, `P_BASE`, `CX_P`, `CX_P_BASE`, `QN_P`, `QN_P_BASE`, `K_REF`, `A_ref`; famílias `proprietario` e
+  `proprietario_variante` (uma estratégia em cada);
+- a agenda da régua = compras novas, reforços e fração investida por rodada; o sorteio dos reforços entre as abertas com
+  negócio no mês e das novas entre as fora da carteira com negócio e preço no mês;
+- sem grade de N: tudo roda no N do config (10), que só vale para o `K_REF` e o `A_ref`;
+- as leituras descritivas da seção 8.5: o retorno da posição pela série `AJUSTADO` (preço com proventos reinvestidos)
+  da 1ª compra ao fim ou à saída forçada; o ROE médio = a média mensal do LL ÷ PL do último exercício divulgado (PL > 0)
+  no mesmo período; correlações de Pearson e Spearman nas posições com 12 meses ou mais; a carteira no tempo; a
+  permanência; as saídas forçadas; a concentração do ganho (nº262, 1.4); P − K; a cobertura sem retorno.
+
+**A ordem do que segue**: a leitura de N = 15/20 de A–K (D5) na nº273, já com o P congelado; depois a implementação.
+
+### Decisão nº273 — Leitura de robustez da grade de N de A–K: N = 10, 15 e 20 (POSTERIOR aos resultados; descritiva, nenhum veredito muda)
+
+**Natureza**: o D5 da sessão 36, feito com o P já congelado (nº272). Leitura do que a exportação vigente já gravou
+(nº255, nº257), **sem inferência nova e sem mudar nenhum veredito**: as hipóteses de A–K continuam lidas só no N = 10
+(nº258–nº261). Nada foi re-simulado. Código em `src/scripts/leitura_grade_n.py` (fora de `src/engine/`), tabelas em
+`results/leitura_grade_n/` (`resumo_por_n.csv`: por estratégia, cenário e N; `mediana_do_estudo_por_n.csv`;
+`caixa_por_n_principal.csv`). O caixa saiu do cache da mesma exportação (`data/cache/resultados/<estudo>.pkl`, D–K),
+lido antes de qualquer mudança no motor.
+
+**Definições**: por estudo, a **mediana entre as estratégias** (as variantes que não são régua nem cópia de outro
+estudo: A 1, B 10, C 2, D 1, E 8, F 8, G 8, H 10, I 4, J 6 na regra principal e 6 no "nunca vende", K 1); CAGR,
+drawdown, excesso de CAGR sobre a régua do estudo (o A em A–E e no J "nunca vende"; a rotação sorteada no F e no G; a
+`CX_` da própria variante no H, no I, no J principal e no K — nos outros N, a `CX_` copia a agenda da estratégia
+naquele N) e sobre o CDI. Nos 30 cenários: a mediana, entre os cenários, da mediana do estudo. As réguas aleatórias têm
+100 simulações fora do N = 10 (500 no N = 10). O caixa: a fração média do patrimônio em caixa e as posições médias da
+trajetória ilustrativa no principal (a trajetória nas determinísticas; a simulação da semente 42 nas aleatórias).
+
+**Cenário principal** (`Q_carteira_corretagem_a12000`; mediana do estudo; pp):
+
+| Estudo | CAGR N=10 / 15 / 20 | Drawdown 10 / 15 / 20 | Excesso sobre a régua 10 / 15 / 20 | Excesso sobre o CDI 10 / 15 / 20 |
+|---|---|---|---|---|
+| A | 13,26 / 13,14 / 13,07 | −47,1 / −47,1 / −47,1 | — | +0,72 / +0,60 / +0,53 |
+| B | 14,06 / 14,04 / 14,04 | −71,6 / −71,6 / −71,6 | +0,81 / +0,90 / +0,96 | +1,53 / +1,50 / +1,50 |
+| C | 13,40 / 13,31 / 13,33 | −49,1 / −49,1 / −49,2 | +0,15 / +0,17 / +0,26 | +0,87 / +0,77 / +0,79 |
+| D | 11,56 / 11,33 / 11,17 | −46,7 / −47,4 / −47,2 | −0,30 / −0,20 / −0,10 | −0,13 / −0,35 / −0,52 |
+| E | 14,20 / 13,96 / 13,66 | −50,6 / −48,5 / −47,8 | +0,94 / +0,82 / +0,59 | +1,66 / +1,43 / +1,12 |
+| F | 14,57 / 14,04 / 13,36 | −66,2 / −54,8 / −54,3 | +6,23 / +5,51 / +3,79 | +2,03 / +1,50 / +0,82 |
+| G | 14,98 / 13,72 / 13,59 | −58,6 / −54,2 / −51,9 | +3,59 / +1,99 / +1,86 | +2,44 / +1,18 / +1,05 |
+| H | 13,68 / 13,67 / 13,94 | −52,8 / −58,6 / −51,3 | +3,29 / +3,41 / +2,85 | +2,27 / +2,27 / +2,53 |
+| I | 13,90 / 13,17 / 13,08 | −56,5 / −51,7 / −43,3 | +3,09 / +2,55 / +2,09 | +2,50 / +1,76 / +1,67 |
+| J (principal) | 10,92 / 10,67 / 10,20 | −47,4 / −45,1 / −43,2 | +2,82 / +2,19 / +1,64 | −0,49 / −0,74 / −1,21 |
+| J ("nunca vende") | 10,94 / 10,50 / 10,20 | −49,4 / −49,2 / −49,6 | +0,62 / +0,48 / +0,92 | −0,46 / −0,91 / −1,21 |
+| K | 12,14 / 12,18 / 12,74 | −50,0 / −46,5 / −35,5 | +1,45 / +1,06 / +1,27 | +0,73 / +0,77 / +1,33 |
+
+**Nos 30 cenários** (mediana entre cenários da mediana do estudo; CAGR e excessos em pp; e a fração dos 30 cenários com
+o CAGR do estudo maior no N = 15 e no N = 20 que no N = 10):
+
+| Estudo | CAGR 10 / 15 / 20 | Excesso sobre a régua 10 / 15 / 20 | Excesso sobre o CDI 10 / 15 / 20 | N=15 > N=10 | N=20 > N=10 |
+|---|---|---|---|---|---|
+| A | 13,22 / 13,12 / 12,76 | — | +0,23 / +0,21 / +0,19 | 17% | 23% |
+| B | 13,68 / 13,63 / 13,61 | −0,03 / +0,18 / +0,59 | +0,92 / +0,89 / +0,88 | 13% | 10% |
+| C | 13,40 / 13,26 / 13,14 | +0,03 / +0,05 / +0,19 | +0,42 / +0,38 / +0,42 | 10% | 40% |
+| D | 11,21 / 10,33 / 9,24 | −0,30 / −0,22 / −0,20 | −0,54 / −1,43 / −2,51 | 27% | 27% |
+| E | 14,23 / 13,80 / 13,18 | +0,69 / +0,63 / +0,33 | +1,29 / +0,96 / +0,61 | 20% | 3% |
+| F | 13,00 / 12,99 / 12,20 | +6,01 / +5,53 / +4,01 | +0,20 / +0,43 / −0,43 | 53% | 17% |
+| G | 13,22 / 13,11 / 12,42 | +3,59 / +2,54 / +2,13 | +0,35 / +0,30 / −0,13 | 30% | 23% |
+| H | 12,55 / 12,15 / 12,03 | +3,28 / +3,48 / +2,83 | +1,14 / +0,74 / +0,63 | 70% | 90% |
+| I | 12,84 / 12,01 / 11,90 | +2,72 / +1,97 / +1,53 | +1,39 / +0,56 / +0,46 | 0% | 0% |
+| J (principal) | 9,14 / 7,82 / 6,09 | +1,95 / +1,61 / +1,26 | −2,27 / −3,59 / −5,55 | 20% | 10% |
+| J ("nunca vende") | 9,37 / 7,39 / 6,63 | +0,63 / +0,56 / +0,75 | −2,04 / −4,02 / −5,01 | 13% | 20% |
+| K | 11,08 / 10,74 / 11,31 | +1,01 / +0,22 / +0,50 | −0,35 / −0,69 / −0,30 | 17% | 83% |
+
+**Caixa e posições** (principal; mediana do estudo; fração média do patrimônio em caixa / posições médias):
+
+| Estudo | N = 10 | N = 15 | N = 20 |
+|---|---|---|---|
+| E, F, G (top N) | ~0,5% / 52, 10 e 11 | ~0,5% / 61, 15 e 16 | ~0,5% / 68, 19 e 20 |
+| H | 18,3% / 8,1 | 23,7% / 11,4 | 29,9% / 14,0 |
+| I | 54,4% / 4,6 | 62,1% / 5,6 | 67,2% / 6,5 |
+| J (principal) | 0,6% / 10,0 | 0,9% / 14,9 | 1,3% / 19,8 |
+| K | 68,7% / 3,1 | 74,4% / 3,8 | 79,8% / 4,0 |
+
+**Efeito esperado e observado** (o argumento da nº267, 1.3):
+- **Esperado** nos que compram **até** N com teto de 1/N (H, I, K): um N maior baixa o peso máximo (1/15, 1/20) e,
+  com poucas candidatas, **aumenta o caixa** mais do que as posições. **Observado**: o caixa sobe em todos — H de 18%
+  para 30%, I de 54% para 67%, K de 69% para 80% —, e as posições médias crescem pouco no I (4,6 → 6,5) e quase nada
+  no K (3,1 → 4,0). No J principal (há aprovadas de sobra), o N aumenta as posições (10 → 20) e quase não muda o caixa.
+- **Nos quant (E, F, G)**, com o top N sempre cheio, o N muda a diversificação: o drawdown cai (F de −66% para −54%) e
+  o CAGR e o excesso sobre a régua também caem do N = 10 para o N = 20 no principal e na maioria dos cenários.
+- **Com corretagem e aporte pequeno** (os 30 cenários incluem R$ 4.000/ano), um N maior divide o aporte em ordens
+  menores: o J (sempre investido, 10 a 20 ordens por rodada) cai de 9,1% para 6,1% na mediana dos 30 cenários; o D e o
+  E também caem. No bruto e no principal a queda é menor.
+- **Leitura**: nenhum padrão "N maior é melhor" ou "pior" vale para todos; o H e o K melhoram em parte dos cenários com
+  N = 20 (90% e 83%) junto com mais caixa, o I piora em todos (0%). Como na nº48/nº49, o N é escolha de tese, não
+  parâmetro a otimizar, e **nenhum veredito, principal ou especificação muda** por esta leitura.
+
+### Decisão nº274 — Estudo P implementado (nº272): decisões de implementação, verificação (T, V1, V2, V3), fumaça e o bloco da noite (sem exportar)
+
+**Natureza**: implementação da especificação congelada na nº272, no padrão do I, do J e do K; nenhum resultado do P foi
+aberto (as fumaças rodaram com poucas simulações, saída no scratchpad, e os números não foram lidos nem registrados).
+Reaproveitado ("um motor, muitos estudos"): o motor de tese, o valor combinado do I, a qualidade do J, o grupo e a
+candidata do K, o runner, custos, imposto, cenários, aportes, inferência, cache do notebook e exportação.
+
+**O que mudou no motor** (A–K sem mudança de resultado; teste de regressão bit a bit abaixo):
+- `deslistagem.SUCESSAO_ULTIMO_PRECO` (`deslistagem: sucessao_ultimo_preco` no config; `config.DESLISTAGEM`):
+  `DadosPainelVetorizado.vender_deslistado` e, em `portfolio.separar_saidas`, a (c) vai para `vender` (ao último preço,
+  como a (b)) em vez de `perder`. A troca fica na classificação do fim de série, por isso vale igual em todos os
+  motores: no de tese (o P, as réguas, o `K_REF`) a venda paga corretagem e entra no imposto do mês; no do A (o
+  `A_ref`), que não tem imposto, vira caixa como a (b) dele. O tipo (c) continua marcado em `tipo_saida` (as leituras
+  contam por tipo). Padrão `sucessao`: nada muda em A–K.
+- `portfolio.alocar_1n` e `simular_carteira_tese(..., alocacao="1n")` (padrão `"teto"`, o 1/N de H–K): n = posições
+  abertas ∪ alvo; W = posições a preço do mês + todo o caixa disponível; investido = fração × caixa (a fração é 1 no P e
+  a da agenda nas réguas). Só no modo `1n` o histórico ganha `reforcos_periodo` (posições já abertas que receberam ordem
+  executada) e a venda forçada registra o custo de aquisição (`vendas[...]["custo"]`, para as leituras).
+- `tese.DecisorProprietario` / `tese.decisor_proprietario(vc, aprovada, entrada)`: o alvo é toda candidata no universo
+  com preço no mês, sem N e sem ordem; nunca vende. A candidata do P é a do K (`decisor_k(...).candidata`); a da
+  `P_BASE` é P ≤ V_base,I com margem finita ≤ 90% sobre V_cons,I, no grupo do K. As duas exigem o preço bruto do mês
+  (`vc.preco` é NaN sem negócio).
+- `tese.AgendaProprietario` (compras novas, reforços e fração investida, da trajetória) e
+  `tese.DecisorEspelhoProprietario`: sorteia os reforços entre as abertas com negócio e as novas na máscara (o grupo do
+  K na `CX_`; universo ∩ aprovadas no QMJ na `QN_`), fora da carteira, com negócio e preço; menos, se não houver; a
+  mesma fração; nunca vende. O sorteio usa o fluxo da simulação no motor (a agenda é uma só, de uma trajetória
+  determinística, como a `CX_K`).
+- `estudo.py`: `Variante.alocacao`; o tipo `proprietario` com `P`, `CX_P`, `QN_P`, `P_BASE`, `CX_P_BASE`, `QN_P_BASE`,
+  `K_REF` e `A_ref`, todos só no N do config (sem grade de N); `REFERENCIA_QUALIDADE` ("Qualidade sem preço", pareada
+  pelo prefixo `QN_`, como a `CX_`); o excesso sobre ela em `tabela_resumo` só quando ela existe; `candidatas_p`,
+  `cobertura_p`, `tabela_hipoteses_p` (HP1, HP2, HP4 e a nota), `leituras_p` (seção 8.5) e `tabela_comparacao_k_p`;
+  na exportação, `cobertura.csv`, `hipoteses.csv`, `comparacao_k.csv`, `robustez_vs_qualidade*.csv` e
+  `leituras/<leitura>_<P|P_BASE>.csv`.
+- Interface: a coluna "− qualidade sem preço"; o painel do P (número de posições, N efetivo e posições sem aporte; maior
+  posição, 5 maiores e caixa; as réguas; as hipóteses; P − K nos cenários; as leituras e as safras, marcadas como
+  descritivas); na grade da carteira, o estado "mantido sem aporte" (a posição que deixou de ser candidata). O payload
+  calcula as leituras em todos os cenários para a interface (descritivas); os CSV de `leituras/` são do principal.
+- Consequência registrada: o hash de `src/engine/` muda, e o cache dos notebooks de todos os estudos (nº249, D4) deixa
+  de bater uma vez — os notebooks re-simulam ou leem uma nova exportação; os resultados de A–K não mudam.
+
+**Ambiguidades do `METODO.md` levantadas pelo T e como ficaram** (todas dentro do texto congelado):
+1. Resíduo de arredondamento do passo (i) (~1e-12) virava micro-ordem em todo o alvo no passo (ii): a sobra só conta
+   acima de 1e-9 × max(1, investido) (teste com um caso real achado por busca, que falha sem a correção).
+2. W com a fração < 1 (as réguas): W é sempre posições + todo o caixa (seção 4.3); só o investido usa a fração.
+3. "Reforço" = posição já aberta que recebeu ordem executada (a parte que não cobre a corretagem não conta).
+4. Os reforços das réguas são sorteados entre as abertas com negócio, sem exigir a máscara (a seção 8.2).
+5. A máscara da `QN_` é universo ∩ aprovadas; negócio e preço ficam no decisor.
+6. "Com preço no mês": confirmado que `vc.preco` é a série bruta (NaN sem negócio).
+7. A guarda da `P_BASE`: margem finita ≤ 90% (igual a P ≥ 0,1·V_cons com V_cons > 0; o V2 conferiu: as mesmas empresas).
+8. O `A_ref` entra em `variantes_do_estudo` com `so_n_padrao` (sem a grade de N).
+9. A alocação de cada variante: o campo `Variante.alocacao`.
+10. O fluxo aleatório das réguas: o da simulação (a agenda é uma só).
+11. O imposto da saída forçada: no mês da saída, mesmo fora da rodada (o motor de antes).
+12. `reforcos_periodo` só no modo `1n` (o histórico de A–K não muda).
+13. As hipóteses do P sem sub-janela descritiva (a seção 8.4 não tem).
+
+**Verificação independente**:
+- **T** (`test_estudo_p_spec.py`, escrito só do `METODO.md` congelado, antes do código): 45 testes (41 sintéticos e 4
+  com dado real: nenhuma venda por regra, toda compra do P é candidata do mês, as réguas seguem a agenda, as hipóteses
+  HP1/HP2/HP4 presentes); todos passam.
+- **V1** (revisor, item a item contra o `METODO.md`): nenhuma divergência nas regras (1/n, saídas, réguas, candidatas,
+  hipóteses, famílias) nem efeito em A–K. Nas leituras descritivas: (1) a posição renomeada (a) perdia o retorno e o ROE
+  do papel antigo — corrigido: `_segmentos_da_posicao` encadeia os trechos do antigo e do novo (teste sintético);
+  (2) a migração (a) não aparecia na tabela de saídas forçadas — corrigido, detectada pelas posições do mês anterior;
+  (3a) a permanência ia até o último preço — passa a ir até o mês da saída (o retorno continua até o último preço);
+  (3b–3d) mantidos e registrados aqui: o "ganho contra o custo" é bruto da corretagem de venda; o retorno da posição usa a
+  série `AJUSTADO` como está (o texto), sem o fator de continuidade do motor; a contribuição ignora o mês da migração (a)
+  (nenhuma (a) na base atual, nº180). Observações sem mudança: o P pode guardar duas classes da mesma empresa se a classe
+  escolhida mudar (como o K); as réguas e o `K_REF` têm p na tabela contra o CDI pela família `referencia_*` (como em
+  A–K). **Rodada 2** (sobre as correções): (2), (3a), a tolerância do resíduo e o teste de coerência estendido, OK;
+  no encadeamento da renomeação, o corte ficava no 1º mês listado do novo, e não no último preço do antigo (o mês da
+  migração do motor), e o antigo era escolhido sem olhar a carteira — corrigido: o antigo vai até o último preço (u), o
+  novo começa em u + 1, e o antigo é o que estava em carteira em u (testes com o novo listado em u + 1, u e u − 1 e com a
+  compra direta do novo). **Rodada 3**: OK, sem divergência (523 testes rápidos); fica só o caso-limite de o P ter o
+  antigo e o novo ao mesmo tempo antes da migração (o motor junta as duas numa posição, com o mês da 1ª compra mais
+  antigo), desprezível e fora do texto.
+- **V2** (reimplementação independente, escrita do `METODO.md` sem ler o código novo): **0 divergência** — a alocação 1/n
+  em 20.005 casos (máximo 2,4e-11 do caixa); um painel sintético com (a), (b), (c), provento, CDI e corretagem em 4
+  regimes, 30 sementes × Q e M (máximo 9e-16); no dado real (`Q_carteira_corretagem_a12000`), os 300 meses do P — as
+  24 rodadas sorteadas (12 em 2001–08), a 1ª compra (CNFB4, 2004-03), a ARCZ6 (2008-12), as 14 saídas forçadas (5 (b),
+  9 (c)), o imposto total e o prejuízo a compensar — iguais (máximo 9e-15 nas unidades); as candidatas do P e da
+  `P_BASE` iguais em todos os meses.
+- **V3** (vieses): dado do futuro — o mundo cortado em 2008-12, 2014-06 e 2020-12 (cotações, proventos, demonstrativos,
+  quantidade, macro, beta, premissas e base final depois da data removidos): as candidatas, o grupo e a trajetória do P
+  e da `P_BASE` (alvo, compras, reforços, fração, posições, ordens, imposto, saídas) iguais até a data; a única
+  diferença, a aprovação do VSTE3 em 2014-02 a 04 (um exercício de 2012 reapresentado em 2014: a regra conservadora da
+  nº245, que só exclui), não chega ao grupo nem ao P. Saídas forçadas ao último preço (`preco[t−1]`), nenhuma perda
+  total e nenhuma venda por regra; com `sucessao` a mesma (c) volta a ser perda total. As réguas com a mesma agenda,
+  aporte, CDI, custos, imposto e saída; as compras novas iguais às do P em 300 de 300 meses; os reforços executados das
+  réguas ficam abaixo dos do P em 12 a 37 meses (o reforço sorteado acima de W ÷ n não recebe quando o passo (i) esgota
+  o caixa): segue o texto do `METODO.md` e fica registrado, sem mudança. Custos e imposto pelo mesmo caminho do K.
+  **A–K bit a bit** no principal com o motor novo: K, `CX_K` e `A_ref` (500 simulações) do K, I, H (LR), A (500), E, F
+  e G (P/L): diferença máxima 0,0.
+
+**Testes**: `test_estudo_p_spec.py` (T), `test_estudo_p.py` (o resíduo do passo (ii) e os trechos do papel renomeado),
+`test_regressao_opcoes_p.py` (uma variante de cada estudo A–K re-simulada no principal tem de reproduzir bit a bit a
+quota exportada) e `test_interface_dados.py` estendido ao P (sem N e sem venda por regra, a carteira no tempo do payload
+igual à da trajetória, a margem da `P_BASE` até 90% sem piso). Suíte rápida: 520 passam (523 com os testes dos trechos); inteira: **1006
+passam e 1 é pulado** (a reprodução da nº230), 34 min, antes da correção da rodada 2 do V1 (só nas leituras).
+
+**Fumaças** (saída no scratchpad, números não lidos): `exportar_estudo.py --estudo P --cenarios
+Q_carteira_corretagem_a12000 M_carteira --n-sims 6 --saida ...`: 175 s, 41 arquivos; `conferir_exportacao.py --estudo P`
+(o tipo `proprietario` acrescentado: as tabelas, as leituras das duas variantes e HP1/HP2/HP4 sem "indisponível"):
+completa e consistente; `test_interface_dados.py` nela: passa; a interface no Chrome headless, com uma sonda que só
+conta estrutura: nenhum erro de JavaScript, as abas P e P_BASE, o painel do P (7 linhas de réguas, 4 de hipóteses, as
+de P − K, 4 leituras, as safras, os 2 gráficos), a grade com as posições "mantido sem aporte" e 25 checkpoints. O bloco da noite em modo fumaça (P em 1 cenário com 4 simulações e saída em `%TEMP%`, auditoria,
+suíte rápida, `nbconvert` disponível, checagem, varredura de 100 MB) passou de ponta a ponta em 0,02 h; a sintaxe
+conferida pelo parser do PowerShell.
+
+**Notebook** `cases/P_proprietario/P_backtests.ipynb` (fonte escrita à mão, no modelo do K): monta o config, lê o
+resultado gravado com a mesma chave ou roda o runner, e mostra cobertura, resumo, operação, robustez, hipóteses,
+leituras e P − K; exporta as tabelas. Não foi executado nesta sessão (seria rodar o P inteiro); roda na noite, depois
+da exportação, lendo o cache.
+
+**A leitura de N = 15/20** (nº273): `src/scripts/leitura_grade_n.py` e `results/leitura_grade_n/`.
+
+**O bloco da noite** (entregue ao usuário; `$ErrorActionPreference = 'Stop'`, `Start-Transcript` em `logs\`, conferência
+do `$LASTEXITCODE` depois de cada passo, hora de início e fim de cada um e o total): (a) a exportação do P nos 30
+cenários; (b) `auditoria_simulacao.py`; (c) a suíte inteira; (d) o notebook do P executado no lugar (`nbconvert
+--execute --inplace`; lê o cache da exportação); (e) `conferir_exportacao.py --estudo P --notebook`; (f) nenhum arquivo
+acima de 100 MB em `results\`. Estimativa com 6 processos (a fumaça: ~40 s por cenário com 6 simulações, ~60–90 s de
+contexto; com 500 simulações nas 4 réguas de mesma agenda e no `A_ref`): exportação ~1 h (0,75–1,5 h), auditoria < 1
+min, suíte inteira ~35 min, notebook ~10 min, checagens < 1 min — **~1,8 h** (1,5–2,5 h).
+
+**Commits propostos** (um por arquivo; nenhum feito — o usuário confirma depois da execução noturna): `deslistagem.py`;
+`config.py`; `portfolio.py`; `tese.py`; `estudo.py`; `interface/payload.py`; `interface/js/estudo.js`;
+`interface/templates/interface.html`; `interface/css/base.css`; `conferir_exportacao.py`; `leitura_grade_n.py`;
+`test_estudo_p_spec.py`; `test_estudo_p.py`; `test_regressao_opcoes_p.py`; `test_interface_dados.py`;
+`cases/P_proprietario/` (`config.yaml` com o notebook; `METODO.md` à parte); `results/leitura_grade_n/`; `README.md`;
+`CLAUDE.md`; `DECISOES.md`. Depois da noite: `results/P_proprietario/`, `results/dados/P_*`, `results/dados/indice.js`,
+o `interface.html` da raiz e o notebook executado.
+
+**Pendente**: rodar o bloco da noite; depois, a leitura formal das HP1, HP2 e HP4 numa sessão própria.
+
+## Sessão 37 (30/10/2026) — depois da exportação do P: a exibição do P, as saídas forçadas e a concentração (sem retorno)
+
+**Prompt do usuário (resumo)**: o P foi exportado (o bloco da noite da nº274). Antes da leitura das hipóteses, três
+verificações e uma decisão, sem ler `hipoteses.csv`, `robustez_*` nem `resumo_cenarios.csv` do P. Etapa 1: a interface —
+se limita as linhas ou colunas da grade da carteira do P (herança de N = 10), se mostra as saídas forçadas como
+"vendido" e se mistura `K_REF` ou `A_ref` na visão do P; corrigir o que for exibição, com teste, rotulando as saídas
+forçadas pelo tipo e pelo motivo. Etapa 2: classificar as saídas de `saidas_P.csv` e `saidas_P_BASE.csv` em (i) troca ou
+unificação de classe, (ii) incorporação ou fusão por troca de ações com destino listado, (iii) OPA em dinheiro, (iv)
+falência ou recuperação, com fontes conferidas, e verificar se a base tem, point-in-time, a razão de troca e o papel de
+destino com preço. Etapa 3: propor, POSTERIOR à exportação e sem olhar o retorno, migrar (i) e (ii) pela razão de troca
+(como a (a) da nº180), dizer se o dado permite fazê-lo fielmente e medir, sem retorno, as posições e o peso a custo de
+cada caso. Etapa 4: registrar a leitura descritiva da concentração pré-registrada na nº272. Nada é commitado; a leitura
+das HP1, HP2 e HP4 vem depois da decisão do usuário sobre a Etapa 3.
+
+### Decisão nº275 — Interface do P: "N = 10", saídas forçadas como "vendido" e réguas sem rótulo de N (exibição; nenhum número muda)
+
+**O que a interface mostrava** (sonda no Chrome headless da vista do P no principal, só estrutura e rótulos, R$ e %
+apagados):
+- **(a) Linhas e colunas**: a grade de fichas **não tem limite** — em 2025-12 ela mostra as 54 posições do P (46 "mantido
+  sem aporte", 4 compras, 4 mantidas) e o resto do universo, com rolagem. A tabela de composição lista as 25 maiores e
+  soma o resto em "outras 29" (`payload.TOP_COMPOSICAO = 25`, comum a todos os estudos; não é herança de N = 10). O que
+  sugeria um teto era o rótulo: "P · … · **N = 10** · 54 posições" no resumo do checkpoint, "N padrão: 10" no cartão,
+  "10 (padrão)" no controle de N e "N = 10" nas legendas do gráfico de quota, da tabela resumo e do painel de aporte.
+- **(b) Saídas forçadas**: sim — a CPLE6 (2025-12, tipo (b)) aparecia riscada como "vendido"; na `P_BASE`, também a
+  CRFB3 (2025-06, (c)). O payload chamava de `vendidas` tudo o que saiu entre dois checkpoints; no P, que não vende por
+  regra, tudo isso é saída forçada.
+- **(c) Réguas**: a grade e a tabela de composição só mostram a variante escolhida (P ou `P_BASE`); o `K_REF` e o
+  `A_ref` não entram nelas. Mas entram nos gráficos de quota, valor, blocos e excesso, na tabela resumo e na vista
+  "Todas" como "K · referência (saída (c) ao último preço)" e "Aleatório A (mesma janela)", sem dizer que têm N = 10 e
+  vendem (o K pela tese, o A por sorteio).
+
+**Correção** (só `src/engine/interface/js/`, o template e o CSS; `payload.py` não muda, então o hash de `src/engine/` e a
+chave do cache não mudam e nada é reexportado — basta `exportar_estudo.py --so-interface`):
+- `nucleo.js`: `B3.semN(dado)` (o estudo cujo payload traz a carteira do proprietário), `B3.SAIDA_FORCADA` (o rótulo e o
+  motivo de cada tipo da nº180: (a) papel renomeado, migrou; (b) fim da classe, outra classe da mesma empresa continua
+  listada, vendida ao último preço sem razão de troca na base; (c) fim do papel sem outra classe listada — fechamento de
+  capital, incorporação por outra empresa ou falência, a base não diz qual —, vendida ao último preço) e
+  `B3.saidaForcadaDe(saidas, ticker, de, ate)` (a saída com mês em (checkpoint anterior, checkpoint]).
+- `estudo.js`: no P, a grade marca a ficha que saiu como "saída forçada (b|c)" com o mês e o motivo na dica (classe
+  `saida`, cor de aviso, sem risco); fora do P, a dica diz "saiu da carteira (venda pela regra ou saída forçada no fim
+  de série)", porque o payload de A–K não separa as duas; "sem N" no resumo do checkpoint, no cartão, no controle de N
+  e nas legendas; `K_REF` e `A_ref`, na vista do P, rotulados "· N = 10, vende pela tese" e "(mesma janela, N = 10,
+  sorteio)"; a linha "outras 29" diz que todas aparecem na grade; o painel do P ganha a tabela das saídas forçadas
+  (ticker, mês, tipo, motivo, fração do patrimônio e ganho contra o custo, as colunas que a leitura da nº272 já tinha).
+- Template e CSS: a legenda separa "saiu (venda pela regra ou fim de série)" de "saída forçada do fim de série", a
+  descrição da carteira ilustrativa diz que o P não tem N e que a tabela soma o resto em "outras".
+
+**Testes**: `test_interface_saidas_p.py` (as funções de `nucleo.js` no Chrome headless: o intervalo (anterior,
+checkpoint], os rótulos por tipo sem "vend", os motivos e `semN`; sem a correção falha com "B3.saidaForcadaDe is not a
+function"; e o uso delas em `estudo.js` e no template); `test_interface_dados.py` estendido: em cada checkpoint do P e da
+`P_BASE`, toda posição que sai é exatamente uma saída forçada com mês no intervalo, e toda saída forçada aparece na
+grade (os 30 cenários do P passam). Sonda depois da correção: P em 2025-12 "sem N · 54 posições", a CPLE6 como "saída
+forçada (b): fim da classe em 12/2025", 14 linhas na tabela das saídas; `P_BASE` com a CRFB3 (c) e a CPLE6 (b), 24
+linhas; nenhum erro de JavaScript.
+
+### Decisão nº276 — As saídas forçadas do P e da `P_BASE`: o evento de cada uma e o que a base tem (medição, sem retorno)
+
+**Classificação** (as 14 do P estão todas na `P_BASE`, que tem mais 10; fonte conferida de cada uma em
+`results/diagnostico_p/saidas_forcadas_<P|P_BASE>.csv`, coluna `fonte`; a classificação é escrita à mão em
+`src/scripts/medir_saidas_forcadas_p.py`, não vem da base):
+
+| Ticker | Mês da saída | Tipo (nº180) | Classe | Evento | Destino na base | Razão documentada (destino por ação) |
+|---|---|---|---|---|---|---|
+| TCOC4 (só `P_BASE`) | 2006-04 | c | (ii) | Tele Centro Oeste incorporada pela Telesp Celular Part. (Vivo), 22/02/2006 | VIVO4 | 3,0830 |
+| VCPA4 | 2009-09 | b | (i) | VCP: PN convertidas em ON (AGE de 30/05/2009); a ON vira FIBR3 | FIBR3 | 0,91 |
+| SDIA4 | 2009-10 | c | (ii) | Sadia incorporada pela BRF (fato relevante de 19/05/2009) | BRFS3 | 0,132998 |
+| ARCZ6 | 2009-12 | c | (ii) | Aracruz incorporada pela VCP/Fibria (troca em 12/11/2009) | FIBR3 | 0,1347 |
+| UOLL4 | 2012-02 | c | (iii) | OPA de cancelamento de registro da Folhapar (edital de 16/11/2011) | — | dinheiro |
+| TMAR5 | 2012-05 | c | (ii) | reorganização da Oi (AGE de 27/02/2012): PN e parte em ON da BRT/Oi | OIBR4 (+ OIBR3) | 4,4537 (anúncio de 2011) |
+| TNLP4 (só `P_BASE`) | 2012-05 | c | (ii) | idem | OIBR4 (+ OIBR3) | 2,1428 (anúncio de 2011) |
+| CNFB4 | 2012-06 | c | (iii) | OPA de cancelamento de registro da Tenaris, R$ 5,90 (23/04/2012) | — | dinheiro |
+| ARTR3 (só `P_BASE`) | 2016-07 | c | (iii) | OPA de cancelamento de registro (Abertis e Brookfield), R$ 10,15 | — | dinheiro |
+| STBP11 (só `P_BASE`) | 2016-09 | b | (i) | Santos Brasil no Novo Mercado (16/08/2016): PN em ON 1:1, unit de 5 ações extinta | STBP3 | 5 |
+| ELPL4 | 2017-12 | b | (i) | Eletropaulo no Novo Mercado: PN em ON 1:1 (AGE de 12/09/2017) | ELPL3 | 1 |
+| SUZB5 (só `P_BASE`) | 2017-12 | b | (i) | Suzano: PN em ON 1:1 (AGE de 29/09/2017) | SUZB3 | 1 |
+| VALE5 | 2017-12 | b | (i) | Vale: PNA em ON (voluntária até 11/08/2017; as restantes na mesma relação) | VALE3 | 0,9342 |
+| VVAR11 | 2018-12 | b | (i) | Via Varejo no Novo Mercado (26/11/2018): a unit (1 ON + 2 PN) vira 3 ON | BHIA3 (ex-VVAR3) | 3 |
+| VIVT4 (só `P_BASE`) | 2020-12 | b | (i) | Telefônica Brasil: PN em ON 1:1 (concluída em 23/11/2020) | VIVT3 | 1 |
+| HGTX3 (só `P_BASE`) | 2021-10 | c | (ii) | Hering incorporada pelo Grupo Soma, com parte em dinheiro (~30%) | SOMA3 | 1,625107 + dinheiro |
+| BRML3 (só `P_BASE`) | 2023-02 | c | (ii) | BR Malls combinada com a Aliansce Sonae (Allos), com parte em dinheiro | ALOS3 | 0,3940 + dinheiro |
+| ENBR3 (só `P_BASE`) | 2023-09 | c | (iii) | OPA de conversão de registro da EDP, R$ 23,73 (11/07/2023) | — | dinheiro |
+| SLED4 | 2023-11 | c | (iv) | Saraiva: falência decretada em 06/10/2023 (em recuperação desde 2018) | — | — |
+| ENAT3 | 2024-08 | c | (ii) | Enauta incorporada pela 3R Petroleum (Brava), protocolo de 17/05/2024 | BRAV3 | 0,809225 |
+| CIEL3 | 2024-09 | c | (iii) | OPA de conversão de registro (BB e Bradesco), R$ 5,82 (14/08/2024) | — | dinheiro |
+| APER3 | 2024-10 | c | (iii) | OPA de cancelamento de registro e resgate compulsório a R$ 46,47 | — | dinheiro |
+| CRFB3 (só `P_BASE`) | 2025-06 | c | (iii) | Carrefour Brasil incorporado pelo Carrefour S.A.: R$ 7,70 ou ações em Paris/BDR, à escolha | fora da base | dinheiro ou ação estrangeira |
+| CPLE6 | 2025-12 | b | (i) | Copel no Novo Mercado: PNA/PNB em ON 1:1 (AGEs de 22/08 e 17/11/2025), resgate de PNC em dinheiro | CPLE3 | 1 + resgate |
+
+**Por classe**: no P, (i) 5, (ii) 4, (iii) 4, (iv) 1; na `P_BASE`, (i) 8, (ii) 8, (iii) 7, (iv) 1. **Os 9 tipos (c) do P
+são 4 incorporações por troca de ações (SDIA4, ARCZ6, TMAR5, ENAT3), 4 OPAs (UOLL4, CNFB4, CIEL3, APER3) e 1 falência
+(SLED4)**; os 5 (b) são todos troca de classe. Nenhuma (c) do P é perda econômica de verdade além da Saraiva. As fontes
+são documentos à CVM e à SEC, editais e fatos relevantes; onde só achei a imprensa (Eletropaulo, Enauta, Copel), a
+coluna `fonte` aponta a matéria. Ressalva: as razões da Oi são as do fato relevante de 18/08/2011, antes dos ajustes
+finais — a razão de preço no último mês (abaixo) fica 17% abaixo delas, e a final precisa ser conferida no documento de
+2012 antes de qualquer uso.
+
+**O que a base tem (2.2)**, conferido no script:
+- **O papel de destino com preço**: sim, em todos os (i) e (ii) — com preço bruto no último mês do papel antigo e no
+  mês da saída (FIBR3, BRFS3, OIBR4, VIVO4, BRAV3, SOMA3, ALOS3, ELPL3, VALE3, BHIA3, SUZB3, STBP3, VIVT3, CPLE3). A
+  exceção é a CRFB3, cujo destino (Carrefour S.A. em Paris ou BDR) não está na base.
+- **A razão de troca**: não. A tabela de proventos não tem evento de conversão nem de incorporação (como a nº180 já
+  tinha medido); o único evento no fim de série de uma dessas saídas é a amortização de R$ 46,47 da APER3 (o resgate
+  compulsório da OPA, uma (iii)). A parte em dinheiro dos eventos mistos também não está.
+- **A razão implícita nos preços** (preço bruto do antigo ÷ do destino no último mês do antigo, conferência da razão
+  documentada; é identidade do evento, não retorno): perto da documentada nas trocas puras — VCPA4 0,884 (0,91), SDIA4
+  0,136 (0,133), ARCZ6 0,121 (0,1347), ELPL4 0,999 (1), VALE5 0,949 (0,934), VVAR11 2,81 (3), STBP11 4,83 (5), VIVT4
+  1,013 (1), CPLE6 1,047 (1), ENAT3 0,800 (0,809), TCOC4 2,95 (3,083); longe nos mistos e na Oi — HGTX3 2,21 (1,63 +
+  dinheiro), BRML3 0,459 (0,394 + dinheiro), TMAR5 3,71 (4,45), TNLP4 1,77 (2,14), SUZB5 1,21 (1; os dois preços são de
+  dias diferentes do mês). O preço mensal é o de fechamento do mês, e o último negócio do antigo cai em outro dia: a
+  razão implícita é o fator não documentado que a nº180 recusou.
+
+### Decisão nº277 — Proposta (POSTERIOR à exportação do P, decidida sem olhar o retorno): migrar a posição nos eventos (i) e (ii) — o dado da base não permite; registrada como limitação, nada muda
+
+**A proposta do usuário**: no P e nas réguas rodadas dentro dele, os eventos (i) e (ii) passam a migrar a posição para o
+papel resultante pela razão de troca (como a (a) da nº180: não é venda, não realiza ganho, não paga corretagem nem
+imposto, o custo acompanha a posição), em vez de vender ao último preço e reaplicar pela regra 1/n; (iii) e (iv)
+continuam como estão. Nenhum número de retorno do P foi lido para esta proposta (nem `hipoteses.csv`, `robustez_*` ou
+`resumo_cenarios.csv`); a medição abaixo é a carteira a custo.
+
+**O dado permite fazê-lo fielmente? Com a base, não.** A base tem o papel de destino com preço, mas não tem a razão de
+troca nem a parte em dinheiro dos eventos mistos (nº276); o fator implícito nos preços é o que a nº180 recusou ("migrar
+para a classe irmã pelo preço de mercado seria um fator implícito, não documentado") e, no mês, mistura preços de dias
+diferentes. **Registro como limitação do P e das réguas dentro dele, e nada muda**: (i) e (ii) continuam saindo ao
+último preço (a (b) e a (c) da nº272), e o valor é reaplicado pela regra 1/n. A limitação entra no `METODO.md` do P
+(seção 10).
+
+**O que permitiria** (a decidir pelo usuário; não implementado): uma tabela escrita à mão das razões documentadas, com a
+fonte primária de cada evento (como o `mapa_manual.csv` da nº118/nº119), point-in-time (a razão é pública antes da
+troca) e versionada fora de `data/`. Ela permitiria a migração fiel nos (i) e nos (ii) só em ações — no P, VCPA4,
+ELPL4, VALE5, VVAR11, CPLE6, SDIA4, ARCZ6 e ENAT3, e a TMAR5 depois de conferida a razão final de 2012 (PN e ON) —, mas
+não, sem mais dado, nos mistos (CPLE6 tem o resgate de PNC em dinheiro; HGTX3 e BRML3, só na `P_BASE`, têm parte em
+dinheiro). Ficaria em aberto ainda o imposto: a conversão de classe da mesma empresa não é alienação; a incorporação de
+ações tem tratamento fiscal discutido para a pessoa física, e a migração sem imposto seria uma escolha a registrar.
+Seria uma fonte de dado nova fora da Economatica e uma mudança de regra do P depois da exportação: exigiria nova
+entrada, reexportação do P e a leitura das hipóteses só depois.
+
+**Medição sem retorno** (`src/scripts/medir_saidas_forcadas_p.py` → `results/diagnostico_p/saidas_forcadas_P.csv`,
+`saidas_forcadas_P_BASE.csv`, `saidas_forcadas_resumo.csv`): a carteira a custo da nº269 (cada posição vale o que
+custou, o caixa não rende, sem proventos, CDI, corretagem e imposto) com as regras congeladas do P (as candidatas de
+`estudo.candidatas_p`, a alocação 1/n, nunca vende, (b) e (c) devolvem o custo ao caixa) no calendário trimestral do
+principal. Peso a custo = custo da posição ÷ (Σ custos + caixa) no mês anterior à saída. **As saídas da carteira a custo
+são as mesmas da trajetória exportada** (ticker, mês e tipo; 14 de 14 no P, 24 de 24 na `P_BASE`).
+
+| Variante | Classe | Posições | Tickers | Peso a custo de cada uma |
+|---|---|---|---|---|
+| P | (i) | 5 | VCPA4, ELPL4, VALE5, VVAR11, CPLE6 | 0,7%, 1,5%, 1,1%, 2,2%, 3,1% |
+| P | (ii) | 4 | SDIA4, ARCZ6, TMAR5, ENAT3 | 0,7%, **54,3%**, 3,3%, 0,5% |
+| P | (iii) | 4 | UOLL4, CNFB4, CIEL3, APER3 | 1,1%, **28,9%**, 2,2%, 0,9% |
+| P | (iv) | 1 | SLED4 | 0,3% |
+| `P_BASE` | (i) | 8 | VCPA4, STBP11, ELPL4, SUZB5, VALE5, VVAR11, VIVT4, CPLE6 | 0,2% a 2,3% (máximo VIVT4) |
+| `P_BASE` | (ii) | 8 | TCOC4, SDIA4, ARCZ6, TMAR5, TNLP4, HGTX3, BRML3, ENAT3 | **33,3%** (TCOC4), 8,4% (TMAR5), 2,9% (TNLP4), 0,2% a 1,8% nos outros |
+| `P_BASE` | (iii) | 7 | UOLL4, CNFB4, ARTR3, ENBR3, CIEL3, APER3, CRFB3 | **28,9%** (CNFB4), 0,1% a 1,8% nos outros |
+| `P_BASE` | (iv) | 1 | SLED4 | 0,2% |
+
+**Leitura**: a proposta afetaria 9 posições do P e 16 da `P_BASE`, mas o peso está concentrado num evento só
+— a Aracruz, 54% do patrimônio a custo do P em 2009 (6 posições abertas), que hoje sai ao último preço e é reaplicada pela
+regra 1/n em vez de virar Fibria; na `P_BASE`, a Tele Centro Oeste em 2006 (33%, 2 posições). As trocas de classe (i)
+pesam no máximo 3% cada. A maior (iii), a Confab (29% em 2012), fica como está em qualquer caso.
+
+### Decisão nº278 — Leitura descritiva da concentração do P e da `P_BASE` (pré-registrada na nº272; sem teste, nenhuma regra muda)
+
+Na trajetória exportada, cenário principal (`results/P_proprietario/leituras/carteira_<P|P_BASE>.csv`; pesos a mercado
+sobre o patrimônio; "não candidatas" = posições abertas que não são candidatas no mês, mantidas sem aporte):
+
+| Fim de | P: posições / não candidatas / N efetivo / maior peso | `P_BASE`: posições / não candidatas / N efetivo / maior peso |
+|---|---|---|
+| 2004 | 1 / 1 / 1,0 / 90% | 1 / 1 / 1,0 / 90% |
+| 2008 | 2 / 1 / 2,0 / 56% | 6 / 4 / 2,0 / 67% |
+| 2012 | 6 / 5 / 2,1 / 60% | 21 / 16 / 4,9 / 36% |
+| 2016 | 27 / 26 / 2,2 / 67% | 42 / 38 / 5,5 / 30% |
+| 2020 | 30 / 29 / 4,1 / 45% | 47 / 45 / 9,0 / 21% |
+| 2024 | 51 / 40 / 7,6 / 29% | 73 / 53 / 17,2 / 14% |
+| 2025-12 | 54 / 47 / 9,2 / 24% | 73 / 59 / 19,4 / 12% |
+
+| Período | P: posições médias / fração não candidata / N efetivo médio / maior peso mediano / caixa médio | `P_BASE`: idem |
+|---|---|---|
+| 2001–2007 | 0,5 / 98% / 1,0 / 80% / 54% (38 meses sem posição) | 0,8 / 96% / 1,3 / 79% / 48% |
+| 2008–2015 | 8,0 / 83% / 1,9 / 58% / 10% | 19,3 / 75% / 3,7 / 56% / 1% |
+| 2016–2025 | 35,2 / 92% / 4,8 / 42% / 1% | 53,2 / 88% / 10,1 / 22% / 1% |
+
+A maior posição passou de 50% do patrimônio em 156 dos 262 meses com posição no P (99 na `P_BASE`) e de 25% em 254 (180).
+
+**Observação**: o reequilíbrio só pelos aportes, que a alocação 1/n supõe (a sobra vai às candidatas abaixo de W ÷ n),
+**não reequilibrou**. Quase todas as posições deixam de ser candidatas pouco depois da compra — em 2016–2025, 92% das
+posições do P e 88% das da `P_BASE` ficam sem aporte —, e o aporte encolhe em relação à carteira: com R$ 12.000/ano
+nominais e fixos, o aporte de um ano é 1 ÷ (anos desde 2001) do que já foi aportado — 8% em 2013 e 4% em 2025, a custo,
+e menos a mercado. A maior posição só cai porque o número de posições cresce, e ainda está em 24% (P) e 12% (`P_BASE`)
+em 2025-12; o N efetivo a mercado do P em 2025-12 (9,2) é menos da metade do que a carteira a custo dava (~20, nº269).
+O número de empresas e a concentração são resultado da regra (nº272: "não é corrigido depois"); **nenhuma regra muda
+por esta leitura**.
+
+**Pendente**: a decisão do usuário sobre a nº277 (manter a limitação ou abrir a tabela manual de razões); depois, a
+leitura formal das HP1, HP2 e HP4.
