@@ -6,6 +6,8 @@ benchmarks. Precisa de `results/` exportado (pula sem ele).
 O que é identidade e o que não é:
 - na trajetória ilustrativa de toda variante, e na única trajetória das determinísticas, patrimônio(t) =
   patrimônio(t−1)·(1 + r_quota(t)) + aporte(t), com imposto e corretagem dentro de r (nº187, nº190);
+- no P (nº272), sem N e sem venda por regra: nenhuma venda por regra, e a carteira no tempo do payload (posições e
+  caixa) é a da trajetória; a margem da `P_BASE` vai até 90% sem piso (ela compra até o V_base);
 - nas variantes aleatórias, a curva em R$ e a quota exportadas são medianas tiradas de simulações diferentes:
   a identidade não vale nas medianas (a interface diz isso na legenda do gráfico de valor) e não é testada.
 """
@@ -139,14 +141,38 @@ def test_motor_results_e_payload_contam_a_mesma_historia(dir_cenario, js):
             # exibida é a da trajetória e a margem média é a das compras novas
             hh = h.loc[per[0]:]
             confere(f"{k}: caixa ≥ 0", float(max(0.0, -hh["caixa_ocioso_fim_periodo"].min())), TOL_EXATO)
-            confere(f"{k}: posições ≤ N", float(max(0, hh["n_ativos_carteira"].max() - cfg["n"])), 0)
+            proprietario = "proprietario" in var  # o P (nº272): sem N, nunca vende por regra, carteira no tempo no payload
+            if proprietario:
+                confere(f"{k}: nenhuma venda por regra", float(hh["vendas_regra_periodo"].sum()), 0)
+                pp = var["proprietario"]
+                confere(f"{k}: posições do payload = da trajetória",
+                        float(np.any(np.asarray(pp["posicoes"], float) != hh["n_ativos_carteira"].loc[per].to_numpy(float))), 0)
+                caixa_mes = (hh["caixa_ocioso_fim_periodo"] / hh["valor_carteira"].where(hh["valor_carteira"] > 0)).loc[per]
+                confere(f"{k}: caixa do payload = da trajetória", _rel(pp["caixa"], caixa_mes.to_numpy()), TOL_PAYLOAD)
+                # a grade rotula o que sai pelo tipo (B3.saidaForcadaDe): toda posição que sai entre dois checkpoints é
+                # exatamente uma saída forçada com mês em (anterior, checkpoint], e toda saída forçada aparece na grade
+                tickers = [t["t"] for t in _ler_js(js.parent / f"{cfg['estudo']}_estudo.js")["tickers"]]
+                anterior, vistas = None, set()
+                for ck in var.get("composicao", []):
+                    for i in ck.get("vendidas", []):
+                        casam = [s for s in pp["saidas"] if s["ticker"] == tickers[i]
+                                 and (anterior is None or s["mes"] > anterior) and s["mes"] <= ck["periodo"]]
+                        confere(f"{k} {ck['periodo']}: {tickers[i]} sai como uma saída forçada", float(len(casam) != 1), 0)
+                        vistas.update((s["ticker"], s["mes"]) for s in casam)
+                    anterior = ck["periodo"]
+                confere(f"{k}: toda saída forçada aparece na grade", float(len(vistas) != len(pp["saidas"])), 0)
+            else:
+                confere(f"{k}: posições ≤ N", float(max(0, hh["n_ativos_carteira"].max() - cfg["n"])), 0)
             frac = (hh["caixa_ocioso_fim_periodo"] / hh["valor_carteira"].where(hh["valor_carteira"] > 0)).mean()
             confere(f"{k}: fração em caixa do payload", _rel([var["operacional"]["fracao_caixa"]], [frac]), TOL_PAYLOAD)
             compras = hh["compras_novas_periodo"].sum()
             if compras:
                 margem = hh["margem_compra_soma_periodo"].sum() / compras
                 confere(f"{k}: margem média na compra", _rel([var["operacional"]["margem_media_compra"]], [margem]), TOL_PAYLOAD)
-                confere(f"{k}: margem da compra entre 0 e 90%", float(not 0 < margem <= 0.9), 0)
+                if k.endswith("_BASE") and proprietario:  # a P_BASE compra até o V_base: a margem sobre V_cons pode ser ≤ 0
+                    confere(f"{k}: margem da compra até 90%", float(not margem <= 0.9), 0)
+                else:
+                    confere(f"{k}: margem da compra entre 0 e 90%", float(not 0 < margem <= 0.9), 0)
 
     # a interface só reescala o R$ onde o resultado é proporcional ao aporte (o bruto, nº190)
     assert p["cenario"]["aporte_reescalavel"] == (p["cenario"]["custo"] == "bruto")
