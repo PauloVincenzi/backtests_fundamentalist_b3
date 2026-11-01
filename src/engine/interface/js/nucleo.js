@@ -82,6 +82,28 @@
   B3.AVISO_APORTE_BRUTO = "No resultado bruto, a rentabilidade não depende do aporte (nº218): o mesmo cenário serve a " +
     "qualquer aporte, e só o valor em R$ escala.";
 
+  // ---- o P (nº272): sem N e saídas forçadas pelo tipo da nº180 -------------
+  // O estudo sem N: alguma variante traz a carteira no tempo do proprietário (o N do config só vale para o K de
+  // referência e o aleatório A rodados dentro dele).
+  B3.semN = function (dado) {
+    return !!(dado && dado.variantes && dado.variantes.some(function (v) { return !!v.proprietario; }));
+  };
+  // O fim de série não é venda por regra: o rótulo diz o tipo e o motivo (a base não diz qual evento societário foi).
+  B3.SAIDA_FORCADA = {
+    a: { rotulo: "saída forçada (a): papel renomeado",
+         motivo: "o ticker mudou e a posição migrou para o papel novo pelo valor ao último preço" },
+    b: { rotulo: "saída forçada (b): fim da classe",
+         motivo: "a classe parou de negociar e outra classe da mesma empresa continua listada; sem razão de troca na base, " +
+           "vendida ao último preço e o valor reaplicado" },
+    c: { rotulo: "saída forçada (c): fim do papel",
+         motivo: "o papel parou de negociar sem outra classe da mesma empresa listada (fechamento de capital, " +
+           "incorporação por outra empresa ou falência: a base não diz qual); vendida ao último preço e o valor reaplicado" },
+  };
+  // A saída forçada do ticker com mês em (de, ate] — o intervalo da grade entre dois checkpoints — ou null.
+  B3.saidaForcadaDe = function (saidas, ticker, de, ate) {
+    return (saidas || []).filter(function (s) { return s.ticker === ticker && (!de || s.mes > de) && s.mes <= ate; })[0] || null;
+  };
+
   // ---- formatadores pt-BR --------------------------------------------------
   var fPct = new Intl.NumberFormat("pt-BR", { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 });
   var fPct0 = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
