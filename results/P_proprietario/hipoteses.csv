@@ -1,0 +1,5 @@
+hipotese,componente,criterio,excesso P,p,p global,observação,veredito
+HP1,P sobre CX_P,excesso anualizado (log) do P sobre CX_P > 0 com p < 5% (unicaudal; Romano-Wolf da família proprietario no cenário),0.02414540670700066,0.21347865213478653,0.268973102689731,p bruto 0.2135; IC95 [-3.59%; 8.24%]; mínimo detectável 7.87%; excesso > 0 em 30 de 30 cenários (robustez),refutada
+HP2,P sobre QN_P,excesso anualizado (log) do P sobre QN_P > 0 com p < 5% (unicaudal; Romano-Wolf da família proprietario no cenário),0.04149702232743091,0.12138786121387861,0.16548345165483452,p bruto 0.1214; IC95 [-2.57%; 11.47%]; mínimo detectável 8.68%; excesso > 0 em 30 de 30 cenários (robustez),refutada
+HP4,P sobre CDI,excesso anualizado (log) do P sobre CDI > 0 com p < 5% (unicaudal; Romano-Wolf da família proprietario no cenário),0.060248352687779616,0.05349465053494651,0.074992500749925,p bruto 0.0535; IC95 [-1.28%; 13.79%]; mínimo detectável 10.00%; excesso > 0 em 30 de 30 cenários (robustez),refutada
+nota,P − K e a P_BASE,"descritivos, sem teste (nº272): P − K mistura a regra de venda, a de alocação e o tempo em caixa",,,,,leitura
