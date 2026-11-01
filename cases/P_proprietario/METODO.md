@@ -180,7 +180,12 @@ Nenhum parâmetro próprio: os da qualidade em `qualidade.py`, os do valor justo
   da mesma empresa ou numa incorporação paga em ações de um papel listado, o acionista recebe o papel de destino pela
   razão de troca; o P vende ao último preço e reaplica o valor pela regra 1/n, porque a base não tem a razão de troca
   (nem a parte em dinheiro dos eventos mistos) e o fator implícito nos preços não é documentado (nº180). A posição deixa
-  de seguir o papel de destino, e a venda paga corretagem e imposto que a troca não pagaria.
+  de seguir o papel de destino, e a venda paga corretagem e imposto que a troca não pagaria. A robustez posterior
+  `P_MIG`/`P_BASE_MIG` (nº280; não muda o P nem tem hipótese própria) roda o mesmo P com a opção
+  `eventos_societarios: migrar`: os eventos de `data/eventos_societarios.csv`, uma tabela escrita à mão com a razão e a
+  fonte de cada evento, migram a posição para o destino pela razão documentada (o custo e o mês da 1ª compra vão
+  junto; a parte em dinheiro dos mistos vai ao caixa e só ela realiza ganho), com as réguas na mesma regra; evento sem
+  documento continua saindo ao último preço.
 - **Nunca vende**: a carteira guarda empresas que perderam a aprovação ou a margem.
 - **Teste posterior aos resultados de A–K** (nº268): o P não é independente das escolhas já vistas.
 - Todas as do K (seção 10), menos as da venda.
@@ -190,4 +195,5 @@ Nenhum parâmetro próprio: os da qualidade em `qualidade.py`, os do valor justo
 As do K (seção 11 do `METODO.md` do K); nº268 (a mudança de direção), nº269 (o diagnóstico sem retorno), nº270 (a
 proposta) e nº272 (o congelamento: D1 a variante P ≤ V_base,I, D2 a saída (c) ao último preço, D3 a qualidade sem preço
 com a agenda do P, D4 as hipóteses); nº277 (as saídas por troca de classe e incorporação ficam ao último preço, como
-limitação).
+limitação); nº280 (a tabela das trocas documentadas e a robustez posterior `P_MIG`, que não muda o P); nº281 (a
+sensibilidade à data de início, descritiva).
