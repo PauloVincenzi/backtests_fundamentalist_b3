@@ -132,6 +132,9 @@ class DadosPainelVetorizado:
     sucessor: np.ndarray | None = None
     # nº272 (o P): a deslistagem de verdade (c) vende ao último preço, como a (b), em vez de perda total
     vender_deslistado: bool = False
+    # nº280 (robustez posterior P_MIG): a troca documentada de cada papel de origem — índice do ativo -> ((destino,
+    # unidades do destino por unidade da origem), ...), dinheiro por unidade da origem. None = sem troca (o padrão)
+    troca: dict | None = None
 
     def __post_init__(self):
         if self.preco_inclui_proventos and np.any(np.asarray(self.dividendo_por_acao) != 0):
@@ -470,7 +473,8 @@ def razao_base_ajustada(mercado: Mercado) -> np.ndarray:
 
 
 def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_dividendo: str,
-                                regra_deslistagem: str = deslistagem.SUCESSAO) -> DadosPainelVetorizado:
+                                regra_deslistagem: str = deslistagem.SUCESSAO,
+                                eventos: pd.DataFrame | None = None) -> DadosPainelVetorizado:
     """
     Matrizes da simulação de `inicio` ao fim do mercado, para um tratamento de
     dividendo (decisões nº139, nº159, nº160):
@@ -490,7 +494,9 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
       muda de razão contra o bruto sem evento (`fator_ajuste_inconsistente`)
       e, no `acao`, nos meses de data-ex de JCP, em que a série reinveste o
       JCP bruto e a posição recebe só o líquido (`fator_ir_jcp`, nº188; fora
-      das transições já reescritas pela guarda, cujo alvo usa o líquido).
+      das transições já reescritas pela guarda, cujo alvo usa o líquido);
+    - troca (nº280): só com `eventos` (a tabela de `deslistagem.carregar_eventos`), a troca documentada de cada papel
+      de origem em unidades da série (`trocas_documentadas`); None sem eles.
     """
     if tratamento_dividendo not in TRATAMENTOS_DIVIDENDO:
         raise ValueError(f"tratamento_dividendo deve ser um de {TRATAMENTOS_DIVIDENDO}: {tratamento_dividendo!r}")
@@ -542,7 +548,40 @@ def construir_dados_vetorizados(mercado: Mercado, inicio: str, tratamento_divide
         tipo_saida=tipo_saida,
         sucessor=sucessor,
         vender_deslistado=regra_deslistagem == deslistagem.SUCESSAO_ULTIMO_PRECO,
+        troca=None if eventos is None or tipo_saida is None else trocas_documentadas(mercado, serie, eventos),
     )
+
+
+def trocas_documentadas(mercado: Mercado, serie: str, eventos: pd.DataFrame) -> dict:
+    """
+    nº280: a razão documentada (ações do destino e R$ por ação de origem, na data do evento) em unidades da série de
+    preço `serie`. Com f = série ÷ preço bruto no mês (o do último mês com preço até ele), u o último mês com preço da
+    origem e t = u + 1 o mês em que ela sai: unidades do destino por unidade da origem = ações × f_origem(u) ÷
+    f_destino(t); dinheiro por unidade = R$ por ação × f_origem(u). A troca só existe se a origem sai dentro da grade e
+    todo destino está no mercado com f em t; senão a origem sai como sem a tabela.
+    """
+    pos = {tk: k for k, tk in enumerate(mercado.tickers)}
+    S = mercado.serie(serie)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        f = _carregar_ultimo(np.where((mercado.bruto > 0) & (S > 0), S / mercado.bruto, np.nan))
+    troca = {}
+    for ev in eventos.itertuples():
+        k = pos.get(ev.origem)
+        if k is None or mercado.ultimo_mes[k] < 0 or mercado.ultimo_mes[k] + 1 >= len(mercado.meses):
+            continue
+        u = int(mercado.ultimo_mes[k])
+        destinos = []
+        for destino, acoes in ((ev.destino_1, ev.acoes_destino_1), (ev.destino_2, ev.acoes_destino_2)):
+            if not isinstance(destino, str) or not destino:
+                continue
+            d = pos.get(destino)
+            if d is None or not np.isfinite(f[u + 1, d]) or not np.isfinite(f[u, k]):
+                destinos = None
+                break
+            destinos.append((d, float(acoes) * f[u, k] / f[u + 1, d]))
+        if destinos:
+            troca[k] = (tuple(destinos), float(ev.dinheiro_por_acao) * f[u, k])
+    return troca
 
 
 def calendario_rodadas(periodos: list[str], frequencia: str) -> np.ndarray:
@@ -620,6 +659,10 @@ class Saidas:
     migrar: np.ndarray  # bool, por ativo de `indices`: mesmo papel renomeado (a) com sucessor com preço no mês
     vender: np.ndarray  # bool: mesma empresa, outra classe (b) -- ou (a) sem preço do sucessor no mês
     perder: np.ndarray  # bool: deslistagem de verdade (c), ou toda saída na regra antiga
+    # nº280: troca documentada (b ou c da tabela, todo destino com preço no mês) e as unidades de cada posição que sai;
+    # None sem a tabela (o padrão)
+    trocar: np.ndarray | None = None
+    unidades: np.ndarray | None = None
 
 
 def separar_saidas(dados: DadosPainelVetorizado, holdings: np.ndarray, t: int) -> Saidas:
@@ -639,7 +682,50 @@ def separar_saidas(dados: DadosPainelVetorizado, holdings: np.ndarray, t: int) -
     vender = ((tipo == deslistagem.RENOMEADO) & ~com_sucessor) | (tipo == deslistagem.OUTRA_CLASSE)
     if dados.vender_deslistado:  # nº272: a (c) vende ao último preço, como a (b)
         vender = vender | (tipo == deslistagem.DESLISTADO)
-    return Saidas(idx, valor, com_sucessor, vender, ~(com_sucessor | vender))
+    if dados.troca is None:
+        return Saidas(idx, valor, com_sucessor, vender, ~(com_sucessor | vender))
+    # nº280: a troca documentada passa na frente da venda ao último preço e da perda total
+    trocar = np.array([int(k) in dados.troca and tipo[j] in (deslistagem.OUTRA_CLASSE, deslistagem.DESLISTADO)
+                       and all(dados.presente[t, d] and dados.preco[t, d] > 0 for d, _ in dados.troca[int(k)][0])
+                       for j, k in enumerate(idx)], dtype=bool)
+    vender = vender & ~trocar
+    return Saidas(idx, valor, com_sucessor, vender, ~(com_sucessor | vender | trocar), trocar, holdings[idx].copy())
+
+
+def trocas_do_mes(dados: DadosPainelVetorizado, saidas: Saidas) -> list[tuple[int, list[tuple[int, float]], float]]:
+    """nº280: (origem, [(destino, unidades recebidas)], dinheiro recebido) de cada troca documentada do mês."""
+    if saidas.trocar is None or not saidas.trocar.any():
+        return []
+    trocas = []
+    for j in np.flatnonzero(saidas.trocar):
+        k = int(saidas.indices[j])
+        destinos, dinheiro = dados.troca[k]
+        u = float(saidas.unidades[j])
+        trocas.append((k, [(d, u * x) for d, x in destinos], u * dinheiro))
+    return trocas
+
+
+def _valor_trocado(saidas: Saidas) -> float:
+    """O valor ao último preço das posições trocadas no mês (nº280; o histórico só tem a coluna com a tabela)."""
+    return float(saidas.valor[saidas.trocar].sum()) if saidas.trocar is not None else 0.0
+
+
+def custo_das_trocas(trocas, custo_base: np.ndarray, preco_t: np.ndarray) -> list[tuple[float, list[float]]]:
+    """
+    nº280 (a hipótese conservadora do imposto): a parte em dinheiro realiza contra a fração do custo que ela representa
+    no valor do mês da troca (dinheiro ÷ (dinheiro + ações a preço do mês)); o resto do custo passa aos destinos, na
+    proporção do valor de cada um. Devolve, por troca, (custo da parte em dinheiro, [custo de cada destino]).
+    """
+    saida = []
+    for k, destinos, dinheiro in trocas:
+        valores = [u * float(preco_t[d]) for d, u in destinos]
+        total = dinheiro + sum(valores)
+        custo = float(custo_base[k])
+        custo_dinheiro = custo * dinheiro / total if total > 0 else 0.0
+        resto = custo - custo_dinheiro
+        soma = sum(valores)
+        saida.append((custo_dinheiro, [resto * v / soma if soma > 0 else resto / len(valores) for v in valores]))
+    return saida
 
 
 # ---------------------------------------------------------------------------
@@ -712,6 +798,12 @@ def simular_carteira(
         if saidas.migrar.any():
             suc = dados.sucessor[saidas.indices[saidas.migrar]]
             np.add.at(holdings, suc, saidas.valor[saidas.migrar] / dados.preco[t, suc])
+        # nº280: a troca documentada leva as unidades aos destinos; o dinheiro dela entra no caixa com a venda abaixo
+        trocas = trocas_do_mes(dados, saidas)
+        for _, destinos, _ in trocas:
+            for d, u in destinos:
+                holdings[d] += u
+        dinheiro_trocas = sum(dinheiro for _, _, dinheiro in trocas)
 
         # caixa parado do período anterior rende CDI durante este período
         juros_caixa_periodo = 0.0
@@ -726,7 +818,7 @@ def simular_carteira(
         if corretagem is not None and len(vendido_saidas):
             corretagem_vendas = float(np.sum(corretagem.custo_venda(vendido_saidas, periodo)))
             ordens_periodo = len(vendido_saidas)
-        caixa_ocioso += float(vendido_saidas.sum()) - corretagem_vendas
+        caixa_ocioso += float(vendido_saidas.sum()) - corretagem_vendas + dinheiro_trocas
 
         preco_t = dados.preco[t]
         preco_marca_t = preco_marcacao[t] if preco_marcacao is not None else preco_t
@@ -802,6 +894,7 @@ def simular_carteira(
                 "corretagem_periodo": corretagem_vendas + corretagem_compras,
                 "ordens_periodo": ordens_periodo,
                 "ordens_sem_valor_periodo": ordens_sem_valor,
+                **({"saida_trocada_periodo": _valor_trocado(saidas)} if dados.troca is not None else {}),
             }
         )
 
@@ -978,6 +1071,14 @@ def simular_carteira_rotativa(
             ordens_periodo = len(vendidos)
         # a corretagem da venda reduz o valor de venda na apuração do ganho (nº190)
         ganho_saidas = valor_saidas_vendidas - corretagem_vendas - float(custo_base[vendidos].sum())
+        # nº280: a troca documentada — o dinheiro entra como venda e realiza contra a fração do custo que representa; as
+        # ações levam o resto do custo e o mês da 1ª compra aos destinos (abaixo, depois do fator de continuidade)
+        trocas = trocas_do_mes(dados, saidas)
+        custos_trocas = custo_das_trocas(trocas, custo_base, preco_t)
+        compra_trocada = [int(mes_compra[k]) for k, _, _ in trocas]
+        dinheiro_trocas = sum(dinheiro for _, _, dinheiro in trocas)
+        valor_saidas_vendidas += dinheiro_trocas
+        ganho_saidas += dinheiro_trocas - sum(c for c, _ in custos_trocas)
         migrados = saidas.indices[saidas.migrar]
         custo_migrado = custo_base[migrados].copy()
         compra_migrada = mes_compra[migrados].copy()
@@ -988,6 +1089,10 @@ def simular_carteira_rotativa(
             for i in perdidos:
                 vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": 0.0,
                                "compra": dados.periodos[mes_compra[i]] if mes_compra[i] >= 0 else None, "motivo": "perda_total"})
+            for (k, destinos, dinheiro), (custo_dinheiro, custos_destino) in zip(trocas, custos_trocas):
+                vendas.append({"periodo": periodo, "ticker": dados.tickers[k], "compra": dados.periodos[mes_compra[k]] if mes_compra[k] >= 0 else None, "motivo": "troca_documentada",
+                               "valor": dinheiro + sum(u * float(preco_t[d]) for d, u in destinos), "dinheiro": dinheiro,
+                               "destinos": [dados.tickers[d] for d, _ in destinos]})
         holdings[saidas.indices] = 0.0
         custo_base[saidas.indices] = 0.0
         mes_compra[saidas.indices] = -1
@@ -1001,6 +1106,12 @@ def simular_carteira_rotativa(
             for s, c in zip(suc, compra_migrada):  # a migração não é venda: o prazo da permanência segue no sucessor
                 if c >= 0 and (mes_compra[s] < 0 or c < mes_compra[s]):
                     mes_compra[s] = c
+        for (k, destinos, _), (_, custos_destino), c in zip(trocas, custos_trocas, compra_trocada):
+            for (d, u), custo_d in zip(destinos, custos_destino):
+                holdings[d] += u
+                custo_base[d] += custo_d
+                if c >= 0 and (mes_compra[d] < 0 or c < mes_compra[d]):
+                    mes_compra[d] = c
 
         juros_caixa_periodo = 0.0
         if remunerar_caixa_cdi is not None and caixa_ocioso > 0:
@@ -1153,6 +1264,7 @@ def simular_carteira_rotativa(
                 "corretagem_periodo": corretagem_vendas + corretagem_compras,
                 "ordens_periodo": ordens_periodo,
                 "ordens_sem_valor_periodo": ordens_sem_valor,
+                **({"saida_trocada_periodo": _valor_trocado(saidas)} if dados.troca is not None else {}),
             }
         )
 
@@ -1314,6 +1426,14 @@ def simular_carteira_tese(
             corretagem_vendas = float(np.sum(corretagem.custo_venda(saidas.valor[saidas.vender], periodo)))
             ordens_periodo = len(vendidos)
         ganho_saidas = valor_saidas_vendidas - corretagem_vendas - float(custo_base[vendidos].sum())
+        # nº280: a troca documentada — o dinheiro entra como venda e realiza contra a fração do custo que representa; as
+        # ações levam o resto do custo e o mês da 1ª compra aos destinos (abaixo, depois do fator de continuidade)
+        trocas = trocas_do_mes(dados, saidas)
+        custos_trocas = custo_das_trocas(trocas, custo_base, preco_t)
+        compra_trocada = [int(mes_compra[k]) for k, _, _ in trocas]
+        dinheiro_trocas = sum(dinheiro for _, _, dinheiro in trocas)
+        valor_saidas_vendidas += dinheiro_trocas
+        ganho_saidas += dinheiro_trocas - sum(c for c, _ in custos_trocas)
         migrados = saidas.indices[saidas.migrar]
         custo_migrado = custo_base[migrados].copy()
         compra_migrada = mes_compra[migrados].copy()
@@ -1326,6 +1446,10 @@ def simular_carteira_tese(
             for i in perdidos:
                 vendas.append({"periodo": periodo, "ticker": dados.tickers[i], "valor": 0.0, "compra": compra_de(i),
                                "motivo": "perda_total", **custo_saida(i)})
+            for (k, destinos, dinheiro), (custo_dinheiro, custos_destino) in zip(trocas, custos_trocas):
+                vendas.append({"periodo": periodo, "ticker": dados.tickers[k], "compra": compra_de(k), "motivo": "troca_documentada",
+                               "valor": dinheiro + sum(u * float(preco_t[d]) for d, u in destinos), "dinheiro": dinheiro,
+                               "destinos": [dados.tickers[d] for d, _ in destinos], **custo_saida(k)})
         for i in np.concatenate([vendidos, perdidos]):
             estado.fechou(int(i))
         holdings[saidas.indices] = 0.0
@@ -1341,6 +1465,13 @@ def simular_carteira_tese(
                 if c >= 0 and (mes_compra[s] < 0 or c < mes_compra[s]):
                     mes_compra[s] = c
                 estado.migrou(int(o), int(s))
+        for (k, destinos, _), (_, custos_destino), c in zip(trocas, custos_trocas, compra_trocada):
+            for (d, u), custo_d in zip(destinos, custos_destino):
+                holdings[d] += u
+                custo_base[d] += custo_d
+                if c >= 0 and (mes_compra[d] < 0 or c < mes_compra[d]):
+                    mes_compra[d] = c
+                estado.migrou(k, d)
 
         juros_caixa_periodo = 0.0
         if remunerar_caixa_cdi is not None and caixa_ocioso > 0:
@@ -1476,6 +1607,7 @@ def simular_carteira_tese(
             "saida_perdida_periodo": float(saidas.valor[saidas.perder].sum()),
             "corretagem_periodo": corretagem_vendas + corretagem_compras, "ordens_periodo": ordens_periodo,
             "ordens_sem_valor_periodo": ordens_sem_valor,
+            **({"saida_trocada_periodo": _valor_trocado(saidas)} if dados.troca is not None else {}),
             **{f"{nome}_compra_soma_periodo": diagnostico_soma.get(nome, 0.0) for nome in nomes_diagnostico},
         })
 
