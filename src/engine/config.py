@@ -23,7 +23,7 @@ FREQUENCIAS = ("M", "Q")
 TRATAMENTOS_DIVIDENDO = ("nenhum", "acao", "carteira")
 CUSTOS = ("bruto", "corretagem")  # nº190: sem custo × corretagem histórica de pessoa física (nº189)
 DEDUPE_EMPRESA = ("antes", "depois")
-DESLISTAGEM = ("sucessao", "perda_total")  # decisão nº180 (`engine.deslistagem`)
+DESLISTAGEM = ("sucessao", "perda_total", "sucessao_ultimo_preco")  # decisões nº180 e nº272 (`engine.deslistagem`)
 APORTES = (4000.0, 12000.0, 36000.0, 60000.0)  # nº219: R$ por ano, fixados antes de qualquer resultado com eles
 APORTE_SEM_SUFIXO = 4000.0  # o aporte dos config.yaml: o cenário dele mantém o nome de sempre (`Q_carteira_corretagem`)
 APORTE_PRINCIPAL = 12000.0  # nº219: o cenário principal tem N = 10 e R$ 12.000 por ano
@@ -110,7 +110,7 @@ class ConfigBacktest:
     frequencia: str = "Q"
     tratamento_dividendo: str = "carteira"
     unidade: str = "nominal"
-    deslistagem: str = "sucessao"  # nº180: "sucessao" (padrão) | "perda_total" (a regra antiga, sensibilidade)
+    deslistagem: str = "sucessao"  # nº180: "sucessao" (padrão) | "perda_total" (a regra antiga, sensibilidade) | "sucessao_ultimo_preco" (nº272: a (c) ao último preço, o P)
     custo: str = "bruto"  # nº190: "bruto" (sem custo) | "corretagem" (corretagem histórica, nº189)
     mecanismo_carteira: str = "nunca_vende"  # "nunca_vende" | "rotativa" (F)
     aliquota_ganho_capital: float | None = None  # só com mecanismo_carteira="rotativa"
