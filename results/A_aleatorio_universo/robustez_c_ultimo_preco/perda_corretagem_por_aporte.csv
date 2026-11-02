@@ -1,0 +1,4 @@
+cenario,frequencia,tratamento,aporte anual (R$),serie,CAGR bruto,CAGR com corretagem,perda (bruto − corretagem),custo pago (R$),aporte total (R$)
+Q_carteira_corretagem_a12000,Q,carteira,12000.0,Aleatório — universo inteiro,0.1562805091217827,0.15242683929526502,0.0038536698265176916,13736.26226649066,348000.0
+Q_carteira_corretagem_a12000,Q,carteira,12000.0,CDI,0.13401408583712948,0.1253754580848665,0.008638627752262984,59541.80111763128,348000.0
+Q_carteira_corretagem_a12000,Q,carteira,12000.0,Ibovespa,0.10536626048511866,0.09606646045808409,0.009299800027034566,70003.43762961547,348000.0
