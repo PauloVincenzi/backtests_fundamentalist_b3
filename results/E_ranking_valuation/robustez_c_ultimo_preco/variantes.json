@@ -1,0 +1,74 @@
+[
+  {
+    "chave": "P_L",
+    "rotulo": "P/L",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "EV_EBITDA",
+    "rotulo": "EV/EBITDA",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "P_VPA",
+    "rotulo": "P/VPA",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "DIVIDEND_YIELD",
+    "rotulo": "Dividend Yield",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "EV_RECEITA",
+    "rotulo": "EV/Receita",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "FCF_YIELD",
+    "rotulo": "FCF Yield",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "PEG",
+    "rotulo": "PEG",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "LUCRO_RESIDUAL",
+    "rotulo": "Lucro Residual",
+    "mecanismo": "nunca_vende",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
