@@ -22334,3 +22334,31 @@ grade de N levou 122 min; aqui 7 cenários, sem grade), suíte ~20–35 min, che
 
 **Pendente** (próxima sessão, depois da noite): a leitura descritiva de `P_MIG` ao lado do P, das datas de início e da
 robustez de A, E e J — sem inferência nova e sem mudar veredito.
+
+### Decisão nº286 — Execução do bloco da noite da nº285 (P_MIG, datas de início, A/E/J com a (c) ao último preço)
+
+**Execução** (`logs\noite_P_robustez_2026-11-01_1921.log`; 6 processos): de 01/11 19:21:35 a 21:26:05, **2,08 h**
+(estimativa da nº285: ~2,3 h, de 1,8 a 3 h). Todos os passos terminaram com código 0. Tempos: `P_MIG` nos 30 cenários,
+49,1 min (a estimativa de ~20 min tomava o P congelado, sem a migração, como base); datas de início (15 janelas,
+2001–2015, principal, 100 simulações), 14,1 min; A, E e J com a (c) ao último preço no principal e nos 6 brutos, 3,1,
+3,8 e 45,0 min; suíte inteira, 9,3 min (código 0; o resumo do pytest não fica no transcript do PowerShell, que não
+grava a saída de executável nativo); checagens, < 1 min. Antes, a fumaça do bloco (`logs\noite_P_robustez_2026-11-01_1647.log`)
+passou em 0,11 h.
+
+**Checagens** (refeitas depois da noite, mesma saída): `conferir_exportacao.py --subpasta robustez_mig` no P e
+`--subpasta robustez_c_ultimo_preco` em A, E e J (7 cenários) — "robustez posterior completa e consistente";
+`sensibilidade_inicio_p.py --conferir` — "tabelas completas e consistentes", com as 15 janelas; a conferência do sinal
+(`conferencia_sinal.csv`) tem **0 diferença** nas candidatas do P, da `P_BASE` e no grupo do K em todo início de 2002 a
+2015 contra a janela de 2001 (o sinal não depende do início, nº281); o congelado de A, E, J e P, `results/dados` e
+`interface.html` não mudaram (`git diff --quiet`); nenhum arquivo acima de 100 MB em `results\` (o maior desta noite
+está em `results/P_proprietario/robustez_mig/`, 39 MB no total da pasta). `robustez_posterior.json` de `P_MIG` registra
+`deslistagem: sucessao_ultimo_preco`, `eventos_societarios: migrar` e a nota de robustez descritiva, sem hipótese.
+
+**Resultados gravados** (não lidos nesta entrada): `results/P_proprietario/robustez_mig/` (270 arquivos, com
+`trocas.csv`), `results/sensibilidade_inicio_p/` (5 tabelas), `results/A_aleatorio_universo/robustez_c_ultimo_preco/`,
+`results/E_ranking_valuation/robustez_c_ultimo_preco/` e `results/J_qualidade/robustez_c_ultimo_preco/`.
+
+**Pendente** (próxima sessão): a leitura descritiva desses resultados — `P_MIG` ao lado do P (as chaves `P` e `P_BASE` da subpasta são `P_MIG` e `P_BASE_MIG`; esta ao lado
+da `P_BASE`), as trocas executadas; as datas de início (CAGR, excesso sobre o CDI e sobre `CX_P`, maior peso, por ano
+de início); A, E e J com a (c) ao último preço ao lado dos vereditos vigentes, com a classificação (i)–(iv) da nº284 —
+sem inferência nova e sem mudar veredito (nº280–nº282).
