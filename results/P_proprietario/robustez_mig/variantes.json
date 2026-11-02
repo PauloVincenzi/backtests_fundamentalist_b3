@@ -1,0 +1,66 @@
+[
+  {
+    "chave": "P",
+    "rotulo": "P · proprietário · entrada abaixo do V_cons do I",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "proprietario"
+  },
+  {
+    "chave": "CX_P",
+    "rotulo": "Caixa espelhado · P",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "QN_P",
+    "rotulo": "Qualidade sem preço · mesma agenda · P",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_qualidade"
+  },
+  {
+    "chave": "P_BASE",
+    "rotulo": "P · proprietário · entrada até o V_base do I (variante)",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "proprietario_variante"
+  },
+  {
+    "chave": "CX_P_BASE",
+    "rotulo": "Caixa espelhado · P_BASE",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "QN_P_BASE",
+    "rotulo": "Qualidade sem preço · mesma agenda · P_BASE",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_qualidade"
+  },
+  {
+    "chave": "K_REF",
+    "rotulo": "K · referência (saída (c) ao último preço)",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_k"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
