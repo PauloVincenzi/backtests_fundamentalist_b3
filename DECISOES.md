@@ -22362,3 +22362,279 @@ está em `results/P_proprietario/robustez_mig/`, 39 MB no total da pasta). `robu
 da `P_BASE`), as trocas executadas; as datas de início (CAGR, excesso sobre o CDI e sobre `CX_P`, maior peso, por ano
 de início); A, E e J com a (c) ao último preço ao lado dos vereditos vigentes, com a classificação (i)–(iv) da nº284 —
 sem inferência nova e sem mudar veredito (nº280–nº282).
+
+## Sessão 39 (01/11/2026) — o estudo S: o poder dos sinais congelados no universo inteiro (especificação, antes de qualquer retorno do S)
+
+**Prompt do usuário (resumo)**: os estudos A–P testaram carteiras de ~10 ações e não têm poder para efeitos realistas
+(mínimo detectável de 3–6 pp contra a régua, nº264). Último estudo do projeto: medir se os **sinais já definidos**
+carregam informação no universo inteiro da B3, como a literatura faz (Frankel & Lee, 1998; Piotroski, 2000; Asness,
+Frazzini & Pedersen). Regras: só sinais já congelados (as 8 métricas do E na forma de rendimento da nº179; a margem do
+I, 1 − P/V_base,I e 1 − P/V_cons,I; a margem de cada método do núcleo do H; a nota contínua do QMJ e a fração do F-score
+do J); nenhum sinal, horizonte ou corte escolhido por resultado; a especificação congelada aqui antes de qualquer
+cálculo com retorno, e nenhum resultado do S aberto antes da confirmação do usuário; point-in-time estrito; universo
+NEFIN; janela 2001–2025 (os quant também em 1997–2025, como leitura à parte). Etapa 1: a especificação (portfólios por
+quintil, correlação de informação, inferência com o mínimo detectável calculado antes, hipóteses S1–S5, leituras
+descritivas, `cases/S_poder_do_sinal/METODO.md`), com parada para confirmação. Etapa 2 (depois da confirmação): a
+implementação no padrão do I–P, com subagentes de teste, revisão, reimplementação independente e auditoria de vieses,
+a aba da interface, fumaça, bloco da noite e commits propostos.
+
+### Decisão nº287 — Especificação proposta do estudo S (poder do sinal), antes de qualquer retorno do S; congela com a confirmação do usuário
+
+**Estado**: **proposta**, mostrada ao usuário nesta sessão; congela só com a confirmação dele, registrada na entrada
+seguinte (as mudanças que ele pedir entram lá, e esta fica como o histórico da proposta). Nenhum código do S existe e
+nenhum retorno foi calculado para escrevê-la. **Transparência**: os sinais não são cegos no nível de carteira — os
+resultados das carteiras de 10 ações de E, H, I, J e K (e do P) foram vistos (nº259–nº261, nº279); o que nunca foi
+calculado é o comportamento desses sinais no universo inteiro (quintis e correlação de informação). Por isso as
+hipóteses abaixo vêm da literatura (Consensos 1, 8 e 10; Tema 1 e Tema 4), não dos resultados do projeto, e o S não
+reabre nenhum veredito de A–P.
+
+**Rótulo**: teste de sinal, não estratégia investível — sem custo, sem imposto, sem aporte, sem caixa, sem N, sem os 12
+cenários (exceção técnica: o S mede informação, e a dimensão de custo e de aporte não se aplica a um portfólio
+teórico de peso igual rebalanceado todo mês; o giro é reportado). Pergunta: os sinais que o projeto usou para escolher
+10 ações ordenam o retorno futuro do universo inteiro?
+
+| # | Ponto | Proposta | Fonte | Alternativa | Por que evita sobreajuste |
+|---|---|---|---|---|---|
+| 1 | Sinais (15) | **quant (8)**: as `valor_<MÉTRICA>` do E (E/P, EBITDA/EV, VPA/P, D/P, Receita/EV, FCF/VM, 100·g·E/P, LR em R$); **fundamentalista (7)**: a margem do V_cons de LR, Gordon e DCF do H; a margem do V_cons,I e do V_base,I do I; a nota do QMJ (`Qualidade.score["QMJ"]`, a média dos componentes calculáveis) e a fração do F-score (`score["FSCORE"]`) | nº179, nº224, nº230, nº244, nº247 | incluir EPV, Bazin e Graham (fora do núcleo, nº201/nº205); os 4 componentes do QMJ isolados | a lista do usuário, sem sinal novo; os arrays saem do `Contexto` (nenhuma fórmula copiada) |
+| 2 | Forma de ordenação | "maior = melhor" em todos: os rendimentos da nº179 como estão; a margem 1 − P/V ordenada pela forma **V/P** (a mesma ordem onde V > 0; V ≤ 0 vai para o fim, como o numerador ≤ 0 da nº179) | nº179; Frankel & Lee (1998) usam V/P | 1 − P/V crua (com V < 0 ela passa de 1 e vai para o topo do ranking) | transformação monotônica, sem parâmetro; é a correção da nº179 aplicada à margem |
+| 3 | LR do E | **em R$, como congelado** (o ranking do E) | nº179 | LR ÷ valor de mercado | dividir pelo valor de mercado seria um sinal novo (proibido); fica registrado que o LR em R$ ordena também por tamanho |
+| 4 | Filtros do I e do H | **nenhum**: a margem onde o sinal é calculável (k ≥ 2 no I; a matriz de aplicabilidade no H); sem ordem dos cenários, sem D ≤ 3, L ≤ 1 e sem o teto de 90% | nº224, nº230 | o grupo com confiança do I (k ≥ 2, ordem, D, L) | ordem, confiança e teto são regras de entrada da carteira, não o sinal; o teste é do sinal contínuo |
+| 5 | Universo | NEFIN (nº191), 1 classe por empresa (`Contexto.mascara(apenas_escolhidos=True)`), com preço no mês da formação e o sinal calculável; bancos, seguradoras e holdings entram onde o sinal existe (o QMJ e o F-score já os excluem) | nº150, nº191 | tirar as financeiras de todos os sinais (Piotroski, 2000; Novy-Marx, 2013) | é o universo de todos os estudos; as financeiras à parte ficam como leitura descritiva (ponto 14) |
+| 6 | Janela | formação de 2001-01 a 2025-11 (retornos até 2025-12; com 12 e 36 meses, até a última formação com o horizonte completo); os 8 quant também de 1997-01, só descritivo | nº224, nº247 | 1997 para todos (o valor justo só existe pela janela de normalização do H) | a janela do H, do I, do J, do K e do P |
+| 7 | Mínimo de empresas | o mês entra para um sinal com **≥ 25 empresas** com o sinal (5 por quintil); abaixo, o mês fica fora daquele sinal, contado | — (proposta) | 10 (2 por quintil) | número fixado antes, pelo tamanho do grupo; a cobertura por mês é medida sem retorno e registrada antes de rodar |
+| 8 | Quintis | todo mês, q = ⌈5 · posto médio ÷ n⌉ (empates no mesmo quintil); peso igual; **robustez: peso por valor de mercado** (preço bruto × quantidade vigente, nº159) | Fama & French; Piotroski (2000); o prompt | decis (com ~40 empresas em 2001, 4 por grupo) | a divisão da literatura; os empates não dependem da ordem dos tickers |
+| 9 | Retorno | o do tratamento `acao` do motor (`Contexto.dados("acao")`: `AJUSTADO`, provento reinvestido na ação, JCP líquido da nº188, guarda da nº172), do fechamento de t ao de t + 1; bruto de custo | nº159, nº172, nº188 | `EX_DIVIDENDO` mais o provento em dinheiro | a série de retorno do projeto, a mesma do fundo de 1 ação da auditoria |
+| 10 | Fim de série | (a) segue o sucessor; (b) e (c) vendem ao último preço e o valor rende o CDI no resto do horizonte; **sensibilidade (a única)**: a (c) com perda total (nº180, a regra de A–K) | nº180, nº272, nº284 | perda total como principal | o retorno ao último preço é o mais próximo do retorno de deslistagem da literatura sem dado de OPA; a perda total penaliza os alvos de incorporação (47,6% do peso classificado das (c) do A, nº284), que tendem a ser baratos — viés contra o sinal, reportado como sensibilidade |
+| 11 | Estatísticas | **Q5 − Q1** e **Q5 − universo** (peso igual entre as empresas com o sinal no mês) no mês seguinte, rebalanceado todo mês, d = log(1 + r₅) − log(1 + r₁) (nº192), anualizado × 12, com a diferença aritmética ao lado; **IC** = Spearman, em cada mês de formação, entre o sinal e o retorno acumulado de t a t + h, h = 1, 12 e 36 meses; giro de cada quintil | nº192; Grinold (1989) | regressões de Fama-MacBeth | estatísticas padrão, sem escolha de forma funcional |
+| 12 | Inferência | o bootstrap da nº192 (estacionário, studentizado pelo HAC de Newey-West, H0 imposta, B = 10.000) com **defasagem e bloco médio = máx(12, h)** (cobre as h − 1 sobreposições); **Romano-Wolf** max-t sobre os mesmos índices, em duas famílias por estatística — **fundamentalista (7)** e **quant (8)** —, separadamente para Q5 − Q1 e para o IC de cada h; cada série usa os meses que tem dentro dos índices sorteados | nº192; Newey & West (1987); Romano & Wolf (2005) | uma família só de 15 | as famílias seguem as do projeto (por estudo); 12 defasagens é a regra da nº192, e h cobre a sobreposição |
+| 13 | Mínimo detectável | calculado **antes de abrir qualquer resultado do S**, por sinal, com um **placebo**: o sinal trocado por um sorteio dentro das mesmas empresas cobertas, (i) novo a cada mês e (ii) fixo por empresa na janela inteira (persistência máxima); 200 sementes; MDE = (z₀,₉₅ + z₀,₈₀) × o erro HAC (× 12 no spread); registrado o maior dos dois; ao lado do 3–6 pp da nº264 | nº192 (item 7), nº264 | a fórmula analítica 1/√(n − 1) do IC | o placebo usa o retorno, mas nenhuma informação do sinal; fixa o poder antes do resultado |
+| 14 | Leituras descritivas | subperíodos 2001–07, 2008–15, 2016–25; não financeiras sozinhas (quintis e IC) e bancos e seguradoras sozinhos (só IC, nos meses com ≥ 10, pelo `Format` do último exercício divulgado, a regra da nº247); a correlação entre os sinais (Spearman transversal médio e a correlação dos spreads mensais); os 8 quant em 1997–2025; o peso por valor e a (c) com perda total | o prompt | — | pré-registradas, sem teste nem critério |
+| 15 | Hipóteses | S1–S5 (abaixo) | o prompt | — | escritas antes, com critério |
+
+**Hipóteses** (janela principal, peso igual; "p" = p de Romano-Wolf unicaudal na família do sinal; H1 sempre "> 0"):
+- **S1** — a margem do I (**V_cons,I**, a regra de entrada do I, do K e do P): IC de 12 meses > 0 com p < 5% e Q5 − Q1
+  > 0 com p < 5%. Confirmada se as duas valem, parcial se uma, refutada se nenhuma. A margem do V_base,I fica na
+  família, sem hipótese própria.
+- **S2** — o mesmo para a nota do QMJ.
+- **S3** — o mesmo para a fração do F-score.
+- **S4** — o mesmo para cada uma das 8 métricas do E, na família quant (8 vereditos, com a contagem).
+- **S5** (descritiva, sem critério) — a monotonicidade dos 5 quintis de cada sinal: o retorno médio sobe de Q1 a Q5? Reporta-se
+  a contagem dos sinais monotônicos e a correlação de Spearman entre o número do quintil e o retorno médio.
+- As margens do H (LR, Gordon e DCF) ficam na família fundamentalista, sem hipótese própria (o prompt não as pede).
+
+**Por que este teste enxerga mais que as carteiras de 10 ações** (Consenso 8): a razão de informação cresce com a raiz
+da amplitude. Um Q5 − Q1 usa todas as empresas com o sinal (de ~40 em 2001 a ~200 em 2025, 1/5 em cada ponta), todo
+mês, e cancela o mercado entre as pontas; o IC usa a ordem inteira do universo. As carteiras de 10 carregam o ruído de
+10 nomes, o caixa e a agenda trimestral, e são comparadas com uma régua que tem o mesmo ruído. Mesmo efeito, erro
+padrão menor. O tamanho exato vem do placebo do ponto 13, antes do resultado.
+
+**Expectativa de magnitude** (descritiva, não é critério): no Brasil, o 1º quintil dos múltiplos rendeu 4,5–10 pp ao
+ano acima da carteira neutra em 2008–2022, sem custos (De Paula, 2024), e os spreads de valor × crescimento em quartis
+foram de 18–25 pp em 1989–2009 (Santos & Montezano, 2011); há uma exceção relevante (Cordeiro & Machado, 2013:
+crescimento acima de valor em 1995–2008).
+
+**Implementação (Etapa 2, depois da confirmação)**: um módulo do motor para os quintis e o IC (a forma de ranking, os
+quintis, o retorno com o fim de série, o IC, a inferência por família) que lê os sinais do `Contexto` (`metricas`,
+`valor_justo`, `valor_combinado`, `qualidade`) e a inferência de `robustez.py`, sem cópia de fórmula; `cases/S_poder_do_sinal/`
+com `config.yaml`, `METODO.md` e o notebook; exportação pelo `exportar_estudo.py --estudo S`; aba do S na interface.
+Ordem: código e testes → cobertura (sem retorno) e o mínimo detectável pelo placebo, registrados → a exportação.
+
+**Documentos**: `cases/S_poder_do_sinal/METODO.md` (versão proposta, sem números). `README.md` e `CLAUDE.md` só depois
+da confirmação: a linha do S na escada e na árvore (panorama) e a exceção dos 12 cenários (regra), como a do P.
+
+### Decisão nº288 — Especificação do estudo S congelada (resposta do usuário à nº287), antes de qualquer código e de qualquer retorno do S
+
+**Resposta do usuário** (02/11/2026): "tome as melhores decisões e prossiga". O Claude adota as 8 recomendações da nº287
+como estavam, sem mudar nenhum ponto da tabela nem as hipóteses S1–S5:
+1. a margem ordenada como V/P (V ≤ 0 no fim do ranking);
+2. a margem do I sem os filtros de ordem, de confiança e de teto;
+3. o mínimo de 25 empresas com o sinal no mês;
+4. as saídas (b) e (c) ao último preço no principal; a (c) com perda total como a única sensibilidade;
+5. duas famílias de Romano-Wolf (fundamentalista com 7, quant com 8), por estatística e por horizonte;
+6. a S1 sobre a margem do V_cons,I (a regra de entrada do I, do K e do P);
+7. o "universo" do Q5 − universo = a média de peso igual das empresas com o sinal no mês;
+8. sem os 12 cenários, sem N e sem aporte (exceção registrada no `CLAUDE.md`, como a do P).
+
+**Precisões de implementação, escritas antes do código** (nenhuma muda regra; o `METODO.md` passa a dizê-las):
+- **O mês da saída**: o motor vende a (b) e a (c) ao último preço no mês seguinte a ele, e o valor só rende o CDI a
+  partir do mês seguinte à venda (`portfolio.simular_carteira`). O S segue o motor: o retorno da posição no mês da
+  saída é 0 (venda ao último preço), e o CDI entra nos meses seguintes do horizonte; com perda total, −100% no mês da
+  saída; na (a), o valor passa ao sucessor pelo preço dele no mês da saída (retorno 0 nesse mês) e segue o sucessor.
+  A nº287 dizia "o mês seguinte ao último preço rende o CDI": fica corrigido para o motor, antes de qualquer número.
+- **Retorno do mês com a posição viva**: `fator_continuidade[t] × preço[t] ÷ preço[t − 1] − 1`, a mesma conta do motor
+  no tratamento `acao` (o fator é a guarda da nº172 e o JCP líquido da nº188).
+- **Dois contextos**: o principal começa em 2001-01 (os 15 sinais); a leitura dos quant em 1997–2025 usa um contexto
+  que começa em 1997-01, só com as métricas do E.
+- **Financeiras** (leitura descritiva): banco ou seguradora pelo `Format` do último exercício já divulgado no mês (a
+  regra do J, `qualidade.preparar_insumos`); não financeira = o resto das empresas com exercício divulgado.
+- **O mínimo detectável** é calculado pelo placebo e registrado em `DECISOES.md` antes de qualquer resultado do S ser
+  aberto; a exportação grava o placebo num arquivo à parte (`minimo_detectavel.csv`), e a leitura começa por ele.
+- **Onde fica**: `src/engine/sinal.py` (o motor do S: forma de ranking, quintis, retorno da posição com o fim de série,
+  IC, inferência com meses faltando, placebo, tabelas), `cases/S_poder_do_sinal/` (`config.yaml`, `METODO.md`,
+  notebook) e o ramo do S em `exportar_estudo.py`, `conferir_exportacao.py` e na interface (uma aba própria). O arquivo
+  novo em `src/engine/` muda o `hash_motor`: os caches dos estudos A–P deixam de valer (os números não mudam; os
+  notebooks re-simulam se rodados).
+- **Inferência com meses faltando**: o erro HAC de uma série com meses fora (abaixo do mínimo de empresas) usa a série
+  modulada — desvio zero no mês faltante, divisão pelo número de meses presentes —, que coincide com
+  `robustez.erro_padrao_hac` quando não falta nenhum mês (conferido em teste); no bootstrap, cada réplica usa os meses
+  que a série tem dentro dos índices sorteados.
+
+**Documentos**: o `METODO.md` do S passa a "congelado na nº288"; o `CLAUDE.md` ganha a exceção do S (sem os 12
+cenários: é teste de sinal) e a nº287–nº288 na lista de leitura da fase fundamentalista; o `README.md` ganha o S na
+escada e na árvore quando o código existir.
+
+### Decisão nº289 — Pré-registro do S: a cobertura e o mínimo detectável pelo placebo, antes de qualquer resultado do S
+
+**Ordem no tempo**: calculados com o código do S já escrito (nº290) e antes de qualquer retorno de quintil, spread, IC,
+p ou veredito do S ser aberto; nenhum desses números foi lido por mim nem pelos subagentes até aqui (as fumaças
+gravaram tabelas fora do repositório, conferidas só na estrutura). `sinal.cobertura_e_minimo_detectavel` não calcula
+nenhum retorno de quintil do sinal: usa só quais empresas têm o sinal em cada mês (a cobertura) e troca o sinal por um
+sorteio. Gravados em `results/S_poder_do_sinal/pre_registro/` (`cobertura.csv`, `minimo_detectavel.csv`; 336 s); a
+exportação regrava as mesmas tabelas com as mesmas sementes, e `conferir_exportacao.py --estudo S` falha se elas não
+forem iguais às do pré-registro.
+
+**Cobertura** (média mensal de empresas do universo com o sinal; meses de formação no teste, com ≥ 25 empresas, de
+300; universo médio: 53 em 2001–07, 128 em 2008–15, 169 em 2016–25):
+
+| Sinal | 2001–07 | 2008–15 | 2016–25 | Meses no teste |
+|---|---|---|---|---|
+| P/L, P/VPA, DY, LR (E) | 49–53 | 123–128 | 163–168 | 300 |
+| EV/EBITDA, EV/Receita | 45 | 114 | 155 | 300 |
+| FCF Yield | 10 | 104 | 154 | 236 |
+| PEG | 22 | 53 | 67 | 248 |
+| Margem do LR (H) | 46 | 109 | 158 | 300 |
+| Margem do Gordon (H) | 27 | 66 | 79 | 259 |
+| Margem do DCF (H) | 23 | 74 | 101 | 252 |
+| Margem do I (V_cons,I e V_base,I) | 34 | 87 | 117 | 269 |
+| QMJ | 49 | 119 | 158 | 300 |
+| F-score | 45 | 111 | 156 | 300 |
+
+Os sinais que perdem meses perdem-nos todos em 2001–07 (FCF Yield: 64 meses; PEG: 52; DCF: 48; Gordon: 41; I: 31).
+
+**Mínimo detectável** (80% de poder, 5% unicaudal; o placebo de 200 sementes, o maior dos dois modos; no Q5 − Q1, em
+log-retorno anualizado; no IC, em unidades de correlação):
+
+| Sinal | Q5 − Q1 | IC 1 mês | IC 12 meses | IC 36 meses |
+|---|---|---|---|---|
+| Margem do LR (H) | 6,1 pp | 0,017 | 0,045 | 0,069 |
+| Margem do Gordon (H) | 6,1 pp | 0,020 | 0,053 | 0,080 |
+| Margem do DCF (H) | 6,5 pp | 0,019 | 0,050 | 0,077 |
+| Margem do I (V_cons,I e V_base,I) | 5,9 pp | 0,018 | 0,045 | 0,072 |
+| QMJ | 6,5 pp | 0,017 | 0,044 | 0,066 |
+| F-score | 6,8 pp | 0,017 | 0,045 | 0,069 |
+| P/L | 6,3 pp | 0,016 | 0,043 | 0,066 |
+| EV/EBITDA e EV/Receita | 6,7 pp | 0,017 | 0,045 | 0,068 |
+| P/VPA | 6,1 pp | 0,016 | 0,042 | 0,064 |
+| DY | 6,1 pp | 0,016 | 0,042 | 0,063 |
+| FCF Yield | 6,6 pp | 0,017 | 0,044 | 0,067 |
+| PEG | 7,1 pp | 0,023 | 0,055 | 0,077 |
+| Lucro Residual | 6,3 pp | 0,016 | 0,043 | 0,065 |
+
+Os dois modos do placebo dão quase o mesmo no Q5 − Q1 (o fixo fica entre 0,04 pp abaixo e 0,44 pp acima do mensal);
+no IC de 12 meses, o fixo, com a persistência máxima, fica entre 0,042 e 0,055 e o mensal entre 0,015 e 0,022 ( a sobreposição de 12 meses só pesa quando o sinal é
+persistente, e os sinais reais são; vale o maior). As duas margens do I têm a mesma cobertura (k ≥ 2) e, por isso, o mesmo placebo;
+o EV/EBITDA e o EV/Receita também.
+
+**Leitura do poder, antes do resultado** (a pergunta da nº287: por que este teste enxerga mais que as carteiras de 10
+ações): **em pontos percentuais, o mínimo do Q5 − Q1 (5,9–7,1 pp) não é menor que o das carteiras de 10 contra a
+régua aleatória (3–6 pp, nº264)**. A diferença está no que cada número mede: o Q5 − Q1 é a distância entre as duas
+pontas do sinal (com um sinal linear, cerca de duas vezes a distância entre o Q5 e o universo), enquanto as carteiras
+de 10 medem uma ponta contra o sorteio no mesmo grupo, com o caixa e a agenda trimestral; e a literatura brasileira reporta, sem custo, 1º
+quintil de 4,5–10 pp acima da carteira neutra (De Paula, 2024) e spreads entre pontas de 18–25 pp (Santos & Montezano,
+2011, quartis) — efeitos acima deste mínimo. O IC de 1 mês detecta correlações a partir de ~0,02, a ordem de grandeza
+que a literatura de gestão ativa trata como habilidade moderada (Consenso 8). O ganho de poder do S é, portanto, de
+**amplitude e de efeito medido**, não de um erro padrão menor em pp: fica registrado assim, sem ajuste de nada.
+
+### Decisão nº290 — Estudo S implementado (nº287–nº289): o código, a verificação (T, V1, V2, V3), as fumaças e o bloco da noite (sem exportar)
+
+A especificação congelada na nº288 (`cases/S_poder_do_sinal/METODO.md`) foi implementada sem mudar sinal, horizonte,
+corte, réguas nem hipótese. A exportação completa não rodou; `results/` só ganhou o pré-registro da nº289. Nenhum
+resultado do S (retorno de quintil, spread, IC, p ou veredito) foi lido por mim ou pelos subagentes: as fumaças
+gravaram fora do repositório e foram conferidas só na estrutura (colunas, contagens de linhas, NaN, tamanhos de
+quintil e células da interface).
+
+**O que existe**:
+- `src/engine/sinal.py` (novo): a forma V/P, os quintis pelo posto médio, o retorno da posição com o fim de série do
+  motor (o mês da saída rende 0; depois, o CDI, o sucessor ou a perda total), o retorno de h meses, os retornos dos
+  quintis com pesos iguais e por valor (e o universo do sinal), o giro, o IC, o erro HAC da série modulada e o teste
+  da nº192 com meses faltando, a família de Romano-Wolf, o veredito, a monotonicidade, o placebo, os sinais do
+  `Contexto`, `rodar` (o estudo inteiro), `cobertura_e_minimo_detectavel` (o pré-registro, sem retorno de quintil), o
+  cache (`rodar_ou_ler`, chave de `estudo.chave_cache`), a exportação e o dado da interface. O arquivo novo em
+  `src/engine/` muda o `hash_motor`: os caches de A–P deixam de valer (os números não mudam; os notebooks re-simulam se
+  rodados).
+- `src/scripts/exportar_estudo.py`: o ramo do S (`--estudo S`; `--pre-registro`; na fumaça, `--metricas`, `--n-sims`
+  e `--n-bootstrap`, só com `--saida`); as opções de cenário e de robustez posterior são recusadas.
+- `src/scripts/conferir_exportacao.py`: `conferir_sinal` (as tabelas, o `config_usado.json` com o sha atual, as
+  linhas das famílias, S1–S4 com veredito válido, o placebo e a cobertura iguais ao `pre_registro/`, o dado da
+  interface e a entrada `sinal` do índice, o limite de 100 MB, o notebook).
+- Interface: a aba "Poder do sinal" (`js/sinal.js`, a `vista-sinal` do template, `app.js`, a rampa `--quintil-1..5`
+  em claro e escuro no `base.css`, `render.ORDEM_JS`); `payload.escrever_dados_sinal` grava `results/dados/S_sinal.js`
+  e a entrada `sinal` do `indice.js`, sem tocar na lista `estudos`. Os quintis acumulados do sinal escolhido, o
+  retorno médio por quintil, o IC de 1, 12 e 36 meses no tempo e a tabela dos 15 sinais com as hipóteses.
+- `cases/S_poder_do_sinal/`: `config.yaml`, `METODO.md` (congelado, com as precisões abaixo) e `S_backtests.ipynb`
+  (lê o cache da exportação; markdown afirmativo).
+- Testes: `test_estudo_s.py` (12, de implementação), `test_estudo_s_spec.py` (40, do T), `test_vieses_s.py` (11, do
+  V3).
+
+**Decisões de implementação** (sem mudar regra):
+1. **O universo da robustez por valor** também é ponderado pelo valor de mercado (o Q5 − universo dessa variante);
+   no principal, peso igual, como na nº287.
+2. **Empates** (F-score, QMJ e o DY concentrado em zero): o quintil empatado pode passar de 1/5 e esvaziar um vizinho;
+   o tamanho médio de cada quintil, os meses com quintil vazio e os membros sem valor de mercado (peso zero na robustez
+   por valor) vão para o `diagnostico.json`, sem retorno.
+3. **Guardas**: o S exige a classificação das saídas (`deslistagem` `sucessao` ou `sucessao_ultimo_preco`) e
+   `eventos_societarios: nenhum`; para se alguma empresa num quintil não tiver retorno no mês seguinte (também na
+   leitura desde 1997).
+4. **O placebo "fixo"** sorteia por papel, não por empresa (a troca de classe escolhida é rara); a mediana entre as
+   sementes resume cada modo — escrito no METODO.
+5. **O veredito** com p faltando fica "refutada" pelo critério literal (as duas condições não valem); a conferência
+   acusa qualquer p de Romano-Wolf faltando antes de chegar aí.
+
+**Bug achado na fumaça** (um teste): o `S_sinal.js` saía sem o campo `schema`, e o carregador da interface recusa o
+arquivo; corrigido em `payload.escrever_dados_sinal` (`test_dado_da_interface_com_schema_e_indice_preservado`).
+
+**Verificação**:
+- **T** (`test_estudo_s_spec.py`, escrito só do METODO e do contrato da API, sem ler o código): 40 testes, todos
+  passam; as duas falhas iniciais eram do teste (exigia os 5 quintis presentes todo mês, o que os empates do F-score não
+  garantem; e retorno finito numa empresa que a base tem "na vida" com preço 0 de 2007 a 2017, o TAEE4, que nunca está
+  no universo).
+- **V1** (revisão contra o METODO): nenhuma divergência alta. Média: A1, o pré-registro sem caminho executável —
+  `--pre-registro` no exportador e a nº289. Baixas, corrigidas: o universo por valor (decisão 1), "Q1 e Q5 não ficam
+  vazios" (reescrito; o DY tem até 38% das empresas em zero; decisão 2), a coluna "onde" da defasagem e a mediana do
+  placebo no METODO, a guarda do config e do retorno no contexto de 1997 (decisão 3), as holdings no texto do METODO,
+  a contagem da S4 e da S5 no notebook, a fumaça sem `--saida` recusada, o índice só com o S na interface.
+  Observações mantidas e registradas: a financeira como `excluida` com exercício divulgado (o mesmo critério do J), o
+  placebo por papel (decisão 4), o veredito com p faltando (decisão 5), o gráfico do notebook que começa o índice na 1ª
+  linha (só o desenho).
+- **V2** (reimplementação independente dos quintis, dos retornos e do IC, sem ler o código, em 12 meses sorteados e 3
+  sinais): **0 divergência** acima de 1e-12 — elegibilidade, valor de mercado, retorno de 1 e de 12 meses por empresa
+  (ao último preço e com perda total), quintis, retornos dos quintis (peso igual e por valor), Q5 − Q1, Q5 − universo e
+  IC; maior diferença 1,1e-16. A base não tem nenhuma saída (a) (31 (b), 113 (c)): o ramo do sucessor fica coberto só
+  pelos testes sintéticos.
+- **V3** (`test_vieses_s.py`): o mundo cortado em 2008-12 e 2018-06 (a perturbação do K, mais a base final, o lucro de
+  12 meses e o CDI anualizado) deixa sinais, universo, elegíveis, quintis e o retorno da posição iguais bit a bit até o
+  corte; os sobreviventes (84 papéis (c) e 24 (b) com membros de quintil nos 12 meses anteriores) têm retorno finito; o
+  retorno do portfólio formado em t só depende de G[t + 1]; o erro HAC bate com o `statsmodels` (Bartlett 1 − l/(L + 1),
+  divisão por T, sem correção de graus de liberdade) com L = 12 e 36. Cada auditoria pega uma mutação deliberada.
+  Fora do alcance, registrado no METODO: a classificação (b)/(c) da nº180 olha a outra classe depois da saída, o que só
+  pesa na sensibilidade da perda total.
+
+**Fumaças** (saída no scratchpad; números não lidos): `exportar_estudo.py --estudo S --n-sims 2 --n-bootstrap 50
+--saida …` em ~90 s (19 arquivos; nenhuma estimativa faltando; nenhuma empresa de quintil sem retorno); a aba do S num
+Edge sem janela (`--dump-dom`), com o índice do repositório: 3 gráficos desenhados, 15 linhas na tabela, 15 sinais em 2
+grupos; uma cópia do notebook com um S pequeno (sem cache) executada pelo `nbconvert`: 16 células, nenhum erro;
+a fumaça com os 15 sinais e as 10.000 réplicas (placebo de 2 sementes) em 54 s (a inferência, 21 s), com `conferir_exportacao.py --estudo S --raiz …` "completa e consistente" e, no `diagnostico.json`, o F-score com algum quintil do meio vazio em 55 meses (nunca o Q1 nem o Q5), o Q1 médio do DY com 27,8 empresas contra ~24 nos outros, e 56 (DY) e 46 (Lucro Residual) membros de quintil sem valor de mercado na robustez por valor; o bloco da noite em modo fumaça: 0,02 h.
+
+**Testes**: suíte rápida 579 passam; suíte inteira 1105 passam e 1 pulado (12 min; antes das correções do V1), e os 63
+testes do S com dado passam depois delas.
+
+**O bloco da noite** (entregue ao usuário; o mesmo formato): (a) `exportar_estudo.py --estudo S` (15 sinais, placebo de
+200 sementes, 10.000 réplicas; grava o cache, `results/S_poder_do_sinal/`, `results/dados/S_sinal.js`, o índice e o
+`interface.html`); (b) o notebook executado no lugar; (c) a suíte inteira; (d) `conferir_exportacao.py --estudo S
+--notebook` (com o placebo e a cobertura iguais ao pré-registro); (e) `git diff` sem mudança em `results/` fora do S e
+do índice, e a lista `estudos` do índice igual à do HEAD; (f) nenhum arquivo acima de 100 MB. Estimativa: exportação ~7 min (o placebo de 200 sementes levou 336 s no pré-registro; o resto, ~1 min), notebook ~1 min, suíte inteira 12–35 min, checagens < 1 min — **~0,5 h** (0,3–0,8 h).
+
+**Commits propostos** (um por arquivo; nenhum feito): `src/engine/sinal.py`; `src/scripts/exportar_estudo.py`; `src/scripts/conferir_exportacao.py`; `src/engine/interface/payload.py`; `src/engine/interface/js/sinal.js`; `src/engine/interface/js/app.js`; `src/engine/interface/templates/interface.html`; `src/engine/interface/css/base.css`; `src/engine/interface/render.py`; `cases/S_poder_do_sinal/` (`config.yaml` com o notebook; `METODO.md` à parte); `results/S_poder_do_sinal/pre_registro/`; `test_estudo_s.py`; `test_estudo_s_spec.py`; `test_vieses_s.py`; `README.md`; `CLAUDE.md`; `DECISOES.md`. Recomendado commitar o pré-registro e o `DECISOES.md` antes da noite, para a data do commit ficar antes do resultado. Depois da noite: `results/S_poder_do_sinal/`, `results/dados/S_sinal.js` e `indice.js`, o `interface.html` e o notebook executado.
+
+**Pendente** (próxima sessão, depois da noite): a leitura formal de S1–S4 pelo critério da nº287, a S5 e as leituras
+descritivas, com a conferência por um subagente que não viu a leitura.
