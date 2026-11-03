@@ -53,6 +53,12 @@
   --negativo: #c0362c;
   --cor-comprado: #16a34a;
   --cor-comprado-wash: rgba(22, 163, 74, 0.16);
+  /* quintis do S (nº288): rampa sequencial, Q1 claro → Q5 escuro */
+  --quintil-1: #9ec5f0;
+  --quintil-2: #6aa6e6;
+  --quintil-3: #3a86d6;
+  --quintil-4: #1f62ad;
+  --quintil-5: #0f3e78;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.18);
   --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, Menlo, monospace;
@@ -77,6 +83,11 @@
     --negativo: #f87171;
     --cor-comprado: #22c55e;
     --cor-comprado-wash: rgba(34, 197, 94, 0.2);
+    --quintil-1: #3c5d8a;
+    --quintil-2: #4a77b3;
+    --quintil-3: #5b95dc;
+    --quintil-4: #8dbbef;
+    --quintil-5: #c9e0fb;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
@@ -99,6 +110,11 @@
   --negativo: #f87171;
   --cor-comprado: #22c55e;
   --cor-comprado-wash: rgba(34, 197, 94, 0.2);
+  --quintil-1: #3c5d8a;
+  --quintil-2: #4a77b3;
+  --quintil-3: #5b95dc;
+  --quintil-4: #8dbbef;
+  --quintil-5: #c9e0fb;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
@@ -258,6 +274,7 @@ footer.app { color: var(--text-muted); font-size: 0.72rem; text-align: center; p
       <nav class="abas-vista" role="tablist" aria-label="Vista">
         <button class="aba-vista ativa" role="tab" data-vista="estudo">Estudo</button>
         <button class="aba-vista" role="tab" data-vista="comparador">Comparador</button>
+        <button class="aba-vista" role="tab" data-vista="sinal">Poder do sinal</button>
       </nav>
       <button class="botao" id="botao-tema" type="button" title="Alternar tema claro/escuro">◐ tema</button>
     </div>
@@ -427,6 +444,42 @@ footer.app { color: var(--text-muted); font-size: 0.72rem; text-align: center; p
       <p class="descricao">Calculado aqui sobre a janela comum (as tabelas dos estudos usam a janela própria de cada um).</p>
       <div class="tabela-wrap" id="tabela-comparador"></div>
     </section>
+  </main>
+
+  <main id="vista-sinal" hidden>
+    <section class="controles">
+      <div class="campo"><label class="rotulo-campo" for="sel-sinal">Sinal</label><select id="sel-sinal"></select></div>
+      <div class="campo"><span class="rotulo-campo">Escala</span><div class="segmentado" id="seg-sinal-escala"></div></div>
+    </section>
+    <section class="painel">
+      <h2 id="sinal-titulo">Estudo S — poder do sinal</h2>
+      <p class="descricao" id="sinal-descricao"></p>
+      <div class="chips" id="sinal-fatos"></div>
+    </section>
+    <div id="bloco-sinal">
+      <section class="painel">
+        <h2>Os 5 quintis acumulados <span class="sutil" id="sinal-rotulo"></span></h2>
+        <p class="descricao">Todo mês, as empresas do universo com o sinal calculável (pelo menos <span id="sinal-minimo">25</span>) em 5 quintis de peso igual pelo sinal; Q5 = maior sinal. Índice acumulado do retorno do mês seguinte, com dividendos reinvestidos, sem custo, e a deslistagem ao último preço. Tracejado: o universo do sinal (todas as empresas com o sinal, peso igual). Nos meses sem o mínimo de empresas, as linhas ficam planas.</p>
+        <div class="grafico alto" id="g-sinal-quintis"></div>
+      </section>
+      <div class="duas-colunas">
+        <section class="painel">
+          <h2>Retorno médio por quintil</h2>
+          <p class="descricao">Média mensal do retorno de cada quintil × 12 (aritmética), na janela inteira. Um sinal que ordena o retorno sobe de Q1 a Q5 (S5, descritiva).</p>
+          <div class="grafico" id="g-sinal-medias"></div>
+        </section>
+        <section class="painel">
+          <h2>Correlação de informação no tempo</h2>
+          <p class="descricao">Em cada mês de formação, a correlação de postos (Spearman) entre o sinal e o retorno dos 1, 12 e 36 meses seguintes, nas empresas do mês. Acima de zero, o sinal ordenou o retorno naquele mês.</p>
+          <div class="grafico" id="g-sinal-ic"></div>
+        </section>
+      </div>
+      <section class="painel">
+        <h2>Os 15 sinais nas duas famílias</h2>
+        <p class="descricao">Q5 − Q1: média anualizada da diferença de log-retorno mensal (pesos iguais, saídas ao último preço). IC 12m: média do Spearman com o retorno de 12 meses. p RW: bootstrap estacionário studentizado pelo erro de Newey-West (defasagem e bloco médio de máx(12, h) meses), com a hipótese nula imposta e o ajuste de Romano-Wolf na família (fundamentalista: 7 sinais; quant: 8), unicaudal. Mín. detectável: o placebo (o sinal trocado por um sorteio entre as mesmas empresas; 80% de poder a 5%), calculado antes do resultado. Hipóteses S1–S4: confirmada se o IC de 12 meses e o Q5 − Q1 são positivos com p RW &lt; 5%, parcial se um, refutada se nenhum (nº287).</p>
+        <div class="tabela-wrap" id="tabela-sinal"></div>
+      </section>
+    </div>
   </main>
 
   <footer class="app">gerado por <code>src/engine/interface/render.py</code> · dado em <code>results/dados/</code> (schema 3) · ECharts 6.1.0 (Apache-2.0) embutido · ver DECISOES.md, nº171</footer>
@@ -2309,6 +2362,119 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
   };
 })();
 
+/* ---- sinal.js ---- */
+/*
+ * Vista do estudo S (nº288): o poder dos sinais congelados no universo inteiro. Lê `results/dados/S_sinal.js`
+ * (a entrada `sinal` do índice): os 5 quintis acumulados do sinal escolhido, o retorno médio por quintil, o IC no
+ * tempo e a tabela das duas famílias com as hipóteses. Toda conta vem do motor (`sinal.py`); aqui só se desenha.
+ */
+(function () {
+  "use strict";
+  var B3 = window.B3;
+  var estado = { dado: null, sinal: null, escala: "log", iniciado: false };
+
+  function corQuintil(i) { return B3.css("--quintil-" + i) || B3.corPaleta(i - 1); }
+  function fmtP(v) { return !B3.fmt.ok(v) ? "—" : v < 0.001 ? "< 0,001" : B3.fmt.num3(v); }
+  function rotuloFamilia(f) { return f === "quant" ? "Quant (métricas do E)" : "Fundamentalista (H, I, J)"; }
+
+  function controles() {
+    var d = estado.dado;
+    B3.componentes.seletor(document.getElementById("sel-sinal"), d.sinais.map(function (s) {
+      return { valor: s.chave, rotulo: s.rotulo, grupo: rotuloFamilia(s.familia) };
+    }), estado.sinal, function (v) { estado.sinal = v; B3.gravarPreferencia("sinal.sinal", v); redesenhar(); });
+    B3.componentes.segmentado(document.getElementById("seg-sinal-escala"),
+      [{ valor: "log", rotulo: "Log" }, { valor: "linear", rotulo: "Linear" }], estado.escala,
+      function (v) { estado.escala = v; B3.gravarPreferencia("sinal.escala", v); controles(); redesenhar(); });
+  }
+
+  function cartao() {
+    var d = estado.dado, ind = B3.indice.sinal || {};
+    document.getElementById("sinal-titulo").textContent = "Estudo S — " + (ind.nome || "poder do sinal");
+    document.getElementById("sinal-descricao").textContent = ind.descricao || "";
+    document.getElementById("sinal-minimo").textContent = String(d.minimo_empresas);
+    var fatos = document.getElementById("sinal-fatos");
+    fatos.innerHTML = "";
+    [["Janela", B3.fmt.mes(d.periodo_inicio) + " – " + B3.fmt.mes(d.periodo_fim)], ["Sinais", String(d.sinais.length)],
+     ["Grupos", String(d.grupos)], ["Gerado", (d.proveniencia && d.proveniencia.gerado_em || "").slice(0, 10)]]
+      .forEach(function (f) { fatos.appendChild(B3.el("span", { classe: "chip" }, [B3.el("b", { texto: f[0] + " " }), f[1]])); });
+  }
+
+  function redesenhar() {
+    var d = estado.dado;
+    if (!d) return;
+    if (!d.quintis[estado.sinal]) estado.sinal = d.sinais[0].chave;
+    var s = estado.sinal;
+    var info = d.sinais.filter(function (x) { return x.chave === s; })[0];
+    document.getElementById("sinal-rotulo").textContent = "· " + info.rotulo;
+    var q = d.quintis[s];
+    var series = [];
+    for (var i = 1; i <= d.grupos; i++) {
+      series.push({ nome: "Q" + i + (i === 1 ? " (menor sinal)" : i === d.grupos ? " (maior sinal)" : ""),
+                    dados: q["Q" + i], cor: corQuintil(i), largura: i === 1 || i === d.grupos ? 2.4 : 1.6 });
+    }
+    series.push({ nome: "Universo do sinal", dados: q.U, cor: B3.css("--text-muted"), tracejado: true, largura: 1.6 });
+    B3.graficos.linhasTempo("g-sinal-quintis", { periodos: d.meses_retorno, series: series, log: estado.escala === "log",
+                                                formatoY: B3.fmt.num2 });
+    var medias = d.medias[s] || [];
+    B3.graficos.barras("g-sinal-medias", {
+      categorias: medias.map(function (_, j) { return "Q" + (j + 1); }),
+      series: [{ nome: info.rotulo, dados: medias, cor: corQuintil(3) }], formatoY: B3.fmt.pct0 });
+    var ic = d.ic[s];
+    var cores = [B3.corPaleta(0), B3.corPaleta(1), B3.corPaleta(2)];
+    B3.graficos.linhasTempo("g-sinal-ic", {
+      periodos: d.meses_formacao, linhaEm: 0, formatoY: B3.fmt.num2,
+      series: Object.keys(ic).sort(function (a, b) { return Number(a) - Number(b); }).map(function (h, j) {
+        return { nome: "IC de " + h + (h === "1" ? " mês" : " meses"), dados: ic[h], cor: cores[j % cores.length],
+                 largura: h === "12" ? 2.2 : 1.2 };
+      }) });
+    var colunas = [
+      { chave: "rotulo", rotulo: "Sinal", texto: true },
+      { chave: "familia", rotulo: "Família", texto: true, formato: function (v) { return v === "quant" ? "quant" : "fundamentalista"; } },
+      { chave: "q5_q1", rotulo: "Q5 − Q1 (a.a.)", numerica: true, formato: B3.fmt.pctSinal, classe: B3.componentes.sinal },
+      { chave: "p_rw_q5_q1", rotulo: "p RW", numerica: true, formato: fmtP },
+      { chave: "mde_q5_q1", rotulo: "Mín. detectável", numerica: true, formato: B3.fmt.pct },
+      { chave: "ic12", rotulo: "IC 12m", numerica: true, formato: B3.fmt.num3, classe: B3.componentes.sinal },
+      { chave: "p_rw_ic12", rotulo: "p RW", numerica: true, formato: fmtP },
+      { chave: "mde_ic12", rotulo: "Mín. detectável", numerica: true, formato: B3.fmt.num3 },
+      { chave: "hipotese", rotulo: "Hipótese", texto: true, formato: function (v) { return v || "—"; } },
+      { chave: "veredito", rotulo: "Veredito", texto: true, formato: function (v) { return v || "—"; } },
+    ];
+    var linhas = d.tabela.map(function (l) {
+      return Object.assign({}, l, { _classe: l.sinal === s ? "destaque" : "" });
+    });
+    B3.componentes.tabela(document.getElementById("tabela-sinal"), colunas, linhas);
+  }
+
+  B3.vistaSinal = {
+    iniciado: function () { return estado.iniciado; },
+    iniciar: function () {
+      estado.iniciado = true;
+      var bloco = document.getElementById("bloco-sinal");
+      if (!B3.indice || !B3.indice.sinal) {
+        bloco.hidden = true;
+        document.getElementById("sinal-descricao").textContent =
+          "Sem o dado do estudo S. Gere com python src/scripts/exportar_estudo.py --estudo S.";
+        return;
+      }
+      B3.ocupado(true);
+      B3.carregar(B3.indice.sinal.letra + "_sinal").then(function (d) {
+        estado.dado = d;
+        estado.escala = B3.lerPreferencia("sinal.escala", "log");
+        var preferido = B3.lerPreferencia("sinal.sinal", null);
+        estado.sinal = d.quintis[preferido] ? preferido : d.sinais[0].chave;
+        bloco.hidden = false;
+        cartao();
+        controles();
+        redesenhar();
+      }).catch(function (e) {
+        bloco.hidden = true;
+        B3.aviso("<strong>Sem o dado do estudo S:</strong> " + e.message);
+      }).then(function () { B3.ocupado(false); });
+    },
+    redesenhar: redesenhar,
+  };
+})();
+
 /* ---- app.js ---- */
 /*
  * Inicialização (nº171): lê results/dados/indice.js, liga as abas e o tema
@@ -2331,6 +2497,7 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
     B3.graficos.refazerTodos();
     if (!document.getElementById("vista-estudo").hidden) B3.vistaEstudo.redesenhar();
     if (B3.vistaComparador.iniciado() && !document.getElementById("vista-comparador").hidden) B3.vistaComparador.redesenhar();
+    if (B3.vistaSinal.iniciado() && !document.getElementById("vista-sinal").hidden) B3.vistaSinal.redesenhar();
   }
 
   function trocarVista(vista) {
@@ -2341,10 +2508,14 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
     });
     document.getElementById("vista-estudo").hidden = vista !== "estudo";
     document.getElementById("vista-comparador").hidden = vista !== "comparador";
+    document.getElementById("vista-sinal").hidden = vista !== "sinal";
     B3.gravarPreferencia("vista", vista);
     if (vista === "comparador") {
       if (!B3.vistaComparador.iniciado()) B3.vistaComparador.iniciar();
       else B3.vistaComparador.redesenhar();
+    } else if (vista === "sinal") {  // o S (nº288): vista própria, sem cenários
+      if (!B3.vistaSinal.iniciado()) B3.vistaSinal.iniciar();
+      else B3.vistaSinal.redesenhar();
     } else {
       B3.vistaEstudo.redesenhar();
     }
@@ -2396,9 +2567,11 @@ var yo={},mo={};var xo,_o=function(){function t(t,e,n){var i=this;this._sleepAft
     B3.ocupado(true);
     B3.carregar("indice").then(function (indice) {
       B3.indice = indice;
-      if (!indice.estudos || !indice.estudos.length) throw new Error("o índice não lista nenhum estudo");
-      B3.vistaEstudo.iniciar();
-      if ((hash.vista || B3.lerPreferencia("vista", "estudo")) === "comparador") trocarVista("comparador");
+      var temEstudos = !!(indice.estudos && indice.estudos.length);
+      if (!temEstudos && !indice.sinal) throw new Error("o índice não lista nenhum estudo");
+      if (temEstudos) B3.vistaEstudo.iniciar();
+      var vistaInicial = temEstudos ? (hash.vista || B3.lerPreferencia("vista", "estudo")) : "sinal";  // só o S: a aba dele
+      if (vistaInicial === "comparador" || vistaInicial === "sinal") trocarVista(vistaInicial);
     }).catch(function (e) {
       B3.aviso("<strong>Sem dado da interface:</strong> " + e.message +
         ". Gere com <code>python src/scripts/exportar_estudo.py --estudo A</code> (grava results/dados/) e abra este arquivo da raiz do repositório.");
