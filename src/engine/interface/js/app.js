@@ -19,6 +19,7 @@
     B3.graficos.refazerTodos();
     if (!document.getElementById("vista-estudo").hidden) B3.vistaEstudo.redesenhar();
     if (B3.vistaComparador.iniciado() && !document.getElementById("vista-comparador").hidden) B3.vistaComparador.redesenhar();
+    if (B3.vistaSinal.iniciado() && !document.getElementById("vista-sinal").hidden) B3.vistaSinal.redesenhar();
   }
 
   function trocarVista(vista) {
@@ -29,10 +30,14 @@
     });
     document.getElementById("vista-estudo").hidden = vista !== "estudo";
     document.getElementById("vista-comparador").hidden = vista !== "comparador";
+    document.getElementById("vista-sinal").hidden = vista !== "sinal";
     B3.gravarPreferencia("vista", vista);
     if (vista === "comparador") {
       if (!B3.vistaComparador.iniciado()) B3.vistaComparador.iniciar();
       else B3.vistaComparador.redesenhar();
+    } else if (vista === "sinal") {  // o S (nº288): vista própria, sem cenários
+      if (!B3.vistaSinal.iniciado()) B3.vistaSinal.iniciar();
+      else B3.vistaSinal.redesenhar();
     } else {
       B3.vistaEstudo.redesenhar();
     }
@@ -84,9 +89,11 @@
     B3.ocupado(true);
     B3.carregar("indice").then(function (indice) {
       B3.indice = indice;
-      if (!indice.estudos || !indice.estudos.length) throw new Error("o índice não lista nenhum estudo");
-      B3.vistaEstudo.iniciar();
-      if ((hash.vista || B3.lerPreferencia("vista", "estudo")) === "comparador") trocarVista("comparador");
+      var temEstudos = !!(indice.estudos && indice.estudos.length);
+      if (!temEstudos && !indice.sinal) throw new Error("o índice não lista nenhum estudo");
+      if (temEstudos) B3.vistaEstudo.iniciar();
+      var vistaInicial = temEstudos ? (hash.vista || B3.lerPreferencia("vista", "estudo")) : "sinal";  // só o S: a aba dele
+      if (vistaInicial === "comparador" || vistaInicial === "sinal") trocarVista(vistaInicial);
     }).catch(function (e) {
       B3.aviso("<strong>Sem dado da interface:</strong> " + e.message +
         ". Gere com <code>python src/scripts/exportar_estudo.py --estudo A</code> (grava results/dados/) e abra este arquivo da raiz do repositório.");
