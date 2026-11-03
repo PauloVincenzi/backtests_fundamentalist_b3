@@ -1,0 +1,284 @@
+{
+  "sem_retorno_no_quintil": {
+    "H_LR": 0,
+    "H_GORDON": 0,
+    "H_DCF": 0,
+    "I_CONS": 0,
+    "I_BASE": 0,
+    "QMJ": 0,
+    "FSCORE": 0,
+    "P_L": 0,
+    "EV_EBITDA": 0,
+    "P_VPA": 0,
+    "DIVIDEND_YIELD": 0,
+    "EV_RECEITA": 0,
+    "FCF_YIELD": 0,
+    "PEG": 0,
+    "LUCRO_RESIDUAL": 0
+  },
+  "saidas": {
+    "tipos": {
+      "": 256,
+      "c": 113,
+      "b": 31
+    }
+  },
+  "quintis": {
+    "H_LR": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        21.72,
+        22.19,
+        22.16,
+        22.19,
+        22.55
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "H_GORDON": {
+      "meses_com_quintil": 259,
+      "tamanho_medio": [
+        12.95,
+        13.37,
+        13.39,
+        13.37,
+        13.75
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "H_DCF": {
+      "meses_com_quintil": 252,
+      "tamanho_medio": [
+        16.01,
+        16.34,
+        16.37,
+        16.34,
+        16.81
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "I_CONS": {
+      "meses_com_quintil": 269,
+      "tamanho_medio": [
+        17.93,
+        18.35,
+        18.35,
+        18.35,
+        18.71
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "I_BASE": {
+      "meses_com_quintil": 269,
+      "tamanho_medio": [
+        17.93,
+        18.35,
+        18.35,
+        18.35,
+        18.71
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "QMJ": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        22.43,
+        23.1,
+        23.09,
+        23.26,
+        23.32
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "FSCORE": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        20.59,
+        23.66,
+        22.02,
+        22.31,
+        21.99
+      ],
+      "meses_com_quintil_vazio": 55,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "P_L": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        23.41,
+        23.81,
+        23.87,
+        23.81,
+        24.22
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "EV_EBITDA": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        21.79,
+        22.2,
+        22.18,
+        22.2,
+        22.65
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "P_VPA": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        23.66,
+        24.01,
+        24.03,
+        24.01,
+        24.44
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "DIVIDEND_YIELD": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        27.77,
+        21.08,
+        24.69,
+        24.58,
+        24.99
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 56
+    },
+    "EV_RECEITA": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        21.79,
+        22.2,
+        22.18,
+        22.2,
+        22.65
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "FCF_YIELD": {
+      "meses_com_quintil": 236,
+      "tamanho_medio": [
+        24.47,
+        24.79,
+        24.84,
+        24.79,
+        25.25
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "PEG": {
+      "meses_com_quintil": 248,
+      "tamanho_medio": [
+        11.07,
+        11.46,
+        11.47,
+        11.46,
+        11.85
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 0
+    },
+    "LUCRO_RESIDUAL": {
+      "meses_com_quintil": 300,
+      "tamanho_medio": [
+        23.52,
+        23.92,
+        23.98,
+        23.92,
+        24.36
+      ],
+      "meses_com_quintil_vazio": 0,
+      "meses_com_q1_vazio": 0,
+      "meses_com_q5_vazio": 0,
+      "membros_sem_valor_de_mercado": 46
+    }
+  },
+  "parametros": {
+    "grupos": 5,
+    "minimo": 25,
+    "horizontes": [
+      1,
+      12,
+      36
+    ],
+    "minimo_financeiras": 10,
+    "sementes": 200,
+    "n_bootstrap": 10000,
+    "subperiodos": [
+      [
+        "2001-01",
+        "2007-12"
+      ],
+      [
+        "2008-01",
+        "2015-12"
+      ],
+      [
+        "2016-01",
+        "2025-12"
+      ]
+    ],
+    "inicio_quant": "1997-01",
+    "sinais": [
+      "H_LR",
+      "H_GORDON",
+      "H_DCF",
+      "I_CONS",
+      "I_BASE",
+      "QMJ",
+      "FSCORE",
+      "P_L",
+      "EV_EBITDA",
+      "P_VPA",
+      "DIVIDEND_YIELD",
+      "EV_RECEITA",
+      "FCF_YIELD",
+      "PEG",
+      "LUCRO_RESIDUAL"
+    ]
+  },
+  "chave": "82c94030068b4965febe",
+  "gerado_em": "2026-11-02T20:56:25+00:00"
+}
