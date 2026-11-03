@@ -28,6 +28,13 @@ P), sem a interface e sem o cache do notebook, e deixam `robustez_posterior.json
     python src/scripts/exportar_estudo.py --estudo P --eventos-societarios migrar --subpasta robustez_mig
     python src/scripts/exportar_estudo.py --estudo A --deslistagem sucessao_ultimo_preco --subpasta robustez_c_ultimo_preco         --cenarios Q_carteira_corretagem_a12000 Q_nenhum Q_acao Q_carteira M_nenhum M_acao M_carteira
 
+O S (nº288) não tem cenários, N nem aporte: `--estudo S` roda `sinal.rodar` e grava `results/S_poder_do_sinal/`,
+`results/dados/S_sinal.js` e o `interface.html`; na fumaça, `--metricas` escolhe os sinais, `--n-sims` as sementes do
+placebo e `--n-bootstrap` as réplicas (só com `--saida`); `--pre-registro` grava só a cobertura e o placebo (nº289),
+sem nenhum retorno de quintil do sinal. Ex.:
+    python src/scripts/exportar_estudo.py --estudo S --pre-registro
+    python src/scripts/exportar_estudo.py --estudo S --metricas I_CONS P_L --n-sims 2 --n-bootstrap 50 --saida /tmp/x
+
 `--saida RAIZ` troca a raiz de tudo o que é gravado: `RAIZ/results/<estudo>/`,
 `RAIZ/results/dados/` e `RAIZ/interface.html` (o diretório do dado é argumento
 de `payload.escrever_dados`, e trocar a constante do módulo não o desvia —
@@ -79,6 +86,10 @@ def main(argv: list[str] | None = None) -> None:
                         "SEGURANCA, PAYOUT); fumaça")
     p.add_argument("--n-sims", type=int, help="simulações por variante aleatória no N padrão (padrão: o config.yaml)")
     p.add_argument("--n-sims-grade", type=int, default=100, help="simulações nos outros N da grade da interface (padrão: 100)")
+    p.add_argument("--n-bootstrap", type=int, help="só no S (nº288): réplicas do bootstrap (padrão: o config.yaml); fumaça")
+    p.add_argument("--pre-registro", action="store_true",
+                   help="só no S (nº289): grava só a cobertura e o placebo do mínimo detectável em "
+                        "results/S_poder_do_sinal/pre_registro/, sem nenhum retorno de quintil do sinal")
     p.add_argument("--sem-graficos", action="store_true")
     p.add_argument("--sem-resultados", action="store_true",
                    help="não regrava results/<estudo>/ (o notebook do estudo já grava; útil para só gerar o dado da interface)")
@@ -114,6 +125,8 @@ def main(argv: list[str] | None = None) -> None:
     if posterior:  # nº280, nº282: sem hipótese própria, sem interface, sem cache
         cfg.extra["robustez_posterior"] = args.subpasta
         args.sem_interface = True
+    if cfg.extra.get("tipo") == "sinal":  # o S (nº288): teste de sinal, sem cenários, N nem aporte
+        return _exportar_sinal(args, cfg, pasta, raiz, dir_results, dir_dados, destino_html, overrides)
     if args.metricas:  # no H (nº224), os métodos de valor justo; no I (nº230), as variantes de seleção
         chave = {"valor_justo": "metodos", "valor_justo_combinado": "selecoes",
                  "qualidade": "estrategias"}.get(cfg.extra.get("tipo"), "metricas")
@@ -159,6 +172,52 @@ def main(argv: list[str] | None = None) -> None:
     if not args.sem_interface:
         tamanhos = [f.stat().st_size for f in dir_dados.glob("*.js")]
         print(f"{dir_dados}: {sum(tamanhos) / 1e6:.1f} MB no total, maior arquivo {max(tamanhos) / 1e6:.2f} MB")
+
+
+def _exportar_sinal(args, cfg, pasta, raiz, dir_results, dir_dados, destino_html, overrides) -> None:
+    """
+    O S (nº288): `sinal.rodar` grava `results/S_poder_do_sinal/` (as tabelas e o `config_usado.json`), o dado da aba
+    do S em `results/dados/S_sinal.js` e o `interface.html`. Os cenários, o N, o aporte e as opções de robustez
+    posterior não se aplicam; `--metricas` escolhe os sinais, `--n-sims` as sementes do placebo e `--n-bootstrap` as
+    réplicas (fumaça).
+    """
+    from engine import sinal
+
+    if args.subpasta or args.cenarios or args.freq or args.dividendo or args.custo or args.aporte is not None:
+        raise SystemExit("o estudo S não tem cenários nem robustez posterior (nº288): sem --subpasta, --cenarios, "
+                         "--freq, --dividendo, --custo e --aporte")
+    fumaca = bool(args.metricas or args.n_sims or args.n_bootstrap)
+    if fumaca and args.saida is None:  # uma fumaça não sobrescreve results/S_poder_do_sinal/ com tabelas parciais
+        raise SystemExit("fumaça do S (--metricas, --n-sims ou --n-bootstrap) só com --saida")
+    if args.metricas:
+        cfg.extra["sinais"] = list(args.metricas)
+    if args.n_sims:
+        cfg.extra["sementes_placebo"] = int(args.n_sims)
+    if args.n_bootstrap:
+        cfg.extra["n_bootstrap"] = int(args.n_bootstrap)
+    if args.pre_registro:  # nº289: o que se registra antes de abrir qualquer resultado
+        destino = dir_results / pasta.name / "pre_registro"
+        destino.mkdir(parents=True, exist_ok=True)
+        cobertura, minimo = sinal.cobertura_e_minimo_detectavel(cfg, progresso=True)
+        cobertura.to_csv(destino / "cobertura.csv", index=False, encoding="utf-8")
+        minimo.to_csv(destino / "minimo_detectavel.csv", index=False, encoding="utf-8")
+        print(f"pré-registro gravado em {destino}")
+        return
+    print(f"Estudo S ({pasta.name}): {len(sinal.parametros(cfg)['sinais'])} sinais, janela {cfg.periodo_inicio}–"
+          f"{cfg.periodo_fim}; saída em {raiz}")
+    t0 = time.time()
+    res = sinal.rodar(cfg, progresso=True)
+    padrao = not (fumaca or overrides) and args.saida is None
+    if padrao:  # o cache que o notebook lê
+        arquivo = sinal.gravar_cache(res, sinal.chave(cfg))
+        if arquivo:
+            print(f"cache gravado: {arquivo}")
+    gravados = [] if args.sem_resultados else sinal.exportar(res, dir_results / pasta.name)
+    if not args.sem_interface:
+        descricao = " ".join(str(yaml.safe_load((pasta / "config.yaml").read_text(encoding="utf-8")).get("descricao", "")).split())
+        gravados += payload.escrever_dados_sinal(res, dir_dados=dir_dados, pasta=pasta.name, descricao=descricao)
+        gravados.append(render.renderizar_interface(destino_html))
+    print(f"{len(gravados)} arquivos gravados ({time.time() - t0:.0f}s)")
 
 
 if __name__ == "__main__":
