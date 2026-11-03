@@ -380,6 +380,32 @@ def dados_cenario(res: estudo.ResultadoEstudo, cenario: str, indice_ticker: dict
     }
 
 
+def escrever_dados_sinal(res, dir_dados: Path = DIR_DADOS, pasta: str | None = None, descricao: str = "") -> list[Path]:
+    """
+    O S (nº288), que não tem cenários: grava `<L>_sinal.js` (`sinal.dados_interface`: os quintis acumulados, o IC no
+    tempo, a tabela das famílias, as hipóteses e o mínimo detectável) e põe a entrada `sinal` no `indice.js`, fora da
+    lista `estudos` (a vista de estudo continua só com os estudos de carteira).
+    """
+    from .. import sinal
+
+    dir_dados = Path(dir_dados)
+    dir_dados.mkdir(parents=True, exist_ok=True)
+    letra = res.cfg.estudo
+    gerado_em = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    versao = data_io.versao_base_final()
+    dado = {"schema": SCHEMA, **sinal.dados_interface(res), "proveniencia": {**versao, "gerado_em": gerado_em}}
+    caminho = dir_dados / f"{letra}_sinal.js"
+    caminho.write_text(_envolver(f"{letra}_sinal", dado), encoding="utf-8")
+    caminho_indice = dir_dados / "indice.js"
+    indice = _ler_envolvido(caminho_indice) or {"schema": SCHEMA, "estudos": []}
+    indice["sinal"] = {"letra": letra, "pasta": pasta or "", "nome": res.cfg.extra.get("nome", ""),
+                       "descricao": descricao, "periodo_inicio": res.cfg.periodo_inicio,
+                       "periodo_fim": res.cfg.periodo_fim, "gerado_em": gerado_em, "versao_base_final": versao}
+    indice["schema"] = SCHEMA
+    caminho_indice.write_text(_envolver("indice", indice), encoding="utf-8")
+    return [caminho, caminho_indice]
+
+
 def escrever_dados(res: estudo.ResultadoEstudo, dir_dados: Path = DIR_DADOS, pasta: str | None = None,
                    descricao: str = "") -> list[Path]:
     """Grava `<L>_estudo.js`, um `<L>_<cenario>.js` por cenário e atualiza `indice.js`. Devolve os caminhos."""
