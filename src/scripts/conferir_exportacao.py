@@ -18,6 +18,9 @@ O QUE CONFERE, para o estudo pedido:
   - nenhum arquivo do estudo (em `results/<pasta>/` e `results/dados/<L>_*`) com mais de 100 MB (o limite do GitHub);
   - com `--notebook`: o notebook do estudo executado, sem célula com erro.
 
+No S (nº288), sem cenários: as tabelas do `sinal.py`, as famílias, S1–S4, o placebo, `results/dados/S_sinal.js` e a
+entrada `sinal` do índice (`conferir_sinal`).
+
 Com `--subpasta NOME` confere, em vez disso, uma robustez posterior (`exportar_estudo.py --subpasta`, nº280, nº282):
 `results/<pasta>/NOME/` com `robustez_posterior.json` (o rótulo e a opção trocada), os cenários pedidos com
 `config_usado.json` (a opção trocada e o sha da base atual), `resumo_cenarios`, **sem** `hipoteses.csv` e sem
@@ -65,6 +68,8 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
         return [f"esperava 1 pasta cases/{letra}_*/ com config.yaml, achei {len(pastas)}"]
     pasta = pastas[0].parent
     cfg = config.ConfigBacktest.carregar_yaml(pasta / "config.yaml")
+    if cfg.extra.get("tipo") == "sinal":  # o S (nº288): sem cenários
+        return conferir_sinal(pasta, cfg, notebook, raiz)
     dir_res = raiz / "results" / pasta.name
     cenarios = so_cenarios or [c.nome for c in config.cenarios_da_grade(base=cfg.aporte_anual)]
     sha_atual = data_io.versao_base_final()["sha256_12_base_final"]
@@ -169,6 +174,93 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
     return erros
 
 
+def _conferir_notebook(pasta: Path) -> list[str]:
+    nbs = sorted(pasta.glob("*_backtests.ipynb"))
+    if len(nbs) != 1:
+        return [f"esperava 1 notebook em {pasta.name}, achei {len(nbs)}"]
+    nb = json.loads(nbs[0].read_text(encoding="utf-8"))
+    codigo = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    sem_execucao = [i for i, c in enumerate(codigo) if c.get("execution_count") is None]
+    com_erro = [i for i, c in enumerate(codigo) if any(o.get("output_type") == "error" for o in c.get("outputs", []))]
+    erros = []
+    if sem_execucao:
+        erros.append(f"{nbs[0].name}: {len(sem_execucao)} células de código não executadas")
+    if com_erro:
+        erros.append(f"{nbs[0].name}: células de código com erro: {com_erro}")
+    return erros
+
+
+def conferir_sinal(pasta: Path, cfg, notebook: bool, raiz: Path) -> list[str]:
+    """
+    O S (nº288), sem cenários: as tabelas de `sinal.TABELAS`, o `config_usado.json` (estudo, janela e o sha da base
+    atual), os 15 sinais em cada tabela por sinal, as linhas esperadas das famílias (Q5 − Q1 e Q5 − universo × 3
+    variantes; o IC × 3 horizontes × 2 saídas), S1–S3 e as 8 S4 com veredito válido, o placebo sem lacuna e igual ao
+    registrado antes do resultado (`pre_registro/`, nº289, quando existe),
+    `results/dados/S_sinal.js` e a entrada `sinal` do índice, e nenhum arquivo acima de 100 MB. Nenhum número de
+    resultado é lido além de "existe e é finito".
+    """
+    from engine import sinal
+
+    erros: list[str] = []
+    letra = cfg.estudo
+    dir_res = raiz / "results" / pasta.name
+    prm = sinal.parametros(cfg)
+    sinais = set(prm["sinais"])
+    for nome in sinal.TABELAS + ("config_usado", "diagnostico"):
+        arq = dir_res / (f"{nome}.json" if nome in ("config_usado", "diagnostico") else f"{nome}.csv")
+        if not arq.exists():
+            erros.append(f"falta {arq.relative_to(raiz)}")
+    if erros:
+        return erros
+    c = json.loads((dir_res / "config_usado.json").read_text(encoding="utf-8"))
+    if c.get("estudo") != letra or (c.get("periodo_inicio"), c.get("periodo_fim")) != (cfg.periodo_inicio, cfg.periodo_fim):
+        erros.append("config_usado.json de outro estudo ou de outra janela")
+    if c.get("versao_base_final", {}).get("sha256_12_base_final") != data_io.versao_base_final()["sha256_12_base_final"]:
+        erros.append("o sha da base final do resultado não é o da base atual")
+    ler = lambda n: pd.read_csv(dir_res / f"{n}.csv")  # noqa: E731
+    for nome in ("minimo_detectavel", "monotonicidade", "giro", "subperiodos", "nao_financeiras", "financeiras"):
+        if set(ler(nome)["sinal"]) != sinais:
+            erros.append(f"{nome}.csv sem os {len(sinais)} sinais")
+    sp, ic = ler("spreads"), ler("ic")
+    if len(sp) != len(sinais) * 2 * 3:
+        erros.append(f"spreads.csv com {len(sp)} linhas, esperava {len(sinais) * 6}")
+    if len(ic) != len(sinais) * len(prm["horizontes"]) * 2:
+        erros.append(f"ic.csv com {len(ic)} linhas, esperava {len(sinais) * len(prm['horizontes']) * 2}")
+    for nome, tab in (("spreads", sp), ("ic", ic)):
+        if tab["p_rw"].isna().any() or tab["estimativa"].isna().any():
+            erros.append(f"{nome}.csv com estimativa ou p de Romano-Wolf faltando")
+    mde = ler("minimo_detectavel")
+    if mde.drop(columns=["sinal", "rotulo", "familia"]).isna().any().any():
+        erros.append("minimo_detectavel.csv com lacuna")
+    # nº289: o placebo e a cobertura registrados antes de qualquer resultado têm de ser os da exportação
+    pre = dir_res / "pre_registro"
+    for nome in ("minimo_detectavel", "cobertura"):
+        if (pre / f"{nome}.csv").exists():
+            try:
+                pd.testing.assert_frame_equal(ler(nome), pd.read_csv(pre / f"{nome}.csv"))
+            except AssertionError:
+                erros.append(f"{nome}.csv diferente do registrado antes do resultado (pre_registro/{nome}.csv)")
+    h = ler("hipoteses")
+    esperadas = [x for x, s in sinal.HIPOTESES.items() if s in sinais] + ["S4"] * len([m for m in sinal.SINAIS_QUANT if m in sinais])
+    if sorted(h["hipotese"]) != sorted(esperadas):
+        erros.append(f"hipoteses.csv com {sorted(h['hipotese'])}, esperava {sorted(esperadas)}")
+    if not set(h["veredito"]) <= {"confirmada", "parcial", "refutada"}:
+        erros.append("hipoteses.csv com veredito fora de confirmada/parcial/refutada")
+    dados = raiz / "results" / "dados"
+    if not (dados / f"{letra}_sinal.js").exists():
+        erros.append(f"falta results/dados/{letra}_sinal.js")
+    indice = dados / "indice.js"
+    if not indice.exists() or (_ler_js(indice).get("sinal") or {}).get("letra") != letra:
+        erros.append("o indice.js sem a entrada 'sinal' do S")
+    grandes = [f for f in list(dir_res.rglob("*")) + list(dados.glob(f"{letra}_*"))
+               if f.is_file() and f.stat().st_size > LIMITE_ARQUIVO_MB * 1e6]
+    if grandes:
+        erros.append(f"arquivos com mais de {LIMITE_ARQUIVO_MB} MB: {[str(f.relative_to(raiz)) for f in grandes]}")
+    if notebook:
+        erros += _conferir_notebook(pasta)
+    return erros
+
+
 def conferir_robustez(letra: str, subpasta: str, raiz: Path | None = None, so_cenarios: list[str] | None = None) -> list[str]:
     """Uma robustez posterior em `results/<pasta>/<subpasta>/` (nº280, nº282), sem ler nenhum número de resultado."""
     raiz = Path(raiz or REPO_ROOT).resolve()
@@ -235,6 +327,11 @@ def main(argv: list[str] | None = None) -> int:
         if len(erros) > 25:
             print(f"  … e mais {len(erros) - 25}")
         return 1
+    if args.estudo.upper() == "S":
+        print("Estudo S: exportação completa e consistente (as tabelas, as famílias, S1–S4, o placebo, o sha da base atual, "
+              f"results/dados e índice, nenhum arquivo acima de {LIMITE_ARQUIVO_MB} MB"
+              + (", notebook executado sem erro" if args.notebook else "") + ")")
+        return 0
     n_cen = len(args.cenarios) if args.cenarios else 30
     print(f"Estudo {args.estudo.upper()}: exportação completa e consistente ({n_cen} cenários, o sha da base atual em todos, "
           f"nenhum arquivo acima de {LIMITE_ARQUIVO_MB} MB, results/dados e índice"
