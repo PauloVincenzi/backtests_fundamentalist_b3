@@ -1,0 +1,35 @@
+estudo: S
+nome: "Poder do sinal (quintis e correlação de informação)"
+tipo: sinal
+descricao: >
+  Teste de sinal, não estratégia investível (nº287, nº288): os 15 sinais já
+  congelados (as 8 métricas do E, as margens do LR, do Gordon e do DCF do H,
+  as margens do I sobre o V_cons,I e o V_base,I, a nota do QMJ e a fração do
+  F-score do J) ordenam o universo NEFIN todo mês em 5 quintis de peso igual
+  (robustez: peso pelo valor de mercado); mede-se o Q5 − Q1 e o Q5 − universo
+  do mês seguinte e a correlação de postos com o retorno dos 1, 12 e 36 meses
+  seguintes, com dividendos reinvestidos, sem custo, e a deslistagem ao
+  último preço (sensibilidade: perda total). Inferência da nº192 com
+  Romano-Wolf nas famílias fundamentalista (7) e quant (8).
+periodo_inicio: "2001-01"   # a janela do H, do I, do J, do K e do P (nº287, ponto 6)
+periodo_fim: "2025-12"
+n: 10                     # não usado (o S não tem carteira de N)
+aporte_anual: 4000.0      # não usado (sem aporte: teste de sinal)
+seed_base: 42             # semente do bootstrap e do placebo
+n_sims: 1                 # não usado (o placebo usa sementes_placebo)
+tratamento_dividendo: acao  # o retorno do tratamento `acao` do motor (AJUSTADO, JCP líquido; nº159, nº188)
+dedupe_empresa: antes     # 1 classe por empresa (nº150, nº161)
+histerese_liquidez: 1.5
+deslistagem: sucessao_ultimo_preco   # nº288: (b) e (c) ao último preço; a perda total da (c) é a sensibilidade
+grupos: 5                 # quintis (nº287, ponto 8)
+minimo_empresas: 25       # empresas com o sinal no mês para o mês entrar (ponto 7)
+horizontes: [1, 12, 36]   # meses do IC (ponto 11)
+minimo_financeiras: 10    # bancos e seguradoras no mês, só no IC das financeiras (ponto 14)
+sementes_placebo: 200     # o placebo do mínimo detectável (ponto 13)
+n_bootstrap: 10000        # nº192
+inicio_quant: "1997-01"   # leitura descritiva dos 8 quant desde o início do E
+subperiodos:
+  - ["2001-01", "2007-12"]
+  - ["2008-01", "2015-12"]
+  - ["2016-01", "2025-12"]
+sinais: [H_LR, H_GORDON, H_DCF, I_CONS, I_BASE, QMJ, FSCORE, P_L, EV_EBITDA, P_VPA, DIVIDEND_YIELD, EV_RECEITA, FCF_YIELD, PEG, LUCRO_RESIDUAL]
