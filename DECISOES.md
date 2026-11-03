@@ -22638,3 +22638,420 @@ do índice, e a lista `estudos` do índice igual à do HEAD; (f) nenhum arquivo 
 
 **Pendente** (próxima sessão, depois da noite): a leitura formal de S1–S4 pelo critério da nº287, a S5 e as leituras
 descritivas, com a conferência por um subagente que não viu a leitura.
+
+## Sessão 40 (02/11/2026) — commits do S, execução e leitura formal do S, leituras descritivas pendentes da nº286 e a síntese atualizada
+
+**Prompt do usuário (resumo)**: as duas noites terminaram sem erro (`logs\noite_P_robustez_2026-11-01_1921.log` e
+`logs\noite_S_2026-11-02_1751.log`). Antes da auditoria final, fechar o pendente. Etapa 0: commitar, um por arquivo, o
+que é anterior ao resultado do S (código, testes, interface, `cases/S_poder_do_sinal/`, o pré-registro, `README.md`,
+`CLAUDE.md` e o `DECISOES.md` com as nº287–nº290), registrando que o commit do pré-registro saiu depois da exportação;
+depois, os resultados da noite. Etapa 1: os fatos da execução; a leitura formal de S1–S4 pelo critério literal (o
+critério copiado antes do número), com o mínimo detectável do pré-registro ao lado de cada efeito; a S5 e as leituras
+descritivas pré-registradas, sem teste; a conferência por um subagente que não viu a leitura; um parágrafo factual
+sobre o que o S diz da pergunta do projeto e do poder das carteiras de ~10 ações. Etapa 2: as leituras descritivas
+pendentes da nº286 (`P_MIG`, datas de início, A/E/J com a (c) ao último preço) e a síntese atualizada (a tabela da
+nº261 com P e S e uma seção de robustezes posteriores). Etapa 3: uma entrada por leitura; commits propostos, feitos só
+depois da confirmação.
+
+### Decisão nº291 — Execução da noite do S (02/11/2026) e os commits do S: a ordem no git e a precedência do pré-registro
+
+**Execução** (`logs\noite_S_2026-11-02_1751.log`; o bloco da nº290): de 02/11 17:51:05 a 18:07:19, **0,27 h**
+(estimativa da nº290: ~0,5 h, de 0,3 a 0,8 h). Todos os passos terminaram com código 0. Tempos: exportação do S (15
+sinais, placebo de 200 sementes, 10.000 réplicas), 5,3 min (estimativa ~7 min); o notebook executado no lugar, 0,3
+min; a suíte inteira, 10,5 min (código 0; o resumo do pytest não fica no transcript do PowerShell, que não grava a
+saída de executável nativo); a conferência, o `git diff` e a varredura de 100 MB, < 0,1 min cada.
+
+**Checagens** (refeitas depois da noite, mesma saída): `conferir_exportacao.py --estudo S --notebook` — "exportação
+completa e consistente (as tabelas, as famílias, S1–S4, o placebo, o sha da base atual, results/dados e índice, nenhum
+arquivo acima de 100 MB, notebook executado sem erro)"; `git diff --quiet` em `results/` fora do S e do `indice.js`:
+nenhuma mudança (o congelado de A–P intacto); a lista `estudos` do `indice.js` igual à do HEAD e a entrada `sinal`
+presente; nenhum arquivo acima de 100 MB (`results/S_poder_do_sinal/` 3,9 MB; `results/dados/S_sinal.js` 304 KB;
+`interface.html` 1,3 MB). `config_usado.json`: sha da base `d1d14a6f1a3d`, `deslistagem: sucessao_ultimo_preco`,
+`eventos_societarios: nenhum`, os 15 sinais, 200 sementes, 10.000 réplicas. `diagnostico.json`: nenhuma empresa de
+quintil sem retorno no mês seguinte, em nenhum sinal; saídas na janela: 31 (b), 113 (c), nenhuma (a). A suíte inteira,
+rodada de novo depois da noite (sem mudança de código): **1119 passam e 1 é pulado** (a reprodução da nº230), 12 min (antes, nº290: 1105 e 1).
+
+**Os commits** (Etapa 0, depois da noite; um por arquivo): primeiro o que é anterior ao resultado — `790b14c` (o
+pré-registro), `35f84f0` (`DECISOES.md` com as nº287–nº290, como estava), o código, a interface, os testes, `cases/`,
+`README.md` e `CLAUDE.md` (até `b75ffa4`; 18 commits); o notebook entrou nessa leva **na versão anterior à execução**,
+regerada pelo mesmo gerador que o escreveu (as 28 células com a fonte idêntica à do notebook executado; só o
+`git update-index` do arquivo regerado, sem tocar na árvore). Depois, os resultados da noite: `9241124`
+(`results/S_poder_do_sinal/`, 16 tabelas), `e89f584` (`S_sinal.js`), `c9b09d3` (`indice.js`), `fa9e9d1`
+(`interface.html`) e `666483b` (o notebook executado).
+
+**A precedência do pré-registro**: o commit `790b14c` saiu **depois** da exportação (a recomendação da nº290 era
+commitar antes da noite, e não foi feito). A precedência não está no git: está nas datas do `DECISOES.md` (a nº289, com
+as tabelas de cobertura e de mínimo detectável, foi escrita na sessão 39, antes do bloco da noite entregue na nº290) e
+no checksum dos arquivos do pré-registro, que a exportação regravou iguais (a conferência da noite exige a igualdade):
+- `pre_registro/cobertura.csv` — sha256 `04a384ace102cd4b23b13e2e88404052fe4f132c0b771718ec18127f7abe98f8`;
+- `pre_registro/minimo_detectavel.csv` — sha256 `e8ea3a8dcb357a432063608d28f6a6852d29008c9e6bca49b5789efff31d12fb`;
+- os mesmos dois sha256 em `results/S_poder_do_sinal/cobertura.csv` e `minimo_detectavel.csv` da exportação;
+- a data de gravação no disco: o pré-registro em 02/11 10:59:20, a exportação em 02/11 17:56:25 (registro do sistema
+  de arquivos, não prova; coerente com a ordem).
+
+### Decisão nº292 — Leitura formal das hipóteses do S (S1–S4), a S5 e as leituras descritivas pré-registradas (pelo critério das nº287 e nº288)
+
+Exportação da noite de 02/11/2026 (nº291), `results/S_poder_do_sinal/`: `hipoteses.csv`, `spreads.csv`, `ic.csv`,
+`minimo_detectavel.csv`, `monotonicidade.csv`, `giro.csv`, `subperiodos.csv`, `nao_financeiras.csv`,
+`financeiras.csv`, `correlacao.csv`, `quant_1997.csv`. Nada foi re-simulado para esta leitura, exceto a contagem da
+cobertura de 1997–2000 (sem retorno), descrita abaixo.
+
+**Critério** (nº287, confirmado sem mudança na nº288; copiado literalmente): "**Hipóteses** (janela principal, peso
+igual; "p" = p de Romano-Wolf unicaudal na família do sinal; H1 sempre "> 0"): **S1** — a margem do I (**V_cons,I**, a
+regra de entrada do I, do K e do P): IC de 12 meses > 0 com p < 5% e Q5 − Q1 > 0 com p < 5%. Confirmada se as duas
+valem, parcial se uma, refutada se nenhuma. A margem do V_base,I fica na família, sem hipótese própria. **S2** — o
+mesmo para a nota do QMJ. **S3** — o mesmo para a fração do F-score. **S4** — o mesmo para cada uma das 8 métricas do E,
+na família quant (8 vereditos, com a contagem). **S5** (descritiva, sem critério) — a monotonicidade dos 5 quintis de
+cada sinal: o retorno médio sobe de Q1 a Q5? Reporta-se a contagem dos sinais monotônicos e a correlação de Spearman
+entre o número do quintil e o retorno médio." A saída principal é a (b)/(c) ao último preço (nº288, decisão 4); "IC"
+no critério é a correlação de informação.
+
+**Números e vereditos** (Q5 − Q1 em log-retorno anualizado × 12, nº192; intervalo de 95% do bootstrap studentizado; o
+mínimo detectável do pré-registro, nº289, ao lado de cada efeito; meses: Q5 − Q1 / IC de 12 meses):
+
+| Hipótese | Sinal | IC 12 meses [95%] | p RW | Q5 − Q1 [95%] | p RW | Mínimo pré-registrado (Q5 − Q1; IC 12) | Meses | Veredito |
+|---|---|---|---|---|---|---|---|---|
+| S1 | Margem do I (V_cons,I) | 0,021 [−0,076; 0,120] | 0,320 | +0,50 pp [−9,18; +10,79] | 0,589 | 5,9 pp; 0,045 | 268 / 257 | **Refutada** |
+| S2 | QMJ | 0,097 [0,021; 0,161] | 0,023 | +10,94 pp [+0,22; +20,83] | 0,070 | 6,5 pp; 0,044 | 299 / 288 | **Parcial** |
+| S3 | F-score | 0,089 [0,022; 0,148] | 0,023 | +15,10 pp [+5,76; +26,25] | 0,0077 | 6,8 pp; 0,045 | 299 / 288 | **Confirmada** |
+| S4 | P/L | 0,141 [0,079; 0,209] | 0,0029 | +17,37 pp [+8,00; +27,47] | 0,0033 | 6,3 pp; 0,043 | 299 / 288 | **Confirmada** |
+| S4 | EV/EBITDA | 0,141 [0,079; 0,207] | 0,0049 | +17,16 pp [+7,70; +27,04] | 0,0036 | 6,7 pp; 0,045 | 299 / 288 | **Confirmada** |
+| S4 | P/VPA | 0,041 [−0,038; 0,114] | 0,238 | −1,70 pp [−12,74; +8,30] | 0,642 | 6,1 pp; 0,042 | 299 / 288 | **Refutada** |
+| S4 | Dividend Yield | 0,140 [0,058; 0,220] | 0,012 | +16,13 pp [+5,12; +26,74] | 0,0094 | 6,1 pp; 0,042 | 299 / 288 | **Confirmada** |
+| S4 | EV/Receita | 0,038 [−0,010; 0,089] | 0,196 | +3,66 pp [−3,41; +10,83] | 0,389 | 6,7 pp; 0,045 | 299 / 288 | **Refutada** |
+| S4 | FCF Yield | 0,102 [0,014; 0,172] | 0,025 | +16,64 pp [+7,59; +26,00] | 0,0058 | 6,6 pp; 0,044 | 235 / 224 | **Confirmada** |
+| S4 | PEG | 0,004 [−0,058; 0,078] | 0,443 | +1,89 pp [−6,11; +9,63] | 0,514 | 7,1 pp; 0,055 | 247 / 236 | **Refutada** |
+| S4 | Lucro Residual | 0,122 [0,047; 0,189] | 0,013 | +13,92 pp [+4,01; +24,41] | 0,024 | 6,3 pp; 0,043 | 299 / 288 | **Confirmada** |
+
+**Contagem da S4**: 5 confirmadas (P/L, EV/EBITDA, Dividend Yield, FCF Yield, Lucro Residual), nenhuma parcial, 3
+refutadas (P/VPA, EV/Receita, PEG). O p de Romano-Wolf mais perto do corte é o do Q5 − Q1 do QMJ (0,070; p bruto
+0,024), que faz a S2 parcial; os outros ficam abaixo de 2,5% ou acima de 19%. As margens do H e a do V_base,I, na família fundamentalista sem hipótese própria: Q5 − Q1
+de +0,36 pp (LR), +2,60 (Gordon), +3,19 (DCF) e +3,40 (V_base,I), p RW de 0,43 a 0,59; IC de 12 meses de 0,028 a
+0,043, p RW de 0,29 a 0,32.
+
+**O mínimo detectável medido na série real** (a coluna `minimo_detectavel` de `spreads.csv` e `ic.csv`: (z₀,₉₅ +
+z₀,₈₀) × o erro HAC da própria série; descritivo, não muda o critério): no Q5 − Q1, de 7,4 pp (Gordon) a 12,4 pp
+(Lucro Residual), 11,9 pp na margem do I; no IC de 12 meses, de 0,057 (EV/Receita) a 0,094 (margem do I). **O erro
+padrão das séries reais é de 1,2 a 2,0 vezes o do placebo no Q5 − Q1** (de 1,6 a 2,0 em 12 dos 15 sinais; 1,2–1,3 no
+Gordon, no PEG e no EV/Receita) **e de 1,2 a 2,1 vezes no IC de 12 meses**: o placebo sorteia dentro das empresas cobertas e não carrega a exposição comum que um
+sinal real tem (os sinais se agrupam em dois blocos de spreads correlacionados, abaixo). O pré-registro da nº289
+subestimou o ruído dos spreads reais nessa proporção. Os efeitos confirmados (Q5 − Q1 de 13,9 a 17,4 pp; IC de 12 meses
+de 0,089 a 0,141) ficam acima dos dois mínimos; os refutados (−1,7 a +3,7 pp; 0,004 a 0,043) ficam abaixo dos dois.
+
+**Robustezes pré-registradas, sem critério** (a mesma família e o mesmo bootstrap; leitura descritiva):
+- **Peso por valor de mercado** (o IC não tem peso): Q5 − Q1 da margem do I +3,71 pp (p RW 0,48); QMJ +15,39 pp
+  (0,023); F-score +9,95 pp (0,149); P/L +17,49 (0,012); EV/EBITDA +7,96 (0,28); P/VPA +4,97 (0,42); DY +11,45 (0,061);
+  EV/Receita −1,09 (0,65); FCF +15,05 (0,063); PEG +4,04 (0,42); Lucro Residual +11,81 (0,040). Com o critério aplicado a
+  esta variante (sem efeito sobre os vereditos): o QMJ teria as duas condições e o F-score uma; na S4, P/L e Lucro
+  Residual as duas, EV/EBITDA, DY e FCF uma.
+- **A (c) com perda total**: os 11 testes das hipóteses dão o mesmo padrão (as mesmas condições valem e não valem):
+  margem do I +0,72 pp (p RW 0,59) e IC 0,013 (0,38); QMJ +10,78 pp (0,108) e 0,096 (0,026); F-score +15,35 pp (0,009) e
+  0,090 (0,016); P/L +18,64 (0,002) e 0,144 (0,001); EV/EBITDA +17,66 (0,008) e 0,136 (0,005); DY +17,94 (0,008) e 0,146
+  (0,005); FCF +16,47 (0,004) e 0,100 (0,015); Lucro Residual +15,46 (0,022) e 0,130 (0,006); P/VPA, EV/Receita e PEG sem
+  nenhuma das duas.
+- **Q5 − universo** (peso igual): P/L +8,58 pp (p RW 0,002), EV/EBITDA +8,27 (0,002), DY +8,03 (0,011), F-score +6,36
+  (0,012), FCF +5,64 (0,10), Lucro Residual +4,92 (0,15), QMJ +2,59 (0,30); margem do I +0,59 (0,56); P/VPA −1,16 (0,67).
+- **IC de 1 mês**: P/L 0,061, DY 0,060, Lucro Residual 0,059, EV/EBITDA 0,054, F-score 0,046, QMJ 0,045, FCF 0,044 (p
+  RW ≤ 0,003); margens do H e do I, P/VPA e EV/Receita entre −0,007 e +0,009 (p RW ≥ 0,47); PEG 0,009 (0,46). **IC de 36
+  meses**: DY 0,193, EV/EBITDA 0,188, P/L 0,166, QMJ 0,155, F-score 0,142 e FCF 0,142 (p RW de 0,015 a 0,095), Lucro
+  Residual 0,136 (0,095); Gordon 0,065 (0,10); margem do I 0,030 (0,37); PEG −0,016.
+
+**S5 — monotonicidade** (peso igual, último preço; retorno médio anualizado de cada quintil, 12 × a média mensal):
+**4 dos 15 sinais são monotônicos** — P/L (Q1 7,95% → Q5 22,36%), EV/EBITDA (6,51% → 21,22%), FCF Yield (1,77% →
+16,39%) e Lucro Residual (7,07% → 17,54%), todos com Spearman 1,0. Os outros: DY, EV/Receita e V_base,I 0,9; PEG 0,8;
+Gordon, LR do H e QMJ 0,7; margem do I e P/VPA 0,6; F-score 0,5; DCF 0,1. No QMJ o Q1 rende 7,30% e os outros quatro de
+11,8% a 17,6%; no F-score, Q1 6,56% e Q5 18,90%, com o Q3 em 22,18% — **ressalva da conferência**: os empates do F-score
+esvaziam o Q3 em 27 meses e o Q4 em 25 (2001–2020), e cada quintil tem a média sobre meses diferentes; nos 245 meses com
+os 5 quintis as médias mudam até 4,1 pp (o Q3 cai para 18,4%), e o F-score continua não monotônico. Na margem do I: Q1
+13,88%, Q2 12,93%, Q3 12,24%, Q4 14,09%, Q5 15,47%.
+
+**Leituras descritivas pré-registradas** (sem teste e sem critério; "t" = estimativa ÷ erro HAC):
+- **Subperíodos** (Q5 − Q1; t): a margem do I −4,0 pp (−0,4) em 2001–07, **−15,7 pp (−2,4) em 2008–15**, **+15,6 pp
+  (2,0) em 2016–25**, com o IC de 12 meses 0,032, −0,095 e 0,120; o mesmo desenho no LR do H (+5,6, −18,9, +12,2) e no
+  P/VPA (+1,6, −18,9, +9,9). O QMJ +8,5 / +20,7 / +4,8 pp; o F-score +14,8 / +19,0 / +12,1; o P/L +20,7 / +19,4 / +13,4;
+  o EV/EBITDA +15,5 / +18,7 / +17,1; o DY +14,3 / +23,3 / +11,6; o FCF +12,0 (20 meses) / +20,6 / +14,3; o Lucro
+  Residual +24,1 / +18,7 / +2,9; o PEG +3,4 / −10,9 / +11,8. Os sinais de lucro, caixa, dividendo e qualidade ficam
+  positivos nos três subperíodos; os de patrimônio (margens do I e do LR, P/VPA) trocam de sinal em 2008–15.
+- **Não financeiras sozinhas**: quase iguais ao universo (o QMJ e o F-score já excluem bancos e seguradoras): margem do
+  I +2,3 pp (t 0,5) e IC 12 0,022; QMJ +10,9 (2,4) e 0,097; F-score +15,1 (3,4) e 0,089; P/L +17,8 (3,9) e 0,137; PEG
+  +2,0 e −0,016. **Bancos e seguradoras sozinhos** (só IC, nos meses com ≥ 10): poucos meses — 0 no QMJ, no F-score, no
+  DCF, no EV/EBITDA, no EV/Receita e no FCF; 13 a 24 nas margens do I e no Gordon; 6 a 18 no PEG; 70 a 95 no P/L, P/VPA, DY, LR do H e
+  Lucro Residual (IC 12 de 0,012 a 0,139, t ≤ 1,3; IC 36 de 0,13 a 0,36 em 46 a 60 meses).
+- **Correlação entre os sinais** (Spearman transversal médio; correlação dos spreads mensais): a margem do LR do H e o
+  P/VPA ordenam quase igual (0,98; spreads 0,89); a margem do I com o P/VPA 0,74 (spreads 0,72), com o LR do H 0,76 e
+  com o V_base,I 0,84 (0,90). Os spreads formam **dois blocos** (o Gordon e o PEG ficam fora dos dois): o de patrimônio
+  (LR e DCF do H, margens do I, P/VPA, EV/Receita; spreads entre si de 0,36 a 0,90) e o de lucro, caixa, dividendo e qualidade (P/L, EV/EBITDA, DY, FCF,
+  Lucro Residual, QMJ, F-score; de 0,31 a 0,77); entre os blocos, de −0,63 a +0,23 (o QMJ com a margem do I −0,32; o
+  Lucro Residual com o P/VPA −0,59).
+- **Os 8 quant em 1997–2025**: acrescentam de 0 a 13 meses aos de 2001–2025 (P/L 1, Lucro Residual 1, P/VPA 12, DY 13,
+  os outros 0), e as estimativas mudam no máximo 0,6 pp no Q5 − Q1 e 0,014 no IC de 12 meses (P/L +17,6 pp, t 3,9; DY
+  +16,7, t 3,4; P/VPA −2,2, t −0,5). **Causa** (contada nesta leitura, sem retorno, no contexto de 1997): o universo NEFIN tem em média 11
+  empresas em 1997, 21 em 1998, 26 em 1999 e 24 em 2000, e o mínimo de 25 com o sinal quase não é atingido (P/L em 1 dos
+  48 meses; EV/EBITDA, EV/Receita, FCF e PEG em nenhum; o FCF não existe antes de 2001).
+- **Giro** (anualizado; peso igual): as pontas giram menos que o meio — no P/L, Q1 1,8 e Q5 2,0 vezes ao ano contra
+  2,5–3,2 no meio; no DY, 1,6 e 2,1 contra 2,5–3,4; no Lucro Residual, 1,6 e 1,0 contra 1,9–2,3; o QMJ e o F-score giram
+  de 1,2 a 1,9 em todos os quintis; o PEG e o Gordon giram mais (Q5 3,0 e 2,2; o meio até 4,3).
+
+**Verificação independente**: um subagente que não viu esta leitura recebeu só o critério literal e os caminhos dos
+CSV (proibido abrir o `DECISOES.md`, o notebook e o `sinal.py`; o `hipoteses.csv` só no último passo, para comparar).
+Refez os 11 vereditos a partir de `spreads.csv` e `ic.csv` (os mesmos); recalculou o Q5 − Q1 das séries mensais de
+`quintis_mensal.csv` (diferença máxima 1,7e-16) e o IC de 12 meses de `ic_mensal.csv` (9,0e-17), com o número de meses
+igual; refez a S5 (4 de 15; o Spearman e as médias com diferença ≤ 2,8e-16). **Nenhuma divergência.** Ressalva dele,
+registrada na S5: as médias do F-score sobre meses diferentes por quintil. Limite registrado: os p de Romano-Wolf foram
+usados como estão (refazê-los exige o bootstrap).
+
+**O que o S diz sobre a pergunta do projeto** (os sinais ordenam o universo?): no universo NEFIN de 2001 a 2025, com
+dividendos reinvestidos e sem custo, os sinais de lucro, caixa e dividendo do E (P/L, EV/EBITDA, DY, FCF Yield, Lucro
+Residual) e o F-score ordenam o retorno: Q5 − Q1 de 13,9 a 17,4 pp ao ano e IC de 12 meses de 0,089 a 0,141, com p de
+Romano-Wolf ≤ 2,5%, positivos nos três subperíodos; o QMJ ordena pela correlação (IC 0,097, p 0,023), e o Q5 − Q1 dele
+(10,9 pp) não passa (p 0,070). As duas margens do I (a do V_cons,I é a regra de entrada do I, do K e do P), as três
+margens do H, o P/VPA, o EV/Receita e o PEG não ordenam: Q5 − Q1 de −1,7 a +3,7 pp e IC de 12 meses de 0,004 a 0,043, p RW ≥
+0,19; a margem do I ordena as empresas de forma próxima ao P/VPA (Spearman 0,74) e teve sinal negativo em 2008–15 e
+positivo em 2016–25. **Relação com as carteiras de ~10 ações de A–P**: os sinais que passam no S são os mesmos que,
+nas carteiras, não tiveram excesso significante (as 8 métricas do E contra o A nos 6 cenários brutos, nº259; o QMJ e o
+F-score contra a `CX` e o CDI, nº258). As duas medidas não são a mesma: o Q5 − Q1 é a distância entre as pontas, cada
+uma com ~1/5 das empresas com o sinal, rebalanceadas todo mês; o análogo mais próximo de uma carteira do topo é o Q5 −
+universo (P/L +8,6 pp, EV/EBITDA +8,3, DY +8,0, F-score +6,4, FCF +5,6, Lucro Residual +4,9, QMJ +2,6), enquanto o E
+compra 10 nomes do topo com o aporte, trimestralmente, e nunca vende (a carteira acumulada deixa de ser a ponta do
+sinal), com o excesso sobre o A de +0,6 a +1,6 pp no P/L (nº259) e mínimo detectável de 3–6 pp (nº264). No S, o mínimo
+detectável medido na série real é de 7,4 a 12,4 pp no Q5 − Q1; os efeitos que passaram ficam acima dele, os que não
+passaram, abaixo — inclusive o da margem do I, que o S não separa de zero. Nenhum veredito de A–P muda, e nenhuma regra
+é criada por esta leitura.
+
+### Decisão nº293 — Leitura descritiva do `P_MIG` e do `P_BASE_MIG` ao lado do P e da `P_BASE` (nº280, nº286; sem teste, nenhum veredito muda)
+
+`results/P_proprietario/robustez_mig/` (a exportação da nº286: `eventos_societarios: migrar`, as réguas na mesma
+regra) ao lado de `results/P_proprietario/`; cenário principal, salvo onde dito. O maior peso e o N efetivo do `P_MIG`
+não são gravados pela exportação de robustez (nº283): foram medidos nesta leitura re-simulando só o principal
+(`estudo.rodar_estudo` com o config do P e `eventos_societarios: migrar`, script no scratchpad) com a mesma conta de
+`estudo.leituras_p` (bloco `carteira`: pesos a mercado; N efetivo = 1 ÷ Σ w² no investido; maior peso sobre o
+patrimônio); a mesma re-simulação com `nenhum` reproduz `leituras/carteira_P.csv` e `carteira_P_BASE.csv` com
+diferença 0, e os CAGR re-simulados são os exportados (P 18,33% e `P_MIG` 18,68%; `P_BASE` 15,36% e `P_BASE_MIG` 15,62%).
+
+| Medida (principal) | P | `P_MIG` | `P_BASE` | `P_BASE_MIG` |
+|---|---|---|---|---|
+| CAGR (drawdown máximo) | 18,33% (−43,6%) | 18,68% (−39,5%) | 15,36% (−58,0%) | 15,62% (−52,0%) |
+| Régua `CX_` da mesma regra (CAGR) | 15,50% | 15,43% | 14,99% | 14,72% |
+| Excesso de CAGR sobre a `CX_` | +2,82 pp | +3,25 pp | +0,36 pp | +0,90 pp |
+| Excesso anualizado (log) sobre a `CX_`; p bruto | +2,41 pp; 0,213 | +2,78 pp; 0,179 | +0,32 pp; 0,465 | +0,78 pp; 0,376 |
+| Excesso de CAGR sobre o CDI (11,41%) | +6,92 pp | +7,27 pp | +3,95 pp | +4,21 pp |
+| Excesso anualizado (log) sobre o CDI; p bruto | +6,02 pp; 0,0535 | +6,32 pp; **0,046** | +3,48 pp; 0,219 | +3,71 pp; 0,163 |
+| Maior peso mediano (meses com posição) | 54,7% | 50,2% | 32,0% | 24,4% |
+| Meses com a maior posição > 50% / > 25% (de 262) | 156 / 254 | 133 / 248 | 99 / 180 | 96 / 124 |
+| N efetivo médio (meses com posição) | 3,09 | 3,99 | 6,20 | 7,67 |
+| 2025-12: posições; N efetivo; maior peso | 54; 9,15; 24% | 61; 12,9; 22% | 73; 19,4; 12% | 80; 22,5; 11% |
+
+Por período (N efetivo médio; maior peso mediano): P 1,0 / 80% (2001–07), 1,9 / 58% (2008–15), 4,8 / 42% (2016–25);
+`P_MIG` 1,0 / 80%, 2,3 / 53%, 6,5 / 35%; `P_BASE` 1,3 / 79%, 3,7 / 56%, 10,1 / 22%; `P_BASE_MIG` 1,2 / 81%, 4,4 / 52%,
+12,7 / 18%.
+
+**Nos 30 cenários**: `P_MIG` − `CX_P` > 0 em 30 de 30 (de +3,12 a +3,62 pp de CAGR; o P, de +2,51 a +3,71); `P_BASE_MIG`
+− `CX_P_BASE` > 0 em 30 de 30 (a `P_BASE`, 29 de 30); sobre o CDI, 30 de 30 (`P_MIG`) e 20 de 30 (`P_BASE_MIG`, como a
+`P_BASE`). `P_MIG` − P de −0,30 a +0,40 pp de CAGR (mediana +0,33); `P_BASE_MIG` − `P_BASE` de +0,22 a +0,44; a `CX_P`
+com a migração fica de 0,07 a 0,44 pp abaixo da `CX_P` congelada.
+
+**Trocas executadas** (`trocas.csv`, principal; trajetória do P e da `P_BASE` e a ilustrativa das réguas): **11 no P** —
+VCPA4 → FIBR3 (2009-09), SDIA4 → BRFS3 (2009-10), **ARCZ6 → FIBR3 (2009-12; R$ 216.593 no mês da troca)**, TMAR5 →
+OIBR3 + OIBR4 (2012-05), ELPL4 → ELPL3 e VALE5 → VALE3 (2017-12), VVAR11 → BHIA3 (2018-12), **FIBR3 → SUZB3 + R$ 281.235
+em dinheiro (2019-02; R$ 404.405 no total)**, ENAT3 → BRAV3 (2024-08), BRFS3 → MBRF3 (2025-10), **CPLE6 → CPLE3 + R$
+7.614 (2025-12; R$ 136.130)**; a FIBR3 e a BRFS3 são posições que a própria migração criou. **19 na `P_BASE`** (as 11 do
+P, com outros valores, mais TCOC4 → VIVO4 → VIVT4 → VIVT3, TNLP4, STBP11, SUZB5 e HGTX3 → SOMA3 → AZZA3). Nas
+réguas da ilustrativa: 9 na `CX_P`, 17 na `CX_P_BASE`, 7 em cada `QN_` e 2 no `K_REF`.
+
+**Leitura** (descritiva; a `P_MIG` não tem hipótese e não substitui o P, nº280): com as trocas documentadas, o CAGR do
+P sobe 0,35 pp no principal e o drawdown fica 4,0 pp menor; a ARCZ6, que no P congelado saía ao último preço com 39,9% do
+patrimônio (nº279), passa à FIBR3 e depois à SUZB3 mais dinheiro. A concentração diminui sem mudar de perfil: a maior
+posição ainda passa de 50% do patrimônio em 133 dos 262 meses. O excesso anualizado sobre o CDI do `P_MIG` tem p bruto
+0,046, abaixo de 5% (o do P congelado, 0,0535, deu a HP4 refutada na nº279); a `P_MIG` é robustez posterior sem
+hipótese própria, e **a HP4 continua refutada**.
+
+### Decisão nº294 — Leitura descritiva da sensibilidade do P à data de início (nº281, nº286; sem teste, nenhum veredito muda)
+
+`results/sensibilidade_inicio_p/` (15 janelas, início em janeiro de 2001 a 2015, fim em 2025-12; principal; 100
+simulações nas réguas aleatórias; a 1ª rodada é março do ano de início). Excesso sobre o CDI = diferença de CAGR (como
+em `resumo_cenarios.csv`); sobre a `CX_`, a mediana da diferença simulação a simulação e, entre parênteses, a fração das
+simulações da régua abaixo da estratégia; maior peso = a mediana, nos meses com posição, do peso da maior posição no
+patrimônio.
+
+| Início | CDI | P | P − CDI | P − `CX_P` (fração) | Maior peso P | `P_BASE` | `P_BASE` − CDI | `P_BASE` − `CX_P_BASE` (fração) | Maior peso `P_BASE` |
+|---|---|---|---|---|---|---|---|---|---|
+| 2001 | 11,41% | 18,33% | +6,92 | +2,61 (0,83) | 54,7% | 15,36% | +3,95 | +0,62 (0,63) | 32,0% |
+| 2002 | 11,25% | 18,00% | +6,75 | +2,31 (0,80) | 52,0% | 14,93% | +3,68 | +0,29 (0,55) | 28,9% |
+| 2003 | 10,87% | 17,19% | +6,32 | +1,60 (0,76) | 46,1% | 14,06% | +3,19 | −0,49 (0,42) | 27,1% |
+| 2004 | 10,45% | 14,87% | +4,42 | +0,62 (0,56) | 31,9% | 11,34% | +0,89 | −2,05 (0,15) | 22,1% |
+| 2005 | 10,19% | 13,38% | +3,20 | +0,01 (0,50) | 32,4% | 9,83% | −0,35 | −2,55 (0,11) | 19,9% |
+| 2006 | 9,79% | 13,10% | +3,30 | +0,10 (0,51) | 28,9% | 9,35% | −0,45 | −1,96 (0,21) | 19,2% |
+| 2007 | 9,61% | 13,06% | +3,45 | +0,20 (0,55) | 25,9% | 8,52% | −1,09 | −1,68 (0,27) | 16,4% |
+| 2008 | 9,54% | 13,17% | +3,63 | +0,25 (0,55) | 26,7% | 8,42% | −1,12 | −2,26 (0,23) | 15,1% |
+| 2009 | 9,38% | 16,44% | +7,06 | +2,88 (0,86) | 29,4% | 11,89% | +2,50 | −1,44 (0,18) | 14,4% |
+| 2010 | 9,43% | 12,59% | +3,16 | +2,31 (0,81) | 28,0% | 8,52% | −0,91 | −0,75 (0,31) | 13,8% |
+| 2011 | 9,39% | 13,63% | +4,24 | +3,72 (0,83) | 27,4% | 7,80% | −1,59 | −0,58 (0,36) | 13,6% |
+| 2012 | 9,27% | 12,94% | +3,67 | +4,87 (0,94) | 24,4% | 8,07% | −1,20 | −0,19 (0,46) | 14,1% |
+| 2013 | 9,43% | 11,48% | +2,04 | +3,76 (0,91) | 21,2% | 9,65% | +0,21 | +2,60 (0,96) | 15,0% |
+| 2014 | 9,51% | 12,78% | +3,27 | +3,65 (0,90) | 20,9% | 10,97% | +1,46 | +2,21 (0,90) | 17,3% |
+| 2015 | 9,38% | 15,42% | +6,04 | +3,38 (0,90) | 22,7% | 14,58% | +5,20 | +3,33 (0,98) | 19,9% |
+
+**Entre os inícios**: o P fica acima do CDI em **15 de 15** (de +2,04 pp em 2013 a +7,06 em 2009; mediana +3,67) e
+acima da mediana da `CX_P` em **15 de 15**, mas nos inícios de 2005 a 2008 o excesso mediano é de +0,01 a +0,25 pp e o P
+fica no meio da distribuição da régua (fração de 0,50 a 0,55); de 2009 a 2015, de +2,31 a +4,87 pp (0,81 a 0,94). A
+`P_BASE` fica acima do CDI em 8 de 15 (mediana +0,21 pp) e acima da mediana da `CX_P_BASE` em 5 de 15 (2001, 2002,
+2013–2015). O maior peso mediano do P cai com o início (54,7% em 2001; de 20,9% a 24,4% de 2012 a 2015), e o máximo é
+100% em 10 dos 15 inícios (2001–2008, 2010 e 2012: meses com uma só posição); em 2025-12, de 12,5% a 30,4%. Réguas, para referência (CAGR
+mediano entre os inícios): `CX_P` 12,92%, `QN_P` 12,36%, `K_REF` 10,81%, `A_ref` 9,87%, CDI 9,54%, Ibovespa 8,13% (acima
+do CDI em 3 de 15). A conferência do sinal (nº286) tem 0 diferença em todos os inícios.
+
+**Leitura** (descritiva): o excesso do P sobre o CDI é positivo em todos os inícios; o excesso sobre a régua com a mesma
+agenda é positivo em todos, perto de zero nos inícios de 2005 a 2008, e de +1,60 a +4,87 pp nos de 2001–2003 e
+2009–2015. O resultado do principal (início 2001) está no topo da faixa do CAGR (18,33% contra mediana de
+13,38%) e da concentração. Nenhum veredito muda (nº281).
+
+### Decisão nº295 — Leitura descritiva de A, E e J "nunca vende" com a (c) ao último preço, ao lado dos vereditos vigentes e da classificação (i)–(iv) da nº284 (nº282, parte 3; sem teste, nenhum veredito muda)
+
+`results/<A, E, J>/robustez_c_ultimo_preco/` (`deslistagem: sucessao_ultimo_preco`; principal e os 6 brutos; base
+`d1d14a6f1a3d`). **A base**: o A congelado é da base `d42b6fb45bf6` (não reexportado, nº255), mas o `A_ref` do E
+congelado, na base atual e com perda total, tem o mesmo CAGR do A congelado nos 7 cenários (a troca de base da nº254
+mexe em balanço, que o A não usa); a comparação usa o `A_ref` do E como "A com perda total na base atual". O A da
+robustez e o `A_ref` da robustez do E também coincidem nos 7. As réguas e os vereditos vigentes: A pela nº236, E pela
+nº259, J pela nº258.
+
+**A** (1997–2025, 500 simulações; CAGR com perda total → ao último preço): Q_nenhum 8,74% → 10,50% (+1,76 pp); Q_acao
+14,37% → 15,96% (+1,59); Q_carteira 13,63% → 15,63% (+2,00); M_nenhum 8,82% → 10,53% (+1,71); M_acao 14,46% → 16,02%
+(+1,56); M_carteira 13,65% → 15,64% (+1,99); principal 13,26% → 15,24% (+1,99). Os itens dos critérios, ao último
+preço (vigente entre parênteses):
+- **A1** (perde do CDI nos 6; vigente Parcial, 2 de 6): A − CDI −2,90, +2,56, +2,23, −2,92, +2,57, +2,20 pp (−4,66,
+  +0,97, +0,22, −4,62, +1,01, +0,20) — perde nos mesmos 2 de 6.
+- **A2** (perde do Ibovespa sem reinvestir e bate reinvestindo; vigente Confirmada): −0,04 e −0,43 sem reinvestir;
+  de +4,68 a +5,42 reinvestindo (−1,80 e −2,14; +2,69 a +3,83) — o mesmo padrão; no Q_nenhum, a 0,04 pp.
+- **A3** (M − Q < 1 pp; Confirmada): +0,03, +0,06, +0,02 (+0,08, +0,09, +0,03).
+- **A4** (acao ≥ carteira; Confirmada): +0,33 (Q) e +0,37 (M) (+0,74, +0,81).
+
+**E** (1997–2025; E − A com as duas séries na mesma regra, diferença de CAGR nos 6 brutos; vigente → ao último
+preço): P/L +0,58 a +1,59 → +0,41 a +1,51 pp; EV/EBITDA −0,83 a −0,32 → −0,71 a +0,33 (acima em 2 de 6: Q e M
+carteira); P/VPA +0,79 a +2,04 → +1,19 a +2,60; DY +0,14 a +1,64 → −0,46 a +1,91 (acima em 4 de 6); EV/Receita −1,60 a
+−1,16 → −1,22 a −0,80; FCF Yield −3,31 a +1,74 → −2,53 a +1,27 (abaixo em 5 de 6); PEG +0,05 a +0,59 → −0,66 a +0,13
+(abaixo em 4 de 6); Lucro Residual +0,98 a +1,90 → +0,30 a +1,02. **Nenhum dos 48 é significante** (p RW ≥ 0,40). O
+CAGR de cada métrica sobe de +0,93 a +2,69 pp nos brutos (o do `A_ref`, de +1,56 a +2,00); a diferença E − A muda de
+−0,92 a +0,81 pp. Os critérios lidos nesta variante (sem efeito sobre o vigente): **E1** (DY e P/VPA acima e
+significativos; Refutada) — nenhum significante, o mesmo; **E2** (P/L acima, não significativo; Confirmada) — o mesmo;
+**E3** (EV/EBITDA e EV/Receita acima do A; Refutada, 0 de 12) — 2 de 12; **E4** (FCF e PEG fracos; Parcial) — FCF
+abaixo em 5 de 6 e PEG abaixo em 4 de 6, parcial com o PEG agora "fraco" em parte; **E5** (Lucro Residual; sem
+critério) — acima nos 6, sem significância.
+
+**J** (2001–2025; principal): **Hj4** (vigente Refutada: QMJ "nunca vende" +0,67 pp, p RW 0,407; F-score "nunca
+vende" −0,07 pp, p 0,678) → ao último preço, QMJ +0,54 pp (IC95 [−1,06%; +2,08%], p RW 0,435) e F-score +1,82 pp
+([−3,15%; +9,79%], p 0,464) — nenhum dos dois com p < 5%, o mesmo padrão. CAGR no principal (perda total → último
+preço): F-score "nunca vende" 10,25% → **15,42% (+5,17 pp)**; QMJ "nunca vende" 11,07% → 13,96% (+2,89); os outros
+componentes "nunca vende" de +2,65 a +3,30; o `A_ref` (2001–2025) 10,33% → 13,34% (+3,01); a regra principal, QMJ 10,63%
+→ 13,47% (+2,84, a `CX` dele +3,55) e F-score 11,20% → 14,07% (+2,87, a `CX` +2,43).
+
+**Com a classificação (i)–(iv) da nº284** (peso a custo somado das (c) por variante, no calendário trimestral; entre
+parênteses, (ii) incorporação / (iii) OPA / não classificado, em pontos; e o efeito no CAGR do principal):
+
+| Variante | Peso somado das (c) | (ii) / (iii) / não classificado | Efeito no CAGR (principal) |
+|---|---|---|---|
+| J F-score "nunca vende" | 96,5% | 67,8 / 15,1 / 13,5 | +5,17 pp |
+| J QMJ "nunca vende" | 64,2% | 32,2 / 10,2 / 21,5 | +2,89 pp |
+| J outros componentes "nunca vende" | 54,7% a 73,1% | 23,2–34,7 / 8,4–13,7 / 17,3–28,9 | +2,65 a +3,30 pp |
+| A | 59,5% | 24,1 / 6,0 / 29,1 | +1,99 pp |
+| E EV/EBITDA; EV/Receita | 65,5%; 66,2% | 32,5 / 9,0 / 23,7; 30,1 / 3,2 / 30,2 | +2,64; +2,41 pp |
+| E P/VPA; DY; P/L; PEG | 47,8%; 48,7%; 45,1%; 50,6% | 22,5 / 2,7 / 22,5; 23,4 / 7,5 / 17,3; 17,5 / 7,1 / 20,5; 25,5 / 8,2 / 16,9 | +2,59; +2,17; +2,07; +1,50 pp |
+| E FCF Yield; Lucro Residual | 37,8%; 29,5% | 8,2 / 19,4 / 10,1; 7,9 / 8,6 / 13,0 | +1,58; +1,13 pp |
+
+Entre as 15 variantes, o efeito no CAGR acompanha o peso somado das (c) (Spearman 0,76; com o peso da (ii) só, 0,75);
+as janelas diferem (A e E 1997–2025, J 2001–2025).
+
+**Leitura** (descritiva): tratar a (c) como venda ao último preço sobe o CAGR de todas as séries "nunca vende" — de +1,1
+a +5,2 pp no principal, mais onde a nº284 achou mais peso em (c), quase todo incorporação por troca de ações e OPA. A
+régua (o A) sobe junto, e as comparações dos critérios mudam pouco: A1–A4, E1, E2, E5 e Hj4 com o mesmo padrão; E3 com
+o EV/EBITDA acima do A em 2 de 6 cenários (0 de 6 no vigente); E4 com o PEG abaixo do A em 4 de 6 (0 de 6). Os
+vereditos vigentes ficam como estão (nº282).
+
+### Decisão nº296 — Síntese do projeto atualizada: os vereditos vigentes de A a S e as robustezes posteriores (substitui a tabela da nº261 como referência; a nº261 fica como histórico)
+
+Vereditos vigentes: A–C pela nº236 (não reexportados); D–I pela nº259; J pela nº258; K pela nº260; P pela nº279; S pela
+nº292. "Cenário principal" = `Q_carteira_corretagem_a12000`, N = 10; nº170 nos 6 cenários brutos; o S é teste de sinal
+(quintis de peso igual, sem custo, nº288).
+
+| Estudo | Hipótese | Critério (resumo) | Veredito vigente |
+|---|---|---|---|
+| A | A1 | o aleatório perde do CDI nos 6 cenários | Parcial (2 de 6) |
+| A | A2 | perde do Ibovespa sem reinvestir e bate reinvestindo | Confirmada |
+| A | A3 | a frequência muda o CAGR em menos de 1 pp | Confirmada |
+| A | A4 | `acao` ≥ `carteira` | Confirmada |
+| B | B1 | dispersão grande entre setores | sem critério |
+| B | B2 | Utilidade Pública e Financeiro acima do A | Parcial (11 de 12) |
+| B | B3 | Consumo Cíclico, Bens Industriais e TI abaixo do A | Parcial (12 de 18) |
+| B | B4 | no máximo 2 setores significativos contra o A | Confirmada |
+| B | B5 | setores pequenos com rodadas de menos de N | Confirmada |
+| C | C1 | Dividendos bate Crescimento e o A em `carteira` e `acao` | Confirmada na estimativa pontual, sem significância |
+| C | C2 | em `nenhum` a vantagem cai muito ou inverte | Confirmada |
+| D | D1 | o timing não bate o A de forma significativa | Confirmada |
+| D | D2 | D ligeiramente acima do A, sem significância | Refutada |
+| E | E1 | DY e P/VPA acima do A e significativos | Refutada |
+| E | E2 | P/L acima, não significativo | Confirmada |
+| E | E3 | EV/EBITDA e EV/Receita acima do A | Refutada |
+| E | E4 | FCF Yield e PEG fracos | Parcial |
+| E | E5 | Lucro Residual sem expectativa firme | sem critério |
+| F | F1 | a rotação rende menos que o E na maioria das métricas | Parcial |
+| F | F2 | a exceção possível é o DY | sem critério |
+| custos | H1 | a perda da corretagem cai com o aporte; M > Q; F e G > E | Parcial |
+| custos | H2 | no bruto, o aporte não muda a rentabilidade | Confirmada |
+| custos | H3 | CDI e Ibovespa investíveis abaixo dos índices, na faixa prevista | Parcial |
+| G | G1 | o G gira menos, paga menos, fica mais, posições ≥ N | Parcial |
+| G | G2 bruto | G − F negativo ou nulo na maioria | Refutada (sinal pontual) |
+| G | G2 corretagem | G − F sobe em relação ao bruto, mais nos aportes pequenos | Confirmada |
+| G | G3 | G − rotação sorteada significativo em P/L e PEG, em parte em EV/EBITDA e DY | Parcial |
+| G | G4 | em 1997–2000, G e E quase coincidem | Refutada |
+| H | Hh1 | a mediana do núcleo > a média do E, do F e do G | Refutada |
+| H | Hh2 | cada método do núcleo > `CX` e CDI, p RW < 5% | Parcial (1 de 6) |
+| H | Hh3 | o drawdown de cada método < a mediana do E, do F e do G | Parcial |
+| I | Hi1 | CAGR do I > mediana do núcleo do H | Confirmada |
+| I | Hi1-ord | o mesmo contra o H_ord | Confirmada |
+| I | Hi2 | drawdown e dispersão entre cenários menores que os do H | Parcial |
+| I | Hi2-ord | o mesmo contra o H_ord | Parcial |
+| I | Hi3 | I > `CX` e CDI, p RW < 5% | Refutada |
+| I | Hi4 | a confiança acrescenta sobre a `CX`, p < 5% | Refutada |
+| J | Hj1 | QMJ > `CX` e CDI, p RW < 5% | Refutada |
+| J | Hj2 | F-score > `CX` e CDI, p RW < 5% | Refutada |
+| J | Hj3 | QMJ > mediana dos 4 componentes (pontual) | Confirmada |
+| J | Hj4 | QMJ e F-score nunca vende > `A_ref`, p RW < 5% | Refutada |
+| K | Hk1 | K > `CX_K`, p < 5% | Refutada |
+| K | Hk2 | K > I principal, p < 5% | Refutada |
+| K | Hk3 | K > J principal, p < 5% | Refutada |
+| K | Hk4 | K > CDI, p < 5% | Refutada |
+| P | HP1 | P > `CX_P`, p < 5% | Refutada (+2,41 pp, p 0,213) |
+| P | HP2 | P > `QN_P`, p < 5% | Refutada (+4,15 pp, p 0,121) |
+| P | HP4 | P > CDI, p < 5% | Refutada (+6,02 pp, p 0,0535) |
+| S | S1 | margem do I (V_cons,I): IC 12 > 0 e Q5 − Q1 > 0, p RW < 5% | Refutada (0,021, p 0,320; +0,50 pp, p 0,589) |
+| S | S2 | o mesmo para o QMJ | Parcial (0,097, p 0,023; +10,94 pp, p 0,070) |
+| S | S3 | o mesmo para o F-score | Confirmada (0,089, p 0,023; +15,10 pp, p 0,0077) |
+| S | S4 | o mesmo para cada métrica do E | 5 confirmadas (P/L, EV/EBITDA, DY, FCF Yield, Lucro Residual), 3 refutadas (P/VPA, EV/Receita, PEG) |
+| S | S5 | monotonicidade dos quintis | sem critério (4 de 15 monotônicos) |
+
+**O que os resultados dizem sobre a pergunta do projeto** (valuation fundamentalista bate o aleatório, o CDI e os
+quant?). **Carteiras** (A–P, ~10 ações, com custo e aporte): no cenário principal, de 2001 a 2025, nenhuma estratégia
+fundamentalista (H, I, J, K, P) tem excesso significante, a 5% e unicaudal, ao mesmo tempo sobre a sua régua aleatória
+e sobre o CDI; o único excesso significante sobre a própria régua é o do DCF do H (+6,27 pp, p RW 0,030), com +4,88 pp
+(p 0,272) sobre o CDI (nº261). O P tem CAGR de 18,33% no principal e excessos positivos nos 30 cenários sobre a `CX_P`, a `QN_P` e o CDI, todos com p ≥ 0,0535 (nº279); 87% do ganho vem de 5 empresas (nº279). Os
+excessos medianos observados ficam abaixo do mínimo detectável das carteiras (3–6 pp contra a régua; 7,9–10,0 pp no P).
+**Sinais** (S, o universo inteiro, quintis sem custo): os sinais de lucro, caixa e dividendo do E e o F-score ordenam o
+retorno (Q5 − Q1 de 13,9 a 17,4 pp, IC de 12 meses de 0,089 a 0,141, p RW ≤ 2,5%); o QMJ ordena pela correlação; a
+margem do I — a regra de entrada do I, do K e do P —, as margens do H, o P/VPA, o EV/Receita e o PEG não ordenam (Q5 − Q1
+de −1,7 a +3,7 pp, p RW ≥ 0,19), com o mínimo detectável na série real de 7,4 a 12,4 pp (nº292).
+
+**Robustezes posteriores** (todas descritivas e posteriores aos resultados; **nenhum veredito acima muda**):
+
+| Robustez | Entrada | O que mostrou |
+|---|---|---|
+| Grade de N (10, 15, 20) em A–K | nº273 | nenhum padrão "N maior melhor ou pior" para todos; nos de tese com teto 1/N, N maior aumenta o caixa (I de 54% para 67%; K de 69% para 80%); nos quant, o drawdown e o excesso caem com N = 20 |
+| Diagnóstico do projeto (de onde vem o retorno; sobreajuste; poder) | nº263, nº264 | 60 variantes com correlação média 0,66 (21 tentativas efetivas); Sharpe deflacionado ≤ 0,77; PBO 0,6–0,8; mínimo detectável de 3–6 pp contra a régua, acima dos excessos medianos observados |
+| Concentração do P | nº278 | o reequilíbrio só pelos aportes não reequilibrou; maior posição > 50% do patrimônio em 156 de 262 meses; N efetivo 9,15 em 2025-12 |
+| `P_MIG` (trocas documentadas, nº280) | nº293 | CAGR +0,35 pp (18,68%), drawdown −39,5%; > `CX_P` em 30 de 30; sobre o CDI +6,32 pp com p bruto 0,046 (sem hipótese; HP4 segue refutada); maior posição > 50% em 133 de 262 meses |
+| Data de início do P (2001–2015) | nº294 | P > CDI em 15 de 15 (+2,04 a +7,06 pp); P > mediana da `CX_P` em 15 de 15, perto de zero nos inícios de 2005–2008; `P_BASE` > CDI em 8 de 15 |
+| (c) ao último preço em A, E e J "nunca vende" | nº284, nº295 | CAGR +1,1 a +5,2 pp no principal, na ordem do peso das (c) (Spearman 0,76); a régua sobe junto; A1–A4, E1, E2, E5 e Hj4 com o mesmo padrão; E3 e E4 com itens diferentes (EV/EBITDA acima do A em 2 de 6; PEG abaixo em 4 de 6) |
+| S: peso por valor de mercado e perda total | nº292 | perda total: o mesmo padrão nas 11 hipóteses; peso por valor: QMJ com as duas condições, F-score com uma, EV/EBITDA, DY e FCF com uma |
+| S: subperíodos | nº292 | os sinais de lucro, caixa, dividendo e qualidade positivos nos três; os de patrimônio (margens do I e do LR, P/VPA) negativos em 2008–15 e positivos em 2016–25 |
+
+**Como a síntese foi feita**: só leitura das entradas e de `results/`; nada re-simulado além do registrado nas nº292 e
+nº293; nenhuma regra, parâmetro ou especificação muda. O `README.md`, o `CLAUDE.md` e os `METODO.md` não mudam (nenhum
+fato de panorama, regra ou método mudou).
