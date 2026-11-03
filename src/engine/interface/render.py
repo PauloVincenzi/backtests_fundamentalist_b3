@@ -15,7 +15,7 @@ PASTA = Path(__file__).resolve().parent
 REPO_ROOT = PASTA.parents[2]
 DESTINO = REPO_ROOT / "interface.html"
 VERSAO_ECHARTS = "6.1.0"  # npm `echarts@6.1.0`, dist/echarts.min.js (integridade sha512 conferida no download, nº171)
-ORDEM_JS = ["nucleo.js", "graficos.js", "componentes.js", "estudo.js", "comparador.js", "app.js"]
+ORDEM_JS = ["nucleo.js", "graficos.js", "componentes.js", "estudo.js", "comparador.js", "sinal.js", "app.js"]
 
 
 def _ler(caminho: Path) -> str:
