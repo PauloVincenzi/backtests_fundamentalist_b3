@@ -22,6 +22,12 @@
   --negativo: #c0362c;
   --cor-comprado: #16a34a;
   --cor-comprado-wash: rgba(22, 163, 74, 0.16);
+  /* quintis do S (nº288): rampa sequencial, Q1 claro → Q5 escuro */
+  --quintil-1: #9ec5f0;
+  --quintil-2: #6aa6e6;
+  --quintil-3: #3a86d6;
+  --quintil-4: #1f62ad;
+  --quintil-5: #0f3e78;
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -12px rgba(15, 23, 42, 0.18);
   --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Consolas, Menlo, monospace;
@@ -46,6 +52,11 @@
     --negativo: #f87171;
     --cor-comprado: #22c55e;
     --cor-comprado-wash: rgba(34, 197, 94, 0.2);
+    --quintil-1: #3c5d8a;
+    --quintil-2: #4a77b3;
+    --quintil-3: #5b95dc;
+    --quintil-4: #8dbbef;
+    --quintil-5: #c9e0fb;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
     color-scheme: dark;
   }
@@ -68,6 +79,11 @@
   --negativo: #f87171;
   --cor-comprado: #22c55e;
   --cor-comprado-wash: rgba(34, 197, 94, 0.2);
+  --quintil-1: #3c5d8a;
+  --quintil-2: #4a77b3;
+  --quintil-3: #5b95dc;
+  --quintil-4: #8dbbef;
+  --quintil-5: #c9e0fb;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px -12px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
