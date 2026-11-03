@@ -50,6 +50,7 @@ carteira (o F) têm uma régua a mais: a mesma rotação, com o ranking sorteado
 | 3 | J | Qualidade absoluta, sem olhar preço: o F-score de Piotroski (aprovada com F ≥ 8) e o QMJ de Asness, Frazzini & Pedersen traduzido em sinais binários contra limites econômicos (aprovado com a média acima de metade), nos 4 componentes isolados e no completo; sorteia até N empresas entre as aprovadas, com caixa quando nenhuma passa, e vende ao perder a aprovação (variante: nunca vende, como o A); réguas: o aleatório com a mesma agenda entre as avaliáveis, o A, o núcleo do H e o I na mesma janela | fundamentalista sistemático |
 | 4 | K | Valor justo combinado do I (com confiança, venda no valor base) só entre as empresas aprovadas no QMJ do J, sem bancos e seguradoras; perder a aprovação vira tese quebrada, após 12 meses; réguas: o aleatório com a mesma agenda no mesmo grupo, o I e o J principais na mesma janela | fundamentalista sistemático |
 | 5 | P | Proprietário permanente (a tese do usuário, decidida depois dos resultados de A–K): a entrada do K (aprovadas no QMJ, preço abaixo do valor conservador do I; variante: até o valor base), **nunca vende por regra**, e o caixa de cada rodada vai às candidatas pela alocação 1/n (primeiro as que estão abaixo de patrimônio ÷ n, depois o resto entre todas), sem N e sem peso máximo; a deslistagem sai ao último preço; réguas: o aleatório no mesmo grupo e a qualidade sem preço, as duas com a mesma agenda, o K e o A na mesma janela | proprietário: fundamentalista na entrada, sem venda |
+| 6 | S | Poder do sinal (o último estudo): os 15 sinais já congelados — as 8 métricas do E, as margens do núcleo do H, as do I sobre o valor conservador e o base, a nota do QMJ e a fração do F-score do J — no universo inteiro, como a literatura mede: todo mês, 5 quintis de peso igual pelo sinal (robustez: peso por valor de mercado), Q5 − Q1 e a correlação de postos com o retorno dos 1, 12 e 36 meses seguintes; sem custo, sem aporte e sem os 12 cenários; inferência da nº192 com Romano-Wolf por família e o mínimo detectável por placebo, registrado antes do resultado | teste de sinal, não estratégia |
 
 A–D são réguas e condicionamentos; E, F e G são estudos quant de fator valor —
 a base de comparação, não o caminho final do projeto. Árvore de decisão e
@@ -175,8 +176,8 @@ mudança futura é registrada em `DECISOES.md`, não só no código.
 ```
 backtests_fundamentalist_b3/
 ├── interface.html                      # interface interativa única (abre com duplo clique, offline): os 8 estudos,
-│                                        # os cenários (frequência, dividendo, custo, aporte) como controles e o comparador;
-│                                        # lê results/dados/*.js
+│                                        # os cenários (frequência, dividendo, custo, aporte) como controles, o comparador
+│                                        # e a aba "Poder do sinal" (o S); lê results/dados/*.js
 ├── cases/                              # fonte de cada estudo (o notebook é a fonte, nunca gerado por script)
 │   ├── A_aleatorio_universo/           # Estudo A — régua: seleção aleatória, universo inteiro
 │   │   ├── A_backtests.ipynb           # monta o config, roda o runner (ou lê o resultado gravado) e o lê
@@ -193,8 +194,9 @@ backtests_fundamentalist_b3/
 │   ├── I_valor_justo_combinado/        # Estudo I — fundamentalista sistemático: valor justo combinado (mediana dos métodos)
 │   ├── J_qualidade/                    # Estudo J — fundamentalista sistemático: qualidade absoluta (F-score e QMJ), sem preço
 │   ├── K_qualidade_valor/              # Estudo K — fundamentalista sistemático: valor justo do I entre as aprovadas no QMJ
-│   └── P_proprietario/                 # Estudo P — proprietário permanente: a entrada do K, nunca vende, alocação 1/n
-│                                        # (B–P com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
+│   ├── P_proprietario/                 # Estudo P — proprietário permanente: a entrada do K, nunca vende, alocação 1/n
+│   └── S_poder_do_sinal/               # Estudo S — poder do sinal: os sinais congelados em quintis e IC no universo inteiro
+│                                        # (B–S com a mesma estrutura do A: <L>_backtests.ipynb, config.yaml, METODO.md)
 │
 ├── results/                            # saída gerada (read-only, regerável a partir de cases/ + src/)
 │   ├── <estudo>/                       # tabelas do estudo, graficos/ e uma pasta por cenário (ver abaixo); as robustezes
@@ -205,7 +207,8 @@ backtests_fundamentalist_b3/
 │   ├── leitura_grade_n/                # N = 10, 15 e 20 de A–K, leitura descritiva
 │   ├── sensibilidade_inicio_p/         # o P com início em cada ano de 2001 a 2015, descritivo
 │   ├── vies_perda_total/               # a deslistagem de verdade (c) em A, E e J "nunca vende", sem retorno
-│   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js e indice.js (schema 3)
+│   └── dados/                          # dado da interface: <L>_<cenário>.js, <L>_estudo.js, S_sinal.js (a aba do S)
+│                                        #   e indice.js (schema 3)
 │
 ├── src/
 │   ├── engine/                         # motor compartilhado, importável — nunca duplicado por estudo
@@ -221,6 +224,8 @@ backtests_fundamentalist_b3/
 │   │   ├── qualidade.py                # qualidade por empresa (J): sinais do F-score e do QMJ traduzido, aprovação, início
 │   │   ├── tese.py                     # regras do motor de tese (H): compra pela margem, venda pela tese; a régua com a
 │   │   │                                #   mesma regra de caixa; o sorteio entre as aprovadas e a régua por simulação (J)
+│   │   ├── sinal.py                    # o S: forma de ordenação, quintis, retorno da posição com o fim de série, IC,
+│   │   │                                #   inferência com meses faltando, placebo do mínimo detectável, tabelas
 │   │   ├── custos.py                   # corretagem histórica de pessoa física por período; custo do CDI e do Ibovespa investíveis
 │   │   ├── deslistagem.py              # classifica cada fim de série: mesmo papel renomeado, outra classe, deslistagem
 │   │   ├── valuation.py                # as 8 métricas de valuation (na forma de rendimento) sobre a base final, pisos/tetos
@@ -333,6 +338,9 @@ backtests_fundamentalist_b3/
   permanência) e `diagnostico_vendas.csv`; `variantes.json`.
 - `graficos/*.png` — rentabilidade e vitórias por cenário, e cada variante
   nos cenários.
+
+O S não tem cenários: `results/S_poder_do_sinal/` traz as tabelas do teste de sinal (cobertura, mínimo detectável,
+quintis e IC mensais, as famílias, as hipóteses, monotonicidade, giro e as leituras descritivas) e o `config_usado.json`.
 
 O notebook do estudo (`cases/`) grava essa pasta; o
 `src/scripts/exportar_estudo.py` chama as mesmas funções do motor e grava
