@@ -17,6 +17,7 @@
       <nav class="abas-vista" role="tablist" aria-label="Vista">
         <button class="aba-vista ativa" role="tab" data-vista="estudo">Estudo</button>
         <button class="aba-vista" role="tab" data-vista="comparador">Comparador</button>
+        <button class="aba-vista" role="tab" data-vista="sinal">Poder do sinal</button>
       </nav>
       <button class="botao" id="botao-tema" type="button" title="Alternar tema claro/escuro">◐ tema</button>
     </div>
@@ -186,6 +187,42 @@
       <p class="descricao">Calculado aqui sobre a janela comum (as tabelas dos estudos usam a janela própria de cada um).</p>
       <div class="tabela-wrap" id="tabela-comparador"></div>
     </section>
+  </main>
+
+  <main id="vista-sinal" hidden>
+    <section class="controles">
+      <div class="campo"><label class="rotulo-campo" for="sel-sinal">Sinal</label><select id="sel-sinal"></select></div>
+      <div class="campo"><span class="rotulo-campo">Escala</span><div class="segmentado" id="seg-sinal-escala"></div></div>
+    </section>
+    <section class="painel">
+      <h2 id="sinal-titulo">Estudo S — poder do sinal</h2>
+      <p class="descricao" id="sinal-descricao"></p>
+      <div class="chips" id="sinal-fatos"></div>
+    </section>
+    <div id="bloco-sinal">
+      <section class="painel">
+        <h2>Os 5 quintis acumulados <span class="sutil" id="sinal-rotulo"></span></h2>
+        <p class="descricao">Todo mês, as empresas do universo com o sinal calculável (pelo menos <span id="sinal-minimo">25</span>) em 5 quintis de peso igual pelo sinal; Q5 = maior sinal. Índice acumulado do retorno do mês seguinte, com dividendos reinvestidos, sem custo, e a deslistagem ao último preço. Tracejado: o universo do sinal (todas as empresas com o sinal, peso igual). Nos meses sem o mínimo de empresas, as linhas ficam planas.</p>
+        <div class="grafico alto" id="g-sinal-quintis"></div>
+      </section>
+      <div class="duas-colunas">
+        <section class="painel">
+          <h2>Retorno médio por quintil</h2>
+          <p class="descricao">Média mensal do retorno de cada quintil × 12 (aritmética), na janela inteira. Um sinal que ordena o retorno sobe de Q1 a Q5 (S5, descritiva).</p>
+          <div class="grafico" id="g-sinal-medias"></div>
+        </section>
+        <section class="painel">
+          <h2>Correlação de informação no tempo</h2>
+          <p class="descricao">Em cada mês de formação, a correlação de postos (Spearman) entre o sinal e o retorno dos 1, 12 e 36 meses seguintes, nas empresas do mês. Acima de zero, o sinal ordenou o retorno naquele mês.</p>
+          <div class="grafico" id="g-sinal-ic"></div>
+        </section>
+      </div>
+      <section class="painel">
+        <h2>Os 15 sinais nas duas famílias</h2>
+        <p class="descricao">Q5 − Q1: média anualizada da diferença de log-retorno mensal (pesos iguais, saídas ao último preço). IC 12m: média do Spearman com o retorno de 12 meses. p RW: bootstrap estacionário studentizado pelo erro de Newey-West (defasagem e bloco médio de máx(12, h) meses), com a hipótese nula imposta e o ajuste de Romano-Wolf na família (fundamentalista: 7 sinais; quant: 8), unicaudal. Mín. detectável: o placebo (o sinal trocado por um sorteio entre as mesmas empresas; 80% de poder a 5%), calculado antes do resultado. Hipóteses S1–S4: confirmada se o IC de 12 meses e o Q5 − Q1 são positivos com p RW &lt; 5%, parcial se um, refutada se nenhum (nº287).</p>
+        <div class="tabela-wrap" id="tabela-sinal"></div>
+      </section>
+    </div>
   </main>
 
   <footer class="app">gerado por <code>src/engine/interface/render.py</code> · dado em <code>results/dados/</code> (schema 3) · ECharts __VERSAO_ECHARTS__ (Apache-2.0) embutido · ver DECISOES.md, nº171</footer>
