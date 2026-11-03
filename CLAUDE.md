@@ -102,7 +102,7 @@ nunca ajustados pelo retorno; no máximo 1 variante de sensibilidade,
 reportada. Antes de implementar qualquer coisa da fase fundamentalista, ler
 `DECISOES.md` nº195–nº210, nº224 (os parâmetros do H, congelados) e
 nº230–nº234 (o I, congelado), nº242–nº244 e nº247 (o J, congelado), nº249 (o K, congelado), nº267–nº272 (o P,
-congelado), `references/VALOR_JUSTO_METODOS.md` e
+congelado), nº287–nº288 (o S, congelado), `references/VALOR_JUSTO_METODOS.md` e
 `references/LITERATURA_ESTUDOS.md`.
 
 **Exceção registrada à venda pela tese (nº268, nº272): o estudo P
@@ -166,7 +166,12 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
   `config_usado.json` (as dimensões e o sha da base final). **Cenário
   principal**: `config.CENARIO_PRINCIPAL` (`Q_carteira_corretagem_a12000`,
   N = 10); o resto é robustez, e tudo é reportado. Com corretagem, CDI e
-  Ibovespa são as réguas investíveis (nº219).
+  Ibovespa são as réguas investíveis (nº219). **Exceção registrada (nº288): o
+  estudo S** (poder do sinal) é teste de sinal, não carteira — quintis de peso
+  igual rebalanceados todo mês, sem custo, sem aporte, sem N e sem os 12
+  cenários; o motor é `src/engine/sinal.py`, e ele exporta pelo mesmo
+  `exportar_estudo.py --estudo S` para `results/S_poder_do_sinal/` e a aba
+  própria da interface.
 - **Robustez posterior não regrava o congelado**: um estudo rodado com uma
   opção trocada depois dos resultados (`exportar_estudo.py --deslistagem` ou
   `--eventos-societarios`) grava só em `results/<estudo>/<subpasta>/`, sem
