@@ -23055,3 +23055,184 @@ de −1,7 a +3,7 pp, p RW ≥ 0,19), com o mínimo detectável na série real de
 **Como a síntese foi feita**: só leitura das entradas e de `results/`; nada re-simulado além do registrado nas nº292 e
 nº293; nenhuma regra, parâmetro ou especificação muda. O `README.md`, o `CLAUDE.md` e os `METODO.md` não mudam (nenhum
 fato de panorama, regra ou método mudou).
+
+## Sessão 41 (02–09/11/2026) — auditoria final: 8 auditores independentes, as decisões do usuário sobre cada achado e as correções antes da reexportação
+
+**Prompt do usuário (resumo)**: antes de encerrar a fase de backtest, uma auditoria completa e um painel consolidado,
+"sem economia de orçamento". Regra: nenhum veredito muda por causa da auditoria, a menos que ela ache um bug; nesse
+caso a correção é registrada e testada, o estudo afetado é reexportado e a leitura é refeita pelo mesmo critério, com
+o antes e o depois. Parte A: 8 auditores em paralelo, nenhum tendo visto o código ser escrito — A1 dado e
+point-in-time (com perturbação em 5 datas); A2 contabilidade reimplementada do zero, sem importar `src/engine`; A3
+valuation e qualidade em 6 empresas reais; A4 inferência contra referências; A5 interface no Chrome headless; A6
+documentação e coerência; A7 reprodutibilidade; A8 metodologia cética. Cada achado com arquivo, linha, gravidade,
+cenário de falha, correção e o teste que falharia sem ela; o consolidado mostrado ao usuário antes de qualquer
+correção. Parte B: a aba "Painel" na interface única (B1–B8). Parte C: a síntese final e o README no panorama.
+Depois de ver o consolidado, o usuário respondeu achado a achado (nº298) e pediu, nesta ordem: registrar as decisões
+antes de mexer no código; corrigir com teste; regerar a base final; rodar a suíte, o A2 e o A7 na base nova;
+commitar antes de reexportar; entregar dois blocos de PowerShell para duas noites (A–K; depois P, as robustezes, o S,
+o diagnóstico e os notebooks) e parar. As releituras, o painel e a síntese final ficam para depois das noites.
+
+### Decisão nº297 — Auditoria final: cobertura e achados dos 8 auditores (antes de qualquer correção)
+
+Relatórios completos e scripts no scratchpad da sessão (`auditoria\A1` a `A8`, `CONSOLIDADO.md`); nada no repositório
+foi alterado pelos auditores, salvo o cache `data/cache/resultados/*.pkl`, que o motor regrava ao executar um notebook.
+
+**O que passou**:
+- **A1 (dado)**: a data de decisão é o último pregão nas 42.960 linhas; o balanço de cada linha é o último divulgado
+  antes da decisão em 100% (força bruta); Focus, IPCA, NTN-B e beta só com o publicado; o universo do NEFIN refeito com
+  o ano t−1 bate (121/125, 99/99, 124/125, 179/182) e inclui as 152 saídas; a nº254 não mudou linha antiga nem duplicou
+  trimestre. A perturbação em 5 datas (o posterior deixa de existir, existe com lixo, ou muda de nível) deixa idênticos
+  até o corte o universo, as 8 métricas, o H nos 3 cenários, o I, o QMJ e o F-score, as candidatas e 16 trajetórias,
+  com 1 exceção (A1-03).
+- **A2 (contabilidade)**: A e E reimplementados do zero batem com o exportado a ≤ 7e-15 relativo em
+  `Q_carteira_corretagem_a12000`, `Q_carteira` e `M_acao_corretagem_a12000` (ilustrativa, quota e valor; a mediana
+  das 500 simulações do A a ≤ 6e-15).
+- **A3 (valuation)**: 1.044 números de 6 empresas × 2 meses refeitos do dado bruto; 1.025 batem a menos de 0,1% (as
+  19 diferenças são o A3-01); os demonstrativos de WEG, Vale e Itaú batem com a CVM e o RI.
+- **A4 (inferência)**: HAC, bootstrap estacionário, Romano-Wolf, Holm, aleatorização, PBO e Sharpe deflacionado batem
+  com statsmodels, arch e os artigos; tamanho do teste de 5,2–6,8% e cobertura do IC95 de 92–94%; o P contra o CDI e
+  o S reproduzidos a 1e-16.
+- **A5 (interface)**: nenhum erro de JavaScript em ~6.000 estados; ~63 milhões de conferências do desenhado contra o
+  payload e 9,8 milhões do payload contra `results/`, sem divergência; abre offline.
+- **A6 (documentação)**: o `DECISOES.md` é append-only de fato (36 commits, nenhuma linha removida); a tabela da nº296
+  bate com as 6 leituras de origem.
+- **A7 (reprodutibilidade)**: E, I e P reexportados do zero são iguais a `results/` bit a bit; os 12 notebooks
+  re-simularam e reproduziram os 30 cenários; 293 de 293 números exibidos batem; 2 processos dão o mesmo que 6.
+- **A8 (metodologia)**: nenhuma informação futura na decisão; nenhum posterior virou veredito.
+
+**Achados** (nenhum crítico; nenhum auditor achou mudança de veredito; os bugs mudam números publicados em até ~0,4 pp
+de CAGR):
+
+| # | Gravidade | Achado (ids) | Efeito medido |
+|---|---|---|---|
+| 1 | alto, bug | provento convertido pela razão EX/BRUTO do fim do mês mesmo quando um desdobramento ou bonificação do mesmo mês vem depois dele (A1-05, A3-01): `portfolio.py:517`, `valuation.py:161-163`, `valor_justo.py:362` | 128–179 casos, crédito ×1,01 a ×5; CSMG3 2020-11 com DY de 47,9% em vez de 18,8%; E·DY muda 20 rodadas; I e K deixam de comprar HBOR3 em 2014-12 (+0,16 e +0,11 pp) |
+| 2 | alto, bug do pipeline | a quantidade vigente aplica o evento estrutural na data-com, não na data-ex (A1-01): `_consolidar_dados.ipynb`, `bloco_quantidade` | 147 ticker-mês (61 tickers) com valor de mercado errado de 0,001× a 250×; 2–7 rodadas de E, F e H (±0,09 pp) |
+| 3 | alto, bug | o resgate em dinheiro que a base registra no fim da série é descartado e a posição vira perda total (A2-05): `portfolio.py:348-364`, `:517`, `:793-794` | 7 resgates de fechamento de capital (APER3, ELMD3, PORT3, PRVI3, SRNA3, STBP3, BRPR3) e proventos com data-ex até 3 meses depois do último preço; E·P/VPA +0,142 pp |
+| 4 | alto, viés de premissa | a perda total da (c) em A–K tira 1,1–5,2 pp/ano dos níveis publicados; o P e o S usam a regra oposta (A8-01) | `A_ref` 2001–2025 10,33% → 13,34% com a (c) ao último preço; os níveis de A–K e do P não são comparáveis; nenhum veredito muda |
+| 5 | alto, estatístico | no S, o teste do IC de 12 meses rejeita demais sob H0 (A4-01): FWER de 6,5–7,1% a 5% num painel nulo com a forma do S | p calibrado de S2, S3 e S4-FCF entre 0,023 e 0,046 (ainda abaixo de 5%) |
+| 6 | alto, exibição | números truncados na interface (A5-13): `estudo.js:771`, `:546`, `:614`, `:667` | N efetivo 1,8721 aparece "1" |
+| 7 | médio, bug | data-ex = data-com + 1 dia de semana, sem o calendário da B3 (A1-02, A2-04, A3-04): `portfolio.py:202-204` | 878–1.131 proventos de fim de ano creditados em dezembro em vez de janeiro; I −0,394 pp (13 rodadas) |
+| 8 | médio | o caixa das estratégias rende o CDI cheio; a régua "CDI investível" paga custódia (A8-02) | 0,41 pp/ano a favor de quem fica em caixa (K, I, Gordon) |
+| 9 | médio | imposto assimétrico: CDI, Ibovespa e os "nunca vende" sem IR; rotativo e tese com IR (A8-03) | arrasto de 0,2–1,9 pp/ano só nos rotativos e de tese |
+| 10 | médio | a tabela do `P_MIG` foi montada a partir das saídas do próprio P (A8-04) | cobre 50% do valor das saídas forçadas do P e 7% das da `CX_P` |
+| 11 | médio | nº296: "P … todos com p ≥ 0,0535" (A6-01, A8-05) | contra o CDI, 7 dos 30 cenários têm p < 5% (mínimo 0,0429), como a nº279 registra |
+| 12 | médio | no S, "a margem do I não ordena" diz mais que o dado (A8-06) | IC12 [−0,076; 0,120] contém o 0,089 do F-score; o contraste nunca foi testado |
+| 13 | médio | A1 e A2 apoiadas só nos cenários `nenhum`, injustos por construção (A8-08) | nos 4 comparáveis o A fica +0,2 a +1,0 pp acima do CDI, sem significância |
+| 14 | médio | o diagnóstico (nº262–nº264) mistura datas de início (A8-10) | E/F/G nascidos em 1997 contra H–K nascidos em 2001: +0,75 a +1,02 pp a favor dos quant |
+| 15 | médio | no S, o IC de 36 meses rejeita 7,4–7,9% a 5% (A4-02) | os p RW do IC36 são lidos como evidência |
+| 16 | médio, bug latente | `np.nan_to_num(d, nan=0.0)` antes do teste (A4-03): `estudo.py:1329`, `:1777` | um mês NaN viraria excesso 0; hoje não dispara |
+| 17 | médio | as "60 estratégias" do PBO/DSR têm 4 séries idênticas (A4-04) | PBO 0,8106 → 0,8317 e DSR +0,03 sem as cópias |
+| 18 | médio | a razão EX/BRUTO inclui cisão e subscrição (A3-02), convenção não escrita | ITUB4 2023-06: Gordon base −13,7% |
+| 19 | médio | a regra "pagadora = 3 de 5 blocos" do Gordon nunca decide (A3-03): o conservador exige os 5 | 7.834 empresa-mês com 3–4 blocos, Gordon em 0 |
+| 20 | médio | interface: corrida no carregamento (A5-12); dica da `CX` do P com a régua do H (A5-04); "p ajust." descrito como "entre as variantes do cenário" (A5-09) | textos e séries de outro estado |
+| 21 | médio | executar um notebook regrava `results/` (A7-01); `data/eventos_societarios.csv` fora da chave do cache (A7-03); notebooks A, B, C com saídas velhas e G, H sem saída (A7-08) | `results/` e interface de versões diferentes do motor, em silêncio |
+| 22 | médio | documentação: README parado no J, "8 estudos", decisões de design de A–F, "F ≥ 8" (A6-07, A6-08, A6-09, A6-16); METODO de A–F "bruto nos 4 aportes" (A6-12, A2-06); METODO de B–G com um teste contra o Ibovespa que não roda (A6-15) | — |
+
+Baixos (40): A1-03, A1-04, A1-06; A2-01, A2-02, A2-03; A3-05, A3-06; A4-05, A4-06; A5-01, A5-02, A5-03, A5-05,
+A5-06, A5-07, A5-08, A5-10, A5-11, A5-14; A6-02, A6-03, A6-04, A6-05, A6-06, A6-10, A6-11, A6-13, A6-14, A6-17,
+A6-18; A7-02, A7-04, A7-05, A7-06, A7-07; A8-07, A8-09, A8-11 — descritos e com destino na nº298.
+
+**Parte B**: o painel foi construído num worktree isolado (sem tocar na árvore principal), com os testes de coerência
+e a sonda no Chrome; como as correções mudam os números, ele entra no repositório depois da reexportação, gerado do
+dado corrigido, com a sua própria entrada.
+
+### Decisão nº298 — As decisões do usuário sobre cada achado da nº297 (Etapa 0, registradas antes de mexer no código)
+
+**Regras do usuário para esta leva**:
+- R1: bug se corrige com teste, mesmo que o resultado mude; premissa congelada não se troca depois do resultado — ela é
+  reportada ao lado, como robustez posterior; nenhuma correção é escolhida pela direção do efeito.
+- R2: todo veredito é relido pelo mesmo critério registrado, com a tabela antes × depois e a causa de cada mudança
+  (qual correção).
+- R3: o `DECISOES.md` continua append-only: frase errada se corrige com entrada nova que cita a antiga.
+
+**Achados altos e médios**:
+1. **Achado 1 (provento antes de evento no mesmo mês)**: corrigir. Cada provento passa a ser convertido pela razão
+   EX/BRUTO do dia da sua data-com — a do fim do mês vezes o fator dos eventos do mesmo mês com data-ex depois da
+   data-com dele —, no crédito da simulação, no DY e nos blocos do Gordon e do Bazin.
+2. **Achado 2 (quantidade vigente)**: corrigir. **O usuário autorizou alterar o `src/scripts/_consolidar_dados.ipynb`
+   (notebook do pipeline, CLAUDE.md) e regerar a base final**: o evento estrutural entra na quantidade vigente pela
+   data-ex (o 1º pregão depois da data-com), dos dois lados (a data de decisão e a data de referência da quantidade).
+   A base final ganha um sha novo; todos os estudos são reexportados nela.
+3. **Achado 3 (resgate no fim da série)**: corrigir. No regime de perda total, as unidades que saem recebem em caixa o
+   valor que a base registra — a amortização de fator 1 plausível (até ~1,05 do preço) e o provento com data-ex até 3
+   meses depois do último preço —, convertido à base da série; no regime do último preço, o mesmo valor entra sem
+   duplicar o que o último preço já paga.
+4. **Achado 4 (perda total da (c))**: os principais de A–K mantêm a regra congelada (perda total na (c), agora com o
+   resgate creditado pelo achado 3). A versão com a (c) ao último preço é exportada como **robustez posterior para
+   todos os estudos de A a K** (o principal e os 6 brutos, como a nº282 fez em A, E e J), em
+   `results/<estudo>/robustez_c_ultimo_preco/`, para o painel comparar todos os estudos na mesma regra. Nenhum
+   veredito sai dela.
+5. **Achado 5 (IC de 12 meses do S)**: os vereditos do S ficam pelo teste registrado; o p calibrado pelo placebo
+   "fixo" do próprio S entra ao lado, como robustez posterior. Se algum veredito mudasse de lado com o p calibrado,
+   registra-se e avisa-se o usuário, sem trocar o veredito.
+6. **Achado 6 (truncamento na interface)**: corrigir.
+7. **Achado 7 (data-ex sem calendário)**: corrigir: a data-ex é o 1º pregão da B3 depois da data-com (os dias com
+   Ibovespa, o calendário da nº239).
+8. **Achado 8 (caixa × CDI investível)**: o caixa das estratégias passa a render o CDI investível no cenário com
+   corretagem, a mesma regra da régua (custódia sobre o saldo do início do mês, com a isenção); no bruto continua o
+   CDI cheio, que é a régua do bruto. Revisa a nº160 ("todo caixa parado rende CDI"). **A correção só reduz excessos**
+   (o caixa rende menos ou igual), então não cria confirmação.
+9. **Achado 9 (imposto assimétrico)**: limitação registrada. Nas releituras, o arrasto do imposto é quantificado por
+   estudo e dito que ele joga contra as estratégias que pagam imposto.
+10. **Médios** — entram na mesma leva:
+    - interface: A5-04, A5-09, A5-12;
+    - o notebook deixa de regravar `results/` (A7-01), `data/eventos_societarios.csv` entra na chave do cache (A7-03),
+      e os 13 notebooks são re-executados depois da reexportação (A7-08);
+    - o diagnóstico do projeto sem séries duplicadas e com início único em 2001 (A4-04, A8-10);
+    - as convenções não escritas documentadas: a cisão e a subscrição na razão EX/BRUTO (A3-02) e o Gordon que exige
+      provento nos 5 blocos (A3-03);
+    - o README e os METODO corrigidos (A6-07, A6-08, A6-09, A6-12, A6-15, A6-16);
+    - as frases das sínteses corrigidas por entradas novas (A6-01/A8-05, A8-06, A8-08);
+    - o `np.nan_to_num` vira erro explícito (A4-03);
+    - o IC de 36 meses do S marcado como sem controle de tamanho, com o p calibrado ao lado (A4-02);
+    - a tabela do `P_MIG` (A8-04): **limitação registrada**, não completada — completar exigiria documentar a razão de
+      troca de ~11 eventos que só as réguas alcançam; o excesso `P_MIG` − `CX_P` passa a ser lido como limite
+      superior (escolha deste registro, já que a resposta do usuário não nomeou o achado; ele pode pedir o contrário).
+
+**Os 40 baixos — destino de cada um** (todo bug corrigido com teste; o resto, limitação documentada):
+
+| Id | Natureza | Destino |
+|---|---|---|
+| A1-03 | o tipo da saída (b)/(c) olha a classe irmã até 3 meses depois; a distinção buraco × saída usa a série inteira | limitação documentada (o substituto do tipo do evento, que o investidor conhecia na data; 2 de 152 saídas mudariam; regra da nº180) |
+| A1-04 | fundamento sem limite de idade (até 37 meses, BPAC11) | limitação documentada (a nº147 deixou o limite para a regra de estudo; criar um agora seria regra nova depois do resultado) |
+| A1-06 | blocos do Gordon/Bazin como diferença de somas acumuladas desde 1986 (~1e-6) | bug numérico: corrigir (soma direta de cada bloco) com teste |
+| A2-01 | a razão do mês sem negócio e o provento fora da vida do ticker não estão escritos | documentar no METODO do A (seção 6) |
+| A2-02 | BBTG11 (unit sem k) recebe o texto "por ação" quando o portão não troca | bug: creditar sempre o implícito no fator na unit sem k, com teste (fecha a pendência da nº178 no crédito) |
+| A2-03 | `ordens_periodo` é 0 no bruto | bug cosmético: contar as ordens também no bruto, com teste |
+| A3-05 | seguradora com `Format` de não financeira (PSSA3) recebe DCF/EPV | limitação documentada no METODO do H (a regra do `Format`, nº224, nº241) |
+| A3-06 | bancos em BRGAAP, não financeiras em IFRS | documentar no METODO do H e em `references/VALOR_JUSTO_METODOS.md` |
+| A4-05 | PBO: o empate conta como sobreajuste (colunas idênticas dão 1,0) e o valor sai sem distribuição nula | bug: colunas idênticas viram erro explícito (com a deduplicação do achado 17), com teste; a distribuição nula do PBO para a mesma forma sai ao lado, descritiva |
+| A4-06 | `teste_excesso` levemente liberal com caudas grossas (6,1–6,8%); mínimo detectável 3–9% otimista | limitação documentada (ressalva do README) |
+| A5-01 | o gráfico dos 6 cenários não segue o controle de escala | bug: corrigir com teste |
+| A5-02 | rótulo do cenário com corretagem a R$ 4.000 sem o aporte | bug: corrigir com teste |
+| A5-03 | "R$ 999,99" no mensal bruto reescalado | bug: corrigir com teste |
+| A5-05 | `P_BASE` com p sem marca de descritiva; o A do P sem a regra da (c) | bug: corrigir com teste |
+| A5-06 | falta espaço em "variantes.N = 10" | bug: corrigir com teste |
+| A5-07 | o CAGR da rotação não aparece no painel do G | bug: corrigir com teste |
+| A5-08 | variantes `*_BETA` no seletor fora de onde têm dado | bug: corrigir com teste |
+| A5-10 | subtítulo "Estudos A–J" | bug: corrigir com teste |
+| A5-11 | J "Todas": o gráfico de blocos corta o aleatório A; as réguas do H somem fora do I | bug: corrigir com teste |
+| A5-14 | comparador: o P com "N = 10"; "sobre o rotação" | bug: corrigir com teste |
+| A6-02 | drawdown do P −43,6% na nº293 (o CSV dá −43,5%) | entrada nova corrige |
+| A6-03 | arredondamento duplo em números das nº236, nº292, nº295 | entrada nova registra; regra daqui em diante: arredondar uma vez, do valor cheio |
+| A6-04 | a linha "S: peso por valor" da nº296 omite P/L e Lucro Residual | entrada nova corrige |
+| A6-05 | numeração: nº58, nº91–nº96 sem cabeçalho próprio, 3 formatos | entrada nova com o índice das exceções e o formato `### Decisão nºN —` |
+| A6-06 | as Sessões 31 e 32 não existem | entrada nova registra |
+| A6-10 | árvore do README incompleta | corrigir o README |
+| A6-11 | as exceções da janela no CLAUDE.md sem K, P e S | corrigir o CLAUDE.md (regra) |
+| A6-13 | narrativa no notebook do F e uma tabela local (`reguas()`) no F e no G | reescrever o markdown no tom do método; a tabela vai para `src/` |
+| A6-14 | docstrings com narrativa ou desatualizados | corrigir |
+| A6-17 | `proximo_passo.md` solto na raiz | conferido contra o `DECISOES.md`; apagar fica para a confirmação do usuário (arquivo fora do git) |
+| A6-18 | ressalvas 3 e 4 do README (resultado de estudo) e história de bug no CLAUDE.md | corrigir (o README aponta para o `DECISOES.md`; o CLAUDE.md fica com a regra e a referência) |
+| A7-02 | `--saida` regrava `tokens.css` em `src/` | bug: corrigir com teste |
+| A7-04 | a chave do cache não vê a definição da variante, as versões das bibliotecas nem o conteúdo dos arquivos | a definição da variante e as versões entram na chave, com teste; o conteúdo por (tamanho, data) fica como limitação documentada (o sha de todos os arquivos a cada leitura custaria minutos) |
+| A7-05 | a leitura do cache quebra com um pickle legível de formato inesperado | bug: corrigir com teste |
+| A7-06 | a exportação parcial sem `--saida` substitui o cache completo | bug: corrigir com teste |
+| A7-07 | A, B e C declaram uma base que não existe mais | resolvido pela reexportação de A–C na base nova; o `config_usado.json` passa a gravar o hash do motor e a chave do cache, com teste |
+| A8-07 | nos cenários M, a "diferença de CAGR" e o teste usam janelas diferentes | limitação documentada; as contagens "X de 30" das releituras dizem a coluna |
+| A8-09 | "o único excesso significante sobre a própria régua é o do DCF" vale só para as séries com hipótese | entrada nova corrige |
+| A8-11 | outras imprecisões das sínteses (o caixa do I, a janela do S × E) | entrada nova corrige |
+
+**Ordem**: esta entrada é commitada antes de qualquer mudança de código; depois vêm as correções com os testes, a base
+final regerada, a suíte inteira, o A2 e o A7 na base nova, os commits (um por arquivo) e só então as duas noites de
+reexportação.
