@@ -38,8 +38,8 @@ diferença para o E é o mecanismo da carteira (seções 4–5).
 - **Aporte**: dimensão de cenário (nº219) — R$ 4.000 (o nome de sempre, sem
   sufixo), 12.000 (o do cenário principal), 36.000 ou 60.000 por ano, dividido
   pelas rodadas (no `Q`, um quarto por rodada; no `M`, um doze avos). No bruto
-  a quota não depende do aporte (nº218) e roda em cada um dos 4 aportes da grade (nº219), com o
-  R$ reescalado; com corretagem, cada aporte é um cenário (`_a<aporte>`).
+  a quota não depende do aporte (nº218): os 6 brutos rodam só no aporte do config, e a
+  interface reescala o R$ (nº219); com corretagem, cada aporte é um cenário (`_a<aporte>`).
 - **Alvo da rodada**: o top N = 10 do ranking do mês (menos, se menos empresas
   têm a métrica).
 - **Caixa da rodada** = aporte + provento creditado (só no `carteira`) + o
@@ -65,8 +65,9 @@ diferença para o E é o mecanismo da carteira (seções 4–5).
   papel renomeado — migra com o custo de aquisição, não é venda; (b) outra
   classe da mesma empresa continua — venda ao último preço, que realiza ganho
   ou perda e entra no imposto do mês (fora de mês de rodada, o líquido espera
-  a rodada em caixa); (c) sem sucessor — perda total, e o custo de aquisição
-  perdido vira prejuízo compensável.
+  a rodada em caixa); (c) sem sucessor — perda total, com o dinheiro que a base registra entrando
+  como venda (nº298, como no A), e o custo de aquisição perdido vira prejuízo
+  compensável.
 
 ## 6. Dividendos
 
@@ -107,8 +108,8 @@ fonte (nº188), sem efeito no imposto de ganho de capital.
   E lido de `results/E_ranking_valuation/resumo_cenarios.csv`) — o efeito da
   rotação sobre o mesmo ranking.
 - CDI e Ibovespa.
-- **Inferência** (nº192): como no E, contra o A, a rotação sorteada, o CDI e o
-  Ibovespa; Romano-Wolf entre as 8 métricas do cenário e global; aleatorização
+- **Inferência** (nº192): como no E, contra o A, a rotação sorteada e o CDI (o
+  Ibovespa fica como régua descritiva); Romano-Wolf entre as 8 métricas do cenário e global; aleatorização
   contra as 500 simulações de cada régua aleatória. Sensibilidade do ranking
   como no E (sinal defasado, sem saltos de 3×, só 2010+).
 - **CDI e Ibovespa**: no bruto, os índices, sem custo; no cenário com
@@ -117,7 +118,7 @@ fonte (nº188), sem efeito no imposto de ganho de capital.
   varejo até 2001 (3% a.a.) e pelo Tesouro Selic depois (custódia de 0,5% a
   0,2% a.a.); o Ibovespa pelo fundo indexado até 2008-11 (1,5% a.a.) e pelo
   BOVA11 depois (0,54% a 0,10% a.a., mais a corretagem da ordem de compra). O
-  caixa parado da estratégia continua rendendo o CDI sem custo (nº160).
+  caixa parado da estratégia paga o mesmo carregamento do CDI investível (nº298, revisa a nº160).
 - **Cenário principal** (nº219): `Q_carteira_corretagem_a12000`, N = 10 —
   trimestral, dividendo na carteira, com corretagem, R$ 12.000 por ano; os
   outros cenários, aportes e N são robustez. A inferência tem uma família de
@@ -155,6 +156,7 @@ venda bloqueada sem negócio usa `DadosPainelVetorizado.preco_negociado`.
   rodada.
 - As do E: gate de denominador, PEG e EV/Receita não são valuation, Lucro
   Residual em R$, universo pequeno em 1997–2000.
+- **Imposto assimétrico** (limitação registrada, nº298): o imposto de ganho de capital é pago por este estudo e não pelo CDI, pelo Ibovespa nem pelas carteiras que nunca vendem (A, E e o J "nunca vende"); o arrasto joga contra a estratégia e é medido pela robustez posterior sem imposto (`--sem-imposto`).
 
 ## 11. Decisões que definem o estudo
 
