@@ -18,7 +18,9 @@ def test_schema_3_igual_no_payload_e_na_interface():
 def test_rotulo_dos_12_cenarios():
     assert set(viz.CENARIO_ROTULO) == {c.nome for c in config.CENARIOS} and len(viz.CENARIO_ROTULO) == 12
     assert viz.CENARIO_ROTULO["Q_carteira"] == "trimestral · na carteira"
-    assert viz.CENARIO_ROTULO["M_acao_corretagem"] == "mensal · na própria ação · com corretagem"
+    # com corretagem, o aporte sempre no rótulo, também o do config sem sufixo (nº298, A5-02)
+    assert viz.CENARIO_ROTULO["M_acao_corretagem"] == "mensal · na própria ação · com corretagem · R$ 4.000/ano"
+    assert viz.rotulo_cenario("Q_carteira_corretagem_a12000") == "trimestral · na carteira · com corretagem · R$ 12.000/ano"
 
 
 def test_linha_de_robustez_no_payload():
