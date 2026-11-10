@@ -396,6 +396,44 @@ def placebo_minimo_detectavel(quintis, G, R: dict, sementes: int = SEMENTES_PLAC
     return {"spread": resumo(spread), "ic": {h: resumo(v) for h, v in ic.items()}}
 
 
+def p_calibrado_placebo(quintis_por_sinal: dict, R: dict, t_obs: dict, sementes: int = SEMENTES_PLACEBO,
+                        grupos: int = GRUPOS, semente_base: int = 42) -> pd.DataFrame:
+    """
+    Robustez posterior do S (nº298, achados 5 e 15): o p do IC de h meses calibrado pela distribuição nula do próprio
+    procedimento. Em cada semente do placebo "fixo" (um número por empresa para a janela inteira, o de
+    `placebo_minimo_detectavel`, o mesmo para todos os sinais da semente), cada sinal da família ganha a sua cobertura,
+    o IC de h meses e o t de Newey-West (defasagem(h)), e guarda-se o maior t da família. p calibrado do sinal =
+    (1 + sementes com o maior t ≥ o t observado dele) ÷ (1 + sementes): um p ajustado na família que já leva o tamanho
+    real do teste com o IC sobreposto. `quintis_por_sinal` = {sinal: quintis [T, K]} de uma família; `R` = {h: [T, K]};
+    `t_obs` = {(sinal, h): t}. Devolve uma linha por (sinal, h).
+    """
+    sinais = list(quintis_por_sinal)
+    if not sinais:
+        return pd.DataFrame()
+    T, K = np.asarray(quintis_por_sinal[sinais[0]]).shape
+    maximo = {h: [] for h in R}
+    for s in range(int(sementes)):
+        rng = np.random.default_rng([int(semente_base), s, 1])  # o modo "fixo" de `placebo_minimo_detectavel`
+        u = np.broadcast_to(rng.random(K), (T, K))
+        ts = {h: [] for h in R}
+        for sinal in sinais:
+            cobre = np.asarray(quintis_por_sinal[sinal]) > 0
+            qp = quintis_painel(u, cobre, grupos, minimo=1)
+            for h, Rh in R.items():
+                ts[h].append(_tnw(ic_mensal(u, Rh, qp), defasagem(h))["t"])
+        for h in R:
+            maximo[h].append(np.nanmax(ts[h]) if np.isfinite(ts[h]).any() else np.nan)
+    linhas = []
+    for sinal in sinais:
+        for h in R:
+            m = np.asarray(maximo[h], dtype=float)
+            m = m[np.isfinite(m)]
+            t = t_obs.get((sinal, h), np.nan)
+            p = float((1 + np.sum(m >= t)) / (1 + len(m))) if np.isfinite(t) and len(m) else np.nan
+            linhas.append({"sinal": sinal, "h": h, "t": t, "p_calibrado": p, "sementes": len(m)})
+    return pd.DataFrame(linhas)
+
+
 # ---------------------------------------------------------------------------
 # Os sinais e o universo, do Contexto
 # ---------------------------------------------------------------------------
@@ -855,8 +893,8 @@ def rodar_ou_ler(cfg, progresso: bool = False) -> ResultadoSinal:
         try:
             with open(arquivo, "rb") as f:
                 dados = pickle.load(f)
-            if dados.get("chave") == k:
-                print(f"Resultado lido do cache ({arquivo.name}, chave {k}): sem recalcular.")
+            if isinstance(dados, dict) and dados.get("chave") == k and isinstance(dados.get("res"), ResultadoSinal):
+                print(f"Resultado lido do cache ({arquivo.name}, chave {k}): sem recalcular.")  # depois de ler (nº298, A7-05)
                 return dados["res"]
         except Exception as e:  # noqa: BLE001
             print(f"cache ilegível ({type(e).__name__}); recalculando")
@@ -895,6 +933,8 @@ def exportar(res: ResultadoSinal, destino: Path) -> list[Path]:
         tab.to_csv(caminho, index=False, encoding="utf-8")
         gravados.append(caminho)
     cfg = dataclasses.replace(res.cfg, versao_base_final=data_io.versao_base_final())
+    cfg.extra = {**cfg.extra, "hash_motor": estudo.hash_motor(), "versoes": estudo.versoes_bibliotecas(),
+                 "chave_resultado": chave(res.cfg)}  # como os estudos de carteira (nº298, A7r-02)
     cfg.salvar(destino / "config_usado.json")
     gravados.append(destino / "config_usado.json")
     diag = destino / "diagnostico.json"
