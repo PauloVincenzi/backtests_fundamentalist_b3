@@ -68,7 +68,10 @@
 
   function rotulo(l) {
     var v = variantesSimuladas(l.estudo).filter(function (x) { return x.chave === l.variante; })[0];
-    return l.estudo + " · " + (v ? v.rotulo : l.variante) + " · " + B3.rotuloCenario(cenarioDa(l));
+    // no P, o K de referência leva o N e a regra dele, como na vista de estudo (nº298, A5-14)
+    var nome = v ? v.rotulo : l.variante;
+    if (v && v.chave === "K_REF") nome += " · N = 10, vende pela tese";
+    return l.estudo + " · " + nome + " · " + B3.rotuloCenario(cenarioDa(l));
   }
 
   function desenharLinhas() {
@@ -141,7 +144,10 @@
     if ((estado.ref === "A" || estado.ref === "rot") && refN) ref = refN.quota.p50;
     if (estado.ref === "cdi") ref = dado.benchmarks.cdi.quota;
     if (estado.ref === "ibov") ref = dado.benchmarks.ibovespa.quota;
-    return { periodos: dado.periodos, valores: pn ? pn.quota.p50 : null, ref: ref, n: nUsado, semRef: estado.ref === "rot" && !refN,
+    // o P não tem N (nº272): a coluna N fica "—" e a série não entra no aviso de N (nº298, A5-14)
+    var semN = !!(v && v.proprietario);
+    return { periodos: dado.periodos, valores: pn ? pn.quota.p50 : null, ref: ref, n: semN ? "—" : nUsado, semN: semN,
+             semRef: estado.ref === "rot" && !refN,
              mesmaSerieQueRef: (estado.ref === "A" || estado.ref === "rot") && refV && refV.chave === l.variante };
   }
 
@@ -167,7 +173,7 @@
         "estratégia e pelas réguas do mesmo arquivo; com ela, o CDI e o Ibovespa de referência são os investíveis, com o custo da época " +
         "(nº219), e o resultado vale só no aporte do cenário.");
     }
-    var nFora = series.filter(function (s) { return s.n !== estado.n; });
+    var nFora = series.filter(function (s) { return !s.semN && s.n !== estado.n; });
     if (nFora.length) avisos.push("<strong>N:</strong> " + nFora.length + " série(s) sem o N = " + estado.n + " exportado; usado o N padrão do estudo.");
     var semRot = series.filter(function (s) { return s.semRef; });
     if (semRot.length) avisos.push("<strong>Rotação sorteada:</strong> só existe nos estudos com motor rotativo (F); " + semRot.length +
@@ -175,8 +181,8 @@
     aviso.innerHTML = avisos.join("<br>");
     aviso.hidden = !avisos.length;
 
-    var nomeRef = { A: "aleatório A (de cada série)", rot: "rotação sorteada (de cada série)", cdi: "CDI", ibov: "Ibovespa", nenhuma: "" }[estado.ref];
-    document.getElementById("cmp-titulo").textContent = estado.ref === "nenhuma" ? "Rentabilidade acumulada (índice de quota)" : "Excesso acumulado sobre o " + nomeRef;
+    var nomeRef = { A: "o aleatório A (de cada série)", rot: "a rotação sorteada (de cada série)", cdi: "o CDI", ibov: "o Ibovespa", nenhuma: "" }[estado.ref];
+    document.getElementById("cmp-titulo").textContent = estado.ref === "nenhuma" ? "Rentabilidade acumulada (índice de quota)" : "Excesso acumulado sobre " + nomeRef;
     document.getElementById("cmp-janela").textContent = "Janela comum: " + fmt.mes(ini) + " a " + fmt.mes(fim) + " (" + (eixo.length - 1) + " meses), base 1,0 no início." +
       (estado.ref === "nenhuma" ? "" : " Razão entre os índices de quota: acima de 1, a série vai à frente da referência.");
 
