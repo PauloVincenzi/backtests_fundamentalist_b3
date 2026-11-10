@@ -139,6 +139,9 @@ def test_base_final_identica_fora_do_buraco():
     a, n = antigo.set_index(chave).sort_index(), novo.set_index(chave).sort_index()
     assert a.index.equals(n.index), "as linhas (ticker x mes) da base final mudaram"
     dif = _diferentes(a, n)
+    # a quantidade vigente pela data-ex (nº298, achado 2) mudou depois do backup, em meses fora do buraco: as duas colunas
+    # dela saem desta comparacao (a regra nova tem o proprio teste, test_auditoria_final)
+    dif = dif.drop(columns=["QTD__QTD_ACOES_VIGENTE", "QTD__FATOR_EVENTOS_DESDE_REFERENCIA"])
     # a quantidade de acoes fica publica na data do balanco do ano (nº143) e as conferencias dependem do balanco: mudam
     # so nos meses do buraco (abaixo); preco, provento, cadastro e universo nunca mudam
     depende = ("DEM__", "IFIN__", "QTD__", "CONF__DEM__", "CONF__IFIN__")
@@ -161,7 +164,7 @@ def test_base_final_identica_fora_do_buraco():
     anos_novos = {}
     for tk_, d in novas:
         anos_novos.setdefault(tk_, set()).add(pd.Timestamp(d).year)
-    qtd_cols = [c for c in a.columns if c.startswith("QTD__")]
+    qtd_cols = [c for c in dif.columns if c.startswith("QTD__")]
     ref = pd.to_datetime(n["QTD__DATA_REFERENCIA"])
     ano_novo = np.array([pd.notna(d) and d.year in anos_novos.get(t_, ()) for t_, d in zip(tickers, ref)])
     so_qtd = dif[qtd_cols].any(axis=1).to_numpy() & ~dif.drop(columns=qtd_cols).any(axis=1).to_numpy()
