@@ -71,13 +71,7 @@ aplicadas nele — cada bug fica documentado na decisão, mas o *código*
 precisa ser efetivamente reaproveitado (idealmente lido/adaptado a partir
 do arquivo real, não reescrito de memória a partir do que ele "deveria"
 fazer), ou a lição reaplicada deliberadamente e conferida com um teste
-antes de entregar. Isso já causou retrabalho real neste projeto: um
-notebook novo reintroduziu um bug de desempenho (leitura célula-a-célula
-em vez de sequencial) que já tinha sido corrigido e documentado num
-notebook-modelo, e também deixou de reproduzir um passo de UX (mostrar a
-lista de arquivos do passo manual logo após gerá-los) que os notebooks-
-modelo já faziam de forma consistente — ver `DECISOES.md`, decisões
-nº110-nº112.
+antes de entregar (o motivo da regra: `DECISOES.md`, nº110–nº112).
 
 Concretamente, isso significa: antes de gerar uma implementação nova (não
 só notebooks de extração — qualquer código), gastar 1-2 buscas por
@@ -155,7 +149,7 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
 - **Janela comum** `1997-01` a `2025-12`; exceção só por motivo técnico
   registrado (o D simula de 1999-01 pelo histórico do sinal; o H, de 2001-01,
   pela janela de normalização, nº224; o I, na janela do H, nº230; o J, na janela do H,
-  com dado parcial, nº247).
+  com dado parcial, nº247; o K, o P e o S, na janela do H, nº249, nº272, nº287).
 
 - **12 cenários** (`config.CENARIOS`: frequência `Q`/`M` × dividendo
   `nenhum`/`acao`/`carteira` × custo `bruto`/`corretagem`, nº190), sempre no
@@ -173,10 +167,13 @@ Regras fixas de todo estudo (não mudar sem entrada nova em `DECISOES.md`):
   `exportar_estudo.py --estudo S` para `results/S_poder_do_sinal/` e a aba
   própria da interface.
 - **Robustez posterior não regrava o congelado**: um estudo rodado com uma
-  opção trocada depois dos resultados (`exportar_estudo.py --deslistagem` ou
-  `--eventos-societarios`) grava só em `results/<estudo>/<subpasta>/`, sem
-  `hipoteses.csv`, sem interface e sem cache, e é lido como descritivo ao lado
-  dos vereditos vigentes (nº280, nº282).
+  opção trocada depois dos resultados (`exportar_estudo.py --deslistagem`,
+  `--eventos-societarios` ou `--sem-imposto`) grava só em
+  `results/<estudo>/<subpasta>/`, sem `hipoteses.csv`, sem interface e sem
+  cache, e é lido como descritivo ao lado dos vereditos vigentes (nº280,
+  nº282, nº298). O notebook não regrava `results/`: a exportação oficial é a
+  do exportador (o interruptor `B3_EXPORTAR_NOTEBOOK=1` existe só para uso
+  manual, nº298).
 - **Comparação de primeira classe**: excesso sobre o aleatório A na mesma
   janela e no mesmo cenário (o runner acrescenta `A_ref` a todo estudo que não
   é o A), ao lado de CDI e Ibovespa; estudo com o motor rotativo leva também a
