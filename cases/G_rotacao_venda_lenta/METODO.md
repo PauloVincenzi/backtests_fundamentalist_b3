@@ -67,7 +67,7 @@ N primeiros da banda. A única diferença para o F é a regra de venda (seção 
   carteira, sem caixa novo, e a carteira pode passar de N empresas por causa
   dela. É vendida na 1ª rodada em que as duas condições valerem.
 - **Fim da série de preço** (nº180) ignora a trava, como no F: (a) migra; (b)
-  vende ao último preço; (c) perda total.
+  vende ao último preço; (c) perda total, com o dinheiro que a base registra (nº298).
 - Com o ranking vazio, toda posição está fora da banda: vendem-se as
   destravadas com negócio; as travadas esperam.
 - **1997–2000**: o universo tem 14 a 31 empresas por mês, e menos ainda com a
@@ -111,7 +111,7 @@ retido na fonte (nº188).
   corretagem, as réguas investíveis, com o custo que a pessoa física pagava
   para ter cada uma (nº219).
 - **Inferência** (nº192): o excesso de cada métrica sobre o A, a rotação
-  sorteada com a regra do G, o CDI, o Ibovespa e o F na mesma métrica —
+  sorteada com a regra do G, o CDI e o F na mesma métrica (o Ibovespa fica como régua descritiva) —
   bootstrap estacionário studentizado, Romano-Wolf entre as 8 métricas do
   cenário e na família global (uma família por aporte), aleatorização contra
   as réguas aleatórias.
@@ -152,6 +152,7 @@ escolha da regra por variante, em `estudo.regra_venda_da_variante`.
 - As do F: a régua sorteada é uma só para as 8 métricas, no universo do A;
   imposto simplificado; a venda espera o negócio; ranking relativo, sem
   limiar absoluto.
+- **Imposto assimétrico** (limitação registrada, nº298): o imposto de ganho de capital é pago por este estudo e não pelo CDI, pelo Ibovespa nem pelas carteiras que nunca vendem (A, E e o J "nunca vende"); o arrasto joga contra a estratégia e é medido pela robustez posterior sem imposto (`--sem-imposto`).
 
 ## 11. Decisões que definem o estudo
 
