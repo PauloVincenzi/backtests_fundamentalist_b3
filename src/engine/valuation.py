@@ -152,8 +152,10 @@ def dividend_yield_12m(mercado) -> pd.DataFrame:
     """
     DY de 12 meses por (MES, TICKER): soma dos proventos em dinheiro com
     data-com nos 12 meses até o mês (inclusive), convertidos para a base da
-    série EX_DIVIDENDO no mês do evento, ÷ preço EX_DIVIDENDO do mês. Os níveis
-    reescritos por eventos futuros se cancelam na razão (decisão nº167).
+    série EX_DIVIDENDO pela razão do dia da data-com (`provento_com` já leva o
+    fator dos eventos do mês posteriores à data-com, nº298), ÷ preço
+    EX_DIVIDENDO do mês. Os níveis reescritos por eventos futuros se cancelam
+    na razão (decisão nº167).
     `mercado`: `portfolio.Mercado`.
     """
     from .portfolio import razao_base_ajustada
