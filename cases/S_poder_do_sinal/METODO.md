@@ -94,8 +94,11 @@ preço do papel e u + 1 o mês da saída:
 ## 8. Inferência e hipóteses
 
 - **Teste**: o bootstrap da nº192 — estacionário, studentizado pelo erro HAC de Newey-West, H0 imposta por
-  centragem, B = 10.000, p unilateral (H1: > 0) —, com **defasagem e bloco médio = máx(12, h)** meses, que cobrem as
-  h − 1 sobreposições dos horizontes longos.
+  centragem, B = 10.000, p unilateral (H1: > 0) —, com **defasagem e bloco médio = máx(12, h)** meses. Em amostra
+  finita, essa defasagem e esse bloco não cobrem a sobreposição dos horizontes longos: num painel nulo com a forma do
+  S, o teste do IC de 12 meses rejeita mais que o nominal (FWER da família perto de 7% a 5%) e o do IC de 36 meses
+  também (7–8% a 5%, sem controle de tamanho: é leitura descritiva). Os vereditos ficam pelo teste registrado; o p
+  calibrado pelo placebo "fixo" (`sinal.p_calibrado_placebo`) sai ao lado como robustez posterior (nº298).
 - **Romano-Wolf** (max-t, os mesmos índices de reamostragem para todas as séries) em duas famílias: **fundamentalista**
   (as 7 margens e notas do H, do I e do J) e **quant** (as 8 métricas do E), separadamente para o Q5 − Q1 e para o IC
   de cada horizonte. Cada série usa os meses que tem dentro dos índices sorteados; o erro HAC de uma série com meses
