@@ -79,7 +79,8 @@ Avaliada nas rodadas, sempre por inteiro, ao preço do mês; sem negócio no mê
   por inteiro reinicia; a migração do papel renomeado leva o prazo); antes disso, a posição fica e recebe caixa só se
   continuar candidata.
 - A ordem dos cenários, a divergência e a largura **não vendem** (os filtros de entrada do I).
-- **Fim da série de preço** (nº180): migra, vende ao último preço ou perda total, ignorando o prazo.
+- **Fim da série de preço** (nº180): migra, vende ao último preço ou perda total (com o dinheiro que a base registra,
+  nº298), ignorando o prazo.
 
 ## 6. Dividendos
 
@@ -90,8 +91,7 @@ desse mês, pela regra de compra; sem candidata, fica no CDI). Dividendo isento;
 
 Os do H e do I: 15% sobre o ganho líquido do mês com compensação de prejuízo, custo do mês na quota medido contra o
 capital do instante da rodada (nº187, nº227); corretagem por ordem no cenário `corretagem` (nº189–nº190), em cada
-aporte da grade (nº219). Fora do modelo: emolumentos, spread, impacto e custódia. O caixa rende o CDI sem custo
-(nº160).
+aporte da grade (nº219). Fora do modelo: emolumentos, spread, impacto e custódia. O caixa rende o CDI e, no cenário com corretagem, paga o carregamento do CDI investível, a mesma régua (nº298, revisa a nº160).
 
 ## 8. Réguas, inferência e hipóteses
 
@@ -173,6 +173,7 @@ no `config.yaml` (`minimo_metodos`, `limite_divergencia`, `limite_largura`: os d
 - **Balanço individual no trimestre sem consolidado**: o valor justo e a qualidade usam o consolidado e, no trimestre
   em que a empresa só publicou o individual, o individual inteiro (nº249–nº254).
 - Todas as do I e do J.
+- **Imposto assimétrico** (limitação registrada, nº298): o imposto de ganho de capital é pago por este estudo e não pelo CDI, pelo Ibovespa nem pelas carteiras que nunca vendem (A, E e o J "nunca vende"); o arrasto joga contra a estratégia e é medido pela robustez posterior sem imposto (`--sem-imposto`).
 
 ## 11. Decisões que definem o estudo
 
