@@ -79,7 +79,9 @@ forçadas + caixa parado, e o **patrimônio** W = Σ (unidades × preço do mês
   - (a) papel renomeado: migra a posição (não é venda);
   - (b) outra classe da mesma empresa: vende ao último preço;
   - (c) deslistagem de verdade: **vende ao último preço**, como a (b) (D2; a opção `deslistagem:
-    sucessao_ultimo_preco` do motor, desligada por padrão — em A–K a (c) continua perda total).
+    sucessao_ultimo_preco` do motor, desligada por padrão — em A–K a (c) continua perda total). O dinheiro que a base
+    registra no fim da série (o resgate de fator 1, o provento depois do último preço) não se soma: o último preço com
+    direito já o paga (nº298).
   - Na venda (b) ou (c): unidades × o preço do último mês com preço; paga a corretagem de venda no cenário
     `corretagem`; realiza ganho ou perda contra o custo de aquisição, que entra no **imposto do mês** (15% sobre o
     ganho líquido do mês, com compensação de prejuízo, nº187); o líquido volta ao caixa e é reaplicado pela seção 4.3
@@ -94,7 +96,7 @@ pela seção 4.3; sem candidata, fica no CDI). Dividendo isento; JCP líquido do
 
 Os do K: corretagem por ordem no cenário `corretagem` (nº189–nº190), em cada aporte da grade (nº219); custo do mês
 medido contra o capital do instante (nº227); 15% sobre o ganho líquido do mês com compensação de prejuízo (nº187) — no
-P, só nas saídas forçadas vendidas. O caixa rende o CDI sem custo (nº160).
+P, só nas saídas forçadas vendidas. O caixa rende o CDI e, no cenário com corretagem, paga o carregamento do CDI investível, a mesma régua (nº298, revisa a nº160).
 
 ## 8. Réguas, inferência e hipóteses
 
@@ -189,6 +191,7 @@ Nenhum parâmetro próprio: os da qualidade em `qualidade.py`, os do valor justo
 - **Nunca vende**: a carteira guarda empresas que perderam a aprovação ou a margem.
 - **Teste posterior aos resultados de A–K** (nº268): o P não é independente das escolhas já vistas.
 - Todas as do K (seção 10), menos as da venda.
+- **Imposto assimétrico** (limitação registrada, nº298): o P paga o imposto de ganho de capital nas saídas forçadas vendidas; o CDI, o Ibovespa e o aleatório A rodado no motor que nunca vende, não. O arrasto joga contra o P e é medido pela robustez posterior sem imposto (`--sem-imposto`).
 
 ## 11. Decisões que definem o estudo
 
