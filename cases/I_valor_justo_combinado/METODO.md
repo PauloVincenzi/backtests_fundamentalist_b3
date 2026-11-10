@@ -132,7 +132,7 @@ a venda espera a próxima rodada (nº167). Nunca pelo ranking.
   valor combinado do mês e não é, por si, tese quebrada.
 - Ordem dos cenários, divergência e largura não vendem.
 - **Fim da série de preço** (nº180): migra, vende ao último preço ou perda
-  total, ignorando o prazo.
+  total (com o dinheiro que a base registra, nº298), ignorando o prazo.
 
 ## 6. Dividendos
 
@@ -148,7 +148,7 @@ Os do H: 15% sobre o ganho líquido do mês com compensação de prejuízo, cust
 mês na quota medido contra o capital do instante da rodada, carteira + aporte
 (nº187, nº227); corretagem por ordem no cenário `corretagem` (nº189–nº190), no
 custo de aquisição e na venda, em cada aporte da grade (nº219). Fora do modelo:
-emolumentos, spread, impacto e custódia. O caixa rende o CDI sem custo (nº160).
+emolumentos, spread, impacto e custódia. O caixa rende o CDI e, no cenário com corretagem, paga o carregamento do CDI investível, a mesma régua (nº298, revisa a nº160).
 
 ## 8. Réguas, inferência e hipóteses
 
@@ -309,6 +309,7 @@ quebrada, em `tese.PERMANENCIA_QUEBRADA_MESES`.
 - **Sem limite de idade da janela de normalização**, como no H (pendente,
   nº225).
 - Todas as do H (seção 10 do `METODO.md` do H).
+- **Imposto assimétrico** (limitação registrada, nº298): o imposto de ganho de capital é pago por este estudo e não pelo CDI, pelo Ibovespa nem pelas carteiras que nunca vendem (A, E e o J "nunca vende"); o arrasto joga contra a estratégia e é medido pela robustez posterior sem imposto (`--sem-imposto`).
 
 ## 11. Decisões que definem o estudo
 
