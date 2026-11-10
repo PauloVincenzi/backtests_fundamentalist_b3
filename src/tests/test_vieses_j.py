@@ -91,7 +91,7 @@ def _kw(ctx, cen, tese_motor: bool = True, cdi=None):
     f, tr, cu, ap = cen
     kw = dict(rebalancear=portfolio.calendario_rodadas(ctx.periodos, f), corretagem=custos.corretagem_do_custo(cu),
               reinvestir_dividendos=tr == "carteira", remunerar_caixa_cdi=ctx.cdi().to_numpy() if cdi is None else cdi,
-              guardar_holdings=True)
+              guardar_holdings=True, custo_caixa=portfolio.custo_caixa_do_cenario(ctx.periodos, cu))
     if tese_motor:
         kw["aliquota_ganho_capital"] = ctx.cfg.aliquota_ganho_capital
     return kw
@@ -777,6 +777,8 @@ def test_3_fim_de_serie_nas_trajetorias(ctx, trajetorias):
             else:
                 perdida[t] += valor
                 total["perda total"] += 1
+                if nome in ("J", "CX") and dados.resgate_capital is not None:  # nº298: o resgate entra como venda
+                    vendida[t] += valor / dados.preco[t - 1, k] * dados.resgate_capital[k]
         for t in range(1, len(per)):
             ok = bool(np.isclose(h["saida_vendida_periodo"].iloc[t], vendida[t], rtol=1e-12, atol=1e-9))
             if not ok:
@@ -791,8 +793,12 @@ def test_3_fim_de_serie_nas_trajetorias(ctx, trajetorias):
                 v = reg[chave]
                 if tp in (deslistagem.OUTRA_CLASSE, deslistagem.RENOMEADO):
                     ok = v["motivo"] == "fim_de_serie" and bool(np.isclose(v["valor"], valor, rtol=1e-12, atol=0.0))
-                else:
-                    ok = v["motivo"] == "perda_total" and v["valor"] == 0.0
+                else:  # o valor registrado da perda total é o resgate que a base registra (nº298; 0 sem ele)
+                    t_, k_ = per.index(chave[0]), ctx.tickers.index(chave[1])
+                    unidades = valor / dados.preco[t_ - 1, k_] if valor else 0.0
+                    resgate = (unidades * (dados.resgate_capital[k_] + dados.resgate_provento[k_])
+                               if dados.resgate_capital is not None else 0.0)
+                    ok = v["motivo"] == "perda_total" and bool(np.isclose(v["valor"], resgate, rtol=1e-12, atol=1e-12))
                 if not ok:
                     falhas.append(f"{nome} {e} {chave}: tratamento do fim de série")
     assert not falhas, falhas[:10]
@@ -1026,20 +1032,28 @@ def test_5_mesmo_motor_e_mesmos_argumentos_de_custo(ctx, producao, cen):
             for nome in x:
                 if nome in ("selecionar", "mascara_universo"):
                     continue
-                igual = (x[nome] is y[nome]) if nome == "dados" else (
-                    _iguais(x[nome], y[nome]) if isinstance(x[nome], np.ndarray) else x[nome] == y[nome])
+                igual = (x[nome] is y[nome]) if nome == "dados" else _arg_igual(x[nome], y[nome])
                 if not igual:
                     falhas.append(f"{a}/{b}: {nome}")
     _, t0 = chamadas[("QMJ", cen)][0]
     _, a0 = chamadas[(nunca, cen)][0]
-    for nome in ("dados", "m", "n", "seed", "reinvestir_dividendos", "remunerar_caixa_cdi", "rebalancear", "corretagem"):
-        igual = (t0[nome] is a0[nome]) if nome == "dados" else (
-            _iguais(t0[nome], a0[nome]) if isinstance(t0[nome], np.ndarray) else t0[nome] == a0[nome])
+    for nome in ("dados", "m", "n", "seed", "reinvestir_dividendos", "remunerar_caixa_cdi", "rebalancear", "corretagem",
+                 "custo_caixa"):
+        igual = (t0[nome] is a0[nome]) if nome == "dados" else _arg_igual(t0[nome], a0[nome])
         if not igual:
             falhas.append(f"principal/nunca vende: {nome}")
     assert t0["aliquota_ganho_capital"] == 0.15
     assert t0["corretagem"] is not None and t0["remunerar_caixa_cdi"] is not None
     assert not falhas, falhas
+
+
+def _arg_igual(x, y) -> bool:
+    """Igualdade de um argumento do motor: array a array; a tupla do custo do caixa (nº298) elemento a elemento."""
+    if isinstance(x, np.ndarray):
+        return _iguais(x, y)
+    if isinstance(x, tuple):
+        return isinstance(y, tuple) and len(x) == len(y) and all(_arg_igual(a, b) for a, b in zip(x, y))
+    return x == y
 
 
 def test_5_corretagem_por_ordem_e_imposto_refeitos_a_mao(ctx, trajetorias):
@@ -1085,6 +1099,12 @@ def test_5_corretagem_por_ordem_e_imposto_refeitos_a_mao(ctx, trajetorias):
             for k, v, mot in vendas[t]:
                 if mot == "perda_total":
                     prejuizo += custo_base.pop(k, 0.0)
+                    # o resgate da perda total (nº298) é venda sem custo próprio; a parte de provento não entra no ganho
+                    if v > 0 and dados.resgate_capital is not None:
+                        cap, prov = dados.resgate_capital[k], dados.resgate_provento[k]
+                        capital = v * cap / (cap + prov) if cap + prov > 0 else 0.0
+                        ganho += capital
+                        vendido += capital
                     continue
                 ganho += v - tabela.custo_venda(v, p) - custo_base.pop(k, 0.0)
                 vendido += v
@@ -1119,6 +1139,7 @@ def test_5_identidade_da_quota_com_o_custo_medido_no_instante(ctx, producao, cen
     pos = {tk: k for k, tk in enumerate(ctx.tickers)}
     per = ctx.periodos
     cdi = ctx.cdi().to_numpy()
+    custo_cx = portfolio.custo_caixa_do_cenario(per, cen[2])
     reinvestir = cen[1] == "carteira"
     for chave in ("QMJ", "CX_QMJ", "QMJ" + estudo.SUFIXO_NUNCA, estudo.CHAVE_REFERENCIA):
         r = resultados[(chave, cen)]
@@ -1149,7 +1170,13 @@ def test_5_identidade_da_quota_com_o_custo_medido_no_instante(ctx, producao, cen
                     div_t += uu * dados.dividendo_por_acao[t, k]
                 elif dados.tipo_saida[k] in (deslistagem.OUTRA_CLASSE, deslistagem.RENOMEADO):
                     mercado_t += u * dados.preco[t - 1, k]
-            caixa_t = caixa[t - 1] * (1.0 + cdi[t]) if caixa[t - 1] > 0 else caixa[t - 1]
+                elif dados.resgate_capital is not None:  # a perda total recebe o resgate que a base registra (nº298)
+                    mercado_t += u * dados.resgate_capital[k]
+                    div_t += u * dados.resgate_provento[k]
+            # o caixa rende o CDI e, com corretagem, paga o carregamento do CDI investível (nº298)
+            taxa_cx, isento = (custo_cx[0][t], custo_cx[1][t]) if custo_cx is not None else (0.0, 0.0)
+            caixa_t = (caixa[t - 1] * (1.0 + cdi[t]) - taxa_cx * max(0.0, caixa[t - 1] - isento)
+                       if caixa[t - 1] > 0 else caixa[t - 1])
             esperado = mercado_t + caixa_t + (div_t if reinvestir else 0.0)
             tol = 1e-9 * max(1.0, abs(esperado))
             if abs(Va[t] + c[t] - esperado) > tol or abs(div[t] - div_t) > tol:
