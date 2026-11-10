@@ -56,10 +56,16 @@
 - **Balanço vigente** (PL, dívida bruta e líquida, minoritários): o de maior
   data entre os já divulgados (trimestral ou anual, nº147).
 - **Proventos**: em dinheiro, por ação, em 5 blocos de 12 meses até o mês da
-  decisão (pela data-ex), levados à base de ações do mês pela série
-  EX_DIVIDENDO (nº159) e a R$ do mês pelo IPCA do mês anterior ao da data-ex.
+  decisão (pela data-ex, o 1º pregão depois da data-com, nº298), levados à
+  base de ações do mês pela série EX_DIVIDENDO (nº159; cada provento pela razão
+  do dia da data-com, nº298) e a R$ do mês pelo IPCA do mês anterior ao da
+  data-ex. A razão EX/BRUTO inclui a cisão e a subscrição: o provento anterior
+  a uma cisão é reduzido pela fração de valor que ficou na empresa, a
+  convenção da série (nº298). Cada bloco é a soma dos seus 12 meses.
   Gordon usa o JCP líquido do IR retido (nº188); Bazin, o provento bruto.
-  Pagadora regular: provento em pelo menos 3 dos 5 blocos.
+  Pagadora regular: provento em pelo menos 3 dos 5 blocos. Como o D do
+  conservador é o mínimo dos 5 blocos e o método só se aplica com V_cons > 0,
+  o Gordon pede, na prática, provento nos 5 blocos (nº298).
 - **Premissas de mercado** (`data_io.load_premissas_mercado`, nº215–nº216),
   no mês da decisão: juro real r = `juro_real_10a` (NTN-B ~10 anos desde
   2004-01; antes, Selic − Focus; antes, Selic − IPCA de 12 meses divulgado) e
@@ -144,7 +150,10 @@
 ✔ aplica; ✘ não aplica; — a condição não muda o método. O formato é o do
 último exercício da janela; o setor NAICS é o do cadastro de hoje (ressalva,
 seção 10). Cíclicas não têm regra própria: todo método já usa fundamento
-normalizado.
+normalizado. Banco e seguradora são marcados pelo `Format` do balanço: a
+seguradora com `Format` de não financeira (PSSA3, nº241) recebe DCF e EPV. Os
+bancos vêm em BRGAAP (Lei das S.A./COSIF) e as não financeiras em IFRS
+consolidado, como a extração os traz (nº298).
 
 ### 3.8 Cenários (`valor_justo.CENARIOS`; deslocamento conjunto, nunca grade)
 
@@ -202,7 +211,7 @@ a venda espera a próxima rodada (nº167). Nunca pelo ranking.
   recebe caixa só se continuar candidata, como qualquer posição aberta (seção
   4; nº234).
 - **Fim da série de preço** (nº180): migra, vende ao último preço ou perda
-  total, ignorando o prazo.
+  total (com o dinheiro que a base registra, nº298), ignorando o prazo.
 
 ## 6. Dividendos
 
@@ -217,8 +226,7 @@ fica no CDI). Dividendo isento; JCP líquido do IR retido (nº188).
 Os do motor rotativo (F, G): 15% sobre o ganho líquido do mês com compensação
 de prejuízo, custo do mês na quota (nº187), medido contra o capital do instante da rodada, carteira + aporte (nº227), como a corretagem; corretagem por ordem no cenário
 `corretagem` (nº189–nº190), no custo de aquisição e na venda, em cada aporte
-da grade (nº219). Fora do modelo: emolumentos, spread, impacto e custódia. O
-caixa rende o CDI sem custo (nº160).
+da grade (nº219). Fora do modelo: emolumentos, spread, impacto e custódia. O caixa rende o CDI e, no cenário com corretagem, paga o carregamento do CDI investível, a mesma régua (nº298, revisa a nº160).
 
 ## 8. Réguas e inferência
 
@@ -296,6 +304,8 @@ ficam em `valor_justo.py`; o prazo da tese quebrada, em
 - Data de divulgação estimada antes de ~2011 (nº143).
 - As de A–G: perda total em incorporação, imposto simplificado, emolumentos
   fora.
+- **Imposto assimétrico** (limitação registrada, nº298): o imposto de ganho de capital é pago por este estudo e não pelo CDI, pelo Ibovespa nem pelas carteiras que nunca vendem (A, E e o J "nunca vende"); o arrasto joga contra a estratégia e é medido pela robustez posterior sem imposto (`--sem-imposto`).
+- **Fundamento sem limite de idade**: o balanço vigente é o último divulgado, sem prazo máximo; com balanços reapresentados, a base guarda só a versão nova, e o último já divulgado pode ter vários anos (nº147, nº298).
 
 ## 11. Decisões que definem o estudo
 
