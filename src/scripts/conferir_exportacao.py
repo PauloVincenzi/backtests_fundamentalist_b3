@@ -49,6 +49,7 @@ HIPOTESES_I = ("Hi1", "Hi1-ord", "Hi2a", "Hi2b", "Hi2", "Hi2a-ord", "Hi2b-ord", 
 HIPOTESES_J = ("Hj1", "Hj2", "Hj3", "Hj4")
 HIPOTESES_K = ("Hk1", "Hk2", "Hk3", "Hk4")
 HIPOTESES_P = ("HP1", "HP2", "HP4")
+HIPOTESES_GRADE_INTEIRA = ("Hi2", "Hi2b", "Hi2-ord", "Hi2b-ord")  # pedem os 30 cenários (a dispersão entre eles)
 LEITURAS_P = ("posicoes", "safras", "correlacao", "permanencia", "carteira", "contribuicao", "concentracao", "saidas")
 OBSOLETAS_J = ("janela_propria.csv",)  # a leitura na própria janela da nº245, substituída por `subperiodos.csv` (nº247)
 LIMITE_ARQUIVO_MB = 100  # o limite de arquivo do GitHub
@@ -140,6 +141,9 @@ def conferir(letra: str, notebook: bool, raiz: Path | None = None, so_cenarios: 
             if faltam:
                 erros.append(f"hipoteses.csv sem {faltam} na janela {janela}")
         criterio = h[(h["janela"] == "2001–2025 (critério)") & (h["veredito"] == "indisponível")]
+        if so_cenarios and len(so_cenarios) < len(config.cenarios_da_grade(base=cfg.aporte_anual)):
+            # a fumaça com parte dos cenários: a Hi2/Hi2b (a dispersão entre os 30 cenários) não tem como sair
+            criterio = criterio[~criterio["hipotese"].isin(HIPOTESES_GRADE_INTEIRA)]
         if len(criterio):
             erros.append(f"hipoteses.csv com veredito indisponível: {sorted(set(criterio['hipotese']))}")
         if (h.loc[h["janela"] == "2008–2025 (descritiva)", "veredito"] != "descritiva").any():
@@ -274,7 +278,8 @@ def conferir_robustez(letra: str, subpasta: str, raiz: Path | None = None, so_ce
         return [f"falta {marca.relative_to(raiz)}"]
     m = json.loads(marca.read_text(encoding="utf-8"))
     erros = [] if m.get("rotulo") == subpasta else [f"robustez_posterior.json com o rótulo {m.get('rotulo')!r}"]
-    if (m.get("deslistagem"), m.get("eventos_societarios")) == (cfg.deslistagem, cfg.eventos_societarios):
+    opcoes = ("deslistagem", "eventos_societarios", "aliquota_ganho_capital")  # a alíquota: --sem-imposto (nº298)
+    if all(m.get(o, getattr(cfg, o)) == getattr(cfg, o) for o in opcoes):
         erros.append("robustez_posterior.json sem nenhuma opção diferente do config congelado")
     cenarios = so_cenarios or [c.nome for c in config.cenarios_da_grade(base=cfg.aporte_anual)]
     sha_atual = data_io.versao_base_final()["sha256_12_base_final"]
@@ -284,7 +289,7 @@ def conferir_robustez(letra: str, subpasta: str, raiz: Path | None = None, so_ce
             erros.append(f"falta {arq.relative_to(raiz)}")
             continue
         c = json.loads(arq.read_text(encoding="utf-8"))
-        if (c.get("deslistagem"), c.get("eventos_societarios")) != (m.get("deslistagem"), m.get("eventos_societarios")):
+        if any(c.get(o) != m.get(o, c.get(o)) for o in opcoes):
             erros.append(f"{nome}: config_usado.json com outra regra que a de robustez_posterior.json")
         if c.get("versao_base_final", {}).get("sha256_12_base_final") != sha_atual:
             erros.append(f"{nome}: sha da base final ≠ o da base atual {sha_atual}")
