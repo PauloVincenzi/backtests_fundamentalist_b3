@@ -36,6 +36,9 @@ O QUE PROVA:
       Economatica (sem a troca pelo fator da nº168), a diferença entre o
       provento bruto e o creditado é exatamente a alíquota × o JCP dos eventos
       brutos de Proventos.
+  Regras da nº298 refeitas aqui: a data-ex é o 1º pregão da B3 depois da data-com (os dias com o Ibovespa, lidos de
+  novo); no cenário `corretagem`, o caixa paga o carregamento do CDI investível (a mesma taxa da régua, escrita aqui
+  de novo); a perda total recebe o resgate e o provento depois do último preço que a base registra (APER3, STBP3).
 
 O QUE NÃO PROVA: que os PREÇOS e PROVENTOS de entrada estejam certos — o
 fundo à mão usa as séries de `portfolio.carregar_mercado` (para isso, ver
@@ -65,7 +68,8 @@ from engine import benchmarks, custos, data_io, deslistagem, metrics, portfolio,
 
 TOLERANCIA = 1e-9
 INICIO = "1997-01"
-TICKERS = ["BBDC4", "ITSA4", "PETR4", "LEVE3", "CGRA3", "PATI3", "VIVT4", "MTIG4", "LAME4", "GSHP3", "RPAD3", "TAEE11"]
+TICKERS = ["BBDC4", "ITSA4", "PETR4", "LEVE3", "CGRA3", "PATI3", "VIVT4", "MTIG4", "LAME4", "GSHP3", "RPAD3", "TAEE11",
+           "APER3", "STBP3"]  # os dois últimos: o resgate de fator 1 no fim da série (nº298, achado 3)
 ROTACAO = ("PETR4", "ITSA4")
 APORTE = {"Q": 1000.0, "M": 4000.0 / 12}
 
@@ -132,8 +136,22 @@ def alocar_a_mao(parte: float, mes: str) -> tuple[float, float]:
     return lo, parte - lo
 
 
+_PREGOES: list = []
+
+
 def _mes_ex(datas_com: pd.Series) -> pd.Series:
-    return (pd.to_datetime(datas_com) + pd.offsets.BDay(1)).dt.strftime("%Y-%m")
+    """O mês do 1º pregão da B3 depois da data-com (nº298): os dias com o Ibovespa, lidos aqui do arquivo das séries."""
+    if not _PREGOES:
+        longo = pd.read_parquet(REPO_ROOT / "data" / "series_macro_economatica" / "series_macro_longo.parquet",
+                                columns=["serie", "data", "valor"])
+        ib = longo[(longo["serie"] == "ibovespa") & longo["valor"].notna()]
+        _PREGOES.append(np.array(sorted(pd.to_datetime(ib["data"]).dt.normalize().unique()), dtype="datetime64[ns]"))
+    dias = _PREGOES[0]
+    d = pd.to_datetime(datas_com).dt.normalize().to_numpy(dtype="datetime64[ns]")
+    pos = np.searchsorted(dias, d, side="right")
+    dentro = (pos < len(dias)) & (d >= dias[0])
+    seguinte = (pd.to_datetime(datas_com) + pd.offsets.BDay(1)).to_numpy(dtype="datetime64[ns]")
+    return pd.Series(np.where(dentro, dias[np.clip(pos, 0, len(dias) - 1)], seguinte), index=datas_com.index).dt.strftime("%Y-%m")
 
 
 def jcp_a_mao(mk, meses: list[str]) -> tuple[dict, pd.DataFrame]:
@@ -183,6 +201,13 @@ def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np
     razao = pd.Series(np.where((br > 0) & (ex > 0), ex / br, np.nan)).ffill().to_numpy()  # EX/BRUTO, carregada
     d_ex = np.where(vivo, np.nan_to_num(prov * razao, nan=0.0), 0.0)  # provento por unidade da série EX_DIVIDENDO
     serie = aj if trat == "acao" else ex
+    # nº298, achado 3: o resgate e o provento depois do último preço, por unidade da série no último mês com preço
+    u_fim = int(mk.ultimo_mes[k])
+    conv = float(np.nan_to_num(pd.Series(np.where((br > 0) & (serie > 0), serie / br, np.nan)).ffill().to_numpy()[min(u_fim, len(br) - 1)]))
+    r_cap = float(mk.resgate_capital[k]) * conv if mk.resgate_capital is not None else 0.0
+    r_prov = float(mk.resgate_provento[k]) * conv if mk.resgate_provento is not None else 0.0
+    if trat == "acao":
+        r_cap, r_prov = r_cap + r_prov, 0.0
     preco = _carregado(serie, vivo)[t0:]
     negociado = (np.isfinite(serie) & (serie > 0))[t0:]
     BR, D, d_ex, vivo = _carregado(br, vivo)[t0:], prov[t0:], d_ex[t0:], vivo[t0:]
@@ -191,21 +216,24 @@ def fundo_a_mao(mk, t0: int, k: int, freq: str, trat: str, mascara: str, cdi: np
     u = c = v_ant = 0.0
     quota = [1.0]
     for i in range(len(preco)):
-        venda = taxa_venda = 0.0
+        venda = taxa_venda = resgate = div_resgate = 0.0
         if not vivo[i]:
             if u > 0 and tipo_saida == "b":
                 venda = u * preco[i - 1]  # mesma empresa, outra classe: vende ao último preço (nº180)
                 taxa_venda = min(corretagem_a_mao(venda, meses[i]), venda) if corretagem else 0.0
-            u = 0.0  # deslistagem de verdade: perda total (decisão de design nº2)
+            elif u > 0:  # deslistagem de verdade: perda total, com o resgate que a base registra (nº298)
+                resgate, div_resgate = u * r_cap, u * r_prov
+            u = 0.0
         if i in guarda and u > 0:
             # guarda de ajuste inconsistente (nº172): a posição segue o bruto (+ provento líquido no `acao`)
             alvo = (BR[i] + (D[i] if trat == "acao" else 0.0)) / BR[i - 1]
             u *= alvo / (preco[i] / preco[i - 1])
         elif trat == "acao" and c_jcp is not None:
             u *= c_jcp[i]  # a série reinveste o JCP bruto; o acionista só recebe o líquido (nº188)
-        c *= 1 + cdi[i]
-        c += venda - taxa_venda
-        div = u * d_ex[i] if trat != "acao" else 0.0
+        taxa_cx, isento = custo_cdi_investivel_a_mao(meses[i]) if corretagem else (0.0, 0.0)
+        c = c * (1 + cdi[i]) - taxa_cx / 12 * max(0.0, c - isento)  # com corretagem, o CDI investível (nº298)
+        c += venda - taxa_venda + resgate
+        div = (u * d_ex[i] + div_resgate) if trat != "acao" else 0.0
         v_antes = u * preco[i] + c + (div if trat == "carteira" else 0.0)
         caixa = (APORTE[freq] if rod[i] else 0.0) + c + (div if trat == "carteira" else 0.0)
         custo = taxa_venda
@@ -249,7 +277,8 @@ def teste_um_ticker(mk, t0: int, cdi: np.ndarray) -> pd.DataFrame:
                         mask[:, k] = d.presente[:, k] if mascara == "vida" else (d.presente[:, k] & d.preco_negociado[:, k])
                         res = portfolio.simular_carteira(d, mask, lambda idx, n, rng, p: np.asarray(idx[:n], int), 1, APORTE[freq], 0,
                                                          reinvestir_dividendos=(trat == "carteira"), remunerar_caixa_cdi=cdi,
-                                                         rebalancear=rod, corretagem=custos.corretagem_do_custo(custo))
+                                                         rebalancear=rod, corretagem=custos.corretagem_do_custo(custo),
+                                                         custo_caixa=portfolio.custo_caixa_do_cenario(d.periodos, custo))
                         qm = metrics.indice_quota(res.historico).to_numpy()[ini:]
                         qe = fundo_a_mao(mk, t0, k, freq, trat, mascara, cdi, guarda, tipos.get(t, ""), c_jcp[t],
                                          corretagem=(custo == "corretagem"))[ini:]
@@ -299,6 +328,20 @@ def teste_caixa(mk, cdi: np.ndarray, cdi_bcb: pd.Series) -> list[dict]:
             linhas.append({"caso": f"{motor.__name__} {freq} (universo vazio)",
                            "dif_rel_quota": float(np.max(np.abs(q / q[0] / esp - 1))),
                            "dif_rel_valor": abs(float(h["valor_carteira"].iloc[-1]) / v - 1)})
+            # com corretagem, o caixa paga o carregamento do CDI investível: a carteira toda em caixa é a régua (nº298)
+            hc = motor(d, vazio, lambda i, n, r, p: i[:n], 10, APORTE[freq], 0, remunerar_caixa_cdi=cdi, rebalancear=rod,
+                       custo_caixa=portfolio.custo_caixa_do_cenario(d.periodos, "corretagem")).historico
+            v, quota_mao = 0.0, [1.0]
+            for i, per in enumerate(d.periodos):
+                taxa, isento = custo_cdi_investivel_a_mao(per)
+                antes = v * (1 + cdi_bcb.iloc[i]) - taxa / 12 * max(0.0, v - isento)
+                if i > ini and v > 0:
+                    quota_mao.append(quota_mao[-1] * antes / v)
+                v = antes + (APORTE[freq] if rod[i] else 0.0)
+            qc = metrics.indice_quota(hc).to_numpy()[ini:]
+            linhas.append({"caso": f"{motor.__name__} {freq} (universo vazio, CDI investível)",
+                           "dif_rel_quota": float(np.max(np.abs(qc / qc[0] / np.asarray(quota_mao) - 1))),
+                           "dif_rel_valor": abs(float(hc["valor_carteira"].iloc[-1]) / v - 1)})
     # no bruto o CDI publicado é o índice; com corretagem, o CDI investível (nº219), refeito aqui com a taxa de cada época
     for estudo_ in ("A_aleatorio_universo", "F_rotacao_valuation", "G_rotacao_venda_lenta"):
         for cen in ("Q_carteira", "M_carteira", "Q_carteira_corretagem", "Q_carteira_corretagem_a12000"):
@@ -344,7 +387,8 @@ def rotacao_a_mao(d, ks: tuple[int, int], cdi: np.ndarray, aliquota: float, corr
     quota = [1.0]
     for i, mes in enumerate(d.periodos):
         p = {k: d.preco[i, k] for k in ks}
-        c *= 1 + cdi[i]
+        taxa_cx, isento = custo_cdi_investivel_a_mao(mes) if corretagem else (0.0, 0.0)
+        c = c * (1 + cdi[i]) - taxa_cx / 12 * max(0.0, c - isento)  # com corretagem, o CDI investível (nº298)
         div = sum(u[k] * d.dividendo_por_acao[i, k] for k in ks)
         v_antes = sum(u[k] * p[k] for k in ks) + c + div
         if rod[i]:
@@ -401,7 +445,8 @@ def teste_rotacao(mk, cdi: np.ndarray) -> list[dict]:
     for custo in ("bruto", "corretagem"):
         h = portfolio.simular_carteira_rotativa(d, mask, selecionar, 1, APORTE["Q"], 0, aliquota_ganho_capital=0.15,
                                                 remunerar_caixa_cdi=cdi, rebalancear=rod,
-                                                corretagem=custos.corretagem_do_custo(custo)).historico
+                                                corretagem=custos.corretagem_do_custo(custo),
+                                                custo_caixa=portfolio.custo_caixa_do_cenario(d.periodos, custo)).historico
         qm = metrics.indice_quota(h).to_numpy()[ini:]
         qe = rotacao_a_mao(d, ks, cdi, 0.15, custo == "corretagem")[ini:]
         qm, qe = qm / qm[0], qe / qe[0]
