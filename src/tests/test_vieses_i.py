@@ -127,7 +127,8 @@ def _argumentos(ctx, cen):
     f, tr, cu, ap = cen
     kw = dict(rebalancear=portfolio.calendario_rodadas(ctx.periodos, f), corretagem=custos.corretagem_do_custo(cu),
               aliquota_ganho_capital=ctx.cfg.aliquota_ganho_capital, reinvestir_dividendos=tr == "carteira",
-              remunerar_caixa_cdi=ctx.cdi().to_numpy(), guardar_holdings=True)
+              remunerar_caixa_cdi=ctx.cdi().to_numpy(), guardar_holdings=True,
+              custo_caixa=portfolio.custo_caixa_do_cenario(ctx.periodos, cu))
     return ctx.dados(tr), ap / (12 if f == "M" else 4), kw
 
 
@@ -921,6 +922,8 @@ def test_5_i_e_h_no_mesmo_motor_com_os_mesmos_custos_imposto_e_cdi(ctx, variante
                     igual = a[nome] is b[nome]
                 elif isinstance(a[nome], np.ndarray):
                     igual = _iguais(a[nome], b[nome])
+                elif isinstance(a[nome], tuple):  # o custo do caixa (nº298): (taxa mensal, saldo isento)
+                    igual = isinstance(b[nome], tuple) and all(_iguais(x, y) for x, y in zip(a[nome], b[nome]))
                 else:
                     igual = a[nome] == b[nome]
                 if not igual:
@@ -942,6 +945,7 @@ def test_5_identidade_da_quota_com_o_custo_medido_no_instante(ctx, rodadas, cen)
     pos = {tk: k for k, tk in enumerate(ctx.tickers)}
     per = ctx.periodos
     cdi = ctx.cdi().to_numpy()
+    custo_cx = portfolio.custo_caixa_do_cenario(per, cen[2])
     reinvestir = cen[1] == "carteira"
     for chave in ("COM_CONFIANCA", "SEM_CONFIANCA_OTIM"):
         r = rodadas[(chave, cen)]
@@ -973,7 +977,13 @@ def test_5_identidade_da_quota_com_o_custo_medido_no_instante(ctx, rodadas, cen)
                     div_t += uu * dados.dividendo_por_acao[t, k]
                 elif dados.tipo_saida[k] in (deslistagem.OUTRA_CLASSE, deslistagem.RENOMEADO):
                     mercado_t += u * dados.preco[t - 1, k]
-            caixa_t = caixa[t - 1] * (1.0 + cdi[t]) if caixa[t - 1] > 0 else caixa[t - 1]
+                elif dados.resgate_capital is not None:  # a perda total recebe o resgate que a base registra (nº298)
+                    mercado_t += u * dados.resgate_capital[k]
+                    div_t += u * dados.resgate_provento[k]
+            # o caixa rende o CDI e, com corretagem, paga o carregamento do CDI investível (nº298)
+            taxa_cx, isento = (custo_cx[0][t], custo_cx[1][t]) if custo_cx is not None else (0.0, 0.0)
+            caixa_t = (caixa[t - 1] * (1.0 + cdi[t]) - taxa_cx * max(0.0, caixa[t - 1] - isento)
+                       if caixa[t - 1] > 0 else caixa[t - 1])
             esperado = mercado_t + caixa_t + (div_t if reinvestir else 0.0)
             tol = 1e-9 * max(1.0, abs(esperado))
             if abs(Va[t] + c[t] - esperado) > tol or abs(div[t] - div_t) > tol:
