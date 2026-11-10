@@ -106,3 +106,25 @@ def test_conjunto_de_60_estrategias():
     e = dp.estrategias()
     assert len(e) == 60 and e["id"].is_unique
     assert e.groupby("estudo").size().to_dict() == {"E": 8, "F": 8, "G": 8, "H": 13, "H_ord": 6, "I": 4, "J": 12, "K": 1}
+
+
+def test_inicio_unico_pelas_copias_de_2001():
+    # nº298, A8-10: o E, o F e o G entram pelas cópias que nascem em 2001 dentro do H, como H–K
+    e = dp.estrategias().set_index("id")
+    assert (e.loc[[i for i in e.index if i[0] in "EFG" and i[1] == ":"], "pasta"] == "H").all()
+    assert e.loc["E:QE_P_L", "regua"] == "A_ref" and e.loc["F:QF_P_L", "regua_sem_cx"]
+    assert all(p == "H" for bloco in ("E", "F", "G") for p, _ in dp.principais()[bloco])
+
+
+def test_pbo_recusa_colunas_identicas_e_as_copias_saem():
+    # nº298, A4-04 e A4-05: as cópias exatas empatam no treino e no teste (logit 0, contado como sobreajuste)
+    rng = np.random.default_rng(1)
+    m = rng.normal(size=(64, 4))
+    m = np.column_stack([m, m[:, 1]])
+    with pytest.raises(ValueError, match="idênticas"):
+        dp.pbo_cscv(m, 8)
+    df = pd.DataFrame(m, columns=["a", "b", "c", "d", "b2"])
+    sem, saem = dp.sem_copias(df)
+    assert list(sem.columns) == ["a", "b", "c", "d"] and saem == [("b2", "b")]
+    nulo = dp.pbo_nulo(64, 6, 0.5, s=8, sementes=5)
+    assert len(nulo) == 5 and ((nulo >= 0) & (nulo <= 1)).all()
