@@ -170,7 +170,8 @@ Os do H: `nenhum`, `acao` e `carteira`; dividendo isento; JCP líquido do IR ret
 
 Os do H: 15% sobre o ganho líquido do mês com compensação de prejuízo, custo medido contra o capital do instante
 (nº187, nº227); corretagem por ordem no cenário `corretagem` (nº189–nº190), nos 4 aportes (nº219). A variante "nunca
-vende" paga a corretagem como o A.
+vende" paga a corretagem como o A. O caixa rende o CDI e, no cenário com corretagem, paga o carregamento do CDI
+investível, a mesma régua (nº298, revisa a nº160).
 
 ## 8. Réguas, inferência e hipóteses
 
@@ -286,6 +287,7 @@ o EM Score de 5,65, a tolerância de emissão de 10⁻⁴, 1 prejuízo em 5) fic
 - **β** usa preço (risco de mercado, não valuation).
 - Seguradoras com `Format` de não financeira (PSSA3, SULA11, CXSE3) são avaliáveis se os sinais forem calculáveis.
 - Lucros retidos aproximados por PL − capital social (inclui reservas de capital e ajustes de avaliação).
+- **Imposto assimétrico** (limitação registrada, nº298): o imposto de ganho de capital é pago por este estudo e não pelo CDI, pelo Ibovespa nem pelas carteiras que nunca vendem (A, E e o J "nunca vende"); o arrasto joga contra a estratégia e é medido pela robustez posterior sem imposto (`--sem-imposto`).
 
 ## 11. Decisões que definem o estudo
 
