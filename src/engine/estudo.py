@@ -32,7 +32,13 @@ seleção e, como referências fora das famílias, o núcleo do H (`H_`) e o H_o
 (`HORD_`, o núcleo do H com a ordem dos cenários exigida na compra). O J (nº244) sorteia entre as empresas
 aprovadas por um critério absoluto de qualidade, no motor de tese (vende ao perder a aprovação) e no motor do A
 (`<estratégia>_NUNCA`), com a `CX_` de cada simulação no grupo avaliável e, como referências, o núcleo do H (`H_`) e o
-I principal (`I_`).
+I principal (`I_`). O K (nº249) compra pela margem do I dentro das aprovadas no QMJ, com a `CX_K`, o I e o J como
+réguas. O P (nº272) usa o mesmo motor com a alocação 1/n e nunca vende por regra, com a `CX_P` e a `QN_P` (a qualidade
+sem preço com a mesma agenda) e o K rodado dentro dele (`K_REF`).
+
+No cenário com corretagem, o caixa das estratégias paga o carregamento do CDI investível, a mesma régua (nº298). O
+resultado de um estudo fica gravado com a chave do config, das variantes, dos cenários, da base, do motor, do dado e
+das versões das bibliotecas (`rodar_ou_ler_estudo`, nº249, nº298): o notebook lê o que a exportação gravou.
 """
 from __future__ import annotations
 
@@ -781,6 +787,25 @@ def _benchmarks_do_cenario(cdi_r: pd.Series, ibov_r: pd.Series, aporte: pd.Serie
     return pd.DataFrame(saida)
 
 
+def excesso_testavel(d: np.ndarray, rotulo: str, meses=None) -> np.ndarray:
+    """
+    O excesso mensal que entra num teste: erro explícito se algum mês é NaN ou infinito (um mês sem quota, ou uma quota
+    que zera, log 0) -- trocá-lo por 0 contaria como mês testado um excesso que não existe (nº298, A4-03).
+    """
+    d = np.asarray(d, dtype=float)
+    ruim = ~np.isfinite(d)
+    if ruim.any():
+        quais = [str(meses[i]) for i in np.flatnonzero(ruim)[:5]] if meses is not None else list(np.flatnonzero(ruim)[:5])
+        raise ValueError(f"excesso com {int(ruim.sum())} mês(es) NaN ou infinito ({rotulo}): {quais}")
+    return d
+
+
+def aliquota_do_config(cfg: config_mod.ConfigBacktest) -> float:
+    """A alíquota do imposto de ganho de capital do rotativo e do de tese: a do config (0 vale: a robustez posterior sem
+    imposto, nº298, achado 9) ou, sem ela, a padrão de 15% (nº48)."""
+    return portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO if cfg.aliquota_ganho_capital is None else float(cfg.aliquota_ganho_capital)
+
+
 def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratamento: str, n: int, n_sims: int | None = None,
                    guardar_holdings: bool = True, custo: str = "bruto", aporte: float | None = None) -> ResultadoVariante:
     """`aporte`: R$ por ano (nº219); None = o do config."""
@@ -792,16 +817,18 @@ def rodar_variante(ctx: Contexto, variante: Variante, frequencia: str, tratament
     m = (cfg.aporte_anual if aporte is None else float(aporte)) / (12 if frequencia == "M" else 4)
     cdi = ctx.cdi().to_numpy() if cfg.remunerar_caixa_cdi else None
     reinvestir = tratamento == "carteira"
-    # nº190: no cenário `corretagem`, a régua A_ref, a ROT_ref e as variantes pagam a mesma corretagem
-    kw = {"rebalancear": rod, "corretagem": custos.corretagem_do_custo(custo)}
+    # nº190: no cenário `corretagem`, a régua A_ref, a ROT_ref e as variantes pagam a mesma corretagem; nº298 (achado 8):
+    # e o caixa paga o carregamento do CDI investível, a régua do cenário
+    kw = {"rebalancear": rod, "corretagem": custos.corretagem_do_custo(custo),
+          "custo_caixa": portfolio.custo_caixa_do_cenario(ctx.periodos, custo) if cfg.remunerar_caixa_cdi else None}
     chave_agenda = (frequencia, tratamento, n, custo, aporte)
     if variante.mecanismo == "rotativa":
         motor = portfolio.simular_carteira_rotativa
-        kw["aliquota_ganho_capital"] = cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO
+        kw["aliquota_ganho_capital"] = aliquota_do_config(cfg)
         kw["regra_venda"] = regra_venda_da_variante(cfg, variante)
     elif variante.mecanismo == "tese":
         motor = portfolio.simular_carteira_tese
-        kw["aliquota_ganho_capital"] = cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO
+        kw["aliquota_ganho_capital"] = aliquota_do_config(cfg)
         if variante.alocacao != "teto":  # o P (nº272); H–K chamam o motor como antes
             kw["alocacao"] = variante.alocacao
         if variante.espelho_de is not None:
@@ -988,26 +1015,48 @@ def hash_motor() -> str:
 
 
 def impressao_dados() -> list:
-    """(caminho, tamanho, data de modificação) de cada `.parquet`/`.json` de `data/` (sem o cache, os backups e as
-    planilhas de extração): qualquer dado regravado troca a chave, além do sha da base final."""
+    """
+    (caminho, tamanho, data de modificação) de cada `.parquet`/`.json` de `data/` (sem o cache, os backups e as
+    planilhas de extração) e (caminho, sha256 do conteúdo) de cada `.csv` da raiz de `data/` -- as tabelas escritas à
+    mão que o motor lê, como `eventos_societarios.csv` (nº280; nº298, A7-03): qualquer dado regravado troca a chave,
+    além do sha da base final. Limitação registrada (nº298, A7-04): um parquet trocado por outro de mesmo tamanho e
+    mesma data de modificação não troca a chave (o sha de todos os arquivos a cada leitura custaria minutos).
+    """
     saida = []
     for f in sorted(data_io.DATA_DIR.rglob("*")):
         rel = f.relative_to(data_io.DATA_DIR)
-        if (f.suffix not in (".parquet", ".json") or not f.is_file() or rel.parts[0] == "cache"
-                or rel.parts[0].startswith("_backup") or "atributos" in rel.parts):
+        if not f.is_file() or rel.parts[0] == "cache" or rel.parts[0].startswith("_backup") or "atributos" in rel.parts:
             continue
-        st = f.stat()
-        saida.append([rel.as_posix(), st.st_size, st.st_mtime_ns])
+        if f.suffix == ".csv" and len(rel.parts) == 1:
+            saida.append([rel.as_posix(), __import__("hashlib").sha256(f.read_bytes()).hexdigest()[:16]])
+        elif f.suffix in (".parquet", ".json"):
+            st = f.stat()
+            saida.append([rel.as_posix(), st.st_size, st.st_mtime_ns])
     return saida
 
 
+def definicao_variante(v: Variante) -> dict:
+    """Os campos de dado da variante (sem as funções de máscara e seleção): duas variantes com a mesma chave e outra
+    regra (mecanismo, família, método, venda, alocação...) dão chaves de cache diferentes (nº298, A7-04)."""
+    return {f.name: getattr(v, f.name) for f in dataclasses.fields(v) if f.name not in ("mascara", "selecionar")}
+
+
+def versoes_bibliotecas() -> dict:
+    """As versões que podem mudar um número: o Python e as bibliotecas numéricas (nº298, A7-04)."""
+    import platform
+    import scipy
+    return {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__, "scipy": scipy.__version__}
+
+
 def chave_cache(cfg: config_mod.ConfigBacktest, variantes: list[Variante] | None = None, cenarios: list | None = None) -> str:
-    """A chave do resultado (nº249, D4): o config, as variantes, os cenários, o sha da base final, o hash de
-    `src/engine/` e a impressão dos arquivos de dado. Mesma chave = mesmo resultado, bit a bit."""
+    """A chave do resultado (nº249, D4): o config, as variantes (com a definição de cada uma), os cenários, o sha da
+    base final, o hash de `src/engine/`, a impressão dos arquivos de dado e as versões das bibliotecas. Mesma chave =
+    mesmo resultado, bit a bit."""
     variantes = list(variantes) if variantes is not None else variantes_do_estudo(cfg)
     cenarios = [config_mod.como_cenario(c).nome for c in (cenarios if cenarios is not None else config_mod.CENARIOS)]
-    corpo = {"cfg": dataclasses.asdict(cfg), "variantes": [v.chave for v in variantes], "cenarios": cenarios,
-             "base": data_io.versao_base_final()["sha256_12_base_final"], "motor": hash_motor(), "dados": impressao_dados()}
+    corpo = {"cfg": dataclasses.asdict(cfg), "variantes": [definicao_variante(v) for v in variantes], "cenarios": cenarios,
+             "base": data_io.versao_base_final()["sha256_12_base_final"], "motor": hash_motor(), "dados": impressao_dados(),
+             "versoes": versoes_bibliotecas()}
     texto = json.dumps(corpo, sort_keys=True, default=str, ensure_ascii=False)
     return __import__("hashlib").sha256(texto.encode()).hexdigest()[:20]
 
@@ -1052,11 +1101,14 @@ def ler_cache_estudo(cfg: config_mod.ConfigBacktest, chave: str, guardar_holding
     try:
         with open(arquivo, "rb") as f:
             dados = pickle.load(f)
+        # um pickle legível de outro formato (lista, dict sem os campos) também re-simula (nº298, A7-05)
+        if not isinstance(dados, dict) or not isinstance(dados.get("res"), ResultadoEstudo):
+            raise ValueError("formato inesperado")
+        if (dados.get("chave") != chave or cfg.n not in (dados.get("ns") or []) or cfg.n not in (dados.get("ns_corretagem") or [])
+                or dados.get("n_sims") != cfg.n_sims or (guardar_holdings and not dados.get("guardar_holdings"))):
+            return None
     except Exception as e:  # noqa: BLE001
         print(f"cache do estudo {cfg.estudo} ilegível ({type(e).__name__}); re-simulando")
-        return None
-    if (dados.get("chave") != chave or cfg.n not in dados["ns"] or cfg.n not in dados["ns_corretagem"]
-            or dados.get("n_sims") != cfg.n_sims or (guardar_holdings and not dados.get("guardar_holdings"))):
         return None
     refeitas = variantes_da_rodada(cfg, variantes)
     if [v.chave for v in refeitas] != dados.get("variantes"):
@@ -1098,7 +1150,7 @@ def blocos_12m(serie: pd.Series, janela_meses: int = 12) -> pd.DataFrame:
     """
     Blocos não sobrepostos de `janela_meses` retornos mensais. O 1º ponto do
     recorte é a base (quota 1,0 no 1º mês de rodada), então o 1º bloco também
-    tem `janela_meses` retornos (antes tinha um a menos -- nº176).
+    tem `janela_meses` retornos (nº176).
     """
     return metrics.retornos_por_bloco(serie.iloc[1:], janela_meses, base=float(serie.iloc[0]), periodos_por_ano=PERIODOS_POR_ANO)
 
@@ -1326,7 +1378,8 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
                 ret_ref = q_ref.loc[base:].pct_change().iloc[1:]
                 cagr_ref = cagr_janela(nome, q_ref)
             ret = r.quota["mediana"].loc[base:].pct_change().iloc[1:]
-            d = np.nan_to_num(robustez.excesso_log(ret.to_numpy(), ret_ref.reindex(ret.index).to_numpy()), nan=0.0)
+            d = excesso_testavel(robustez.excesso_log(ret.to_numpy(), ret_ref.reindex(ret.index).to_numpy()),
+                                 f"{v.chave} × {referencia} em {nome}", ret.index)
             cagr = cagr_janela(nome, r.quota["mediana"])
             linha = {"cenario": nome, "serie": v.rotulo, "familia": v.familia, "CAGR": cagr,
                      f"diferença de CAGR vs {referencia}": cagr - cagr_ref}
@@ -1377,6 +1430,34 @@ def tabela_robustez(res: ResultadoEstudo, referencia: str = "CDI", n: int | None
     t = t.set_index(["cenario", "serie"])[ordem]
     res._robustez[chave_cache] = t
     return t.copy()
+
+
+def tabela_reguas_rotacao(res: ResultadoEstudo, resumo: pd.DataFrame, cenario: str) -> pd.DataFrame:
+    """
+    As réguas de um estudo rotativo (F, G) num cenário, da `tabela_resumo`: por variante, o CAGR e o excesso de CAGR
+    sobre o CDI, o Ibovespa, o aleatório A e a rotação sorteada (nº181) e a fração mecânica ((rotação − A) ÷ (variante
+    − A), a parte do excesso sobre o A que a rotação sorteada já tem; só onde a variante passa o A); no G, também o CAGR
+    do F na mesma métrica e G − F (nº220). Uma linha para a própria rotação sorteada.
+    """
+    t = resumo.loc[cenario]
+    v_rot = next(v for v in res.variantes if v.chave == CHAVE_ROTACAO)
+    v_a = next(v for v in res.variantes if v.chave == CHAVE_REFERENCIA)
+    rot, a = t.loc[v_rot.rotulo, "CAGR"], t.loc[v_a.rotulo, "CAGR"]
+    cdi, ibov = t.loc["CDI", "CAGR"], t.loc["Ibovespa", "CAGR"]
+    linhas = {}
+    for v in res.simuladas():
+        if eh_referencia(v) or v.chave in CHAVES_REFERENCIA:
+            continue
+        cagr = t.loc[v.rotulo, "CAGR"]
+        linha = {"CAGR": cagr}
+        rotulo_f = "F · " + v.rotulo
+        if rotulo_f in t.index:  # o G (nº220): o F na mesma métrica
+            linha.update({"CAGR F": t.loc[rotulo_f, "CAGR"], "G − F": cagr - t.loc[rotulo_f, "CAGR"]})
+        linha.update({"− CDI": cagr - cdi, "− Ibovespa": cagr - ibov, "− aleatório A": cagr - a, "− rotação sorteada": cagr - rot,
+                      "fração mecânica": (rot - a) / (cagr - a) if cagr > a else float("nan")})
+        linhas[v.rotulo] = linha
+    linhas[v_rot.rotulo] = {"CAGR": rot, "− CDI": rot - cdi, "− Ibovespa": rot - ibov, "− aleatório A": rot - a}
+    return pd.DataFrame(linhas).T
 
 
 def tabela_cenarios(res: ResultadoEstudo, coluna: str = "CAGR", resumo: pd.DataFrame | None = None) -> pd.DataFrame:
@@ -1774,7 +1855,7 @@ def tabela_hipoteses_i(res: ResultadoEstudo, n: int | None = None) -> pd.DataFra
             ret = {c: r.quota["mediana"].loc[base:].pct_change().iloc[1:].to_numpy() for c, r in qs.items()}
             d = (robustez.excesso_log(ret[CHAVE_PRINCIPAL_I], ret[PREFIXO_CX + CHAVE_PRINCIPAL_I])
                  - robustez.excesso_log(ret[chave_sem], ret[PREFIXO_CX + chave_sem]))
-            d = np.nan_to_num(d, nan=0.0)
+            d = excesso_testavel(d, f"Hi4 em {P}", qs[CHAVE_PRINCIPAL_I].quota["mediana"].loc[base:].index[1:])
             rng = np.random.default_rng(res.cfg.seed_base)
             te = robustez.teste_excesso(d, robustez.indices_bootstrap_estacionario(len(d), robustez.N_BOOTSTRAP,
                                                                                    robustez.BLOCO_MEDIO, rng))
@@ -2556,7 +2637,7 @@ def tabela_trocas(res: ResultadoEstudo, cenario: str | None = None, n: int | Non
                                          "valor no mês da troca"])
 
 
-def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
+def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path, chave: str | None = None) -> list[Path]:
     """
     `results/<estudo>/<cenario>/`: `config_usado.json` (com o sha da base final
     e as três dimensões do cenário), `metrics_resumo`, `equity_curve`,
@@ -2567,6 +2648,8 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
     dir_estudo = Path(dir_estudo)
     gravados = []
     versao = data_io.versao_base_final()
+    if chave is None:  # o notebook (com o interruptor) não passa a chave: a mesma conta do exportador (nº298, A7r-01)
+        chave = chave_cache(res.cfg, None, res.nomes_cenarios())
     # uma robustez posterior (nº280, nº282: o config congelado com uma opção trocada) não tem hipótese própria: não grava
     # `hipoteses.csv` nem as leituras de posição do P, e deixa a marca em `robustez_posterior.json`
     posterior = res.cfg.extra.get("robustez_posterior")
@@ -2576,8 +2659,10 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         d.mkdir(parents=True, exist_ok=True)
         cfg_c = res.cfg.com_cenario(*config_mod.ler_cenario(nome))
         cfg_c.versao_base_final = versao
+        # nº298 (A7-07): o hash do motor, as versões das bibliotecas e a chave do resultado, além do sha da base
         cfg_c.extra = {**cfg_c.extra, "variantes": [v.chave for v in res.variantes],
-                       "n_sims_por_variante": {v.chave: (1 if v.deterministico else res.cfg.n_sims) for v in res.simuladas()}}
+                       "n_sims_por_variante": {v.chave: (1 if v.deterministico else res.cfg.n_sims) for v in res.simuladas()},
+                       "hash_motor": hash_motor(), "versoes": versoes_bibliotecas(), "chave_resultado": chave}
         cfg_c.salvar(d / "config_usado.json")
         gravados.append(d / "config_usado.json")
         r_c = resumo.loc[nome]
@@ -2675,6 +2760,7 @@ def exportar_resultados(res: ResultadoEstudo, dir_estudo: Path) -> list[Path]:
         with open(dir_estudo / "robustez_posterior.json", "w", encoding="utf-8") as f:
             json.dump({"rotulo": posterior, "deslistagem": res.cfg.deslistagem,
                        "eventos_societarios": res.cfg.eventos_societarios,
+                       "aliquota_ganho_capital": res.cfg.aliquota_ganho_capital,
                        "nota": "robustez posterior aos resultados, descritiva: sem hipótese própria e sem veredito"},
                       f, ensure_ascii=False, indent=2)
         gravados.append(dir_estudo / "robustez_posterior.json")
