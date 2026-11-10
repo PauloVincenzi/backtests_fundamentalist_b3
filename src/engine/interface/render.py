@@ -28,9 +28,13 @@ def _script_seguro(js: str) -> str:
 
 
 def renderizar_interface(destino: Path = DESTINO) -> Path:
-    tokens.escrever_tokens_css()
+    """Monta o HTML em `destino`. O `css/tokens.css` versionado só é regravado na interface da raiz; com outro destino
+    (a fumaça com `--saida`), os tokens entram só no HTML, sem escrever em `src/` (nº298, A7-02)."""
+    destino = Path(destino)
+    if destino.resolve() == DESTINO.resolve():
+        tokens.escrever_tokens_css()
     html = _ler(PASTA / "templates" / "interface.html")
-    css = _ler(PASTA / "css" / "tokens.css") + "\n" + _ler(PASTA / "css" / "base.css")
+    css = tokens.gerar_tokens_css() + "\n" + _ler(PASTA / "css" / "base.css")
     echarts = _ler(PASTA / "vendor" / "echarts.min.js")
     js = "\n".join(f"/* ---- {nome} ---- */\n" + _ler(PASTA / "js" / nome) for nome in ORDEM_JS)
     substituicoes = {  # a versão antes dos blocos grandes, para não tocar no conteúdo deles
