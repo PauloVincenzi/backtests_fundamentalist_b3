@@ -23236,3 +23236,254 @@ dado corrigido, com a sua própria entrada.
 **Ordem**: esta entrada é commitada antes de qualquer mudança de código; depois vêm as correções com os testes, a base
 final regerada, a suíte inteira, o A2 e o A7 na base nova, os commits (um por arquivo) e só então as duas noites de
 reexportação.
+
+### Decisão nº299 — Frases das sínteses corrigidas (achados da nº297; append-only, sem reescrever as entradas de origem) e o índice das exceções da numeração
+
+As frases abaixo dizem mais (ou outra coisa) que o dado delas; ficam corrigidas aqui, com os números da exportação de
+antes da auditoria (a base `d1d14a6f1a3d`). Nenhum veredito muda por elas; a releitura depois da reexportação (nº298)
+cita os números novos.
+
+1. **nº296, o P "todos com p ≥ 0,0535"** (A6-01, A8-05): vale só para as três hipóteses no principal — p de 0,213
+   (`CX_P`), 0,121 (`QN_P`) e 0,0535 (CDI). Nos 30 cenários o excesso é positivo nas três réguas, e contra o CDI o p
+   bruto fica abaixo de 5% em 7 dos 30 (os `Q_acao_corretagem` dos 4 aportes, ~0,043; os `M_acao_corretagem` de 12, 36
+   e 60 mil, ~0,048), como a nº279 registra; a HP4 tem critério só no principal (nº272).
+2. **nº292 e nº296, "a margem do I não ordena"** (A8-06): a leitura certa é "não se separa de zero": Q5 − Q1 de
+   +0,50 pp (IC95 [−9,18; +10,79]) e IC de 12 meses de 0,021 (IC95 [−0,076; +0,120]), intervalo que contém o 0,089 do
+   F-score; a diferença entre sinais não foi testada, então "os sinais de lucro ordenam e a margem do I não" não é
+   afirmação testada. O Q5 − Q1 das sínteses do S está em log; a diferença aritmética anual é ~3 pp menor nos
+   confirmados (P/L 17,37 em log × 14,41 aritmético; Lucro Residual 13,92 × 10,46).
+3. **A1 e A2 (nº236, nº296)** (A8-08): os "2 de 6" da A1 são os dois cenários `nenhum`, em que a quota do A é só preço
+   e o CDI e o Ibovespa são retorno total; nos 4 cenários comparáveis, o A fica de +0,2 a +1,0 pp acima do CDI, sem
+   significância (p ≥ 0,42), e a A2 "perde do Ibovespa sem reinvestir" é verdadeira por construção. Os vereditos
+   ficam pelo critério registrado (nº170); a leitura é "o aleatório não se separa do CDI nos cenários comparáveis".
+4. **nº296, "o único excesso significante sobre a própria régua é o do DCF do H"** (A8-09): vale entre as séries com
+   hipótese. Sobre a `CX`, no cenário principal, também passam a 5% de Romano-Wolf no cenário o DCF com venda no V_otim
+   (+5,63 pp, p RW 0,0375), o EPV com venda no V_base (+5,80 pp, 0,0097) e o Graham (+5,57 pp, 0,0247) — a família do
+   lucro operacional normalizado; o Payout do J fica em 0,068 e o I sem confiança em 0,050.
+5. **nº296, grade de N, "I de 54% para 67%"** (A8-11): é a mediana das 4 variantes do I; o I principal vai de 60,2% para
+   73,5% em caixa (`results/leitura_grade_n/caixa_por_n_principal.csv`).
+6. **nº292, relação do S com as carteiras** (A8-11): compara o S (2001–2025) com o E − A da nº259 (1997–2025) e com o
+   mínimo detectável do E em 345 meses; as cópias do E de 2001 no H dariam a comparação na mesma janela.
+7. **nº261, "K acima do J em 27 de 30"** (A8-07): é pelo excesso anualizado (log) da janela do teste; pela diferença de
+   CAGR são 30 de 30 — nos cenários mensais, o CAGR começa na 1ª rodada e o teste na janela comum aos 12 cenários.
+   Nas contagens "X de 30" das releituras, a coluna é dita.
+8. **nº293, drawdown do P no principal** (A6-02): −43,5% (o CSV dá −0,435474), não −43,6%.
+9. **Arredondamento duplo** (A6-03): nº292, Lucro Residual com IC de 12 meses 0,121 [0,046; 0,189] (não 0,122 [0,047;
+   0,189]), 0,129 na perda total, Q5 − universo do DY 0,010 e do F-score 0,011; nº295, +5,18, +2,88, até +3,29,
+   `CX` +3,54, `CX` +2,42 e FCF +1,57; nº236, A − CDI de +0,22 (`Q_carteira`) e −4,62 (`M_nenhum`). Regra daqui em
+   diante: arredondar uma vez, a partir do valor cheio.
+10. **nº296, S com peso por valor** (A6-04): o P/L e o Lucro Residual mantêm as duas condições; o QMJ também; o F-score,
+    o EV/EBITDA, o DY e o FCF ficam com uma.
+11. **Os níveis de A–K nas sínteses** (A8-01): os CAGR de A–K citados nas nº261 e nº296 estão na regra da perda total da
+    (c); os do P e do S, na do último preço. Lado a lado, só na mesma regra: a robustez posterior com a (c) ao último
+    preço para todos de A a K (nº298) dá os níveis comparáveis.
+
+**Índice das exceções da numeração** (A6-05, A6-06): de nº1 a nº298, cada número existe uma vez, com estas exceções —
+a nº58 está só no título da "Sessão 9 (continuação 2)"; as nº91, nº92 e nº93 são as "Sessão 11, continuação 9, 10 e
+11", sem cabeçalho próprio; as nº94 a nº96 estão em subtítulos ("… (decisão nº94)"); as nº185 e nº186 não existem (a
+nota da Sessão 17 explica); os subitens `### 1.` a `### 8.` dentro das nº113 e nº118–nº121 não são decisões. Os
+formatos de cabeçalho foram `### N.` (nº1–nº90), `## Decisão nºN` (nº97–nº120) e `### Decisão nºN —` (nº121 em
+diante), que fica o formato. As Sessões 31 e 32 não foram abertas: as nº246–nº257, de 21 a 25/10/2026, ficaram sob a
+Sessão 30.
+
+### Decisão nº300 — As correções da nº298 implementadas: código, testes, a base final regerada e as conferências (Etapa 1, antes da reexportação)
+
+**Motor** (`src/engine/`; muda o hash do motor, e todo cache de estudo fica velho até a reexportação):
+- **Achado 1** (`portfolio.carregar_mercado`, `fator_eventos_depois_da_data_com`): cada provento é somado com o fator dos
+  eventos estruturais do mesmo ticker com data-ex no mesmo mês e depois da data-com dele — o valor na base da série é
+  provento × razão EX/BRUTO do fim do mês × esse fator, igual a provento × razão do dia da data-com. O `provento_ex`
+  (crédito na simulação, blocos do Gordon e do Bazin) leva o fator do mês da data-ex; o `provento_com` (o DY), o do mês
+  da data-com. Os eventos que mexem na razão são os estruturais (conferido no dado: nos eventos isolados, a razão
+  salta 1/fator em 86–96% dos desdobramentos, grupamentos, bonificações, subscrições, cisões e ajustes genéricos e nunca
+  nos proventos em dinheiro). Um evento com a mesma data-com do provento conta (o provento é por ação de antes dele).
+- **Achado 7** (`portfolio.data_ex`, `mes_da_data_ex`, `calendario_pregoes`): a data-ex é o 1º pregão depois da
+  data-com, pelos dias com Ibovespa (fora do calendário, o dia útil seguinte); vale para o provento, os eventos
+  estruturais e as guardas do mês.
+- **Achado 3** (`portfolio.resgates_no_fim_da_serie`, `separar_saidas`, os três motores): na perda total, as unidades
+  que saem recebem em caixa a amortização/restituição de fator 1 com data-ex de u a u + 3 meses (até 1,05 × o preço;
+  no próprio u, só a que o portão da nº168 zerou) e, como provento, os outros proventos com data-ex de u + 1 a u + 3
+  (líquidos do IR do JCP, até 1,05 × o preço); no `acao` os dois entram como capital; na saída ao último preço nada se
+  soma. No rotativo e no de tese o resgate entra como venda (o custo da posição perdida segue ao prejuízo
+  compensável). Nova coluna `saida_resgate_periodo` no histórico.
+- **Achado 8** (`portfolio.custo_caixa_do_cenario`, `juros_do_caixa`; `estudo.rodar_variante`): no cenário com
+  corretagem, o caixa paga o carregamento do CDI investível (taxa/12 sobre o saldo do início do mês acima da
+  isenção), a conta de `benchmarks.valor_investivel`; no bruto, o CDI cheio.
+- **A2-02** (`valor_provento_conferido(forcar_fator=)`): a unit sem k (BBTG11) recebe sempre o implícito no fator.
+- **A2-03**: `ordens_periodo` conta também no bruto (o operacional "ordens" do bruto deixa de ser 0).
+- **A1-06** (`valor_justo._blocos_proventos`): cada bloco de 12 meses é a soma direta dos seus meses.
+- **A2r-02** (o A2 refeito; `fator_eventos_depois_da_data_com(mes_razao=)`): no mês sem negócio, a razão carregada do
+  último mês com negócio m' já leva os eventos posteriores a m'; o fator passa a ser o inverso dos eventos com data-ex
+  depois do fim de m' e até a data-com (393 proventos, todos em mês sem negócio e de tickers fora do universo até a data-ex; sem efeito no A e no E). O
+  A2r-01 (a parte de provento do resgate aparece em `dividendos_periodo` e em `saida_resgate_periodo`, e o caixa a
+  recebe uma vez só) ficou documentado no METODO do A e no docstring.
+- **A4-03** (`estudo.excesso_testavel`): um mês NaN ou infinito no excesso é erro explícito, nunca 0.
+- **A7-03, A7-04, A7-05, A7-07** (`estudo.impressao_dados`, `definicao_variante`, `versoes_bibliotecas`,
+  `ler_cache_estudo`, `exportar_resultados`): os `.csv` da raiz de `data/` entram na chave pelo sha do conteúdo; a
+  definição de cada variante e as versões do Python, numpy, pandas e scipy também; o pickle de formato inesperado
+  re-simula; o `config_usado.json` grava o hash do motor, as versões e a chave do resultado. No S, a mensagem do cache
+  sai depois de ler o resultado.
+- **A7-02** (`interface/render.py`): o `tokens.css` de `src/` só é regravado pela interface da raiz.
+- **Achados 5 e 15** (`sinal.p_calibrado_placebo`): o p do IC calibrado pelo maior t da família nas sementes do placebo
+  "fixo" do S.
+- **Interface** (`interface/js/estudo.js`, `comparador.js`, `nucleo.js`, `templates/interface.html`, `viz.rotulo_cenario`):
+  A5-01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12, 13 e 14, como a nº298 listou.
+- Docstrings e comentários sem narrativa (A6-14): `estudo.py` (a descrição do runner com o K, o P e o cache; o
+  `blocos_12m`), `viz.py` (a paleta larga), `config.py` (os mecanismos e a alíquota).
+
+**Scripts**: `exportar_estudo.py` (`--sem-imposto` como robustez posterior; o cache só pela exportação padrão da grade
+completa, `grava_cache_do_notebook`; a chave no `config_usado.json`; docstring sem narrativa e com A–K, P e S);
+`conferir_exportacao.py` (a alíquota entre as opções da robustez posterior); `diagnostico_projeto.py` (E, F e G pelas
+cópias de 2001 do H, com o `A_ref` do H; as cópias exatas fora do PBO e do Sharpe deflacionado, listadas em
+`2_2_copias_removidas.csv`; o CSCV recusa colunas idênticas; a distribuição nula do PBO na mesma forma, no principal; o
+mínimo detectável do E, do F e do G contra o CDI pelas cópias de 2001); `auditoria_simulacao.py` (as regras novas
+refeitas à mão: o calendário de pregões, o caixa no CDI investível com corretagem, o resgate na perda total, com APER3
+e STBP3 entre os papéis); novos: `p_calibrado_s.py` (a robustez posterior do S) e `conferir_noites.py` (as checagens do
+fim das noites).
+
+**Pipeline** (`src/scripts/_consolidar_dados.ipynb`, com o acordo do usuário registrado na nº298): o evento estrutural
+entra na quantidade vigente da decisão quando a data-com é anterior ao pregão da decisão (a data-ex, o pregão seguinte,
+cai até ele) e já está na quantidade do trimestre quando a data-com é anterior ao dia civil da data de referência — a
+Economatica muda a quantidade no dia civil seguinte à data-com (o A1 refeito mediu 298 de 302 eventos isolados assim).
+A primeira versão desta correção comparou a referência com o último pregão do mês dela e errava 28 linhas (8 tickers:
+o fim de trimestre num fim de semana, num 31/12 ou numa Sexta-Feira Santa, com a quantidade já pós-evento, recebia o
+evento de novo; CLSC4 2007-01 a 04 com valor de mercado 20× menor) — o A1 refeito pegou, e a regra ficou a do dia civil
+(achado A1r-01). O autoteste ganhou os casos (o evento com data-com no pregão da decisão, o com data-com no fim do
+trimestre e o do último pregão antes de um 31/12 sem pregão) e falha com a regra antiga. A base final regerada (o
+notebook executado no lugar): sha **`d1d14a6f1a3d` → `07de68e15a1a`** (a intermediária, `fd1d64d05f48`, da primeira
+versão, não ficou em uso), as mesmas 42.960 linhas e 376 colunas; só `QTD__QTD_ACOES_VIGENTE` e
+`QTD__FATOR_EVENTOS_DESDE_REFERENCIA` mudam, em 121 linhas de 61 tickers (as 119 erradas da nº297 e ITUB3/ITUB4 2011-10
+no último bit): ELPL4 2008-06 a 08, de 4,18e10 para 1,67e8 ações (a quantidade de antes do grupamento de 250:1 em
+31/03/2008 com o preço de depois); CESP6 2007-08, de 3,28e8 para 3,28e11; ITUB4 2005-09 com a quantidade de antes do
+desdobramento de 30/09/2005 e 2006-01 a 03 com a de depois. A base antiga ficou em `data/_backup_auditoria_2026-11-09/`
+(fora do git e da chave do cache).
+
+**METODO, README, CLAUDE.md e referências**: os 13 `METODO.md` (o caixa no CDI investível, a data-ex, a conversão do
+provento, o resgate na perda total, os brutos só no aporte do config, o Ibovespa como régua descritiva em B–G, as
+convenções do H — a cisão na razão, o Gordon com os 5 blocos, a seguradora pelo `Format`, os bancos em BRGAAP —, o
+imposto assimétrico e a idade do fundamento como limitações, o tamanho do IC do S e o p calibrado); o README (a escada
+com a regra do F-score, as exceções da janela, as decisões de design 1, 2, 3 e 7 com G–P, a árvore com `units.py`,
+`conferir_exportacao.py`, `p_calibrado_s.py` e `data/cache/`, o Status como panorama de A–K, P e S, as ressalvas 1, 3,
+4 e 8 refeitas e as novas 10 a 12); o CLAUDE.md (as exceções da janela com K, P e S; a robustez posterior com
+`--sem-imposto` e o notebook que não regrava `results/`; a história do bug trocada pela referência);
+`references/VALOR_JUSTO_METODOS.md` (a seguradora pelo `Format` e os bancos em BRGAAP); os 12 notebooks de carteira (a
+exportação só com `B3_EXPORTAR_NOTEBOOK=1`) e os do F e do G (a tabela de réguas em `estudo.tabela_reguas_rotacao`, as
+ressalvas no tom do método).
+
+**Testes novos** (cada um falha sem a correção; conferido com o motor e a interface da HEAD): `test_auditoria_final.py`
+(o provento antes do desdobramento, o calendário da B3, o resgate nos três regimes e no motor de tese, a unit sem k, o
+caixa sempre em caixa igual à régua, as ordens no bruto, os blocos invariantes ao nível, o excesso com NaN, a impressão
+com o `.csv`, a definição da variante e as versões na chave, o cache de formato inesperado, a exportação parcial, a
+alíquota 0, o render fora da raiz, o notebook com o interruptor, a tabela de réguas, o p calibrado e — marcado
+`dados` — a quantidade vigente da base real pela data-ex, que falha na base antiga em 147 linhas);
+`test_interface_auditoria.py` (o texto das correções e a página no Chrome headless sobre o dado real: a `P_BASE` sem p,
+o N efetivo "1,87", a dica da `CX` do P, o subtítulo, a permanência arredondada, o CAGR da rotação, a escala dos 6
+cenários, o aleatório A nos blocos do J, o aporte por rodada, as variantes de beta desabilitadas — sem nenhum erro de
+JavaScript); `test_diagnostico_projeto.py` (o início único, o CSCV com colunas idênticas, as cópias e o PBO nulo);
+`test_interface.py` (o rótulo do cenário com corretagem). Ajustado: `test_d2_individual.py` (a comparação com o backup
+de antes da nº254 deixa de fora as duas colunas da quantidade vigente, que esta correção mudou).
+
+**Conferências na base nova**:
+- `auditoria_simulacao.py`, no motor e na base finais: 336 de 336 casos a menos de 1e-9 (maior diferença 4,4e-15),
+  inclusive APER3 e STBP3 nos 12 cenários; a carteira toda em caixa igual ao CDI (bruto) e ao CDI investível (com corretagem) a 1e-14; a rotação à
+  mão; 623 meses de JCP conferidos.
+- **Suíte inteira**, no motor e na base finais (`07de68e15a1a`): **1131 passam, 1 é pulado e 20 falham, todas por
+  construção**: 13 de `test_regressao_opcoes_p.py` comparam o motor com o `results/` exportado, que é o de antes (passam
+  depois da reexportação; a suíte da noite 2 roda depois dela), e 7 de `test_vieses_i.py` (`test_6_*`) comparam o motor
+  com o da HEAD (`git archive HEAD`), que ainda não tinha as correções (passam depois do commit). Antes, na primeira
+  passada, 12 testes que refaziam os argumentos do motor ou a conta da quota à mão sem o custo do caixa nem o resgate
+  (`test_vieses_i.py`, `test_vieses_j.py`, `test_vieses_k.py`, `test_estudo_k_spec.py`) e o rótulo dos 12 cenários
+  (`viz.CENARIO_ROTULO`, que passa a vir de `rotulo_cenario`) foram atualizados à regra nova.
+- **A1 refeito** (um agente novo a partir dos scripts do A1): a data de decisão, o balanço por força bruta e a
+  quantidade vigente pela regra nova batem em todas as 42.960 linhas; 0 de 32.412 proventos com o mês diferente do
+  pregão seguinte à data-com; o crédito, o líquido e o provento do DY iguais, nas 196.320 células, à soma refeita com o
+  fator calculado fora do motor (CSMG3 2020-11 com DY de 18,76%, não 47,86%); nenhum resgate usa provento registrado
+  depois da decisão da saída. A perturbação em 5 datas, agora com o calendário de pregões também cortado (o arnes
+  antigo cortava os valores do Ibovespa diário, não as datas): identidade bit a bit; `fim` e `lixo` com 0 de 94 objetos
+  diferentes e as decisões das 16 trajetórias idênticas até o corte (só o caixa residual de ~1e-13 R$ e a TMAR6
+  2008-12 já conhecida, A1-03); `nivel` com o Gordon a 8,4e-16 (o ~1e-6 do A1-06 sumiu). Achou o A1r-01 (acima). **Passada final** (base `07de68e15a1a`, motor
+  final): a quantidade vigente segue a regra corrigida em 42.960 de 42.960 linhas, e as 121 que mudaram contra a
+  original são as 119 erradas e as 2 do último bit (igualdade de conjuntos conferida); contra o `MarketCapitaliz` da
+  Economatica, a base nova fica melhor que a original em 54 de 55 linhas conferíveis (a exceção é uma unit, BPAC11); a
+  perturbação nas 5 datas dá os mesmos números (0 de 94 objetos diferentes até o corte; `nivel` a ≤ 9,7e-13, sem
+  decisão mudada); a conversão do mês sem negócio (A2r-02), reimplementada fora do motor, bate em 100% das células
+  (80 mudam, nenhuma num ticker-mês da base final). Observação sem efeito: o DY de 12 meses, por soma corrente, depende
+  do nível da série em ~2e-13.
+- **A2 refeito** (um agente novo a partir dos scripts do A2; a contabilidade reimplementada do zero pelas regras escritas
+  na nº298 e no METODO do A, sem ler o código novo do motor), contra o motor rodado agora nos 3 cenários de antes: as 16
+  colunas da ilustrativa (com `saida_resgate_periodo`) de A semente 42, `A_ref` e as 8 métricas do E, a ≤ 4e-15 no valor
+  (≤ 4,3e-13 relativo só nos juros do caixa, arredondamento do CDI); quota e valor do E a ≤ 6,8e-15; mediana, p10 e p90
+  do A a ≤ 5,9e-15; as matrizes de provento, JCP, tipo de saída e resgate dos 409 tickers do universo a ≤ 1e-15. Cada
+  regra nova, desligada, faz as séries divergirem (data-ex, conversão, BBTG11, resgate, carregamento do caixa, ordens
+  no bruto). Os seis achados da 1ª auditoria do A2 estão resolvidos. Observação para as releituras: o carregamento do
+  CDI investível tira 5,7% do valor final do E·FCF Yield, que fica anos em caixa. **Passada final** (motor e base
+  finais, a regra do mês sem negócio ajustada ao texto da correção do A2r-02): nada acima de 1e-9 — as 16 colunas da
+  ilustrativa a ≤ 4,2e-15 no valor, quota e valor do E a ≤ 7,6e-15, o Monte Carlo do A a ≤ 5,2e-15, as matrizes dos 409
+  tickers do universo a ≤ 1e-15. A regra corrigida muda o fator de 393 proventos, todos em mês sem negócio (inclusive
+  com o evento num mês anterior do mesmo trecho sem negócio: FRAS3 2004-06 a 2005-12, TAEE4 2014-12 a 2016-11); na
+  matriz de provento por unidade, a regra antiga divergia em 73 células (até ×1000) e a corrigida em 0 de 11.825; nenhum
+  deles é de ticker do universo até a data-ex (sem efeito no A e no E). Fica para o valor justo: a UGPA3, data-com
+  2011-03, passa de fator 1 para 4 e entra nos blocos do Gordon e do Bazin dela de 2013 a 2016 (a reexportação traz o
+  efeito).
+- **A7 refeito** (um agente novo a partir dos scripts do A7; a sessão do A7 original não estava mais acessível): E, I e
+  P no principal, pelo exportador (2 processos) e por uma referência recalculada noutro caminho (`estudo.rodar_estudo`
+  com 6 processos): idênticos por sha256 fora das datas de geração — os arquivos de cenário, 42 tabelas agregadas, 6
+  gráficos e o dado da interface, inclusive o Romano-Wolf global; o `config_usado.json` com o hash do motor, as versões
+  e a chave; nada versionado mudou durante as execuções (retrato de 4.248 arquivos), e o `--saida` não tocou no
+  `tokens.css`. O cache: 69 conferências certas (o `.csv` muda a chave pelo conteúdo; a variante com a mesma chave e
+  outra regra também; 22 pickles de formato inesperado re-simulam; a exportação parcial não grava o cache), com a
+  limitação de que uma regra só dentro da função de seleção não entra na chave. Os 12 notebooks só gravam com o
+  interruptor. Três achados baixos, corrigidos com teste: A7r-01 (o notebook com o interruptor gravava a chave nula:
+  `exportar_resultados` calcula a do exportador quando não a recebe), A7r-02 (o `config_usado.json` do S sem o hash
+  do motor, e `conferir_noites.py` tratava a ausência como igual: o S grava o hash, as versões e a chave, e a ausência é
+  erro) e A7r-03 (uma exportação parcial sem `--saida` regravava as tabelas de `results/<estudo>/` só com o recorte: o
+  exportador para, salvo com `--saida`, `--subpasta` ou `--sem-resultados`).
+- As fumaças dos dois blocos das noites, no motor e na base finais: nº301.
+
+**Os baixos da nº298, feitos como lá listados**; o único que fica com o usuário é o A6-17: o `proximo_passo.md` da raiz
+(fora do git) é a cópia de uma mensagem de 09/10 com o comando da exportação de A–G e a estimativa de tempo dela,
+registrados na nº228; apagá-lo fica para a confirmação do usuário.
+
+### Decisão nº301 — Os dois blocos das noites de reexportação (Etapa 2): passos, estimativas e a fumaça
+
+**Formato** (entregue ao usuário; os dois blocos definem uma função e a chamam): `$ErrorActionPreference = 'Stop'`;
+`Start-Transcript` em `logs\noite1_<data>.log` e `logs\noite2_<data>.log`; `B3_PROCESSOS = 6`; cada comando python
+roda por `cmd /c "python -u … 2>&1"`, para o transcript guardar também a saída de erro, e `$LASTEXITCODE` é conferido
+depois de cada um (código ≠ 0 para o bloco com o nome do passo); hora de início e de fim e minutos de cada passo e o
+total. **Recomeço**: `Invoke-Noite1 -De 'H'` (ou `Invoke-Noite2 -De 'ULT_H'`) pula os passos anteriores, já feitos e
+conferidos; um nome que não existe para antes de rodar, com a lista dos passos. `-Fumaca` roda o mesmo bloco em 1
+cenário com 4 simulações (o S com 2 sinais), fora do repositório, sem os passos que só leem ou regravam `results/`.
+
+**Noite 1** — um passo por estudo, na ordem A, B, C, D, E, F, G, H, I, J, K (E antes de F antes de G; H antes de I), cada
+um `exportar_estudo.py --estudo X` (os 30 cenários, a grade de N, o dado da interface, o cache) seguido de
+`conferir_exportacao.py --estudo X`; por fim `CHECAGENS` (`conferir_noites.py --noite 1`: o sha da base e o hash do
+motor em todo `config_usado.json` de A–K; nenhum arquivo acima de 100 MB). Estimativa com 6 processos (a nº255 e a
+nº257 mediram D 14, E 12, F 28,5, G 33,6, H 138, I 55, J 194 e K 24 min; A, B e C pela nº228, escalada): A ~30 min,
+B ~90, C ~25, D ~15, E ~13, F ~30, G ~35, H ~140, I ~55, J ~195, K ~25, conferências ~1 min cada, checagens ~1 min —
+**~11 h** (9 a 13 h).
+
+**Noite 2** — `P` (exportação + conferência, ~21 min); `P_MIG` (~50); `INICIO_P` (as 15 datas de início e a
+conferência, ~15); `S` (~6, com a conferência); `S_P_CALIBRADO` (`p_calibrado_s.py`, ~5); `ULT_A` … `ULT_K` (a (c) ao
+último preço no principal e nos 6 brutos, cada um com a conferência da subpasta: A ~3, B ~15, C ~5, D ~3, E ~4, F ~6,
+G ~7, H ~30, I ~12, J ~45, K ~6 — ~140 no total); `SEM_IMPOSTO_F` … `SEM_IMPOSTO_P` (o principal com alíquota 0, ~25 no
+total); `DIAG_TABELAS` (exposição, escolha × exposição, consistência contra o CDI, PBO com a distribuição nula, Sharpe
+deflacionado, mínimo detectável e a carteira de todos os principais, ~5); `DIAG_POSICOES` (venda e concentração, do
+cache, ~10); `DIAG_RESIMULADAS` (o K − I decomposto e as compras invertidas do H, ~30–60); `GRADE_N` (a leitura de N
+= 10, 15 e 20, do cache, ~5); `NB_A` … `NB_S` (os 13 notebooks executados no lugar, lendo o cache, e a conferência de
+cada um, ~30 no total); `AUDITORIA_SIMULACAO` (~10); `SUITE` (a suíte inteira, ~35); `CHECAGENS` (`conferir_noites.py
+--noite 2`, ~1) — **~6,5 h** (5 a 8 h).
+
+**Fumaça** (`-Fumaca`: 2 cenários, o principal e `Q_carteira`, 4 simulações, o S com 2 sinais, fora do repositório,
+em `%TEMP%\b3_fumaca`), no motor e na base finais: a sintaxe dos dois blocos conferida pelo parser do PowerShell (o
+arquivo tem de estar em UTF-8 com BOM: sem o BOM, o PowerShell 5.1 o lê como ANSI e o travessão quebra as strings);
+**noite 1 completa em 0,43 h**, todas as exportações e conferências verdes e a checagem final verde; **noite 2 completa
+em 0,19 h** (P, `P_MIG`, as datas de início, o S, a (c) ao último preço de A–K, a robustez sem imposto, a suíte rápida
+— 614 passam — e as checagens; os passos que só leem ou regravam `results/` ficam fora da fumaça). Antes, a fumaça
+mostrou três coisas, corrigidas: (1) com 1 cenário, a conferência do I acusa a Hi2/Hi2b "indisponível", que pede os 30
+cenários — a conferência de uma fumaça parcial passou a tolerar só essas; (2) a parada no erro funciona (o bloco parou
+no I com a mensagem do passo); (3) o recomeço funciona (`-De 'I'` pulou A–H) e a checagem final pega uma mudança do
+motor no meio da noite (A–H exportados antes de uma edição do `viz.py` saíram com outro hash).
+
+**Commits** (antes da reexportação, para a ordem ficar no git): um por arquivo — o motor, o pipeline, os scripts, os
+testes, a interface (com o `interface.html` remontado sobre o dado de antes), os `METODO.md`, os notebooks, as
+referências, o README, o CLAUDE.md e este `DECISOES.md`. O `results/` e os notebooks executados entram depois das
+noites, por estudo.
