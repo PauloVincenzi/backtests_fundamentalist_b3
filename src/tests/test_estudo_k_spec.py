@@ -847,7 +847,8 @@ def _kw_motor(ctx, frequencia="Q", custo="corretagem"):
                 aliquota_ganho_capital=cfg.aliquota_ganho_capital or portfolio.ALIQUOTA_GANHO_CAPITAL_PADRAO,
                 reinvestir_dividendos=True,
                 remunerar_caixa_cdi=ctx.cdi().to_numpy() if cfg.remunerar_caixa_cdi else None,
-                guardar_holdings=True)
+                guardar_holdings=True,
+                custo_caixa=portfolio.custo_caixa_do_cenario(ctx.periodos, custo) if cfg.remunerar_caixa_cdi else None)
 
 
 @pytest.mark.dados
