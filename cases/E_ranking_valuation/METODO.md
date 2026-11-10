@@ -72,8 +72,8 @@ anterior **falta**:
 - **Aporte**: dimensão de cenário (nº219) — R$ 4.000 (o nome de sempre, sem
   sufixo), 12.000 (o do cenário principal), 36.000 ou 60.000 por ano, dividido
   pelas rodadas (no `Q`, um quarto por rodada; no `M`, um doze avos). No bruto
-  a quota não depende do aporte (nº218) e roda em cada um dos 4 aportes da grade (nº219), com o
-  R$ reescalado; com corretagem, cada aporte é um cenário (`_a<aporte>`).
+  a quota não depende do aporte (nº218): os 6 brutos rodam só no aporte do config, e a
+  interface reescala o R$ (nº219); com corretagem, cada aporte é um cenário (`_a<aporte>`).
 - **Caixa da rodada** = aporte + provento creditado (só no `carteira`) + caixa
   parado + venda ao último preço por fim de série.
 - **N e peso**: o top N = 10 do ranking; o caixa da rodada é dividido em partes
@@ -90,7 +90,8 @@ anterior **falta**:
   carteira, mesmo que deixe de ser barata.
 - **Fim da série de preço** (nº180): migra (mesmo papel renomeado), vende ao
   último preço com o caixa voltando ao ranking (outra classe da mesma empresa
-  continua) ou perda total (sem sucessor).
+  continua) ou perda total (sem sucessor), com o dinheiro que a base registra creditado
+  (nº298, como no A).
 
 ## 6. Dividendos
 
@@ -115,8 +116,8 @@ caixa (nº188); o DY do sinal usa o provento bruto.
 
 - **`A_ref`** (500 simulações) na mesma janela e nos mesmos cenários; CDI e
   Ibovespa.
-- **Inferência** (nº192): excesso de cada métrica sobre o A, o CDI e o
-  Ibovespa — bootstrap estacionário studentizado (Newey-West, H0 imposta),
+- **Inferência** (nº192): excesso de cada métrica sobre o A e o CDI (o
+  Ibovespa fica como régua descritiva, pelo CAGR) — bootstrap estacionário studentizado (Newey-West, H0 imposta),
   IC, menor excesso detectável; Romano-Wolf entre as 8 métricas do cenário e
   na família global (8 métricas × 12 cenários), Holm como conferência;
   **aleatorização**: p = (1 + simulações do A com CAGR ≥ o da métrica) ÷ (1 +
@@ -133,7 +134,7 @@ caixa (nº188); o DY do sinal usa o provento bruto.
   varejo até 2001 (3% a.a.) e pelo Tesouro Selic depois (custódia de 0,5% a
   0,2% a.a.); o Ibovespa pelo fundo indexado até 2008-11 (1,5% a.a.) e pelo
   BOVA11 depois (0,54% a 0,10% a.a., mais a corretagem da ordem de compra). O
-  caixa parado da estratégia continua rendendo o CDI sem custo (nº160).
+  caixa parado da estratégia paga o mesmo carregamento do CDI investível (nº298, revisa a nº160).
 - **Cenário principal** (nº219): `Q_carteira_corretagem_a12000`, N = 10 —
   trimestral, dividendo na carteira, com corretagem, R$ 12.000 por ano; os
   outros cenários, aportes e N são robustez. A inferência tem uma família de
