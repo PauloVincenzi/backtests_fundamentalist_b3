@@ -118,6 +118,7 @@
     pct0: function (v) { return ok(v) ? fPct0.format(v) : "—"; },
     pctSinal: function (v) { return ok(v) ? (v > 0 ? "+" : "") + fPct.format(v) : "—"; },
     num2: function (v) { return ok(v) ? fNum2.format(v) : "—"; },
+    inteiro: function (v) { return ok(v) ? String(Math.round(v)) : "—"; },  // arredonda, não trunca (nº298, A5-13)
     num3: function (v) { return ok(v) ? fNum3.format(v) : "—"; },
     reais: function (v) { return ok(v) ? fReais.format(v) : "—"; },
     compacto: function (v) { return ok(v) ? fCompacto.format(v) : "—"; },
