@@ -76,7 +76,7 @@
   function rotuloVariante(v, curto) {
     if (B3.semN(dadoAtual) && (v.chave === "A_ref" || v.chave === "K_REF")) {  // as réguas com N e venda, no P
       var n = dadoAtual.n_padrao;
-      if (v.chave === "A_ref") return curto ? "Aleatório A (N = " + n + ")" : "Aleatório A (mesma janela, N = " + n + ", sorteio)";
+      if (v.chave === "A_ref") return curto ? "Aleatório A (N = " + n + ")" : "Aleatório A (mesma janela, N = " + n + ", sorteio, saída (c) ao último preço)";
       return curto ? "K de referência (N = " + n + ")" : v.rotulo + " · N = " + n + ", vende pela tese";
     }
     if (v.chave === "A_ref") return curto ? "Aleatório A" : "Aleatório A (mesma janela)";
@@ -85,6 +85,21 @@
     return v.rotulo;
   }
   function ehReguaF(v) { return v.familia === "referencia_F"; }
+  // a P_BASE é variante descritiva do P, sem teste (METODO do P, 8.4)
+  function ehDescritiva(v) { return !!v && v.chave === "P_BASE"; }
+  // a variante tem dado em algum N deste cenário
+  function temDado(v) { return !!(v && v.por_n && Object.keys(v.por_n).length); }
+  // o aporte por rodada do cenário: o aporte efetivo ÷ 4 ou 12, sem o arredondamento do payload (nº298, A5-03)
+  function aportePorRodada(dado) { return aporteEfetivo(dado) / ((dado.cenario || {}).frequencia === "M" ? 12 : 4); }
+  // a definição da régua CX do estudo (nº298, A5-04: cada estudo tem a sua)
+  function tituloCx(dado) {
+    var e = "Excesso de CAGR sobre o caixa espelhado: ";
+    if (B3.semN(dado)) return e + "a mesma agenda do P — as mesmas compras novas, os mesmos reforços e a mesma fração investida, com as novas sorteadas entre as empresas do grupo elegível (sem olhar margem); nunca vende (nº272)";
+    if (dado.estudo === "J") return e + "a mesma agenda de cada simulação — o mesmo caixa e o mesmo giro —, com as compras sorteadas no grupo avaliável da estratégia (nº244)";
+    if (dado.estudo === "K") return e + "as mesmas vendas, posições e fração investida do K, com as compras sorteadas no grupo elegível do K (nº249)";
+    if (ehI(dado)) return e + "as mesmas vendas, posições e fração investida da variante, com as compras sorteadas no grupo elegível da mesma variante (nº230)";
+    return e + "as mesmas vendas, posições e fração investida da variante, com as compras sorteadas entre as avaliáveis pelo método (nº224)";
+  }
   // com corretagem (parte fixa), o resultado só vale no aporte em que foi calculado (nº190): o arquivo já é o do aporte
   function aporteReescalavel(dado) { return !dado.cenario || dado.cenario.aporte_reescalavel !== false; }
   function aporteEfetivo(dado) { return aporteReescalavel(dado) && estado.aporte ? estado.aporte : dado.config.aporte_anual; }
@@ -130,7 +145,12 @@
       if (v.referencia) return;
       if (h && v.venda === "otimista") return;  // H: um método por aba; a venda no V_otim vem do controle "Venda"
       var grupo = v.pendente ? "Pendentes" : (h && v.familia === "sensibilidade_beta" ? "Sensibilidade (cenário principal)" : null);
-      opcoes.push({ valor: v.chave, rotulo: (h ? rotuloMetodo(v) : v.rotulo) + (v.pendente ? " (pendente)" : ""), grupo: grupo });
+      // a variante sem dado neste cenário (as de sensibilidade do beta do H: só o principal, N padrão) fica visível e
+      // desabilitada, com o motivo (nº298, A5-08)
+      var semDado = !v.pendente && !temDado(v);
+      opcoes.push({ valor: v.chave, rotulo: (h ? rotuloMetodo(v) : v.rotulo) + (v.pendente ? " (pendente)" : "") +
+                    (ehDescritiva(v) ? " (descritiva, sem teste)" : "") + (semDado ? " (só no cenário principal, N padrão)" : ""),
+                    grupo: grupo, desabilitado: semDado });
     });
     C.seletor(document.getElementById("sel-variante"), opcoes, varianteSelecionada(dado), function (v) {
       estado.variante[estado.estudo] = v; estado.checkpoint = null; desenhar();
@@ -185,7 +205,9 @@
     avisoCusto.hidden = false;
 
     C.segmentado(document.getElementById("seg-escala"), [{ valor: "log", rotulo: "Log" }, { valor: "linear", rotulo: "Linear" }],
-      estado.escala, function (e) { estado.escala = e; B3.gravarPreferencia("escala", e); desenharControles(dado); desenharGraficos(dado); });
+      estado.escala, function (e) {
+        estado.escala = e; B3.gravarPreferencia("escala", e); desenharControles(dado); desenharGraficos(dado); desenharCenarios(dado);
+      });
   }
 
   // a opção do seletor (no H, o método com a venda no V_base)
@@ -207,7 +229,7 @@
   function simulacoes(dado, v) {
     var pn = porN(v, nValido(dado));
     if (pn && pn.n_sims) return String(pn.n_sims);
-    if (!v || !v.n_sims) return "—";
+    if (!v || !v.n_sims || !pn) return "—";  // sem dado no N escolhido (nº298, A5-08)
     return v.deterministico ? "1" : (nValido(dado) === dado.n_padrao ? String(dado.config.n_sims) : "grade");
   }
 
@@ -223,7 +245,7 @@
       ["janela", fmt.mes(dado.periodos[0]) + " a " + fmt.mes(dado.periodos[dado.periodos.length - 1])],
       ["cenário", dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "")],
       ["aporte", B3.rotuloAporte(aporteEfetivo(dado))],
-      ["rodadas", String(dado.rodada.filter(function (x) { return x; }).length) + " de R$ " + fmt.num2(dado.aporte_por_rodada * fatorAporte(dado))],
+      ["rodadas", String(dado.rodada.filter(function (x) { return x; }).length) + " de R$ " + fmt.num2(aportePorRodada(dado))],
       B3.semN(dado) ? ["N", "sem N (" + dado.n_padrao + " só no K de referência e no aleatório A)"] : ["N padrão", String(dado.n_padrao)],
       ["simulações", simulacoes(dado, v)],
       ["base final", (dado.proveniencia || {}).sha256_12_base_final || "—"],
@@ -263,7 +285,7 @@
     if (atual === TODAS) {
       return dado.variantes.filter(function (v) {
         if (v.pendente || ehReguaF(v) || v.familia === "referencia_quant" || v.chave.indexOf("CX_") === 0 || v.chave.indexOf("QN_") === 0) return false;
-        if (FAMILIAS_H_NO_I.indexOf(v.familia) >= 0) return false;  // I: o núcleo do H e o H_ord estão no painel do I
+        if (ehI(dado) && FAMILIAS_H_NO_I.indexOf(v.familia) >= 0) return false;  // I: o núcleo do H e o H_ord estão no painel do I
         if (!v.venda || v.venda === estado.venda) return true;
         // H com a venda no V_otim: Bazin e Graham têm valor único, a variante do V_base vale pelas duas
         return estado.venda === "otimista" && !existe(dado, v.chave + SUFIXO_OTIM) && v.familia !== "sensibilidade_beta";
@@ -294,7 +316,7 @@
     });
     document.getElementById("leg-quota").textContent =
       "Base 1,0 no 1º mês de rodada (" + fmt.mes(dado.periodos[0]) + "). " +
-      (todas ? "Medianas de todas as variantes." : "Mediana e faixa p10–p90 das simulações (variantes determinísticas não têm faixa); ") +
+      (todas ? "Medianas de todas as variantes; " : "Mediana e faixa p10–p90 das simulações (variantes determinísticas não têm faixa); ") +
       textoN(dado, n) + ". Arraste para dar zoom; clique na legenda para esconder uma série.";
 
     // excesso sobre A
@@ -331,12 +353,16 @@
       series: seriesValor.concat(benchmarks(dado, "valor", fator)),
     });
     document.getElementById("leg-valor").textContent =
-      "Aporte de " + fmt.reais(aporteEfetivo(dado)) + "/ano ("+ dado.cenario.rotulo.split(" · ")[0] + ": " + fmt.reais(dado.aporte_por_rodada * fator) +
+      "Aporte de " + fmt.reais(aporteEfetivo(dado)) + "/ano ("+ dado.cenario.rotulo.split(" · ")[0] + ": " + fmt.reais(aportePorRodada(dado)) +
       " por rodada), o mesmo fluxo no CDI e no Ibovespa. Mediana das simulações em R$ — não é o valor implícito pela quota mediana.";
 
     // blocos
     var cats = dado.blocos_fim.map(function (p) { return p.slice(0, 4) + "/" + p.slice(5, 7); });
-    var seriesBlocos = chaves.slice(0, todas ? 12 : 2).map(function (c) {
+    // em "Todas", até 11 variantes e sempre o aleatório A, a comparação de primeira classe (nº298, A5-11)
+    var refBlocos = referenciaA(dado);
+    var chavesBlocos = !todas ? chaves.slice(0, 2) : chaves.filter(function (c) { return !refBlocos || c !== refBlocos.chave; }).slice(0, 11)
+      .concat(refBlocos && chaves.indexOf(refBlocos.chave) >= 0 ? [refBlocos.chave] : []);
+    var seriesBlocos = chavesBlocos.map(function (c) {
       var v = dado.variantes.filter(function (x) { return x.chave === c; })[0];
       var d = porN(v, n);
       return d ? { nome: rotuloVariante(v, true), dados: d.blocos, cor: corVariante(dado, c) } : null;
@@ -369,8 +395,8 @@
         serie: rotuloVariante(v), _marca: corVariante(dado, v.chave), _classe: v.referencia || v.chave === "A" ? "destaque" : "",
         cagr: r.cagr, exc_a: ehA ? null : r.exc_a, exc_rot: v.chave === "ROT_ref" ? null : r.exc_rot, exc_cx: r.exc_cx, exc_qn: r.exc_qn, exc_cdi: r.exc_cdi, vol: r.vol, dd: r.dd,
         sharpe: r.sharpe, sortino: r.sortino, calmar: r.calmar, valor: fmt.ok(r.valor_final) ? r.valor_final * fator : null,
-        p: n === dado.n_padrao ? rob.p_rw : null,
-        p_aleat: n === dado.n_padrao ? rob.p_aleat : null,
+        p: n === dado.n_padrao && !ehDescritiva(v) ? rob.p_rw : null,  // a P_BASE é descritiva: sem p (nº272, 8.4)
+        p_aleat: n === dado.n_padrao && !ehDescritiva(v) ? rob.p_aleat : null,
       });
     });
     ["cdi", "ibovespa"].forEach(function (b) {
@@ -393,7 +419,7 @@
       colunas.push({ chave: "exc_rot", rotulo: "− rotação sorteada", titulo: "Excesso de CAGR sobre a rotação sorteada: o mesmo motor rotativo, N e imposto, com o ranking sorteado a cada rodada (nº181)", formato: fmt.pctSinal, classe: C.sinal });
     }
     if (temCx) {
-      colunas.push({ chave: "exc_cx", rotulo: "− caixa espelhado", titulo: "Excesso de CAGR sobre o aleatório com a mesma regra de caixa da variante: as mesmas vendas, posições e fração investida, com empresas sorteadas entre as avaliáveis pelo método (nº224)", formato: fmt.pctSinal, classe: C.sinal });
+      colunas.push({ chave: "exc_cx", rotulo: "− caixa espelhado", titulo: tituloCx(dado), formato: fmt.pctSinal, classe: C.sinal });
     }
     if (temQn) {
       colunas.push({ chave: "exc_qn", rotulo: "− qualidade sem preço", titulo: "Excesso de CAGR sobre a qualidade sem preço com a mesma agenda do P: as mesmas compras novas, reforços e fração investida, com as novas sorteadas entre as aprovadas no QMJ (nº272)", formato: fmt.pctSinal, classe: C.sinal });
@@ -406,14 +432,18 @@
       { chave: "sortino", rotulo: "Sortino", formato: fmt.num2 },
       { chave: "calmar", rotulo: "Calmar", formato: fmt.num2 },
       { chave: "valor", rotulo: "Valor final", titulo: "Mediana em R$ com o aporte escolhido (aporte total corrigido pelo IPCA: " + fmt.reais((aporteReal.aporte_total_real || 0) * fator) + ")", formato: fmt.reais },
-      { chave: "p", rotulo: "p ajust. vs A", titulo: "Excesso sobre o aleatório A: bootstrap estacionário studentizado com H0 imposta, p ajustado por Romano-Wolf entre as variantes do cenário (só no N padrão; o ajuste global do estudo está em robustez_vs_aleatorio.csv), nº192", formato: fmt.num3 },
+      { chave: "p", rotulo: "p ajust. vs A", titulo: "Excesso sobre o aleatório A: bootstrap estacionário studentizado com H0 imposta, p ajustado por Romano-Wolf na família do teste — as variantes do cenário em A–G, as famílias do METODO.md em H–P; com uma estratégia só na família, é o p bruto (só no N padrão; o ajuste global do estudo está em robustez_vs_aleatorio.csv), nº192", formato: fmt.num3 },
     ]).concat(temAleat ? [
       { chave: "p_aleat", rotulo: "p aleat. vs A", titulo: "Aleatorização: (1 + simulações do aleatório A com CAGR ≥ o da variante) ÷ (1 + simulações), só nas variantes determinísticas, nº192", formato: fmt.num3 },
     ] : []), linhas, { chave: "cagr", dir: "desc" });
   }
 
   // ---- os 6 cenários do custo escolhido (frequência × dividendo) ----------
+  // o resultado de uma carga só é desenhado se nenhuma outra foi pedida depois (nº298, A5-12: trocar o aporte ou o
+  // cenário durante a carga deixava as séries do pedido anterior)
+  var geracaoCenarios = 0, geracaoAporte = 0;
   function desenharCenarios(dado) {
+    var geracao = ++geracaoCenarios;
     var info = infoEstudo(estado.estudo);
     var atual = varianteAtual(dado);
     var chave = atual === TODAS ? (dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; })[0] || {}).chave : atual;
@@ -427,7 +457,7 @@
     document.getElementById("leg-cenarios").textContent = "Quota mediana no N escolhido; cada cenário medido a partir da sua 1ª rodada. " +
       "Cor = frequência; traço = tratamento do dividendo. Custo: " + B3.ROTULO_CUSTO[custo].toLowerCase() + ".";
     Promise.all(doCusto.map(function (c) { return B3.carregar(estudo + "_" + c); })).then(function (todos) {
-      if (estudo !== estado.estudo) return;
+      if (geracao !== geracaoCenarios || estudo !== estado.estudo) return;
       var eixo = todos.reduce(function (a, d) { return d.periodos.length > a.length ? d.periodos : a; }, []);
       var series = todos.map(function (d) {
         var v = d.variantes.filter(function (x) { return x.chave === chave; })[0];
@@ -457,6 +487,7 @@
     return pn && pn.resumo ? pn.resumo : {};
   }
   function desenharAporte(dado) {
+    var geracao = ++geracaoAporte;
     var info = infoEstudo(estado.estudo);
     var atual = varianteAtual(dado);
     var chave = atual === TODAS ? (dado.variantes.filter(function (v) { return !v.pendente && !v.referencia; })[0] || {}).chave : atual;
@@ -472,7 +503,7 @@
     document.getElementById("aporte-cenario").textContent = "· " + (v.rotulo || "") + " · " + B3.ROTULO_FREQ[estado.freq].toLowerCase() +
       " · " + B3.ROTULO_DIV[estado.div].toLowerCase() + " · " + textoN(dado, dado.n_padrao);
     Promise.all(existentes.map(function (c) { return B3.carregar(estudo + "_" + c); })).then(function (todos) {
-      if (estudo !== estado.estudo) return;
+      if (geracao !== geracaoAporte || estudo !== estado.estudo) return;
       var porNome = {};
       existentes.forEach(function (c, i) { porNome[c] = todos[i]; });
       var db = porNome[bruto] || {};
@@ -540,10 +571,11 @@
         p_f: (rob.vs_f || {}).p_rw, p_rot: (rob.vs_rot || {}).p_rw,
       };
     });
-    linhas.push({ serie: rotuloVariante(vRot), _classe: "benchmark", cagr_rot: rot.cagr, giro_g: oRot.giro_anual,
+    // a linha da régua: o CAGR e o operacional são os da rotação sorteada, nas colunas do G (nº298, A5-07)
+    linhas.push({ serie: rotuloVariante(vRot) + " (nas colunas do G)", _classe: "benchmark", cagr_g: rot.cagr, cagr_rot: rot.cagr, giro_g: oRot.giro_anual,
                   imp_g: fmt.ok(oRot.imposto) ? oRot.imposto * fator : null, cor_g: oRot.corretagem, prazo_g: oRot.prazo_medio_meses,
                   pos_g: oRot.posicoes_medias });
-    var fmtMeses = function (v) { return fmt.ok(v) ? fmt.num2(v).replace(/,\d+$/, "") : "—"; };
+    var fmtMeses = fmt.inteiro;
     C.tabela(document.getElementById("tabela-g"), [
       { chave: "serie", rotulo: "Métrica" },
       { chave: "cagr_g", rotulo: "CAGR G", formato: fmt.pct },
@@ -611,7 +643,7 @@
       { chave: "cor", rotulo: "Corretagem", formato: fmt.reais },
       { chave: "realizada", rotulo: "Vendas: tese realizada", formato: fmtInt },
       { chave: "quebrada", rotulo: "Vendas: tese quebrada", formato: fmtInt },
-      { chave: "prazo", rotulo: "Permanência (meses)", formato: function (v) { return fmt.ok(v) ? fmt.num2(v).replace(/,\d+$/, "") : "—"; } },
+      { chave: "prazo", rotulo: "Permanência (meses)", formato: fmt.inteiro },
     ], linhas, { chave: "cagr", dir: "desc" });
 
     // o E, o F e o G na janela do H: média do CAGR e mediana do drawdown das 8 métricas; a mediana do núcleo
@@ -664,7 +696,7 @@
     var daVenda = function (v) { return (v.venda || "base") === estado.venda; };
     var selecoes = dado.variantes.filter(function (v) { return v.selecao && !v.referencia && daVenda(v); });
     var fmtInt = function (v) { return fmt.ok(v) ? String(Math.round(v)) : "—"; };
-    var fmtMeses = function (v) { return fmt.ok(v) ? fmt.num2(v).replace(/,\d+$/, "") : "—"; };
+    var fmtMeses = fmt.inteiro;
     C.tabela(document.getElementById("tabela-i"), [
       { chave: "serie", rotulo: "Seleção" },
       { chave: "cagr", rotulo: "CAGR", formato: fmt.pct },
@@ -768,7 +800,7 @@
     var p = v.proprietario || {};
     document.getElementById("p-cenario").textContent = "· " + v.rotulo + " · " + dado.cenario.rotulo + (dado.cenario.principal ? " ★ principal" : "");
     G.linhasTempo("g-p-empresas", {
-      periodos: dado.periodos, log: false, formatoY: function (x) { return fmt.ok(x) ? fmt.num2(x).replace(/,\d+$/, "") : "—"; },
+      periodos: dado.periodos, log: false, formatoY: fmt.num2,  // o N efetivo com 2 casas, arredondado (nº298, A5-13)
       series: [
         { nome: "Posições", dados: p.posicoes || [], cor: B3.corPaleta(0) },
         { nome: "N efetivo (1 ÷ Σ w²)", dados: p.n_efetivo || [], cor: B3.corPaleta(1) },
