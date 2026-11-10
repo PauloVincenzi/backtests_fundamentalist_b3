@@ -385,7 +385,9 @@ limite, somado à divergência entre métodos, fica para o I.
 No H (nº224), ⚠ aplica com a ressalva; a linha do capital investido tira só o
 DCF e o EPV; cíclicas não têm regra própria (todo método já normaliza). Como
 cada condição sai da base:
-- **banco / seguradora**: `DEM__Format` = `Banco Bra` / `Insur Bra`;
+- **banco / seguradora**: `DEM__Format` = `Banco Bra` / `Insur Bra` (uma seguradora com `Format` de não financeira,
+  como a PSSA3, passa como não financeira); os bancos vêm em BRGAAP (Lei das S.A./COSIF) e as não financeiras em
+  IFRS consolidado, como a extração os traz (nº298);
 - **holding**: setor NAICS "Administração de empresas e empreendimentos"
   (o "Não Classificado" do `setores.py`); o critério por participações ÷ PL
   (só desde 2011) não é usado;
