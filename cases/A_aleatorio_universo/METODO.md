@@ -47,8 +47,8 @@ auditoria), a `seed_base`.
 - **Aporte**: dimensão de cenário (nº219) — R$ 4.000 (o nome de sempre, sem
   sufixo), 12.000 (o do cenário principal), 36.000 ou 60.000 por ano, dividido
   pelas rodadas (no `Q`, um quarto por rodada; no `M`, um doze avos). No bruto
-  a quota não depende do aporte (nº218) e roda em cada um dos 4 aportes da grade (nº219), com o
-  R$ reescalado; com corretagem, cada aporte é um cenário (`_a<aporte>`).
+  a quota não depende do aporte (nº218): os 6 brutos rodam só no aporte do config, e a
+  interface reescala o R$ (nº219); com corretagem, cada aporte é um cenário (`_a<aporte>`).
 - **Caixa da rodada** = aporte + provento creditado (só no `carteira`) + caixa
   parado + venda ao último preço por fim de série (seção 5).
 - **N e peso**: sorteia até N = 10 empresas e divide o caixa da rodada em
@@ -58,7 +58,9 @@ auditoria), a `seed_base`.
 - **Recompra**: empresa sorteada que já está na carteira recebe a sua parte, e
   a posição cresce.
 - **Caixa parado** rende o CDI (`remunerar_caixa_cdi: true`): o caixa do fim
-  de um mês rende o CDI do mês seguinte.
+  de um mês rende o CDI do mês seguinte; no cenário com corretagem, menos o
+  carregamento do CDI investível sobre o saldo do início do mês, a mesma conta
+  da régua (nº298).
 - **Momento**: o sorteio usa o universo do mês, e a compra é ao preço de
   fechamento do mesmo mês.
 
@@ -71,7 +73,15 @@ auditoria), a `seed_base`.
   migra para o ticker novo pelo valor ao último preço; (b) outra classe da
   mesma empresa segue negociando por mais de 3 meses — venda ao último preço, e
   o caixa volta à rodada pelo sorteio; (c) sem sucessor (falência, fechamento
-  de capital, incorporação por outra empresa) — perda total. Mês sem negócio
+  de capital, incorporação por outra empresa) — perda total, com o dinheiro que
+  a base registra creditado em caixa: a amortização ou restituição de fator 1
+  com data-ex do último mês com preço a 3 meses depois (até 1,05 × o preço) e
+  os proventos com data-ex até 3 meses depois do último preço (nº298); na
+  auditoria da simulação, `saida_resgate_periodo` registra o total recebido, e a
+  parte de provento também aparece em `dividendos_periodo` (o caixa a recebe uma
+  vez só). A
+  classificação (b) olha a classe irmã até 3 meses depois do mês da saída, um
+  substituto do tipo do evento, que o investidor conhecia na data. Mês sem negócio
   dentro da vida do ticker não é saída: a posição fica marcada pelo último
   preço.
 
@@ -83,9 +93,18 @@ auditoria), a `seed_base`.
 | provento em dinheiro | registrado e retirado; a quota mede só o preço | reinvestido na própria ação, pela série | creditado em caixa no mês da data-ex e aplicado na 1ª rodada a partir desse mês (no `M`, no próprio mês), pelo sorteio |
 
 - Provento em dinheiro: dividendo, JCP, amortização, restituição e rendimento.
-  Mês da data-ex = data-com (`DATA_EX_1`) + 1 dia útil. O valor por ação é
-  conferido contra o fator de ajuste da Economatica (nº168) e convertido para a
-  base de unidades da série (nº159).
+  Mês da data-ex = o do 1º pregão da B3 depois da data-com (`DATA_EX_1`; os
+  dias com Ibovespa, nº298). O valor por ação é conferido contra o fator de
+  ajuste da Economatica (nº168; na unit sem k, a BBTG11, vale sempre o
+  implícito no fator) e convertido para a base de unidades da série pela razão
+  EX/BRUTO do dia da data-com: a do fim do mês vezes o fator dos eventos
+  estruturais do mês com data-ex depois da data-com (nº159, nº298). A razão
+  inclui a cisão e a subscrição, a convenção da série: o provento anterior a
+  uma cisão é reduzido pela fração de valor que ficou na empresa. No mês sem
+  negócio vale a razão do último mês com negócio, dividida pelos fatores dos
+  eventos com data-ex entre o fim dele e a data-com (a razão carregada já leva os
+  eventos posteriores); provento com data-ex depois do último preço só entra no
+  dinheiro da perda total (seção 5).
 - **JCP líquido** do IR retido na fonte (nº188): 15%, e 17,5% para data-com a
   partir de 2026-01-01; no `acao`, a posição é corrigida no mês da data-ex por
   c = 1 − alíquota × (1 − fator do evento). Dividendo é isento.
@@ -134,7 +153,7 @@ auditoria), a `seed_base`.
   varejo até 2001 (3% a.a.) e pelo Tesouro Selic depois (custódia de 0,5% a
   0,2% a.a.); o Ibovespa pelo fundo indexado até 2008-11 (1,5% a.a.) e pelo
   BOVA11 depois (0,54% a 0,10% a.a., mais a corretagem da ordem de compra). O
-  caixa parado da estratégia continua rendendo o CDI sem custo (nº160).
+  caixa parado da estratégia paga o mesmo carregamento do CDI investível (nº298, revisa a nº160).
 - **Cenário principal** (nº219): `Q_carteira_corretagem_a12000`, N = 10 —
   trimestral, dividendo na carteira, com corretagem, R$ 12.000 por ano; os
   outros cenários, aportes e N são robustez. A inferência tem uma família de
@@ -170,8 +189,10 @@ notebook do universo: mudá-lo exige refazer a Etapa D e a consolidação.
   Ibovespa.
 - Nunca vende: a carteira chega a centenas de posições e se aproxima de um
   índice de pesos iguais por data de compra.
-- Incorporação por outra empresa é perda total (a base não traz o tipo do
-  evento) — conservador.
+- Incorporação por outra empresa é perda total quando a base não registra o
+  pagamento (a base não traz o tipo do evento; o dinheiro que ela registra é
+  creditado, nº298) — conservador. A versão com a (c) ao último preço é
+  robustez posterior (nº282, nº298), sem veredito próprio.
 - A empresa (e a regra de 1 classe por empresa) segue o cadastro de hoje.
 - Sem imposto na venda por fim de série (b); corretagem com parte fixa, calculada em cada aporte da grade (nº219).
 
