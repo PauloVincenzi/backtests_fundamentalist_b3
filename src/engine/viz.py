@@ -26,7 +26,7 @@ da escolha de cores.
 """
 from __future__ import annotations
 
-from .config import CENARIOS, ler_cenario
+from .config import APORTE_SEM_SUFIXO, CENARIOS, ler_cenario
 
 # ---------------------------------------------------------------------------
 # Paleta base (categórica, 8 tons -- ver skill de dataviz para a validação
@@ -92,15 +92,10 @@ def cor_estudo(nome_estudo: str) -> str:
 # comparar estudos diferentes entre si, nem para CDI/Ibovespa.
 #
 # 10 tons -- o tamanho exato de que o estudo B precisa (1 por setor macro,
-# ver `universe.SETORES_B`). Até a sessão 6 esta lista incluía _AGUA e
-# _VIOLETA (as cores RESERVADAS de CDI/Ibovespa) por engano -- um bug real,
-# nunca notado porque B ainda não tinha chegado à profundidade de gerar um
-# gráfico com as 10 sub-séries lado a lado com os benchmarks (só descoberto
-# ao construir esse gráfico pela primeira vez). Corrigido: os dois tons
-# reservados saíram daqui, e 4 tons novos entraram para manter 10 no total
-# -- ver DECISOES.md, decisão nº35, para a lista completa e o racional das
-# cores novas. Só use isto para sub-séries; o agregado do estudo B (quando
-# aparece sozinho, sem quebra por setor) continua usando `cor_estudo("B")`.
+# ver `universe.SETORES_B`). Os tons reservados de CDI e Ibovespa (_AGUA e
+# _VIOLETA) não entram nesta paleta (nº35, com a lista e o racional das
+# cores). Só para sub-séries; o agregado do estudo B (quando aparece sozinho,
+# sem quebra por setor) usa `cor_estudo("B")`.
 PALETA_CATEGORICA_LARGA = [
     _AZUL, _LARANJA, _AMARELO, _MAGENTA, _VERDE, _VERMELHO,
     _OLIVA, _CIANO_PETROLEO, _ROXO_ROSADO, _MARROM_TERROSO,
@@ -207,17 +202,20 @@ COR_REFERENCIA_ROTACAO = "#a3a9b4"  # a rotação sorteada, régua do F (nº181)
 _ROTULO_FREQ = {"Q": "trimestral", "M": "mensal"}
 _ROTULO_DIV = {"nenhum": "sem reinvestir", "acao": "na própria ação", "carteira": "na carteira"}
 _ROTULO_CUSTO = {"bruto": "", "corretagem": " · com corretagem"}  # nº190
-CENARIO_ROTULO = {c.nome: f"{_ROTULO_FREQ[c.frequencia]} · {_ROTULO_DIV[c.tratamento]}{_ROTULO_CUSTO[c.custo]}"
-                  for c in CENARIOS}
-
-
 def rotulo_cenario(nome: str) -> str:
-    """O rótulo do cenário, com o aporte quando ele não é o do config (nº219): "trimestral · na carteira · com corretagem · R$ 12.000/ano"."""
+    """
+    O rótulo do cenário; com corretagem, sempre com o aporte (nº219), inclusive o do config, sem sufixo no nome (nº298,
+    A5-02): "trimestral · na carteira · com corretagem · R$ 12.000/ano". O bruto não depende do aporte (nº218).
+    """
     c = ler_cenario(nome)
     base = f"{_ROTULO_FREQ[c.frequencia]} · {_ROTULO_DIV[c.tratamento]}{_ROTULO_CUSTO[c.custo]}"
-    if c.aporte is None:
+    aporte = c.aporte if c.aporte is not None else (APORTE_SEM_SUFIXO if c.custo != "bruto" else None)
+    if aporte is None:
         return base
-    return base + f" · R$ {int(c.aporte):,}/ano".replace(",", ".")
+    return base + f" · R$ {int(aporte):,}/ano".replace(",", ".")
+
+
+CENARIO_ROTULO = {c.nome: rotulo_cenario(c.nome) for c in CENARIOS}
 
 
 def _cores_variantes(res) -> dict:
