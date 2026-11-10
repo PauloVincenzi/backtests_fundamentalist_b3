@@ -114,8 +114,8 @@ class ConfigBacktest:
     deslistagem: str = "sucessao"  # nº180: "sucessao" (padrão) | "perda_total" (a regra antiga, sensibilidade) | "sucessao_ultimo_preco" (nº272: a (c) ao último preço, o P)
     eventos_societarios: str = "nenhum"  # nº280: "nenhum" (padrão, A–P) | "migrar" (a troca documentada, robustez posterior P_MIG)
     custo: str = "bruto"  # nº190: "bruto" (sem custo) | "corretagem" (corretagem histórica, nº189)
-    mecanismo_carteira: str = "nunca_vende"  # "nunca_vende" | "rotativa" (F)
-    aliquota_ganho_capital: float | None = None  # só com mecanismo_carteira="rotativa"
+    mecanismo_carteira: str = "nunca_vende"  # "nunca_vende" | "rotativa" (F, G) | "tese" (H–K, P)
+    aliquota_ganho_capital: float | None = None  # o rotativo e o de tese (None = 15%, nº48; 0 = sem imposto)
     dedupe_empresa: str = "antes"  # decisão nº161
     histerese_liquidez: float = 1.5  # decisão nº150
     remunerar_caixa_cdi: bool = True  # decisão nº160: todo caixa parado rende CDI
