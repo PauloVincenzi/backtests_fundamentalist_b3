@@ -2,7 +2,10 @@
 Diagnóstico do projeto inteiro (nº262; posterior aos resultados, descritivo, sem teste novo e sem veredito): de onde vem
 o retorno das 60 estratégias de E a K (Etapa 1) e a robustez e o sobreajuste do conjunto (Etapa 2). As definições
 estão na nº262, registradas antes de calcular; nada aqui muda especificação, veredito ou o motor (o código fica fora
-de `src/engine/` para não mudar o hash do motor nem invalidar o cache dos estudos).
+de `src/engine/` para não mudar o hash do motor nem invalidar o cache dos estudos). Início único (nº298, A8-10): o E, o
+F e o G entram pelas cópias que nascem em 2001 dentro do H (`QE_`, `QF_`, `QG_`), como H–K, e não pela carteira montada
+desde 1997 e recortada em 2001; a régua delas é o `A_ref` do H (a rotação sorteada de 2001 não é exportada). Séries
+idênticas (o Gordon nas suas 4 versões) entram uma vez só no PBO e no Sharpe deflacionado (nº298, A4-04).
 
 O QUE FAZ, por subcomando:
   - `tabelas`: 1.1 (exposição, da trajetória ilustrativa), 1.2 (escolha × exposição), 2.1 (consistência contra o
@@ -67,11 +70,13 @@ def estrategias() -> pd.DataFrame:
     """
     Uma linha por estratégia: `id` (estudo:chave), `estudo` (o grupo: E, F, G, H, H_ord, I, J, K), `pasta` (onde está a
     curva), `chave` (o nome da série nas curvas), `regua` (a aleatória com a mesma mecânica, na mesma pasta) e
-    `regua_sem_cx` (True quando a estratégia não tem `CX` e usa o `A_ref`: o H com beta e o H_ord).
+    `regua_sem_cx` (True quando a estratégia usa o `A_ref` no lugar da régua própria: o H com beta, o H_ord e as cópias
+    de 2001 do F e do G, sem a rotação sorteada).
     """
     linhas = []
-    for e, regua in (("E", "A_ref"), ("F", "ROT_ref"), ("G", "ROT_ref")):
-        linhas += [(e, e, m, regua, False) for m in METRICAS_QUANT]
+    # o E, o F e o G pelas cópias de 2001 do H, com o A_ref do H (nº298, A8-10); a do F e a do G sem a régua própria
+    for e, prefixo, sem_propria in (("E", "QE_", False), ("F", "QF_", True), ("G", "QG_", True)):
+        linhas += [(e, "H", prefixo + m, "A_ref", sem_propria) for m in METRICAS_QUANT]
     for m in METODOS_H:
         linhas += [("H", "H", m, "CX_" + m, False), ("H", "H", m + "_OTIM", "CX_" + m + "_OTIM", False)]
     linhas += [("H", "H", m, "CX_" + m, False) for m in ("BAZIN", "GRAHAM")]
@@ -90,8 +95,8 @@ def estrategias() -> pd.DataFrame:
 
 def principais() -> dict[str, list[tuple[str, str]]]:
     """Os blocos da 2.4 (nº262): (pasta, chave) de cada estudo, peso igual dentro do bloco."""
-    return {"E": [("E", m) for m in METRICAS_QUANT], "F": [("F", m) for m in METRICAS_QUANT],
-            "G": [("G", m) for m in METRICAS_QUANT], "H": [("H", m) for m in ("LR", "GORDON", "DCF")],
+    return {"E": [("H", "QE_" + m) for m in METRICAS_QUANT], "F": [("H", "QF_" + m) for m in METRICAS_QUANT],
+            "G": [("H", "QG_" + m) for m in METRICAS_QUANT], "H": [("H", m) for m in ("LR", "GORDON", "DCF")],
             "I": [("I", "COM_CONFIANCA")], "J": [("J", "QMJ")], "K": [("K", "K")]}
 
 
@@ -188,6 +193,9 @@ def pbo_cscv(m: np.ndarray, s: int = BLOCOS_CSCV) -> dict:
     t, n = m.shape
     if t % s or s % 2:
         raise ValueError(f"T = {t} precisa ser múltiplo de S = {s}, e S par")
+    duplicadas = [(i, j) for i in range(n) for j in range(i + 1, n) if np.array_equal(m[:, i], m[:, j])]
+    if duplicadas:  # empate exato no treino e no teste: o logit 0 contaria como sobreajuste (nº298, A4-05)
+        raise ValueError(f"colunas idênticas no CSCV (tire as cópias antes, `sem_copias`): {duplicadas[:5]}")
     blocos = m.reshape(s, t // s, n)
     soma, soma2 = blocos.sum(axis=1), (blocos ** 2).sum(axis=1)
     k = t // 2
@@ -212,6 +220,36 @@ def pbo_cscv(m: np.ndarray, s: int = BLOCOS_CSCV) -> dict:
     logits = np.array(logits)
     return {"pbo": float(np.mean(logits <= 0)), "logits": logits, "n_combinacoes": len(logits),
             "escolhidas": np.bincount(melhores, minlength=n)}
+
+
+def sem_copias(m: pd.DataFrame) -> tuple[pd.DataFrame, list[tuple[str, str]]]:
+    """As colunas da matriz de excessos sem as cópias exatas (fica a 1ª de cada grupo, na ordem do conjunto) e a lista
+    (cópia, igual a) do que saiu (nº298, A4-04: no principal, as 4 versões do Gordon são a mesma série)."""
+    ficam, saem = [], []
+    for c in m.columns:
+        igual = next((f for f in ficam if np.array_equal(m[c].to_numpy(), m[f].to_numpy(), equal_nan=True)), None)
+        if igual is None:
+            ficam.append(c)
+        else:
+            saem.append((c, igual))
+    return m[ficam], saem
+
+
+def pbo_nulo(t: int, n: int, rho: float, s: int = BLOCOS_CSCV, sementes: int = 40) -> np.ndarray:
+    """
+    A distribuição do PBO sob a nula de nenhuma habilidade, na forma da matriz real (nº298, A4-05): `n` estratégias
+    permutáveis, `t` meses, correlação média `rho` (um fator comum normal com peso √ρ e o resto independente), o mesmo
+    CSCV com `s` blocos; uma amostra por semente. Lido contra ela, um PBO dentro do intervalo do nulo é ordem instável e
+    um acima do quantil de 95%, reversão da ordem.
+    """
+    rho = float(min(max(rho, 0.0), 0.999))
+    saida = []
+    for semente in range(sementes):
+        rng = np.random.default_rng(1000 + semente)
+        comum = rng.standard_normal((t, 1))
+        x = np.sqrt(rho) * comum + np.sqrt(1.0 - rho) * rng.standard_normal((t, n))
+        saida.append(pbo_cscv(x, s)["pbo"])
+    return np.array(saida)
 
 
 def correlacao_media(m: np.ndarray) -> float:
@@ -326,7 +364,7 @@ def tabela_consistencia(cens: list[str]) -> pd.DataFrame:
     for cen in cens:
         cvs = _todas_as_curvas(cen)
         alvos = [(e.id, e.estudo, e.pasta, e.chave) for e in est.itertuples()]
-        alvos += [("ref:A_ref", "ref", "E", "A_ref"), ("ref:IBOV", "ref", "E", "IBOV")]
+        alvos += [("ref:A_ref", "ref", "H", "A_ref"), ("ref:IBOV", "ref", "H", "IBOV")]
         for id_, estudo, pasta, chave in alvos:
             cv = cvs[pasta]
             if chave not in ("IBOV",) and f"quota_{chave}_mediana" not in cv:
@@ -358,22 +396,31 @@ def tabela_sobreajuste(cens: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
     """2.2 (nº262): o PBO (todas, fundamentalistas, quant) por cenário e o DSR das 5 de maior Sharpe no principal."""
     est = estrategias().set_index("id")
     linhas = []
+    copias = []
     for cen in cens:
         m = matriz_excessos(cen)
         if cen != PRINCIPAL:
             m = m[[c for c in m.columns if not c.endswith("_BETA")]]
+        m, saem = sem_copias(m)
+        copias += [{"cenario": cen, "copia": c, "igual_a": f} for c, f in saem]
         for conjunto, cols in (("todas", list(m.columns)),
                                ("fundamentalistas", [c for c in m.columns if est.loc[c, "estudo"] not in ("E", "F", "G")]),
                                ("quant", [c for c in m.columns if est.loc[c, "estudo"] in ("E", "F", "G")])):
             r = pbo_cscv(m[cols].to_numpy())
             escolhida = cols[int(np.argmax(r["escolhidas"]))]
-            linhas.append({"cenario": cen, "conjunto": conjunto, "n_estrategias": len(cols), "meses": len(m),
-                           "pbo": r["pbo"], "logit_mediano": float(np.median(r["logits"])),
-                           "mais_escolhida_no_treino": escolhida,
-                           "fracao_mais_escolhida": float(r["escolhidas"].max() / r["n_combinacoes"])})
+            linha = {"cenario": cen, "conjunto": conjunto, "n_estrategias": len(cols), "meses": len(m),
+                     "pbo": r["pbo"], "logit_mediano": float(np.median(r["logits"])),
+                     "mais_escolhida_no_treino": escolhida,
+                     "fracao_mais_escolhida": float(r["escolhidas"].max() / r["n_combinacoes"])}
+            if cen == PRINCIPAL:  # a distribuição nula do PBO na mesma forma (nº298, A4-05)
+                nulo = pbo_nulo(len(m), len(cols), correlacao_media(m[cols].to_numpy()))
+                linha.update({"pbo_nulo_p05": float(np.quantile(nulo, 0.05)), "pbo_nulo_mediana": float(np.median(nulo)),
+                              "pbo_nulo_p95": float(np.quantile(nulo, 0.95)), "pbo_nulo_amostras": len(nulo)})
+            linhas.append(linha)
     pbo = pd.DataFrame(linhas)
+    pbo.attrs["copias"] = pd.DataFrame(copias, columns=["cenario", "copia", "igual_a"])
 
-    m = matriz_excessos(PRINCIPAL)
+    m, _ = sem_copias(matriz_excessos(PRINCIPAL))
     t, n_m = m.shape
     srs = m.mean() / m.std(ddof=1)
     rho = correlacao_media(m.to_numpy())
@@ -399,7 +446,19 @@ PREFIXOS_REFERENCIA = ("Caixa espelhado", "Aleatório", "Rotação", "H · ", "I
 def tabela_minimo_detectavel() -> pd.DataFrame:
     """2.3 (nº262): o excesso mínimo detectável (80%) da exportação, no principal, contra a régua e contra o CDI."""
     linhas = []
+    # o E, o F e o G pelas cópias de 2001 do H, só contra o CDI: a robustez contra a régua não é exportada para elas
+    # (nº298, A8-10)
+    arq = RESULTS / PASTAS["H"] / "robustez_vs_cdi_a12000.csv"
+    r = pd.read_csv(arq)
+    r = r[r["cenario"] == PRINCIPAL]
+    for estudo in ("E", "F", "G"):
+        for _, x in r[r["serie"].astype(str).str.startswith(estudo + " · ")].iterrows():
+            linhas.append({"estudo": estudo, "contra": "cdi", "arquivo": arq.name, "serie": x["serie"], "referencia": False,
+                           "familia": x.get("familia", ""), "excesso_anualizado": x["excesso anualizado (log)"],
+                           "minimo_detectavel": x["excesso mínimo detectável (80%)"], "meses": x["meses testados"]})
     for estudo, pasta in PASTAS.items():
+        if estudo in ("E", "F", "G"):
+            continue
         for alvo, nome in (("regua", ROBUSTEZ_REGUA[estudo]), ("cdi", "cdi")):
             arq = RESULTS / pasta / f"robustez_vs_{nome}_a12000.csv"
             r = pd.read_csv(arq)
@@ -423,8 +482,8 @@ def tabela_todos_os_principais(cens: list[str]) -> tuple[pd.DataFrame, pd.DataFr
             blocos[nome] = rs.mean(axis=1)
         r = pd.DataFrame(blocos).mean(axis=1).fillna(0.0)
         q = (1 + r).cumprod()
-        q_cdi, q_ibov, q_a = quota(cvs["E"], "CDI"), quota(cvs["E"], "IBOV"), quota(cvs["E"], "A_ref")
-        for nome, s in (("todos_os_principais", q), ("CDI", q_cdi), ("Ibovespa", q_ibov), ("A_ref (do E)", q_a)):
+        q_cdi, q_ibov, q_a = quota(cvs["H"], "CDI"), quota(cvs["H"], "IBOV"), quota(cvs["H"], "A_ref")
+        for nome, s in (("todos_os_principais", q), ("CDI", q_cdi), ("Ibovespa", q_ibov), ("A_ref (de 2001)", q_a)):
             rr = s.pct_change().dropna()
             ex = rr - q_cdi.pct_change().dropna()
             meses, rec = maior_periodo_abaixo(s, q_cdi)
@@ -451,6 +510,7 @@ def cmd_tabelas(_args) -> None:
     }
     pbo, dsr = tabela_sobreajuste(cens)
     tabelas["2_2_pbo_cscv.csv"], tabelas["2_2_sharpe_deflacionado.csv"] = pbo, dsr
+    tabelas["2_2_copias_removidas.csv"] = pbo.attrs["copias"]
     todos, curva = tabela_todos_os_principais(cens)
     tabelas["2_4_todos_os_principais.csv"] = todos
     tabelas["2_4_curva_principal.csv"] = curva
@@ -531,7 +591,7 @@ def cmd_posicoes(_args) -> None:
     universo = ctx.mascara(apenas_escolhidos=True)
     est = estrategias()
     vendas_linhas, conc_linhas = [], []
-    for pasta in PASTAS:
+    for pasta in sorted(set(est["pasta"])):
         print(f"lendo o cache do {pasta}…", flush=True)
         with open(REPO_ROOT / "data" / "cache" / "resultados" / f"{pasta}.pkl", "rb") as f:
             res = pickle.load(f)["res"]
