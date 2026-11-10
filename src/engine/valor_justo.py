@@ -345,8 +345,10 @@ def _janela(anuais: pd.DataFrame, tickers: list[str], decisoes: np.ndarray, ipca
 def _blocos_proventos(mercado, meses: list[str], ipca_por_mes: pd.Series, ref: list[str]) -> tuple[np.ndarray, np.ndarray]:
     """
     Proventos em dinheiro (data-ex) por ação, em 5 blocos de 12 meses até cada mês de `meses`, na base de ações do mês
-    e em R$ do mês: cada provento é levado à base da série EX_DIVIDENDO (nº159) e deflacionado pelo IPCA do mês
-    anterior ao da data-ex (o último divulgado no fim daquele mês); no fim, volta à base de ações do mês da decisão.
+    e em R$ do mês: cada provento é levado à base da série EX_DIVIDENDO (nº159; pela razão do dia da data-com, nº298) e
+    deflacionado pelo IPCA do mês anterior ao da data-ex (o último divulgado no fim daquele mês); no fim, volta à base de
+    ações do mês da decisão. A razão EX/BRUTO inclui a cisão e a subscrição, além dos eventos de quantidade: o provento
+    anterior a uma cisão é reduzido pela fração de valor que ficou na empresa (a convenção da série, nº298, A3-02).
     Devolve (líquido do IR do JCP, bruto), [T, K, 5], bloco 4 = os 12 meses até o mês.
     """
     from .portfolio import razao_base_ajustada
@@ -360,13 +362,15 @@ def _blocos_proventos(mercado, meses: list[str], ipca_por_mes: pd.Series, ref: l
     i_ref = np.array([ipca_por_mes.get(m, np.nan) for m in ref], dtype=float)
     for prov in (mercado.provento_ex, mercado.provento_ex_bruto):
         x = np.nan_to_num(prov * np.nan_to_num(razao, nan=0.0) / i_ant[:, None], nan=0.0)
-        acum = np.vstack([np.zeros((1, x.shape[1])), np.cumsum(x, axis=0)])  # acum[t+1] = soma até t
+        # cada bloco é a soma direta dos seus 12 meses (soma12[i] = x[i] + ... + x[i + 11]): a diferença de duas somas
+        # acumuladas desde 1986 perdia ~6 dígitos e fazia o bloco depender do nível retroativo da série (nº298, A1-06)
+        soma12 = np.lib.stride_tricks.sliding_window_view(x, 12, axis=0).sum(axis=-1)
         blocos = np.full((len(meses), x.shape[1], BLOCOS_PROVENTO), np.nan)
         for j in range(BLOCOS_PROVENTO):
             fim = t_dec - 12 * (BLOCOS_PROVENTO - 1 - j) + 1
             ini = fim - 12
-            ok = ini >= 0
-            soma = np.where(ok[:, None], acum[np.clip(fim, 0, None)] - acum[np.clip(ini, 0, None)], np.nan)
+            ok = (ini >= 0) & (ini < len(soma12))
+            soma = np.where(ok[:, None], soma12[np.clip(ini, 0, len(soma12) - 1)], np.nan)
             blocos[:, :, j] = soma
         with np.errstate(invalid="ignore", divide="ignore"):
             blocos = blocos * i_ref[:, None, None] / razao[t_dec][:, :, None]
