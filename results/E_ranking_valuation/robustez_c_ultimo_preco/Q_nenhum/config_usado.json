@@ -19,9 +19,9 @@
   "remunerar_caixa_cdi": true,
   "universo_filtro": null,
   "versao_base_final": {
-    "sha256_12_base_final": "d1d14a6f1a3d",
+    "sha256_12_base_final": "07de68e15a1a",
     "versao_universo": "58d161d190aa",
-    "gerado_em": "2026-10-24T07:51:53",
+    "gerado_em": "2026-11-10T09:06:39",
     "n_linhas": 42960
   },
   "extra": {
@@ -59,9 +59,17 @@
       "PEG": 1,
       "LUCRO_RESIDUAL": 1,
       "A_ref": 500
-    }
+    },
+    "hash_motor": "118274513287576f",
+    "versoes": {
+      "python": "3.13.14",
+      "numpy": "2.4.6",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0"
+    },
+    "chave_resultado": "98a80b2e5003a354bd5d"
   },
   "cenario": "Q_nenhum",
   "aporte_por_rodada": 1000.0,
-  "gerado_em_utc": "2026-11-01T23:30:53.586672+00:00"
+  "gerado_em_utc": "2026-11-12T12:44:06.212163+00:00"
 }
