@@ -1,0 +1,82 @@
+[
+  {
+    "chave": "P_L",
+    "rotulo": "P/L",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "EV_EBITDA",
+    "rotulo": "EV/EBITDA",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "P_VPA",
+    "rotulo": "P/VPA",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "DIVIDEND_YIELD",
+    "rotulo": "Dividend Yield",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "EV_RECEITA",
+    "rotulo": "EV/Receita",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "FCF_YIELD",
+    "rotulo": "FCF Yield",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "PEG",
+    "rotulo": "PEG",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "LUCRO_RESIDUAL",
+    "rotulo": "Lucro Residual",
+    "mecanismo": "rotativa",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "valuation"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  },
+  {
+    "chave": "ROT_ref",
+    "rotulo": "Rotação sorteada (motor do F)",
+    "mecanismo": "rotativa",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
