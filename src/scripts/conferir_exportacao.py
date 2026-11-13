@@ -194,6 +194,37 @@ def _conferir_notebook(pasta: Path) -> list[str]:
     return erros
 
 
+BASE_PRE_REGISTRO_S = "d1d14a6f1a3d"  # a base em que o placebo e a cobertura do S foram registrados (nº289)
+
+
+def conferir_pre_registro(dir_res: Path, sha_atual: str, base_pre_registro: str = BASE_PRE_REGISTRO_S) -> list[str]:
+    """
+    nº289: o placebo e a cobertura registrados antes de qualquer resultado do S têm de ser, na mesma base, os da
+    exportação. Numa base posterior (a correção da nº298), o pré-registro fica como o registro histórico e a diferença é
+    informada (o tamanho dela), não é erro: as duas tabelas dependem da base e do motor.
+    """
+    erros: list[str] = []
+    pre = dir_res / "pre_registro"
+    for nome in ("minimo_detectavel", "cobertura"):
+        if not (pre / f"{nome}.csv").exists():
+            continue
+        novo, antigo = pd.read_csv(dir_res / f"{nome}.csv"), pd.read_csv(pre / f"{nome}.csv")
+        try:
+            pd.testing.assert_frame_equal(novo, antigo)
+            continue
+        except AssertionError:
+            pass
+        if sha_atual == base_pre_registro:
+            erros.append(f"{nome}.csv diferente do registrado antes do resultado (pre_registro/{nome}.csv)")
+            continue
+        num = [c for c in antigo.columns if c in novo.columns and pd.api.types.is_numeric_dtype(antigo[c])]
+        dif = (novo[num].astype(float) - antigo[num].astype(float)).abs() if len(novo) == len(antigo) else None
+        tamanho = (f"maior diferença absoluta {float(dif.max().max()):.4g} em {int((dif > 1e-12).sum().sum())} célula(s)"
+                   if dif is not None else f"{len(novo)} × {len(antigo)} linhas")
+        print(f"  nota: {nome}.csv difere do pré-registro (base {base_pre_registro}; a atual é {sha_atual}): {tamanho}")
+    return erros
+
+
 def conferir_sinal(pasta: Path, cfg, notebook: bool, raiz: Path) -> list[str]:
     """
     O S (nº288), sem cenários: as tabelas de `sinal.TABELAS`, o `config_usado.json` (estudo, janela e o sha da base
@@ -236,14 +267,7 @@ def conferir_sinal(pasta: Path, cfg, notebook: bool, raiz: Path) -> list[str]:
     mde = ler("minimo_detectavel")
     if mde.drop(columns=["sinal", "rotulo", "familia"]).isna().any().any():
         erros.append("minimo_detectavel.csv com lacuna")
-    # nº289: o placebo e a cobertura registrados antes de qualquer resultado têm de ser os da exportação
-    pre = dir_res / "pre_registro"
-    for nome in ("minimo_detectavel", "cobertura"):
-        if (pre / f"{nome}.csv").exists():
-            try:
-                pd.testing.assert_frame_equal(ler(nome), pd.read_csv(pre / f"{nome}.csv"))
-            except AssertionError:
-                erros.append(f"{nome}.csv diferente do registrado antes do resultado (pre_registro/{nome}.csv)")
+    erros += conferir_pre_registro(dir_res, data_io.versao_base_final()["sha256_12_base_final"])
     h = ler("hipoteses")
     esperadas = [x for x, s in sinal.HIPOTESES.items() if s in sinais] + ["S4"] * len([m for m in sinal.SINAIS_QUANT if m in sinais])
     if sorted(h["hipotese"]) != sorted(esperadas):
