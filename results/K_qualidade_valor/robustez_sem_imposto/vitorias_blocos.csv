@@ -1,0 +1,4 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_carteira_corretagem_a12000,K · QMJ aprovado × I com confiança · venda no V_base,24.0,10.0,12.0,12.0
+Q_carteira_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
+Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,13.0,

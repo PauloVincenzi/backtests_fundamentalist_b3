@@ -1,0 +1,22 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_carteira_corretagem_a12000,K · QMJ aprovado × I com confiança · venda no V_base,24.0,10.0,12.0,10.0
+Q_carteira_corretagem_a12000,Aleatório A x CDI,24.0,11.0,,
+Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,15.0,
+Q_nenhum,K · QMJ aprovado × I com confiança · venda no V_base,24.0,12.0,12.0,11.0
+Q_nenhum,Aleatório A x CDI,24.0,11.0,,
+Q_nenhum,Aleatório A x Ibovespa,24.0,,10.0,
+Q_acao,K · QMJ aprovado × I com confiança · venda no V_base,24.0,13.0,13.0,11.0
+Q_acao,Aleatório A x CDI,24.0,11.0,,
+Q_acao,Aleatório A x Ibovespa,24.0,,16.0,
+Q_carteira,K · QMJ aprovado × I com confiança · venda no V_base,24.0,12.0,12.0,10.0
+Q_carteira,Aleatório A x CDI,24.0,11.0,,
+Q_carteira,Aleatório A x Ibovespa,24.0,,16.0,
+M_nenhum,K · QMJ aprovado × I com confiança · venda no V_base,24.0,10.0,12.0,13.0
+M_nenhum,Aleatório A x CDI,24.0,12.0,,
+M_nenhum,Aleatório A x Ibovespa,24.0,,12.0,
+M_acao,K · QMJ aprovado × I com confiança · venda no V_base,24.0,9.0,14.0,13.0
+M_acao,Aleatório A x CDI,24.0,12.0,,
+M_acao,Aleatório A x Ibovespa,24.0,,16.0,
+M_carteira,K · QMJ aprovado × I com confiança · venda no V_base,24.0,10.0,14.0,13.0
+M_carteira,Aleatório A x CDI,24.0,12.0,,
+M_carteira,Aleatório A x Ibovespa,24.0,,16.0,
