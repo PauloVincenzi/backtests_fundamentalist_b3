@@ -23567,3 +23567,70 @@ superioridade do I sobre o núcleo ordinal e a pior queda do I não são robusta
 - em h = 36 dois sinais passam para abaixo de 5%: FCF Yield e Lucro Residual, de 0,097 para 0,050;
 - os sinais de valor justo (H_LR, H_GORDON, H_DCF, I_CONS, I_BASE) ficam com p calibrado entre 0,11 e 0,63, piores
   que o p publicado.
+
+### Decisão nº304 — Leituras descritivas posteriores na base corrigida: a (c) ao último preço, o imposto, o P_MIG, as datas de início do P e o diagnóstico
+
+São leituras descritivas, ao lado dos vereditos vigentes (nº280, nº282, nº298), sem teste novo e sem regravar o
+congelado. Os números são do cenário principal (`Q_carteira_corretagem_a12000`) e a coluna é o CAGR.
+
+| Estudo | Principal | DD máx. | Excesso sobre o CDI | (c) ao último preço | Sem imposto | P_MIG |
+|---|---|---|---|---|---|---|
+| A | 13,21% | −47,1% | +0,67 p.p. | 15,15% | — | — |
+| B | 8,26% | −64,6% | −4,27 | 9,50% | — | — |
+| C | 12,66% | −47,6% | +0,12 | 14,75% | — | — |
+| D | 11,48% | −46,7% | −0,21 | 13,91% | — | — |
+| E | 14,58% | −55,6% | +2,05 | 16,66% | — | — |
+| F | 16,29% | −63,4% | +3,75 | 17,26% | 17,77% | — |
+| G | 14,58% | −62,2% | +2,04 | 17,17% | 15,85% | — |
+| H | 9,33% | −83,9% | −2,08 | 10,64% | 10,62% | — |
+| I | 12,20% | −53,2% | +0,79 | 12,60% | 12,79% | — |
+| J | 10,50% | −45,5% | −0,91 | 13,36% | 10,59% | — |
+| K | 11,87% | −47,4% | +0,46 | 12,33% | 12,32% | — |
+| P | 18,18% | −40,1% | +6,77 | — | 18,65% | 18,26% |
+
+**A (c) ao último preço.** A deslistagem de verdade sai ao último preço, em vez de perda total. O CAGR sobe de 0,4 a
+2,9 p.p. em todos os estudos de A–K. O efeito é maior onde a carteira é aleatória ou gira devagar (A, C, D, G, J,
+entre +1,9 e +2,9) e menor nos de tese com caixa (I, K, +0,4 a +0,5). A tabela é, por construção, um teto otimista.
+A ordem entre os estudos muda pouco: o F segue no topo das carteiras A–K.
+
+**O arrasto do imposto.** A diferença entre a robustez sem imposto e o principal é o custo do imposto:
+- F: 1,5 p.p. ao ano;
+- G: 1,3 p.p.;
+- H: 1,3 p.p.;
+- I: 0,6 p.p.;
+- K: 0,45 p.p.;
+- P: 0,5 p.p.;
+- J: 0,1 p.p.
+
+O imposto pesa mais nos estudos que giram e realizam ganho, e quase nada no J. O P, que nunca vende por regra, paga
+pouco.
+
+**O P_MIG.** A troca documentada de `data/eventos_societarios.csv` (nº280) muda o CAGR do P de 18,18% para 18,26%,
++0,08 p.p. É irrelevante para a leitura do P.
+
+**As datas de início do P** (15 anos de início, `results/sensibilidade_inicio_p/`):
+- o CAGR mediano do P vai de 11,4% a 18,2%, mediana 13,5%;
+- o excesso sobre o CDI é positivo nos 15 anos de início (de +1,95 a +7,16 p.p.);
+- o excesso sobre o seu caixa espelhado (CX_P) é positivo em 10 de 15;
+- o P_BASE supera o CDI em só 8 de 15;
+- o maior peso de uma ação no P tem mediana de 31% e chega a 100% em algum mês de alguns inícios; isso é
+  concentração, não diversificação.
+
+O 2001 é o melhor início do P. **O 18,18% do principal fica no topo da faixa, não no meio dela.**
+
+**O diagnóstico** (`results/diagnostico_projeto/`, cenário principal):
+- **PBO (CSCV)**: 0,76 com todas as 58 estratégias, 0,59 com as 34 fundamentalistas e 0,74 com as 24 quant. A
+  distribuição nula dá p5 de cerca de 0,25. Quem lidera no treino tende a ficar abaixo da mediana fora dele: escolher
+  a "melhor" estratégia a posteriori não se sustenta.
+- **Sharpe deflacionado**: nenhuma estratégia passa de 0,95. O maior é o do F com EV/EBITDA, 0,79, com cerca de 19
+  tentativas efetivas.
+
+**Leitura**: nenhuma regra de A–K tem desempenho distinguível da seleção de múltiplos. O P tem o maior CAGR e
+excesso positivo sobre o CDI em todos os inícios, mas os testes formais (HP1, HP2, HP4) seguem refutados (nº303).
+
+**Pendente** (próxima sessão):
+- a releitura de A–H pelos critérios da nº236 e da nº259;
+- a conferência dos vereditos por um subagente;
+- a decomposição das mudanças do I;
+- a síntese do projeto e o painel;
+- a entrada-síntese final e o README.
