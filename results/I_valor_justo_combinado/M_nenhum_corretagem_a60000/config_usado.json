@@ -10,6 +10,7 @@
   "tratamento_dividendo": "nenhum",
   "unidade": "nominal",
   "deslistagem": "sucessao",
+  "eventos_societarios": "nenhum",
   "custo": "corretagem",
   "mecanismo_carteira": "tese",
   "aliquota_ganho_capital": 0.15,
@@ -18,9 +19,9 @@
   "remunerar_caixa_cdi": true,
   "universo_filtro": null,
   "versao_base_final": {
-    "sha256_12_base_final": "d1d14a6f1a3d",
+    "sha256_12_base_final": "07de68e15a1a",
     "versao_universo": "58d161d190aa",
-    "gerado_em": "2026-10-24T07:51:53",
+    "gerado_em": "2026-11-10T09:06:39",
     "n_linhas": 42960
   },
   "extra": {
@@ -92,9 +93,17 @@
       "HORD_DCF": 1,
       "HORD_DCF_OTIM": 1,
       "A_ref": 500
-    }
+    },
+    "hash_motor": "118274513287576f",
+    "versoes": {
+      "python": "3.13.14",
+      "numpy": "2.4.6",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0"
+    },
+    "chave_resultado": "dc25f56d9da263c21caf"
   },
   "cenario": "M_nenhum_corretagem_a60000",
   "aporte_por_rodada": 5000.0,
-  "gerado_em_utc": "2026-10-24T19:01:46.209540+00:00"
+  "gerado_em_utc": "2026-11-11T14:16:49.715535+00:00"
 }

@@ -1,0 +1,170 @@
+[
+  {
+    "chave": "COM_CONFIANCA",
+    "rotulo": "Com confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "combinado_base"
+  },
+  {
+    "chave": "COM_CONFIANCA_OTIM",
+    "rotulo": "Com confiança · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "combinado_otimista"
+  },
+  {
+    "chave": "SEM_CONFIANCA",
+    "rotulo": "Sem confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "combinado_base"
+  },
+  {
+    "chave": "SEM_CONFIANCA_OTIM",
+    "rotulo": "Sem confiança · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "combinado_otimista"
+  },
+  {
+    "chave": "CX_COM_CONFIANCA",
+    "rotulo": "Caixa espelhado · Com confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_COM_CONFIANCA_OTIM",
+    "rotulo": "Caixa espelhado · Com confiança · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_SEM_CONFIANCA",
+    "rotulo": "Caixa espelhado · Sem confiança · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "CX_SEM_CONFIANCA_OTIM",
+    "rotulo": "Caixa espelhado · Sem confiança · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia_cx"
+  },
+  {
+    "chave": "H_LR",
+    "rotulo": "H · Lucro residual · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_LR_OTIM",
+    "rotulo": "H · Lucro residual · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_GORDON",
+    "rotulo": "H · Gordon · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_GORDON_OTIM",
+    "rotulo": "H · Gordon · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_DCF",
+    "rotulo": "H · DCF (value drivers) · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "H_DCF_OTIM",
+    "rotulo": "H · DCF (value drivers) · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h"
+  },
+  {
+    "chave": "HORD_LR",
+    "rotulo": "H_ord · Lucro residual · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h_ord"
+  },
+  {
+    "chave": "HORD_LR_OTIM",
+    "rotulo": "H_ord · Lucro residual · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h_ord"
+  },
+  {
+    "chave": "HORD_GORDON",
+    "rotulo": "H_ord · Gordon · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h_ord"
+  },
+  {
+    "chave": "HORD_GORDON_OTIM",
+    "rotulo": "H_ord · Gordon · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h_ord"
+  },
+  {
+    "chave": "HORD_DCF",
+    "rotulo": "H_ord · DCF (value drivers) · venda no V_base",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h_ord"
+  },
+  {
+    "chave": "HORD_DCF_OTIM",
+    "rotulo": "H_ord · DCF (value drivers) · venda no V_otim",
+    "mecanismo": "tese",
+    "deterministico": true,
+    "pendente": null,
+    "familia": "referencia_h_ord"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
