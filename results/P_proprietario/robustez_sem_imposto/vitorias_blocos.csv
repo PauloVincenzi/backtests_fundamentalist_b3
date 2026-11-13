@@ -1,0 +1,5 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_carteira_corretagem_a12000,P · proprietário · entrada abaixo do V_cons do I,24.0,14.0,17.0,16.0
+Q_carteira_corretagem_a12000,P · proprietário · entrada até o V_base do I (variante),24.0,12.0,15.0,14.0
+Q_carteira_corretagem_a12000,Aleatório A x CDI,24.0,11.0,,
+Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,15.0,
