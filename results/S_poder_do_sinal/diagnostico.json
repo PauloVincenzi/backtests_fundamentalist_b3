@@ -39,13 +39,13 @@
       "membros_sem_valor_de_mercado": 0
     },
     "H_GORDON": {
-      "meses_com_quintil": 259,
+      "meses_com_quintil": 260,
       "tamanho_medio": [
-        12.95,
-        13.37,
-        13.39,
-        13.37,
-        13.75
+        12.92,
+        13.33,
+        13.36,
+        13.33,
+        13.72
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -73,7 +73,7 @@
         18.35,
         18.35,
         18.35,
-        18.71
+        18.72
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -87,7 +87,7 @@
         18.35,
         18.35,
         18.35,
-        18.71
+        18.72
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -125,11 +125,11 @@
     "P_L": {
       "meses_com_quintil": 300,
       "tamanho_medio": [
-        23.41,
+        23.42,
         23.81,
-        23.87,
+        23.88,
         23.81,
-        24.22
+        24.23
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -153,11 +153,11 @@
     "P_VPA": {
       "meses_com_quintil": 300,
       "tamanho_medio": [
-        23.66,
+        23.68,
         24.01,
         24.03,
         24.01,
-        24.44
+        24.45
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -169,9 +169,9 @@
       "tamanho_medio": [
         27.77,
         21.08,
-        24.69,
+        24.7,
         24.58,
-        24.99
+        25.0
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -213,7 +213,7 @@
         11.46,
         11.47,
         11.46,
-        11.85
+        11.86
       ],
       "meses_com_quintil_vazio": 0,
       "meses_com_q1_vazio": 0,
@@ -279,6 +279,6 @@
       "LUCRO_RESIDUAL"
     ]
   },
-  "chave": "82c94030068b4965febe",
-  "gerado_em": "2026-11-02T20:56:25+00:00"
+  "chave": "546ea77f32561fedb797",
+  "gerado_em": "2026-11-12T02:53:43+00:00"
 }

@@ -322,7 +322,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2002-09,H_GORDON,fundamentalista,20,False,42
 2002-10,H_GORDON,fundamentalista,19,False,41
 2002-11,H_GORDON,fundamentalista,19,False,41
-2002-12,H_GORDON,fundamentalista,20,False,41
+2002-12,H_GORDON,fundamentalista,18,False,41
 2003-01,H_GORDON,fundamentalista,19,False,35
 2003-02,H_GORDON,fundamentalista,20,False,35
 2003-03,H_GORDON,fundamentalista,16,False,35
@@ -334,7 +334,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2003-09,H_GORDON,fundamentalista,23,False,35
 2003-10,H_GORDON,fundamentalista,23,False,35
 2003-11,H_GORDON,fundamentalista,23,False,35
-2003-12,H_GORDON,fundamentalista,20,False,35
+2003-12,H_GORDON,fundamentalista,22,False,35
 2004-01,H_GORDON,fundamentalista,23,False,42
 2004-02,H_GORDON,fundamentalista,24,False,42
 2004-03,H_GORDON,fundamentalista,20,False,42
@@ -346,10 +346,10 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2004-09,H_GORDON,fundamentalista,30,True,42
 2004-10,H_GORDON,fundamentalista,30,True,42
 2004-11,H_GORDON,fundamentalista,29,True,41
-2004-12,H_GORDON,fundamentalista,24,False,41
+2004-12,H_GORDON,fundamentalista,26,True,41
 2005-01,H_GORDON,fundamentalista,30,True,62
 2005-02,H_GORDON,fundamentalista,32,True,62
-2005-03,H_GORDON,fundamentalista,29,True,62
+2005-03,H_GORDON,fundamentalista,30,True,62
 2005-04,H_GORDON,fundamentalista,32,True,62
 2005-05,H_GORDON,fundamentalista,36,True,62
 2005-06,H_GORDON,fundamentalista,35,True,62
@@ -358,10 +358,10 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2005-09,H_GORDON,fundamentalista,37,True,62
 2005-10,H_GORDON,fundamentalista,37,True,62
 2005-11,H_GORDON,fundamentalista,37,True,62
-2005-12,H_GORDON,fundamentalista,35,True,61
+2005-12,H_GORDON,fundamentalista,36,True,61
 2006-01,H_GORDON,fundamentalista,33,True,65
 2006-02,H_GORDON,fundamentalista,34,True,65
-2006-03,H_GORDON,fundamentalista,30,True,65
+2006-03,H_GORDON,fundamentalista,31,True,65
 2006-04,H_GORDON,fundamentalista,31,True,63
 2006-05,H_GORDON,fundamentalista,34,True,62
 2006-06,H_GORDON,fundamentalista,34,True,61
@@ -370,7 +370,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2006-09,H_GORDON,fundamentalista,36,True,62
 2006-10,H_GORDON,fundamentalista,36,True,62
 2006-11,H_GORDON,fundamentalista,36,True,62
-2006-12,H_GORDON,fundamentalista,36,True,62
+2006-12,H_GORDON,fundamentalista,35,True,62
 2007-01,H_GORDON,fundamentalista,41,True,89
 2007-02,H_GORDON,fundamentalista,41,True,89
 2007-03,H_GORDON,fundamentalista,36,True,89
@@ -382,7 +382,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2007-09,H_GORDON,fundamentalista,43,True,86
 2007-10,H_GORDON,fundamentalista,42,True,86
 2007-11,H_GORDON,fundamentalista,42,True,86
-2007-12,H_GORDON,fundamentalista,43,True,86
+2007-12,H_GORDON,fundamentalista,42,True,86
 2008-01,H_GORDON,fundamentalista,51,True,142
 2008-02,H_GORDON,fundamentalista,51,True,141
 2008-03,H_GORDON,fundamentalista,49,True,140
@@ -394,7 +394,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2008-09,H_GORDON,fundamentalista,54,True,135
 2008-10,H_GORDON,fundamentalista,53,True,135
 2008-11,H_GORDON,fundamentalista,52,True,135
-2008-12,H_GORDON,fundamentalista,53,True,134
+2008-12,H_GORDON,fundamentalista,50,True,134
 2009-01,H_GORDON,fundamentalista,51,True,110
 2009-02,H_GORDON,fundamentalista,51,True,110
 2009-03,H_GORDON,fundamentalista,48,True,110
@@ -406,7 +406,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2009-09,H_GORDON,fundamentalista,47,True,108
 2009-10,H_GORDON,fundamentalista,46,True,106
 2009-11,H_GORDON,fundamentalista,46,True,105
-2009-12,H_GORDON,fundamentalista,49,True,103
+2009-12,H_GORDON,fundamentalista,47,True,103
 2010-01,H_GORDON,fundamentalista,49,True,105
 2010-02,H_GORDON,fundamentalista,48,True,105
 2010-03,H_GORDON,fundamentalista,48,True,103
@@ -445,7 +445,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2012-12,H_GORDON,fundamentalista,76,True,132
 2013-01,H_GORDON,fundamentalista,77,True,135
 2013-02,H_GORDON,fundamentalista,76,True,135
-2013-03,H_GORDON,fundamentalista,72,True,135
+2013-03,H_GORDON,fundamentalista,71,True,135
 2013-04,H_GORDON,fundamentalista,64,True,135
 2013-05,H_GORDON,fundamentalista,74,True,135
 2013-06,H_GORDON,fundamentalista,75,True,134
@@ -466,7 +466,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2014-09,H_GORDON,fundamentalista,91,True,143
 2014-10,H_GORDON,fundamentalista,89,True,142
 2014-11,H_GORDON,fundamentalista,91,True,141
-2014-12,H_GORDON,fundamentalista,91,True,141
+2014-12,H_GORDON,fundamentalista,90,True,141
 2015-01,H_GORDON,fundamentalista,89,True,138
 2015-02,H_GORDON,fundamentalista,89,True,137
 2015-03,H_GORDON,fundamentalista,87,True,137
@@ -505,7 +505,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2017-12,H_GORDON,fundamentalista,66,True,110
 2018-01,H_GORDON,fundamentalista,69,True,132
 2018-02,H_GORDON,fundamentalista,69,True,132
-2018-03,H_GORDON,fundamentalista,71,True,132
+2018-03,H_GORDON,fundamentalista,72,True,132
 2018-04,H_GORDON,fundamentalista,70,True,132
 2018-05,H_GORDON,fundamentalista,77,True,132
 2018-06,H_GORDON,fundamentalista,76,True,132
@@ -526,7 +526,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2019-09,H_GORDON,fundamentalista,75,True,140
 2019-10,H_GORDON,fundamentalista,75,True,140
 2019-11,H_GORDON,fundamentalista,74,True,140
-2019-12,H_GORDON,fundamentalista,78,True,140
+2019-12,H_GORDON,fundamentalista,77,True,140
 2020-01,H_GORDON,fundamentalista,78,True,151
 2020-02,H_GORDON,fundamentalista,79,True,151
 2020-03,H_GORDON,fundamentalista,75,True,150
@@ -538,7 +538,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2020-09,H_GORDON,fundamentalista,74,True,150
 2020-10,H_GORDON,fundamentalista,73,True,150
 2020-11,H_GORDON,fundamentalista,69,True,150
-2020-12,H_GORDON,fundamentalista,72,True,150
+2020-12,H_GORDON,fundamentalista,71,True,150
 2021-01,H_GORDON,fundamentalista,77,True,189
 2021-02,H_GORDON,fundamentalista,76,True,189
 2021-03,H_GORDON,fundamentalista,74,True,189
@@ -550,7 +550,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2021-09,H_GORDON,fundamentalista,79,True,186
 2021-10,H_GORDON,fundamentalista,78,True,185
 2021-11,H_GORDON,fundamentalista,79,True,185
-2021-12,H_GORDON,fundamentalista,85,True,184
+2021-12,H_GORDON,fundamentalista,83,True,184
 2022-01,H_GORDON,fundamentalista,86,True,244
 2022-02,H_GORDON,fundamentalista,85,True,243
 2022-03,H_GORDON,fundamentalista,82,True,242
@@ -562,10 +562,10 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2022-09,H_GORDON,fundamentalista,86,True,237
 2022-10,H_GORDON,fundamentalista,87,True,236
 2022-11,H_GORDON,fundamentalista,87,True,236
-2022-12,H_GORDON,fundamentalista,90,True,236
+2022-12,H_GORDON,fundamentalista,89,True,236
 2023-01,H_GORDON,fundamentalista,89,True,219
 2023-02,H_GORDON,fundamentalista,87,True,217
-2023-03,H_GORDON,fundamentalista,84,True,217
+2023-03,H_GORDON,fundamentalista,85,True,217
 2023-04,H_GORDON,fundamentalista,78,True,217
 2023-05,H_GORDON,fundamentalista,82,True,216
 2023-06,H_GORDON,fundamentalista,84,True,216
@@ -598,7 +598,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2025-09,H_GORDON,fundamentalista,98,True,192
 2025-10,H_GORDON,fundamentalista,97,True,191
 2025-11,H_GORDON,fundamentalista,101,True,190
-2025-12,H_GORDON,fundamentalista,103,True,189
+2025-12,H_GORDON,fundamentalista,104,True,189
 2001-01,H_DCF,fundamentalista,5,False,40
 2001-02,H_DCF,fundamentalista,5,False,40
 2001-03,H_DCF,fundamentalista,5,False,40
@@ -922,7 +922,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2002-09,I_CONS,fundamentalista,25,True,42
 2002-10,I_CONS,fundamentalista,24,False,41
 2002-11,I_CONS,fundamentalista,24,False,41
-2002-12,I_CONS,fundamentalista,23,False,41
+2002-12,I_CONS,fundamentalista,24,False,41
 2003-01,I_CONS,fundamentalista,22,False,35
 2003-02,I_CONS,fundamentalista,22,False,35
 2003-03,I_CONS,fundamentalista,17,False,35
@@ -934,7 +934,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2003-09,I_CONS,fundamentalista,24,False,35
 2003-10,I_CONS,fundamentalista,24,False,35
 2003-11,I_CONS,fundamentalista,24,False,35
-2003-12,I_CONS,fundamentalista,25,True,35
+2003-12,I_CONS,fundamentalista,26,True,35
 2004-01,I_CONS,fundamentalista,31,True,42
 2004-02,I_CONS,fundamentalista,31,True,42
 2004-03,I_CONS,fundamentalista,28,True,42
@@ -946,7 +946,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2004-09,I_CONS,fundamentalista,32,True,42
 2004-10,I_CONS,fundamentalista,32,True,42
 2004-11,I_CONS,fundamentalista,31,True,41
-2004-12,I_CONS,fundamentalista,31,True,41
+2004-12,I_CONS,fundamentalista,32,True,41
 2005-01,I_CONS,fundamentalista,41,True,62
 2005-02,I_CONS,fundamentalista,42,True,62
 2005-03,I_CONS,fundamentalista,41,True,62
@@ -970,7 +970,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2006-09,I_CONS,fundamentalista,43,True,62
 2006-10,I_CONS,fundamentalista,43,True,62
 2006-11,I_CONS,fundamentalista,43,True,62
-2006-12,I_CONS,fundamentalista,44,True,62
+2006-12,I_CONS,fundamentalista,43,True,62
 2007-01,I_CONS,fundamentalista,56,True,89
 2007-02,I_CONS,fundamentalista,56,True,89
 2007-03,I_CONS,fundamentalista,55,True,89
@@ -994,7 +994,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2008-09,I_CONS,fundamentalista,76,True,135
 2008-10,I_CONS,fundamentalista,76,True,135
 2008-11,I_CONS,fundamentalista,76,True,135
-2008-12,I_CONS,fundamentalista,75,True,134
+2008-12,I_CONS,fundamentalista,74,True,134
 2009-01,I_CONS,fundamentalista,68,True,110
 2009-02,I_CONS,fundamentalista,68,True,110
 2009-03,I_CONS,fundamentalista,68,True,110
@@ -1165,7 +1165,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2022-12,I_CONS,fundamentalista,145,True,236
 2023-01,I_CONS,fundamentalista,142,True,219
 2023-02,I_CONS,fundamentalista,144,True,217
-2023-03,I_CONS,fundamentalista,149,True,217
+2023-03,I_CONS,fundamentalista,150,True,217
 2023-04,I_CONS,fundamentalista,149,True,217
 2023-05,I_CONS,fundamentalista,148,True,216
 2023-06,I_CONS,fundamentalista,148,True,216
@@ -1222,7 +1222,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2002-09,I_BASE,fundamentalista,25,True,42
 2002-10,I_BASE,fundamentalista,24,False,41
 2002-11,I_BASE,fundamentalista,24,False,41
-2002-12,I_BASE,fundamentalista,23,False,41
+2002-12,I_BASE,fundamentalista,24,False,41
 2003-01,I_BASE,fundamentalista,22,False,35
 2003-02,I_BASE,fundamentalista,22,False,35
 2003-03,I_BASE,fundamentalista,17,False,35
@@ -1234,7 +1234,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2003-09,I_BASE,fundamentalista,24,False,35
 2003-10,I_BASE,fundamentalista,24,False,35
 2003-11,I_BASE,fundamentalista,24,False,35
-2003-12,I_BASE,fundamentalista,25,True,35
+2003-12,I_BASE,fundamentalista,26,True,35
 2004-01,I_BASE,fundamentalista,31,True,42
 2004-02,I_BASE,fundamentalista,31,True,42
 2004-03,I_BASE,fundamentalista,28,True,42
@@ -1246,7 +1246,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2004-09,I_BASE,fundamentalista,32,True,42
 2004-10,I_BASE,fundamentalista,32,True,42
 2004-11,I_BASE,fundamentalista,31,True,41
-2004-12,I_BASE,fundamentalista,31,True,41
+2004-12,I_BASE,fundamentalista,32,True,41
 2005-01,I_BASE,fundamentalista,41,True,62
 2005-02,I_BASE,fundamentalista,42,True,62
 2005-03,I_BASE,fundamentalista,41,True,62
@@ -1270,7 +1270,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2006-09,I_BASE,fundamentalista,43,True,62
 2006-10,I_BASE,fundamentalista,43,True,62
 2006-11,I_BASE,fundamentalista,43,True,62
-2006-12,I_BASE,fundamentalista,44,True,62
+2006-12,I_BASE,fundamentalista,43,True,62
 2007-01,I_BASE,fundamentalista,56,True,89
 2007-02,I_BASE,fundamentalista,56,True,89
 2007-03,I_BASE,fundamentalista,55,True,89
@@ -1294,7 +1294,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2008-09,I_BASE,fundamentalista,76,True,135
 2008-10,I_BASE,fundamentalista,76,True,135
 2008-11,I_BASE,fundamentalista,76,True,135
-2008-12,I_BASE,fundamentalista,75,True,134
+2008-12,I_BASE,fundamentalista,74,True,134
 2009-01,I_BASE,fundamentalista,68,True,110
 2009-02,I_BASE,fundamentalista,68,True,110
 2009-03,I_BASE,fundamentalista,68,True,110
@@ -1465,7 +1465,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2022-12,I_BASE,fundamentalista,145,True,236
 2023-01,I_BASE,fundamentalista,142,True,219
 2023-02,I_BASE,fundamentalista,144,True,217
-2023-03,I_BASE,fundamentalista,149,True,217
+2023-03,I_BASE,fundamentalista,150,True,217
 2023-04,I_BASE,fundamentalista,149,True,217
 2023-05,I_BASE,fundamentalista,148,True,216
 2023-06,I_BASE,fundamentalista,148,True,216
@@ -2126,7 +2126,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2003-01,P_L,quant,32,True,35
 2003-02,P_L,quant,32,True,35
 2003-03,P_L,quant,32,True,35
-2003-04,P_L,quant,31,True,35
+2003-04,P_L,quant,32,True,35
 2003-05,P_L,quant,35,True,35
 2003-06,P_L,quant,34,True,35
 2003-07,P_L,quant,34,True,35
@@ -2145,7 +2145,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2004-08,P_L,quant,42,True,42
 2004-09,P_L,quant,42,True,42
 2004-10,P_L,quant,42,True,42
-2004-11,P_L,quant,40,True,41
+2004-11,P_L,quant,41,True,41
 2004-12,P_L,quant,41,True,41
 2005-01,P_L,quant,57,True,62
 2005-02,P_L,quant,57,True,62
@@ -2167,7 +2167,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2006-06,P_L,quant,57,True,61
 2006-07,P_L,quant,57,True,61
 2006-08,P_L,quant,58,True,62
-2006-09,P_L,quant,60,True,62
+2006-09,P_L,quant,61,True,62
 2006-10,P_L,quant,61,True,62
 2006-11,P_L,quant,61,True,62
 2006-12,P_L,quant,61,True,62
@@ -2178,14 +2178,14 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2007-05,P_L,quant,88,True,89
 2007-06,P_L,quant,87,True,88
 2007-07,P_L,quant,79,True,87
-2007-08,P_L,quant,78,True,87
+2007-08,P_L,quant,79,True,87
 2007-09,P_L,quant,79,True,86
 2007-10,P_L,quant,80,True,86
-2007-11,P_L,quant,79,True,86
+2007-11,P_L,quant,80,True,86
 2007-12,P_L,quant,80,True,86
 2008-01,P_L,quant,103,True,142
 2008-02,P_L,quant,102,True,141
-2008-03,P_L,quant,99,True,140
+2008-03,P_L,quant,101,True,140
 2008-04,P_L,quant,101,True,140
 2008-05,P_L,quant,137,True,138
 2008-06,P_L,quant,128,True,138
@@ -2275,7 +2275,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2015-06,P_L,quant,131,True,135
 2015-07,P_L,quant,131,True,135
 2015-08,P_L,quant,132,True,135
-2015-09,P_L,quant,131,True,135
+2015-09,P_L,quant,132,True,135
 2015-10,P_L,quant,132,True,135
 2015-11,P_L,quant,132,True,134
 2015-12,P_L,quant,131,True,133
@@ -2619,7 +2619,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2019-02,EV_EBITDA,quant,130,True,142
 2019-03,EV_EBITDA,quant,131,True,142
 2019-04,EV_EBITDA,quant,131,True,142
-2019-05,EV_EBITDA,quant,127,True,141
+2019-05,EV_EBITDA,quant,128,True,141
 2019-06,EV_EBITDA,quant,129,True,141
 2019-07,EV_EBITDA,quant,129,True,141
 2019-08,EV_EBITDA,quant,128,True,141
@@ -2667,7 +2667,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2023-02,EV_EBITDA,quant,201,True,217
 2023-03,EV_EBITDA,quant,204,True,217
 2023-04,EV_EBITDA,quant,203,True,217
-2023-05,EV_EBITDA,quant,201,True,216
+2023-05,EV_EBITDA,quant,202,True,216
 2023-06,EV_EBITDA,quant,202,True,216
 2023-07,EV_EBITDA,quant,203,True,216
 2023-08,EV_EBITDA,quant,204,True,216
@@ -2726,7 +2726,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2003-01,P_VPA,quant,35,True,35
 2003-02,P_VPA,quant,35,True,35
 2003-03,P_VPA,quant,35,True,35
-2003-04,P_VPA,quant,34,True,35
+2003-04,P_VPA,quant,35,True,35
 2003-05,P_VPA,quant,35,True,35
 2003-06,P_VPA,quant,35,True,35
 2003-07,P_VPA,quant,35,True,35
@@ -2745,7 +2745,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2004-08,P_VPA,quant,41,True,42
 2004-09,P_VPA,quant,41,True,42
 2004-10,P_VPA,quant,41,True,42
-2004-11,P_VPA,quant,39,True,41
+2004-11,P_VPA,quant,40,True,41
 2004-12,P_VPA,quant,40,True,41
 2005-01,P_VPA,quant,61,True,62
 2005-02,P_VPA,quant,61,True,62
@@ -2767,7 +2767,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2006-06,P_VPA,quant,60,True,61
 2006-07,P_VPA,quant,60,True,61
 2006-08,P_VPA,quant,61,True,62
-2006-09,P_VPA,quant,60,True,62
+2006-09,P_VPA,quant,61,True,62
 2006-10,P_VPA,quant,61,True,62
 2006-11,P_VPA,quant,61,True,62
 2006-12,P_VPA,quant,61,True,62
@@ -2778,14 +2778,14 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2007-05,P_VPA,quant,89,True,89
 2007-06,P_VPA,quant,88,True,88
 2007-07,P_VPA,quant,87,True,87
-2007-08,P_VPA,quant,85,True,87
+2007-08,P_VPA,quant,87,True,87
 2007-09,P_VPA,quant,86,True,86
 2007-10,P_VPA,quant,85,True,86
-2007-11,P_VPA,quant,84,True,86
+2007-11,P_VPA,quant,85,True,86
 2007-12,P_VPA,quant,85,True,86
 2008-01,P_VPA,quant,142,True,142
 2008-02,P_VPA,quant,141,True,141
-2008-03,P_VPA,quant,138,True,140
+2008-03,P_VPA,quant,140,True,140
 2008-04,P_VPA,quant,140,True,140
 2008-05,P_VPA,quant,137,True,138
 2008-06,P_VPA,quant,137,True,138
@@ -2875,7 +2875,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2015-06,P_VPA,quant,129,True,135
 2015-07,P_VPA,quant,128,True,135
 2015-08,P_VPA,quant,128,True,135
-2015-09,P_VPA,quant,125,True,135
+2015-09,P_VPA,quant,126,True,135
 2015-10,P_VPA,quant,127,True,135
 2015-11,P_VPA,quant,123,True,134
 2015-12,P_VPA,quant,122,True,133
@@ -2918,7 +2918,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2019-01,P_VPA,quant,141,True,144
 2019-02,P_VPA,quant,139,True,142
 2019-03,P_VPA,quant,138,True,142
-2019-04,P_VPA,quant,137,True,142
+2019-04,P_VPA,quant,138,True,142
 2019-05,P_VPA,quant,136,True,141
 2019-06,P_VPA,quant,136,True,141
 2019-07,P_VPA,quant,136,True,141
@@ -2967,7 +2967,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2023-02,P_VPA,quant,210,True,217
 2023-03,P_VPA,quant,210,True,217
 2023-04,P_VPA,quant,210,True,217
-2023-05,P_VPA,quant,209,True,216
+2023-05,P_VPA,quant,210,True,216
 2023-06,P_VPA,quant,210,True,216
 2023-07,P_VPA,quant,210,True,216
 2023-08,P_VPA,quant,209,True,216
@@ -3266,10 +3266,10 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2023-01,DIVIDEND_YIELD,quant,219,True,219
 2023-02,DIVIDEND_YIELD,quant,217,True,217
 2023-03,DIVIDEND_YIELD,quant,217,True,217
-2023-04,DIVIDEND_YIELD,quant,216,True,217
-2023-05,DIVIDEND_YIELD,quant,215,True,216
-2023-06,DIVIDEND_YIELD,quant,215,True,216
-2023-07,DIVIDEND_YIELD,quant,215,True,216
+2023-04,DIVIDEND_YIELD,quant,217,True,217
+2023-05,DIVIDEND_YIELD,quant,216,True,216
+2023-06,DIVIDEND_YIELD,quant,216,True,216
+2023-07,DIVIDEND_YIELD,quant,216,True,216
 2023-08,DIVIDEND_YIELD,quant,215,True,216
 2023-09,DIVIDEND_YIELD,quant,213,True,214
 2023-10,DIVIDEND_YIELD,quant,213,True,214
@@ -3519,7 +3519,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2019-02,EV_RECEITA,quant,130,True,142
 2019-03,EV_RECEITA,quant,131,True,142
 2019-04,EV_RECEITA,quant,131,True,142
-2019-05,EV_RECEITA,quant,127,True,141
+2019-05,EV_RECEITA,quant,128,True,141
 2019-06,EV_RECEITA,quant,129,True,141
 2019-07,EV_RECEITA,quant,129,True,141
 2019-08,EV_RECEITA,quant,128,True,141
@@ -3567,7 +3567,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2023-02,EV_RECEITA,quant,201,True,217
 2023-03,EV_RECEITA,quant,204,True,217
 2023-04,EV_RECEITA,quant,203,True,217
-2023-05,EV_RECEITA,quant,201,True,216
+2023-05,EV_RECEITA,quant,202,True,216
 2023-06,EV_RECEITA,quant,202,True,216
 2023-07,EV_RECEITA,quant,203,True,216
 2023-08,EV_RECEITA,quant,204,True,216
@@ -3685,7 +3685,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2007-12,FCF_YIELD,quant,51,True,86
 2008-01,FCF_YIELD,quant,58,True,142
 2008-02,FCF_YIELD,quant,57,True,141
-2008-03,FCF_YIELD,quant,55,True,140
+2008-03,FCF_YIELD,quant,56,True,140
 2008-04,FCF_YIELD,quant,56,True,140
 2008-05,FCF_YIELD,quant,111,True,138
 2008-06,FCF_YIELD,quant,72,True,138
@@ -3945,7 +3945,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2004-08,PEG,quant,20,False,42
 2004-09,PEG,quant,21,False,42
 2004-10,PEG,quant,21,False,42
-2004-11,PEG,quant,19,False,41
+2004-11,PEG,quant,20,False,41
 2004-12,PEG,quant,19,False,41
 2005-01,PEG,quant,27,True,62
 2005-02,PEG,quant,27,True,62
@@ -3967,7 +3967,7 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2006-06,PEG,quant,27,True,61
 2006-07,PEG,quant,27,True,61
 2006-08,PEG,quant,27,True,62
-2006-09,PEG,quant,23,False,62
+2006-09,PEG,quant,24,False,62
 2006-10,PEG,quant,24,False,62
 2006-11,PEG,quant,24,False,62
 2006-12,PEG,quant,24,False,62
@@ -3981,11 +3981,11 @@ mes,sinal,familia,n_com_sinal,no_teste,n_universo
 2007-08,PEG,quant,30,True,87
 2007-09,PEG,quant,30,True,86
 2007-10,PEG,quant,38,True,86
-2007-11,PEG,quant,37,True,86
+2007-11,PEG,quant,38,True,86
 2007-12,PEG,quant,38,True,86
 2008-01,PEG,quant,48,True,142
 2008-02,PEG,quant,47,True,141
-2008-03,PEG,quant,45,True,140
+2008-03,PEG,quant,47,True,140
 2008-04,PEG,quant,47,True,140
 2008-05,PEG,quant,77,True,138
 2008-06,PEG,quant,57,True,138
