@@ -1,0 +1,18 @@
+[
+  {
+    "chave": "D",
+    "rotulo": "D — timing de valuation",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "timing"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]
