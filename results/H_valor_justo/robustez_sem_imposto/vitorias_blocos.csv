@@ -1,0 +1,16 @@
+cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
+Q_carteira_corretagem_a12000,Lucro residual · venda no V_base,24.0,12.0,12.0,14.0
+Q_carteira_corretagem_a12000,Lucro residual · venda no V_otim,24.0,12.0,12.0,14.0
+Q_carteira_corretagem_a12000,Gordon · venda no V_base,24.0,11.0,13.0,14.0
+Q_carteira_corretagem_a12000,Gordon · venda no V_otim,24.0,11.0,13.0,14.0
+Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_base,24.0,14.0,17.0,18.0
+Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_otim,24.0,15.0,15.0,17.0
+Q_carteira_corretagem_a12000,EPV · venda no V_base,24.0,14.0,17.0,18.0
+Q_carteira_corretagem_a12000,EPV · venda no V_otim,24.0,14.0,15.0,14.0
+Q_carteira_corretagem_a12000,Bazin · venda no V_base,24.0,14.0,15.0,16.0
+Q_carteira_corretagem_a12000,Graham · venda no V_base,24.0,11.0,15.0,14.0
+Q_carteira_corretagem_a12000,Lucro residual · venda no V_base · ke com beta,24.0,12.0,12.0,13.0
+Q_carteira_corretagem_a12000,Gordon · venda no V_base · ke com beta,24.0,9.0,12.0,14.0
+Q_carteira_corretagem_a12000,DCF (value drivers) · venda no V_base · ke com beta,24.0,15.0,16.0,16.0
+Q_carteira_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
+Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,13.0,
