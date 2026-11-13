@@ -1,180 +1,143 @@
 estudo,contra,arquivo,serie,referencia,familia,excesso_anualizado,minimo_detectavel,meses
-E,regua,robustez_vs_aleatorio_a12000.csv,P/L,False,valuation,0.0120907649717332,0.0304601499881141,345
-E,regua,robustez_vs_aleatorio_a12000.csv,EV/EBITDA,False,valuation,-0.0032235800252902,0.0563619925574433,345
-E,regua,robustez_vs_aleatorio_a12000.csv,P/VPA,False,valuation,0.0172194388943032,0.0344363713127478,345
-E,regua,robustez_vs_aleatorio_a12000.csv,Dividend Yield,False,valuation,0.012936823436332,0.0361316184131505,345
-E,regua,robustez_vs_aleatorio_a12000.csv,EV/Receita,False,valuation,-0.0127318449424516,0.0770099749551132,345
-E,regua,robustez_vs_aleatorio_a12000.csv,FCF Yield,False,valuation,0.003062813505652,0.0888633702590753,345
-E,regua,robustez_vs_aleatorio_a12000.csv,PEG,False,valuation,0.004454425508454,0.034915089514545,345
-E,regua,robustez_vs_aleatorio_a12000.csv,Lucro Residual,False,valuation,0.0165748692280665,0.0367465278613395,345
-E,cdi,robustez_vs_cdi_a12000.csv,P/L,False,valuation,0.0184610008119555,0.1171542938296937,345
-E,cdi,robustez_vs_cdi_a12000.csv,EV/EBITDA,False,valuation,0.003146655814932,0.1404981079885003,345
-E,cdi,robustez_vs_cdi_a12000.csv,P/VPA,False,valuation,0.0235896747345255,0.1231999090413514,345
-E,cdi,robustez_vs_cdi_a12000.csv,Dividend Yield,False,valuation,0.0193070592765543,0.1106405503963368,345
-E,cdi,robustez_vs_cdi_a12000.csv,EV/Receita,False,valuation,-0.0063616091022292,0.1520335600271813,345
-E,cdi,robustez_vs_cdi_a12000.csv,FCF Yield,False,valuation,0.0094330493458743,0.0820886461860678,345
-E,cdi,robustez_vs_cdi_a12000.csv,PEG,False,valuation,0.0108246613486763,0.1094894420130768,345
-E,cdi,robustez_vs_cdi_a12000.csv,Lucro Residual,False,valuation,0.0229451050682888,0.1118004220093114,345
-E,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,0.0063702358402223,0.110460945592398,345
-F,regua,robustez_vs_rotacao_a12000.csv,P/L,False,valuation,0.0708690921115369,0.0637388036719043,345
-F,regua,robustez_vs_rotacao_a12000.csv,EV/EBITDA,False,valuation,0.0604439662563487,0.0841234510270479,345
-F,regua,robustez_vs_rotacao_a12000.csv,P/VPA,False,valuation,0.0531164615472588,0.0945228147784038,345
-F,regua,robustez_vs_rotacao_a12000.csv,Dividend Yield,False,valuation,0.0586802199182093,0.08935290761587,345
-F,regua,robustez_vs_rotacao_a12000.csv,EV/Receita,False,valuation,0.0112905562842438,0.0713820385798344,345
-F,regua,robustez_vs_rotacao_a12000.csv,FCF Yield,False,valuation,0.0308936160956296,0.1146729619099972,345
-F,regua,robustez_vs_rotacao_a12000.csv,PEG,False,valuation,0.0440835771572945,0.0800414188897757,345
-F,regua,robustez_vs_rotacao_a12000.csv,Lucro Residual,False,valuation,0.0761978495121746,0.0744147950284684,345
-F,cdi,robustez_vs_cdi_a12000.csv,P/L,False,valuation,0.0328861377946369,0.1318808817937452,345
-F,cdi,robustez_vs_cdi_a12000.csv,EV/EBITDA,False,valuation,0.0224610119394487,0.1400658341734273,345
-F,cdi,robustez_vs_cdi_a12000.csv,P/VPA,False,valuation,0.0151335072303588,0.1715979130790106,345
-F,cdi,robustez_vs_cdi_a12000.csv,Dividend Yield,False,valuation,0.0206972656013093,0.1177825303359296,345
-F,cdi,robustez_vs_cdi_a12000.csv,EV/Receita,False,valuation,-0.0266923980326561,0.1455403455043584,345
-F,cdi,robustez_vs_cdi_a12000.csv,FCF Yield,False,valuation,-0.0070893382212703,0.1145647456412286,345
-F,cdi,robustez_vs_cdi_a12000.csv,PEG,False,valuation,0.0061006228403945,0.136205021030077,345
-F,cdi,robustez_vs_cdi_a12000.csv,Lucro Residual,False,valuation,0.0382148951952747,0.1207783594738403,345
-F,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,0.0063702358402223,0.110460945592398,345
-F,cdi,robustez_vs_cdi_a12000.csv,Rotação sorteada (motor do F),True,referencia,-0.0379829543168999,0.1191728806425136,345
-G,regua,robustez_vs_rotacao_a12000.csv,P/L,False,valuation,0.0362948305599826,0.0878394732176449,345
-G,regua,robustez_vs_rotacao_a12000.csv,EV/EBITDA,False,valuation,0.0131149828568723,0.1052810090160724,345
-G,regua,robustez_vs_rotacao_a12000.csv,P/VPA,False,valuation,0.0360814596296432,0.0982866658196153,345
-G,regua,robustez_vs_rotacao_a12000.csv,Dividend Yield,False,valuation,0.0517989590032464,0.0955305941299378,345
-G,regua,robustez_vs_rotacao_a12000.csv,EV/Receita,False,valuation,0.0273836678509525,0.0910750782402382,345
-G,regua,robustez_vs_rotacao_a12000.csv,FCF Yield,False,valuation,0.0066091176378925,0.1262910185170893,345
-G,regua,robustez_vs_rotacao_a12000.csv,PEG,False,valuation,0.0132789027093234,0.0878334559035501,345
-G,regua,robustez_vs_rotacao_a12000.csv,Lucro Residual,False,valuation,0.0585107499941944,0.0695477398199045,345
-G,cdi,robustez_vs_cdi_a12000.csv,P/L,False,valuation,0.0260267679147675,0.1253206407426229,345
-G,cdi,robustez_vs_cdi_a12000.csv,EV/EBITDA,False,valuation,0.0028469202116572,0.1361903306559799,345
-G,cdi,robustez_vs_cdi_a12000.csv,P/VPA,False,valuation,0.0258133969844281,0.1547383095045767,345
-G,cdi,robustez_vs_cdi_a12000.csv,Dividend Yield,False,valuation,0.0415308963580314,0.1047745605829208,345
-G,cdi,robustez_vs_cdi_a12000.csv,EV/Receita,False,valuation,0.0171156052057374,0.1259867667811793,345
-G,cdi,robustez_vs_cdi_a12000.csv,FCF Yield,False,valuation,-0.0036589450073225,0.1111397380274207,345
-G,cdi,robustez_vs_cdi_a12000.csv,PEG,False,valuation,0.0030108400641083,0.1237997009031976,345
-G,cdi,robustez_vs_cdi_a12000.csv,Lucro Residual,False,valuation,0.0482426873489794,0.131735800886848,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · P/L,True,referencia_F,0.0328861377946369,0.1318808817937452,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · EV/EBITDA,True,referencia_F,0.0224610119394487,0.1400658341734273,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · P/VPA,True,referencia_F,0.0151335072303588,0.1715979130790106,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · Dividend Yield,True,referencia_F,0.0206972656013093,0.1177825303359296,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · EV/Receita,True,referencia_F,-0.0266923980326561,0.1455403455043584,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · FCF Yield,True,referencia_F,-0.0070893382212703,0.1145647456412286,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · PEG,True,referencia_F,0.0061006228403945,0.136205021030077,345
-G,cdi,robustez_vs_cdi_a12000.csv,F · Lucro Residual,True,referencia_F,0.0382148951952747,0.1207783594738403,345
-G,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,0.0063702358402223,0.110460945592398,345
-G,cdi,robustez_vs_cdi_a12000.csv,Rotação sorteada (mesma regra de venda),True,referencia,-0.0102680626452151,0.1354532613231778,345
-H,regua,robustez_vs_cx_a12000.csv,Lucro residual · venda no V_base,False,nucleo_base,0.0004454932875284,0.0998353213319292,297
-H,regua,robustez_vs_cx_a12000.csv,Lucro residual · venda no V_otim,False,nucleo_otimista,0.0002389620363174,0.0876636806321025,297
-H,regua,robustez_vs_cx_a12000.csv,Gordon · venda no V_base,False,nucleo_base,-0.0059399336357626,0.031142503694413,297
-H,regua,robustez_vs_cx_a12000.csv,Gordon · venda no V_otim,False,nucleo_otimista,-0.0059399336357626,0.031142503694413,297
-H,regua,robustez_vs_cx_a12000.csv,DCF (value drivers) · venda no V_base,False,nucleo_base,0.0627320616091039,0.0574430900775412,297
-H,regua,robustez_vs_cx_a12000.csv,DCF (value drivers) · venda no V_otim,False,nucleo_otimista,0.0562990841374452,0.0556007069661963,297
-H,regua,robustez_vs_cx_a12000.csv,EPV · venda no V_base,False,reportado_base,0.0580325763276413,0.0546489445608374,297
-H,regua,robustez_vs_cx_a12000.csv,EPV · venda no V_otim,False,reportado_otimista,0.0267873750429649,0.05688648824775,297
-H,regua,robustez_vs_cx_a12000.csv,Bazin · venda no V_base,False,reportado_base,0.0319243038100911,0.0780927009818252,297
-H,regua,robustez_vs_cx_a12000.csv,Graham · venda no V_base,False,reportado_base,0.0557049548804028,0.0636039486330246,297
-H,cdi,robustez_vs_cdi_a12000.csv,Lucro residual · venda no V_base,False,nucleo_base,-0.0161516219413753,0.1669223318957376,297
-H,cdi,robustez_vs_cdi_a12000.csv,Lucro residual · venda no V_otim,False,nucleo_otimista,-0.0263519813281836,0.152402684649318,297
-H,cdi,robustez_vs_cdi_a12000.csv,Gordon · venda no V_base,False,nucleo_base,-0.004698458507433,0.040467650407259,297
-H,cdi,robustez_vs_cdi_a12000.csv,Gordon · venda no V_otim,False,nucleo_otimista,-0.004698458507433,0.040467650407259,297
-H,cdi,robustez_vs_cdi_a12000.csv,DCF (value drivers) · venda no V_base,False,nucleo_base,0.0487571093679658,0.106580805217796,297
-H,cdi,robustez_vs_cdi_a12000.csv,DCF (value drivers) · venda no V_otim,False,nucleo_otimista,0.041262636753134,0.1027032589648337,297
-H,cdi,robustez_vs_cdi_a12000.csv,EPV · venda no V_base,False,reportado_base,0.0437211183149203,0.1133039771987835,297
-H,cdi,robustez_vs_cdi_a12000.csv,EPV · venda no V_otim,False,reportado_otimista,0.008544683819041,0.1047107075878953,297
-H,cdi,robustez_vs_cdi_a12000.csv,Bazin · venda no V_base,False,reportado_base,0.0317127614303164,0.1043424695809165,297
-H,cdi,robustez_vs_cdi_a12000.csv,Graham · venda no V_base,False,reportado_base,0.0357559461591822,0.1140550805264151,297
-H,cdi,robustez_vs_cdi_a12000.csv,Lucro residual · venda no V_base · ke com beta,False,sensibilidade_beta,-0.0090359105869461,0.1621688468368921,297
-H,cdi,robustez_vs_cdi_a12000.csv,Gordon · venda no V_base · ke com beta,False,sensibilidade_beta,-0.0084033994860274,0.0433138252964685,297
-H,cdi,robustez_vs_cdi_a12000.csv,DCF (value drivers) · venda no V_base · ke com beta,False,sensibilidade_beta,0.0350406876279442,0.0974126781046341,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Lucro residual · venda no V_base,True,referencia_cx,-0.0165971152289038,0.0955460405269567,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Lucro residual · venda no V_otim,True,referencia_cx,-0.0265909433645011,0.0941261616307474,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Gordon · venda no V_base,True,referencia_cx,0.0012414751283295,0.0205921233717462,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Gordon · venda no V_otim,True,referencia_cx,0.0012414751283295,0.0205921233717462,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · DCF (value drivers) · venda no V_base,True,referencia_cx,-0.013974952241138,0.0868477084824565,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · DCF (value drivers) · venda no V_otim,True,referencia_cx,-0.0150364473843111,0.0900579631621826,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · EPV · venda no V_base,True,referencia_cx,-0.014311458012721,0.0891086986457601,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · EPV · venda no V_otim,True,referencia_cx,-0.0182426912239239,0.0907685337644468,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Bazin · venda no V_base,True,referencia_cx,-0.0002115423797747,0.0994789474923749,297
-H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Graham · venda no V_base,True,referencia_cx,-0.0199490087212206,0.1031358018882457,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · P/L,True,referencia_quant,0.0173410197481126,0.1158554176705899,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · EV/EBITDA,True,referencia_quant,-0.0024407823113207,0.1432128270192651,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · P/VPA,True,referencia_quant,0.0213997079039024,0.1270960716971264,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · Dividend Yield,True,referencia_quant,0.0258805364280786,0.102545575382208,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · EV/Receita,True,referencia_quant,-0.0198384787867767,0.1586682032252352,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · FCF Yield,True,referencia_quant,0.0052160361027409,0.0952658577656378,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · PEG,True,referencia_quant,-0.0079531781379555,0.100814695454721,297
-H,cdi,robustez_vs_cdi_a12000.csv,E · Lucro Residual,True,referencia_quant,0.0245107210712814,0.1024984844316987,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · P/L,True,referencia_quant,0.0492442296329257,0.1371312850736556,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · EV/EBITDA,True,referencia_quant,0.0381665306232755,0.1449855462039907,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · P/VPA,True,referencia_quant,0.0122609622669558,0.182273606557184,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · Dividend Yield,True,referencia_quant,0.0330280241695313,0.1178410589313008,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · EV/Receita,True,referencia_quant,-0.0135888669494951,0.1484536372797592,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · FCF Yield,True,referencia_quant,-0.0139438647613851,0.1326438951080795,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · PEG,True,referencia_quant,0.0013615697804958,0.1496403338800034,297
-H,cdi,robustez_vs_cdi_a12000.csv,F · Lucro Residual,True,referencia_quant,0.0297537419201554,0.1089263488169329,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · P/L,True,referencia_quant,0.0343910506553151,0.130418195872529,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · EV/EBITDA,True,referencia_quant,-0.0017795491826929,0.1426187759703589,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · P/VPA,True,referencia_quant,0.0275345475886461,0.1668631285855074,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · Dividend Yield,True,referencia_quant,0.0425488783193659,0.1023989807188794,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · EV/Receita,True,referencia_quant,0.0245505315264516,0.1335792413167048,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · FCF Yield,True,referencia_quant,-0.0098121117054308,0.1286450476745145,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · PEG,True,referencia_quant,0.0043478752326238,0.1325129806702193,297
-H,cdi,robustez_vs_cdi_a12000.csv,G · Lucro Residual,True,referencia_quant,0.0292199932678366,0.1027187436076137,297
-H,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0097628713620532,0.1109414070005934,297
-I,regua,robustez_vs_cx_a12000.csv,Com confiança · venda no V_base,False,combinado_base,0.0197747049073479,0.0473994562317543,297
-I,regua,robustez_vs_cx_a12000.csv,Com confiança · venda no V_otim,False,combinado_otimista,0.013264527935737,0.0566677983203934,297
-I,regua,robustez_vs_cx_a12000.csv,Sem confiança · venda no V_base,False,combinado_base,0.0381741124869425,0.0462869238001995,297
-I,regua,robustez_vs_cx_a12000.csv,Sem confiança · venda no V_otim,False,combinado_otimista,0.0352042185663106,0.0608300070287124,297
-I,cdi,robustez_vs_cdi_a12000.csv,Com confiança · venda no V_base,False,combinado_base,0.0130098312545183,0.0846831937674315,297
-I,cdi,robustez_vs_cdi_a12000.csv,Com confiança · venda no V_otim,False,combinado_otimista,0.0043241716840362,0.0905858252407256,297
-I,cdi,robustez_vs_cdi_a12000.csv,Sem confiança · venda no V_base,False,combinado_base,0.0366440411193325,0.086321063151318,297
-I,cdi,robustez_vs_cdi_a12000.csv,Sem confiança · venda no V_otim,False,combinado_otimista,0.0312200585842385,0.0930104310526884,297
-I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Com confiança · venda no V_base,True,referencia_cx,-0.0067648736528295,0.0594410516393725,297
-I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Com confiança · venda no V_otim,True,referencia_cx,-0.0089403562517007,0.0606264400026369,297
-I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Sem confiança · venda no V_base,True,referencia_cx,-0.00153007136761,0.0682715752600074,297
-I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Sem confiança · venda no V_otim,True,referencia_cx,-0.0039841599820719,0.0715613173467234,297
-I,cdi,robustez_vs_cdi_a12000.csv,H · Lucro residual · venda no V_base,True,referencia_h,-0.0161516219413753,0.1669223318957376,297
-I,cdi,robustez_vs_cdi_a12000.csv,H · Lucro residual · venda no V_otim,True,referencia_h,-0.0263519813281836,0.152402684649318,297
-I,cdi,robustez_vs_cdi_a12000.csv,H · Gordon · venda no V_base,True,referencia_h,-0.004698458507433,0.040467650407259,297
-I,cdi,robustez_vs_cdi_a12000.csv,H · Gordon · venda no V_otim,True,referencia_h,-0.004698458507433,0.040467650407259,297
-I,cdi,robustez_vs_cdi_a12000.csv,H · DCF (value drivers) · venda no V_base,True,referencia_h,0.0487571093679658,0.106580805217796,297
-I,cdi,robustez_vs_cdi_a12000.csv,H · DCF (value drivers) · venda no V_otim,True,referencia_h,0.041262636753134,0.1027032589648337,297
-I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Lucro residual · venda no V_base,False,referencia_h_ord,0.0112634610670194,0.0993254972076415,297
-I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Lucro residual · venda no V_otim,False,referencia_h_ord,0.0100978419824116,0.1031881535463681,297
-I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Gordon · venda no V_base,False,referencia_h_ord,-0.004698458507433,0.040467650407259,297
-I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Gordon · venda no V_otim,False,referencia_h_ord,-0.004698458507433,0.040467650407259,297
-I,cdi,robustez_vs_cdi_a12000.csv,H_ord · DCF (value drivers) · venda no V_base,False,referencia_h_ord,0.0444271968914111,0.1010261022670192,297
-I,cdi,robustez_vs_cdi_a12000.csv,H_ord · DCF (value drivers) · venda no V_otim,False,referencia_h_ord,0.0423860115861736,0.0962246870098595,297
-I,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0097628713620532,0.1109414070005934,297
-J,regua,robustez_vs_cx_a12000.csv,QMJ completo · vende ao perder a aprovação,False,qualidade,0.0230272020751192,0.0329327748184831,297
-J,regua,robustez_vs_cx_a12000.csv,F-score (Piotroski) · vende ao perder a aprovação,False,qualidade,0.0295399934478138,0.0481766565633216,297
-J,regua,robustez_vs_cx_a12000.csv,Rentabilidade (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0024938604429085,0.0416723487428399,297
-J,regua,robustez_vs_cx_a12000.csv,Crescimento (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0084304152456366,0.0440280966860807,297
-J,regua,robustez_vs_cx_a12000.csv,Segurança (QMJ) · vende ao perder a aprovação,False,qualidade,0.0285214909791709,0.0409607588533693,297
-J,regua,robustez_vs_cx_a12000.csv,Payout (QMJ) · vende ao perder a aprovação,False,qualidade,0.0466804056874557,0.047226643776085,297
-J,cdi,robustez_vs_cdi_a12000.csv,QMJ completo · vende ao perder a aprovação,False,qualidade,-0.0070005865090991,0.101293243432562,297
-J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · QMJ completo,True,referencia_cx,-0.0300277885842183,0.1097818207160895,297
-J,cdi,robustez_vs_cdi_a12000.csv,QMJ completo · nunca vende,False,nunca_vende,-0.003032729410578,0.1052365785517076,297
-J,cdi,robustez_vs_cdi_a12000.csv,F-score (Piotroski) · vende ao perder a aprovação,False,qualidade,-0.0018696935790472,0.0972882656484956,297
-J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · F-score (Piotroski),True,referencia_cx,-0.0314096870268611,0.0953616758186963,297
-J,cdi,robustez_vs_cdi_a12000.csv,F-score (Piotroski) · nunca vende,False,nunca_vende,-0.0104686265253037,0.103070134957246,297
-J,cdi,robustez_vs_cdi_a12000.csv,Rentabilidade (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0333124345757252,0.089561094313018,297
-J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Rentabilidade (QMJ),True,referencia_cx,-0.0308185741328166,0.1104970686948627,297
-J,cdi,robustez_vs_cdi_a12000.csv,Rentabilidade (QMJ) · nunca vende,False,nunca_vende,-0.0104396298304531,0.103178573022173,297
-J,cdi,robustez_vs_cdi_a12000.csv,Crescimento (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0186417994122015,0.1080363569571202,297
-J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Crescimento (QMJ),True,referencia_cx,-0.0102113841665648,0.1051281244911291,297
-J,cdi,robustez_vs_cdi_a12000.csv,Crescimento (QMJ) · nunca vende,False,nunca_vende,0.0006839322156821,0.1116852494673332,297
-J,cdi,robustez_vs_cdi_a12000.csv,Segurança (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0005964714401306,0.0976633307437048,297
-J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Segurança (QMJ),True,referencia_cx,-0.0291179624193015,0.1107244496152423,297
-J,cdi,robustez_vs_cdi_a12000.csv,Segurança (QMJ) · nunca vende,False,nunca_vende,-0.0053040683963442,0.1024062646671996,297
-J,cdi,robustez_vs_cdi_a12000.csv,Payout (QMJ) · vende ao perder a aprovação,False,qualidade,0.0137685016408168,0.1161661937275504,297
-J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Payout (QMJ),True,referencia_cx,-0.0329119040466389,0.1091516508935552,297
-J,cdi,robustez_vs_cdi_a12000.csv,Payout (QMJ) · nunca vende,False,nunca_vende,0.0153277590362155,0.1117094200205041,297
-J,cdi,robustez_vs_cdi_a12000.csv,H · Lucro residual · venda no V_base,True,referencia_h,-0.0161516219413753,0.1669223318957376,297
-J,cdi,robustez_vs_cdi_a12000.csv,H · Gordon · venda no V_base,True,referencia_h,-0.004698458507433,0.040467650407259,297
-J,cdi,robustez_vs_cdi_a12000.csv,H · DCF (value drivers) · venda no V_base,True,referencia_h,0.0487571093679658,0.106580805217796,297
-J,cdi,robustez_vs_cdi_a12000.csv,I · Com confiança · venda no V_base,True,referencia_i,0.0130098312545183,0.0846831937674315,297
-J,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0097628713620532,0.1109414070005934,297
-K,regua,robustez_vs_cx_a12000.csv,K · QMJ aprovado × I com confiança · venda no V_base,False,qualidade_valor,0.013026022759843,0.039921080209979,297
-K,cdi,robustez_vs_cdi_a12000.csv,K · QMJ aprovado × I com confiança · venda no V_base,False,qualidade_valor,0.0065256760822863,0.0780972063918745,297
-K,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · K,True,referencia_cx,-0.0065003466775566,0.0498901834654626,297
-K,cdi,robustez_vs_cdi_a12000.csv,I · Com confiança · venda no V_base,True,referencia_i,0.0130098312545183,0.0846831937674315,297
-K,cdi,robustez_vs_cdi_a12000.csv,J · QMJ completo · vende ao perder a aprovação,True,referencia_j,-0.0070005865090991,0.101293243432562,297
-K,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0097628713620532,0.1109414070005934,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · P/L,False,referencia_quant,0.0172146246588179,0.1183534093192594,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · EV/EBITDA,False,referencia_quant,-0.0021526354961228,0.1505438455607733,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · P/VPA,False,referencia_quant,0.0221340093611263,0.1275461263616791,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · Dividend Yield,False,referencia_quant,0.0246353978780289,0.1030478649464178,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · EV/Receita,False,referencia_quant,-0.0200433201453928,0.1608849640384902,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · FCF Yield,False,referencia_quant,0.0026355392135072,0.0953430017508828,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · PEG,False,referencia_quant,-0.0083920066510915,0.100775381374131,297
+E,cdi,robustez_vs_cdi_a12000.csv,E · Lucro Residual,False,referencia_quant,0.0237046740472313,0.1026459744962138,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · P/L,False,referencia_quant,0.0489669611426319,0.1362010524928691,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · EV/EBITDA,False,referencia_quant,0.0540317095819171,0.1523494269746481,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · P/VPA,False,referencia_quant,0.0122553291776889,0.182240559125784,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · Dividend Yield,False,referencia_quant,0.0383656026597817,0.1099220826129446,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · EV/Receita,False,referencia_quant,0.0218344425581362,0.1837392534656999,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · FCF Yield,False,referencia_quant,-0.0140762785943144,0.133228978293221,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · PEG,False,referencia_quant,0.0016346715708711,0.1489254147891779,297
+F,cdi,robustez_vs_cdi_a12000.csv,F · Lucro Residual,False,referencia_quant,0.0292262672522725,0.1085825726575216,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · P/L,False,referencia_quant,0.0248959925929369,0.1304027773044236,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · EV/EBITDA,False,referencia_quant,0.0223712286257901,0.1564840498701231,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · P/VPA,False,referencia_quant,0.0261713400654386,0.1660866422060692,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · Dividend Yield,False,referencia_quant,0.0411370532661061,0.1035145949220935,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · EV/Receita,False,referencia_quant,0.0237520715923261,0.1337705420050967,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · FCF Yield,False,referencia_quant,-0.0072914968913092,0.1282099926133588,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · PEG,False,referencia_quant,0.002222172724079,0.1329412605335474,297
+G,cdi,robustez_vs_cdi_a12000.csv,G · Lucro Residual,False,referencia_quant,0.0286788619723015,0.1025988859343154,297
+H,regua,robustez_vs_cx_a12000.csv,Lucro residual · venda no V_base,False,nucleo_base,-0.0012394150935577,0.0967683660931049,297
+H,regua,robustez_vs_cx_a12000.csv,Lucro residual · venda no V_otim,False,nucleo_otimista,-0.0020778061141735,0.0839940455513798,297
+H,regua,robustez_vs_cx_a12000.csv,Gordon · venda no V_base,False,nucleo_base,-0.005637339123514,0.0314194306443732,297
+H,regua,robustez_vs_cx_a12000.csv,Gordon · venda no V_otim,False,nucleo_otimista,-0.0067566448702902,0.0317586836919464,297
+H,regua,robustez_vs_cx_a12000.csv,DCF (value drivers) · venda no V_base,False,nucleo_base,0.0646556822229932,0.0573830552732012,297
+H,regua,robustez_vs_cx_a12000.csv,DCF (value drivers) · venda no V_otim,False,nucleo_otimista,0.0614839956336038,0.0556912442695913,297
+H,regua,robustez_vs_cx_a12000.csv,EPV · venda no V_base,False,reportado_base,0.0603797894968841,0.0550273299437644,297
+H,regua,robustez_vs_cx_a12000.csv,EPV · venda no V_otim,False,reportado_otimista,0.030586564034507,0.0579512560722928,297
+H,regua,robustez_vs_cx_a12000.csv,Bazin · venda no V_base,False,reportado_base,0.0358341016545166,0.0632047763964053,297
+H,regua,robustez_vs_cx_a12000.csv,Graham · venda no V_base,False,reportado_base,0.0537105332074583,0.0641696013525106,297
+H,cdi,robustez_vs_cdi_a12000.csv,Lucro residual · venda no V_base,False,nucleo_base,-0.0188253007567801,0.166431634772563,297
+H,cdi,robustez_vs_cdi_a12000.csv,Lucro residual · venda no V_otim,False,nucleo_otimista,-0.0287845836738749,0.1518505424268192,297
+H,cdi,robustez_vs_cdi_a12000.csv,Gordon · venda no V_base,False,nucleo_base,-0.0080882701369706,0.0398006907846279,297
+H,cdi,robustez_vs_cdi_a12000.csv,Gordon · venda no V_otim,False,nucleo_otimista,-0.0084132821170281,0.0397807130757102,297
+H,cdi,robustez_vs_cdi_a12000.csv,DCF (value drivers) · venda no V_base,False,nucleo_base,0.0457242406468153,0.1064727936048621,297
+H,cdi,robustez_vs_cdi_a12000.csv,DCF (value drivers) · venda no V_otim,False,nucleo_otimista,0.0387958675079217,0.102722253351835,297
+H,cdi,robustez_vs_cdi_a12000.csv,EPV · venda no V_base,False,reportado_base,0.0413795772222175,0.1128304869236648,297
+H,cdi,robustez_vs_cdi_a12000.csv,EPV · venda no V_otim,False,reportado_otimista,0.0080261431769966,0.1032429356324771,297
+H,cdi,robustez_vs_cdi_a12000.csv,Bazin · venda no V_base,False,reportado_base,0.0393447334737929,0.0994718234704158,297
+H,cdi,robustez_vs_cdi_a12000.csv,Graham · venda no V_base,False,reportado_base,0.033252088063092,0.1137075205168701,297
+H,cdi,robustez_vs_cdi_a12000.csv,Lucro residual · venda no V_base · ke com beta,False,sensibilidade_beta,-0.0116334363082418,0.1616210847860055,297
+H,cdi,robustez_vs_cdi_a12000.csv,Gordon · venda no V_base · ke com beta,False,sensibilidade_beta,-0.01298086846958,0.0439632823476194,297
+H,cdi,robustez_vs_cdi_a12000.csv,DCF (value drivers) · venda no V_base · ke com beta,False,sensibilidade_beta,0.0315418214192041,0.0971261376659499,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Lucro residual · venda no V_base,True,referencia_cx,-0.0175858856632224,0.0974594753594576,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Lucro residual · venda no V_otim,True,referencia_cx,-0.0267067775597013,0.0951503949646515,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Gordon · venda no V_base,True,referencia_cx,-0.0024509310134566,0.0203220005555239,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Gordon · venda no V_otim,True,referencia_cx,-0.0016566372467378,0.0208858002567613,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · DCF (value drivers) · venda no V_base,True,referencia_cx,-0.0189314415761778,0.0874696554385205,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · DCF (value drivers) · venda no V_otim,True,referencia_cx,-0.0226881281256821,0.0915646196981719,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · EPV · venda no V_base,True,referencia_cx,-0.0190002122746666,0.0910996134420386,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · EPV · venda no V_otim,True,referencia_cx,-0.0225604208575103,0.0951073596612691,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Bazin · venda no V_base,True,referencia_cx,0.0035106318192762,0.0934067046355392,297
+H,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Graham · venda no V_base,True,referencia_cx,-0.0204584451443663,0.1028628770760072,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · P/L,True,referencia_quant,0.0172146246588179,0.1183534093192594,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · EV/EBITDA,True,referencia_quant,-0.0021526354961228,0.1505438455607733,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · P/VPA,True,referencia_quant,0.0221340093611263,0.1275461263616791,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · Dividend Yield,True,referencia_quant,0.0246353978780289,0.1030478649464178,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · EV/Receita,True,referencia_quant,-0.0200433201453928,0.1608849640384902,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · FCF Yield,True,referencia_quant,0.0026355392135072,0.0953430017508828,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · PEG,True,referencia_quant,-0.0083920066510915,0.100775381374131,297
+H,cdi,robustez_vs_cdi_a12000.csv,E · Lucro Residual,True,referencia_quant,0.0237046740472313,0.1026459744962138,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · P/L,True,referencia_quant,0.0489669611426319,0.1362010524928691,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · EV/EBITDA,True,referencia_quant,0.0540317095819171,0.1523494269746481,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · P/VPA,True,referencia_quant,0.0122553291776889,0.182240559125784,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · Dividend Yield,True,referencia_quant,0.0383656026597817,0.1099220826129446,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · EV/Receita,True,referencia_quant,0.0218344425581362,0.1837392534656999,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · FCF Yield,True,referencia_quant,-0.0140762785943144,0.133228978293221,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · PEG,True,referencia_quant,0.0016346715708711,0.1489254147891779,297
+H,cdi,robustez_vs_cdi_a12000.csv,F · Lucro Residual,True,referencia_quant,0.0292262672522725,0.1085825726575216,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · P/L,True,referencia_quant,0.0248959925929369,0.1304027773044236,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · EV/EBITDA,True,referencia_quant,0.0223712286257901,0.1564840498701231,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · P/VPA,True,referencia_quant,0.0261713400654386,0.1660866422060692,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · Dividend Yield,True,referencia_quant,0.0411370532661061,0.1035145949220935,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · EV/Receita,True,referencia_quant,0.0237520715923261,0.1337705420050967,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · FCF Yield,True,referencia_quant,-0.0072914968913092,0.1282099926133588,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · PEG,True,referencia_quant,0.002222172724079,0.1329412605335474,297
+H,cdi,robustez_vs_cdi_a12000.csv,G · Lucro Residual,True,referencia_quant,0.0286788619723015,0.1025988859343154,297
+H,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0099201734768491,0.1110105723887818,297
+I,regua,robustez_vs_cx_a12000.csv,Com confiança · venda no V_base,False,combinado_base,0.0165553340821265,0.0451243409287782,297
+I,regua,robustez_vs_cx_a12000.csv,Com confiança · venda no V_otim,False,combinado_otimista,0.0113232734634575,0.0570868193806819,297
+I,regua,robustez_vs_cx_a12000.csv,Sem confiança · venda no V_base,False,combinado_base,0.0383235113027664,0.0489763609455284,297
+I,regua,robustez_vs_cx_a12000.csv,Sem confiança · venda no V_otim,False,combinado_otimista,0.0367322190465226,0.0595400582812003,297
+I,cdi,robustez_vs_cdi_a12000.csv,Com confiança · venda no V_base,False,combinado_base,0.0070357828417526,0.0813136997920878,297
+I,cdi,robustez_vs_cdi_a12000.csv,Com confiança · venda no V_otim,False,combinado_otimista,0.003054891025053,0.0871060832886723,297
+I,cdi,robustez_vs_cdi_a12000.csv,Sem confiança · venda no V_base,False,combinado_base,0.0342416205409493,0.0863304623697002,297
+I,cdi,robustez_vs_cdi_a12000.csv,Sem confiança · venda no V_otim,False,combinado_otimista,0.0303322261213017,0.0922519331741705,297
+I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Com confiança · venda no V_base,True,referencia_cx,-0.0095195512403738,0.0583482308243729,297
+I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Com confiança · venda no V_otim,True,referencia_cx,-0.0082683824384045,0.0602007475669213,297
+I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Sem confiança · venda no V_base,True,referencia_cx,-0.0040818907618171,0.0666923760972254,297
+I,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Sem confiança · venda no V_otim,True,referencia_cx,-0.0063999929252208,0.070058214673845,297
+I,cdi,robustez_vs_cdi_a12000.csv,H · Lucro residual · venda no V_base,True,referencia_h,-0.0188253007567801,0.166431634772563,297
+I,cdi,robustez_vs_cdi_a12000.csv,H · Lucro residual · venda no V_otim,True,referencia_h,-0.0287845836738749,0.1518505424268192,297
+I,cdi,robustez_vs_cdi_a12000.csv,H · Gordon · venda no V_base,True,referencia_h,-0.0080882701369706,0.0398006907846279,297
+I,cdi,robustez_vs_cdi_a12000.csv,H · Gordon · venda no V_otim,True,referencia_h,-0.0084132821170281,0.0397807130757102,297
+I,cdi,robustez_vs_cdi_a12000.csv,H · DCF (value drivers) · venda no V_base,True,referencia_h,0.0457242406468153,0.1064727936048621,297
+I,cdi,robustez_vs_cdi_a12000.csv,H · DCF (value drivers) · venda no V_otim,True,referencia_h,0.0387958675079217,0.102722253351835,297
+I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Lucro residual · venda no V_base,False,referencia_h_ord,0.008146768436428,0.0990662008151172,297
+I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Lucro residual · venda no V_otim,False,referencia_h_ord,0.0073061997124628,0.1028774617204955,297
+I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Gordon · venda no V_base,False,referencia_h_ord,-0.0080882701369706,0.0398006907846279,297
+I,cdi,robustez_vs_cdi_a12000.csv,H_ord · Gordon · venda no V_otim,False,referencia_h_ord,-0.0084132821170281,0.0397807130757102,297
+I,cdi,robustez_vs_cdi_a12000.csv,H_ord · DCF (value drivers) · venda no V_base,False,referencia_h_ord,0.0417188197125312,0.1011451019740804,297
+I,cdi,robustez_vs_cdi_a12000.csv,H_ord · DCF (value drivers) · venda no V_otim,False,referencia_h_ord,0.040397537092289,0.0964234628194354,297
+I,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0099201734768491,0.1110105723887818,297
+J,regua,robustez_vs_cx_a12000.csv,QMJ completo · vende ao perder a aprovação,False,qualidade,0.0224903367204267,0.0329395778454401,297
+J,regua,robustez_vs_cx_a12000.csv,F-score (Piotroski) · vende ao perder a aprovação,False,qualidade,0.0297586350439806,0.0478403228618645,297
+J,regua,robustez_vs_cx_a12000.csv,Rentabilidade (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0025144439943901,0.041891671356503,297
+J,regua,robustez_vs_cx_a12000.csv,Crescimento (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0082923215843366,0.0443249187029921,297
+J,regua,robustez_vs_cx_a12000.csv,Segurança (QMJ) · vende ao perder a aprovação,False,qualidade,0.0265400734654389,0.0409815941816699,297
+J,regua,robustez_vs_cx_a12000.csv,Payout (QMJ) · vende ao perder a aprovação,False,qualidade,0.04530983532172,0.0474265125128362,297
+J,cdi,robustez_vs_cdi_a12000.csv,QMJ completo · vende ao perder a aprovação,False,qualidade,-0.0082314710859343,0.1014183939506111,297
+J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · QMJ completo,True,referencia_cx,-0.030721807806361,0.1096656023832317,297
+J,cdi,robustez_vs_cdi_a12000.csv,QMJ completo · nunca vende,False,nunca_vende,-0.0035077731842049,0.1052655053294973,297
+J,cdi,robustez_vs_cdi_a12000.csv,F-score (Piotroski) · vende ao perder a aprovação,False,qualidade,-0.0028249043027978,0.0973039969091938,297
+J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · F-score (Piotroski),True,referencia_cx,-0.0325835393467784,0.0951845750040199,297
+J,cdi,robustez_vs_cdi_a12000.csv,F-score (Piotroski) · nunca vende,False,nunca_vende,-0.0110353115170937,0.1031707152640602,297
+J,cdi,robustez_vs_cdi_a12000.csv,Rentabilidade (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0339042586319855,0.0897901772878388,297
+J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Rentabilidade (QMJ),True,referencia_cx,-0.0313898146375953,0.1105816707157727,297
+J,cdi,robustez_vs_cdi_a12000.csv,Rentabilidade (QMJ) · nunca vende,False,nunca_vende,-0.0108075399210653,0.1033030354736448,297
+J,cdi,robustez_vs_cdi_a12000.csv,Crescimento (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0189453362846292,0.1083479625819177,297
+J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Crescimento (QMJ),True,referencia_cx,-0.0106530147002925,0.105168636852326,297
+J,cdi,robustez_vs_cdi_a12000.csv,Crescimento (QMJ) · nunca vende,False,nunca_vende,8.041123878702965e-05,0.1117726102433678,297
+J,cdi,robustez_vs_cdi_a12000.csv,Segurança (QMJ) · vende ao perder a aprovação,False,qualidade,-0.0021721822501023,0.0975365201064925,297
+J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Segurança (QMJ),True,referencia_cx,-0.0287122557155413,0.1106445489821496,297
+J,cdi,robustez_vs_cdi_a12000.csv,Segurança (QMJ) · nunca vende,False,nunca_vende,-0.0059233689850289,0.1025473568966617,297
+J,cdi,robustez_vs_cdi_a12000.csv,Payout (QMJ) · vende ao perder a aprovação,False,qualidade,0.0121606983892507,0.1162746247199535,297
+J,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · Payout (QMJ),True,referencia_cx,-0.0331491369324693,0.1091721240113758,297
+J,cdi,robustez_vs_cdi_a12000.csv,Payout (QMJ) · nunca vende,False,nunca_vende,0.0145356808619964,0.1119304672881754,297
+J,cdi,robustez_vs_cdi_a12000.csv,H · Lucro residual · venda no V_base,True,referencia_h,-0.0188253007567801,0.166431634772563,297
+J,cdi,robustez_vs_cdi_a12000.csv,H · Gordon · venda no V_base,True,referencia_h,-0.0080882701369706,0.0398006907846279,297
+J,cdi,robustez_vs_cdi_a12000.csv,H · DCF (value drivers) · venda no V_base,True,referencia_h,0.0457242406468153,0.1064727936048621,297
+J,cdi,robustez_vs_cdi_a12000.csv,I · Com confiança · venda no V_base,True,referencia_i,0.0070357828417526,0.0813136997920878,297
+J,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0099201734768491,0.1110105723887818,297
+K,regua,robustez_vs_cx_a12000.csv,K · QMJ aprovado × I com confiança · venda no V_base,False,qualidade_valor,0.0116988844631661,0.040053370183632,297
+K,cdi,robustez_vs_cdi_a12000.csv,K · QMJ aprovado × I com confiança · venda no V_base,False,qualidade_valor,0.0041198694094478,0.0756464291355586,297
+K,cdi,robustez_vs_cdi_a12000.csv,Caixa espelhado · K,True,referencia_cx,-0.0075790150537182,0.0492073659527719,297
+K,cdi,robustez_vs_cdi_a12000.csv,I · Com confiança · venda no V_base,True,referencia_i,0.0070357828417526,0.0813136997920878,297
+K,cdi,robustez_vs_cdi_a12000.csv,J · QMJ completo · vende ao perder a aprovação,True,referencia_j,-0.0082314710859343,0.1014183939506111,297
+K,cdi,robustez_vs_cdi_a12000.csv,"Aleatório (A, mesma janela)",True,referencia,-0.0099201734768491,0.1110105723887818,297
