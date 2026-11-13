@@ -521,3 +521,16 @@ def test_config_usado_do_s_traz_o_hash_do_motor():
     # e o notebook (com o interruptor), que chama exportar_resultados sem a chave, grava a do exportador (A7r-01)
     from engine import estudo
     assert "chave = chave_cache(res.cfg, None, res.nomes_cenarios())" in inspect.getsource(estudo.exportar_resultados)
+
+
+def test_pre_registro_do_s_so_exige_identidade_na_mesma_base(tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src" / "scripts"))
+    import conferir_exportacao as ce
+    (tmp_path / "pre_registro").mkdir()
+    pd.DataFrame({"sinal": ["P_L"], "spread": [0.050]}).to_csv(tmp_path / "pre_registro" / "minimo_detectavel.csv", index=False)
+    pd.DataFrame({"sinal": ["P_L"], "spread": [0.051]}).to_csv(tmp_path / "minimo_detectavel.csv", index=False)
+    # na base do pré-registro, a diferença é erro; numa base posterior (nº298), é informada (sem a correção, era erro)
+    assert ce.conferir_pre_registro(tmp_path, "aaa", base_pre_registro="aaa")
+    assert ce.conferir_pre_registro(tmp_path, "bbb", base_pre_registro="aaa") == []
