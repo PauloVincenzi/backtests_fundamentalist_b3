@@ -23634,3 +23634,86 @@ excesso positivo sobre o CDI em todos os inícios, mas os testes formais (HP1, H
 - a decomposição das mudanças do I;
 - a síntese do projeto e o painel;
 - a entrada-síntese final e o README.
+
+### Decisão nº305 — Releitura de D–H pelo critério da nº259 na base corrigida (`07de68e15a1a`): antes × depois
+
+**Critério e convenções**: os da nº259, copiados de lá sem troca:
+- os 6 cenários brutos para a nº170;
+- "significativo" = p de Romano-Wolf no cenário < 5%, unicaudal;
+- a regra L2: positivo sem significância, onde o critério exige p < 5%, é refutado;
+- o cenário principal para a nº224.
+
+A, B e C não têm hipótese própria além da H3, que é lida no A.
+
+**Método**: o script da nº259 não foi guardado (o scratchpad daquela sessão estava vazio), então foi reescrito a partir
+do critério. Aplicado à exportação anterior (commit `42eb5b2`), ele reproduz os números da nº259 em todos os itens que
+lê: D1, D2, E1–E5, F1, F2, G2, G3 (P/L 10, DY 6) e Hh1–Hh3. Isso confere o método. Aplicado à exportação das noites
+(nº302), dá o "depois".
+
+| Hipótese | Antes (nº259) | Depois | Números depois (antes) |
+|---|---|---|---|
+| D1 | Confirmada | Confirmada | p RW 0,736–0,939 (0,736–0,946) |
+| D2 | Refutada | Refutada | D − A de −1,37 a −0,21 pp, negativo nos 6 |
+| E1 | Refutada | Refutada | DY +0,11 a +1,60; P/VPA +0,83 a +2,07; 0 de 12 significativos (p RW mín. 0,435) |
+| E2 | Confirmada | Confirmada | P/L +0,59 a +1,57 pp, p RW 0,425–0,736 |
+| E3 | Refutada (0 de 12) | Refutada (0 de 12) | EV/EBITDA −0,80 a −0,33; EV/Receita −1,58 a −1,17 |
+| E4 | Parcial | Parcial | FCF abaixo do A em 4 de 6; PEG em 0 de 6 |
+| E5, F2 | sem critério | sem critério | LR +0,96 a +1,86 pp; F − E no DY de −2,83 a +2,19 (de −3,55 a +3,03) |
+| F1 | Parcial | Parcial | F < E em 4, 3, 3, 6, 4 e 3 das 8; maioria em **1** de 6 (antes 5, 5, 4, 8, 5, 4; maioria em 4) |
+| G1 | Parcial | Parcial | giro menor e permanência maior em 240 de 240; ordens 240 de 240; corretagem menor em 192 de 192; imposto menor em 171 de 240 (antes 153); posições médias ≥ 10 em 210 de 240 (antes 210) |
+| G2 bruto | Refutada (sinal pontual) | Refutada (sinal pontual) | `Q_carteira`: negativo em 3 de 8 (de −1,90 a +1,16; antes −2,45 a +4,72); p RW mín. 0,87 |
+| G2 corretagem | Confirmada | **Parcial** | sobe em 8, 8, 7 e 7 das 8 nos aportes de R$ 4, 12, 36 e 60 mil; a exceção é o FCF Yield (−0,000 e −0,001 pp) |
+| G3 | Parcial | Parcial | positivo e significativo: P/L em 10 de 30, DY em **3** (antes 6), as outras em 0 |
+| G4 | Refutada | Refutada (só pela conferência) | G − E no CAGR de 1997-03 a 2000-12: de −6,50 a +23,17 pp; só o FCF Yield coincide |
+| H1 | Parcial | Parcial (só pela conferência) | a perda cai com o aporte em 666 de 666; mensal > trimestral em 1.404 de 1.404; F > E em 180 de 192; G > E em 177 de 192 |
+| H2 | Confirmada | Confirmada (só pela conferência) | 702 de 702 |
+| H3 | Parcial | não relida | ver abaixo |
+| Hh1 | Refutada | Refutada | 10,51% contra E 12,26%, F 14,15% e G 13,70%; robustez 16, 14 e 14 de 30 |
+| Hh2 | Parcial (1 de 6) | Parcial (1 de 6) | DCF contra a `CX`: +6,47 pp, p 0,024; os outros 5 pares, p ≥ 0,29 |
+| Hh3 | Parcial (5 de 9) | Parcial (5 de 9) | LR 83,9% acima dos três; Gordon 28,9% abaixo dos três; DCF 54,1% abaixo do F (65,7%) e do G (59,9%) e acima do E (50,6%) |
+| Hi1, Hi3, Hi4, Hi2-ord | — | iguais | nº303 |
+| Hi1-ord, Hi2a/Hi2 | — | mudam | nº303 |
+
+**O que muda e por quê** (pelo critério literal, sem reinterpretar):
+- **G2 corretagem** (Confirmada → Parcial). No FCF Yield, G e F quase coincidem no bruto e na corretagem. Nos aportes
+  de R$ 36 e 60 mil, G − F na corretagem fica igual ao bruto até a 3ª casa (−0,000 e −0,001 pp). O "sobe em todas as
+  métricas" falha por um empate, não por uma inversão. O aumento médio é o mesmo da nº259 (+0,30, +0,17, +0,09 e
+  +0,07 pp).
+- **F1**: o veredito não muda (parcial), mas a maioria cai de 4 para 1 dos 6 cenários. Com as correções da nº298, o F
+  passa a ganhar do E em mais métricas.
+- **G3**: o veredito não muda; o DY significativo cai de 6 para 3 cenários.
+- **G2 bruto**: o veredito não muda; a dispersão de G − F se estreita, e o máximo cai de +4,72 para +1,16 pp, no
+  EV/Receita.
+
+As correções da nº298 (o provento na razão da data-com, o calendário da B3 na data-ex, os resgates na deslistagem e
+o carrego do CDI no caixa) mexem em todo o painel ao mesmo tempo. Separar o efeito de cada uma pede re-simular com
+cada correção isolada, e isso não foi feito, aqui nem no I (nº303). Essa decomposição fica pendente, sem prazo:
+nenhum veredito com critério numérico de D–H inverte por ela.
+
+**Não relida**: a **H3**, que é lida no A investível. Fica a leitura da nº259 (parcial).
+
+A G4, a H1 e a H2 foram lidas só pela conferência independente:
+- na **G4**, a contagem dos meses com venda por regra não sai dos CSV;
+- a **H1** exclui a série CDI (36 casos), que não é estratégia e sobe por arredondamento; com ela, 666 de 702;
+- a **H2** é verdadeira por construção (nº259).
+
+**Conferência independente** (um subagente que não viu esta leitura nem o `hipoteses.csv`, salvo a linha da Hi4 do I;
+scripts em `scratchpad/verif_dh/`, fora do repositório). Ele recalculou D1–Hi4 a partir dos CSV atuais. Os vereditos e
+os números batem item a item com esta leitura e com a nº303: a Hi1-ord refutada, por −0,12 pp; a Hi2 confirmada, com
+a Hi2a valendo por 0,9 pp. As divergências:
+- **G2 corretagem**: ele a classificou confirmada, com os mesmos números (8, 8, 7 e 7 de 8), mas anotou que "todas as
+  métricas" só vale nos 2 aportes menores. **Fica parcial**, pela leitura literal do critério (R2 da nº298).
+- **F1**: "maioria" foi lida como ≥ 5 de 8 nas duas leituras.
+- **G1**: a contagem deduplicada dele (240 pares) é a da nº259 e substitui a contagem não deduplicada desta leitura
+  (270 linhas, com o imposto menor em 172).
+
+Os números dele que a nº303 não traz:
+- **Hi1**: robustez de 30 de 30 cenários.
+- **Hi1-ord**: robustez de 16 de 30; com a venda no V_otim, 6 de 30.
+- **Hi2b**: desvio-padrão do CAGR do I de 1,01%, contra 2,80% do núcleo e 1,88% do H_ord.
+- **Hi3**: +1,66 pp contra a `CX` (p 0,185) e +0,70 pp contra o CDI (p 0,426).
+- **Hi4**: −2,18 pp, p 0,961.
+
+**G1, contagem**: a nº259 contou 240 pares (deduplicados por cenário de corretagem); esta leitura conta 270 linhas do
+`operacional.csv`, com os brutos. As proporções e o veredito são os mesmos, e a contagem antes × depois usa a mesma
+regra dos dois lados.
