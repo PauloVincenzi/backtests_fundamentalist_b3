@@ -23487,3 +23487,83 @@ motor no meio da noite (A–H exportados antes de uma edição do `viz.py` saír
 testes, a interface (com o `interface.html` remontado sobre o dado de antes), os `METODO.md`, os notebooks, as
 referências, o README, o CLAUDE.md e este `DECISOES.md`. O `results/` e os notebooks executados entram depois das
 noites, por estudo.
+
+### Decisão nº302 — As duas noites de reexportação executadas: tempos, a interrupção da noite 1 e a falha da conferência do S
+
+**Noite 1** (`logs\noite1_2026-11-10_2329.log` e `logs\noite1_2026-11-11_0738.log`). O bloco começou às 23h29 de
+10/11 e completou A–F. Às 02h53 de 11/11 o Windows Update reiniciou a máquina (MoUsoCoreWorker, depois
+TrustedInstaller), com o G no meio. O G já tinha gravado o cache, mas ainda não tinha gravado `results/`. O usuário
+pausou as atualizações e recomeçou com `Invoke-Noite1 -De 'G'`. G–K e as checagens completaram em 7,97 h, com todas as
+conferências verdes.
+
+**Noite 2** (`logs\noite2_2026-11-11_2301.log` e `logs\noite2_2026-11-12_0931.log`). P levou 21,1 min, `P_MIG` 20,5 e
+`INICIO_P` 5,1. A exportação do S levou 356 s, e o bloco parou na conferência do S:
+- `cobertura.csv` e `minimo_detectavel.csv` diferiam do `pre_registro/`;
+- a cobertura diferia em até 3 empresas, em 61 células;
+- o mínimo detectável diferia em até 0,0003.
+
+**Causa**: o `pre_registro/` do S (nº289) foi calculado na base `d1d14a6f1a3d`, e a base regerada pela nº300 é
+`07de68e15a1a`. A conferência exigia identidade numa base diferente.
+
+**Correção** (`src/scripts/conferir_exportacao.py`):
+- `conferir_pre_registro` exige a identidade só quando a base atual é a do pré-registro (`BASE_PRE_REGISTRO_S`);
+- em outra base, imprime uma nota com a maior diferença absoluta;
+- as colunas são convertidas com `astype(float)`, porque subtrair a coluna booleana dava `TypeError`;
+- o `pre_registro/` fica intacto, como registro do que foi fixado antes;
+- teste: `test_pre_registro_do_s_so_exige_identidade_na_mesma_base`.
+
+O recomeço com `Invoke-Noite2 -De 'S_P_CALIBRADO'` completou o resto em 5,91 h:
+- a (c) ao último preço de A–K;
+- a robustez sem imposto;
+- o diagnóstico e a grade de N;
+- os 13 notebooks e a auditoria da simulação;
+- a suíte inteira: 1152 passam;
+- `CHECAGENS` verde: o mesmo sha da base e o mesmo hash do motor em todo `config_usado.json`, e nenhum arquivo acima
+  de 100 MB.
+
+**Detalhe**: os notebooks do H e do J ressimularam em vez de ler o cache. O diagnóstico grava arquivos em
+`data/diagnostico_projeto`, o que muda a impressão do dado que entra na chave. O resultado é o mesmo; só o tempo é
+maior.
+
+### Decisão nº303 — Releitura dos vereditos automáticos (I, J, K, P, S) depois das correções da nº298: antes × depois
+
+**Critério**: o critério literal de cada `hipoteses.csv`, sem troca (R2 da nº298). "Antes" é o `hipoteses.csv` do
+commit `42eb5b2`, na base `d1d14a6f1a3d`. "Depois" é a reexportação das noites (nº302), na base `07de68e15a1a`.
+
+| Estudo | Hipótese | Antes | Depois | Números (antes → depois) |
+|---|---|---|---|---|
+| I | Hi1 | confirmada | confirmada | CAGR I 12,87% → 12,20%; mediana do núcleo 10,89% → 10,51% |
+| I | Hi1-ord | confirmada | **refutada** | diferença sobre a mediana do núcleo ordinal: +0,20 p.p. → −0,12 p.p. (12,20% × 12,32%) |
+| I | Hi2a | não vale | **vale** | drawdown máximo: I 55,6% × mediana 54,2% → I 53,2% × mediana 54,1% |
+| I | Hi2 | parcial | **confirmada** | consequência direta da Hi2a |
+| I | Hi2-ord, Hi3, Hi4 | parcial, refutada, refutada | iguais | — |
+| J | Hj1–Hj4 | — | iguais | — |
+| K | Hk1–Hk4 | — | iguais | — |
+| P | HP1, HP2, HP4 | refutadas | refutadas | p bruto: 0,213 → 0,219; 0,121 → 0,141; 0,053 → 0,052. Excesso > 0 em 30 de 30 cenários nos três. |
+| S | S1–S4 | — | iguais | S1 refutada (p_rw 0,30); S2 parcial; S3 confirmada; S4 com 5 sinais confirmados e 3 refutados |
+
+**Causa das três mudanças do I**: as correções da nº298 movem o CAGR e o drawdown de todos os estudos em fração de
+ponto. São quatro:
+- a conversão do provento pela razão da data-com;
+- o calendário da B3 na data-ex;
+- o carrego do CDI investível sobre o caixa;
+- os resgates na deslistagem.
+
+A Hi1-ord e a Hi2a estavam a menos de 0,25 p.p. e 1,5 p.p. da fronteira, e cruzaram. Ainda não foi feita a
+decomposição de qual correção desloca cada uma. Como as diferenças estão dentro do ruído, a leitura é: **a
+superioridade do I sobre o núcleo ordinal e a pior queda do I não são robustas**, em nenhum dos dois sentidos.
+
+**Pendente** (próxima sessão):
+- a releitura de A–H, cujos vereditos (critérios da nº236 e da nº259) não são automáticos;
+- a conferência independente dos vereditos por um subagente, que não foi feita por limite de uso;
+- as leituras descritivas: `P_MIG`, as datas de início do P, a (c) ao último preço de A–K, o diagnóstico e o arrasto
+  do imposto;
+- a síntese;
+- o painel;
+- a entrada-síntese final e o README.
+
+**O p calibrado do S** (`results/S_poder_do_sinal/robustez_p_calibrado/`), leitura descritiva posterior:
+- em h = 12 nenhum sinal muda de lado em 5%, então os vereditos S1–S4 não mudam;
+- em h = 36 dois sinais passam para abaixo de 5%: FCF Yield e Lucro Residual, de 0,097 para 0,050;
+- os sinais de valor justo (H_LR, H_GORDON, H_DCF, I_CONS, I_BASE) ficam com p calibrado entre 0,11 e 0,63, piores
+  que o p publicado.
