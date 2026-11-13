@@ -1,17 +1,17 @@
 hipotese,componente,criterio,valor J,referência,diferença,p,p global,observação,veredito
-Hj1,QMJ sobre CX,"excesso anualizado (log) sobre CX > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",0.02302720207511922,0.0,0.02302720207511922,0.18118188181181882,0.30316968303169683,p bruto 0.0583; IC95 [-0.59%; 4.77%],não vale
-Hj1,QMJ sobre CDI,"excesso anualizado (log) sobre CDI > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",-0.0070005865090991175,0.0,-0.0070005865090991175,0.6941305869413059,0.8096190380961904,p bruto 0.5707; IC95 [-8.62%; 6.88%],não vale
+Hj1,QMJ sobre CX,"excesso anualizado (log) sobre CX > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",0.02249033672042679,0.0,0.02249033672042679,0.19358064193580643,0.31116888311168883,p bruto 0.0620; IC95 [-0.67%; 4.69%],não vale
+Hj1,QMJ sobre CDI,"excesso anualizado (log) sobre CDI > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",-0.008231471085934304,0.0,-0.008231471085934304,0.7033296670332967,0.8182181781821818,p bruto 0.5813; IC95 [-8.75%; 6.77%],não vale
 Hj1,geral,"confirmada se as duas valem, parcial se uma, refutada se nenhuma",,,,,,,refutada
-Hj2,FSCORE sobre CX,"excesso anualizado (log) sobre CX > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",0.029539993447813856,0.0,0.029539993447813856,0.1847815218478152,0.35966403359664034,p bruto 0.0672; IC95 [-0.97%; 6.84%],não vale
-Hj2,FSCORE sobre CDI,"excesso anualizado (log) sobre CDI > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",-0.0018696935790472708,0.0,-0.0018696935790472708,0.6941305869413059,0.7689231076892311,p bruto 0.5238; IC95 [-9.18%; 6.68%],não vale
+Hj2,FSCORE sobre CX,"excesso anualizado (log) sobre CX > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",0.029758635043980648,0.0,0.029758635043980648,0.20667933206679331,0.35526447355264473,p bruto 0.0671; IC95 [-0.95%; 6.89%],não vale
+Hj2,FSCORE sobre CDI,"excesso anualizado (log) sobre CDI > 0 com p de Romano-Wolf < 5% (unicaudal, família qualidade, no cenário)",-0.0028249043027978194,0.0,-0.0028249043027978194,0.7033296670332967,0.778022197780222,p bruto 0.5343; IC95 [-9.31%; 6.58%],não vale
 Hj2,geral,"confirmada se as duas valem, parcial se uma, refutada se nenhuma",,,,,,,refutada
-Hj3,CAGR do QMJ × mediana dos 4 componentes,"CAGR do QMJ completo > a mediana dos CAGR de rentabilidade, crescimento, segurança e payout (regra principal)",0.10631204812855977,0.10346381960850026,0.0028482285200595037,,,vale em 25 de 30 cenários (robustez),confirmada
-Hj4,QMJ_NUNCA sobre A_ref,"excesso anualizado (log) sobre A_ref > 0 com p de Romano-Wolf < 5% (unicaudal, família nunca_vende, no cenário)",0.006730141951475134,0.0,0.006730141951475134,0.40705929407059294,0.5212478752124787,p bruto 0.1695; IC95 [-0.71%; 2.19%],não vale
-Hj4,FSCORE_NUNCA sobre A_ref,"excesso anualizado (log) sobre A_ref > 0 com p de Romano-Wolf < 5% (unicaudal, família nunca_vende, no cenário)",-0.0007057551632504982,0.0,-0.0007057551632504982,0.6779322067793221,0.7606239376062394,p bruto 0.4848; IC95 [-6.70%; 7.84%],não vale
+Hj3,CAGR do QMJ × mediana dos 4 componentes,"CAGR do QMJ completo > a mediana dos CAGR de rentabilidade, crescimento, segurança e payout (regra principal)",0.10495114342148137,0.10242136180878814,0.002529781612693238,,,vale em 21 de 30 cenários (robustez),confirmada
+Hj4,QMJ_NUNCA sobre A_ref,"excesso anualizado (log) sobre A_ref > 0 com p de Romano-Wolf < 5% (unicaudal, família nunca_vende, no cenário)",0.006412400292644237,0.0,0.006412400292644237,0.43325667433256676,0.5461453854614539,p bruto 0.1825; IC95 [-0.75%; 2.16%],não vale
+Hj4,FSCORE_NUNCA sobre A_ref,"excesso anualizado (log) sobre A_ref > 0 com p de Romano-Wolf < 5% (unicaudal, família nunca_vende, no cenário)",-0.0011151380402445957,0.0,-0.0011151380402445957,0.6866313368663134,0.7683231676832317,p bruto 0.4889; IC95 [-6.77%; 7.77%],não vale
 Hj4,geral,"confirmada se os dois valem, parcial se um, refutada se nenhum",,,,,,,refutada
-leitura,principal − nunca vende QMJ,diferença de CAGR (sem critério),0.10631204812855977,0.1107104565993724,-0.004398408470812631,,,,leitura
-leitura,principal − nunca vende FSCORE,diferença de CAGR (sem critério),0.11200300415271536,0.10248195896528478,0.009521045187430577,,,,leitura
-leitura,principal − nunca vende RENTABILIDADE,diferença de CAGR (sem critério),0.07758255410997328,0.10251392776171975,-0.02493137365174647,,,,leitura
-leitura,principal − nunca vende CRESCIMENTO,diferença de CAGR (sem critério),0.09350790650716179,0.11484627248453294,-0.021338365977371154,,,,leitura
-leitura,principal − nunca vende SEGURANCA,diferença de CAGR (sem critério),0.11341973270983874,0.10819051953640524,0.0052292131734335,,,,leitura
-leitura,principal − nunca vende PAYOUT,diferença de CAGR (sem critério),0.12952940770017607,0.13129200859958146,-0.0017626008994053866,,,,leitura
+leitura,principal − nunca vende QMJ,diferença de CAGR (sem critério),0.10495114342148137,0.11018294581793886,-0.005231802396457486,,,,leitura
+leitura,principal − nunca vende FSCORE,diferença de CAGR (sem critério),0.11094131410789032,0.10185737597303834,0.009083938134851977,,,,leitura
+leitura,principal − nunca vende RENTABILIDADE,diferença de CAGR (sem critério),0.07694500350934463,0.10210837637045467,-0.025163372861110034,,,,leitura
+leitura,principal − nunca vende CRESCIMENTO,diferença de CAGR (sem critério),0.09317603690712373,0.11417364236668437,-0.020997605459560642,,,,leitura
+leitura,principal − nunca vende SEGURANCA,diferença de CAGR (sem critério),0.11166668671045255,0.10750442896535706,0.004162257745095488,,,,leitura
+leitura,principal − nunca vende PAYOUT,diferença de CAGR (sem critério),0.12771480579805572,0.1303962916766439,-0.0026814858785881857,,,,leitura

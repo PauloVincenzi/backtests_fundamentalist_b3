@@ -1,13 +1,13 @@
 cenario,serie,n_blocos,venceu CDI,venceu Ibovespa,venceu Aleatório A
 Q_nenhum,QMJ completo · vende ao perder a aprovação,24.0,8.0,6.0,11.0
-Q_nenhum,QMJ completo · nunca vende,24.0,9.0,7.0,11.0
+Q_nenhum,QMJ completo · nunca vende,24.0,9.0,7.0,10.0
 Q_nenhum,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,12.0,13.0
 Q_nenhum,F-score (Piotroski) · nunca vende,24.0,11.0,7.0,13.0
 Q_nenhum,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,7.0,9.0
-Q_nenhum,Rentabilidade (QMJ) · nunca vende,24.0,9.0,6.0,10.0
+Q_nenhum,Rentabilidade (QMJ) · nunca vende,24.0,9.0,7.0,10.0
 Q_nenhum,Crescimento (QMJ) · vende ao perder a aprovação,24.0,7.0,8.0,11.0
 Q_nenhum,Crescimento (QMJ) · nunca vende,24.0,10.0,9.0,14.0
-Q_nenhum,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,14.0
+Q_nenhum,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,13.0
 Q_nenhum,Segurança (QMJ) · nunca vende,24.0,9.0,7.0,15.0
 Q_nenhum,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,10.0,14.0
 Q_nenhum,Payout (QMJ) · nunca vende,24.0,11.0,10.0,15.0
@@ -18,27 +18,27 @@ Q_acao,QMJ completo · nunca vende,24.0,10.0,15.0,12.0
 Q_acao,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,14.0,13.0
 Q_acao,F-score (Piotroski) · nunca vende,24.0,11.0,14.0,14.0
 Q_acao,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,8.0
-Q_acao,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,11.0
+Q_acao,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,10.0
 Q_acao,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,12.0,10.0
 Q_acao,Crescimento (QMJ) · nunca vende,24.0,11.0,16.0,13.0
-Q_acao,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,11.0
+Q_acao,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,12.0
 Q_acao,Segurança (QMJ) · nunca vende,24.0,10.0,14.0,13.0
 Q_acao,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,17.0,14.0
-Q_acao,Payout (QMJ) · nunca vende,24.0,12.0,15.0,17.0
+Q_acao,Payout (QMJ) · nunca vende,24.0,12.0,15.0,16.0
 Q_acao,Aleatório A x CDI,24.0,11.0,,
 Q_acao,Aleatório A x Ibovespa,24.0,,12.0,
-Q_carteira,QMJ completo · vende ao perder a aprovação,24.0,12.0,9.0,13.0
+Q_carteira,QMJ completo · vende ao perder a aprovação,24.0,11.0,9.0,13.0
 Q_carteira,QMJ completo · nunca vende,24.0,10.0,14.0,12.0
 Q_carteira,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,13.0
 Q_carteira,F-score (Piotroski) · nunca vende,24.0,11.0,11.0,16.0
-Q_carteira,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,11.0
-Q_carteira,Rentabilidade (QMJ) · nunca vende,24.0,9.0,10.0,11.0
-Q_carteira,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,12.0
+Q_carteira,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,10.0
+Q_carteira,Rentabilidade (QMJ) · nunca vende,24.0,9.0,9.0,11.0
+Q_carteira,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,11.0
 Q_carteira,Crescimento (QMJ) · nunca vende,24.0,11.0,13.0,11.0
-Q_carteira,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,14.0
+Q_carteira,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
 Q_carteira,Segurança (QMJ) · nunca vende,24.0,10.0,12.0,15.0
-Q_carteira,Payout (QMJ) · vende ao perder a aprovação,24.0,14.0,14.0,16.0
-Q_carteira,Payout (QMJ) · nunca vende,24.0,12.0,15.0,14.0
+Q_carteira,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,14.0,17.0
+Q_carteira,Payout (QMJ) · nunca vende,24.0,12.0,15.0,15.0
 Q_carteira,Aleatório A x CDI,24.0,10.0,,
 Q_carteira,Aleatório A x Ibovespa,24.0,,13.0,
 M_nenhum,QMJ completo · vende ao perder a aprovação,24.0,9.0,8.0,12.0
@@ -52,7 +52,7 @@ M_nenhum,Crescimento (QMJ) · nunca vende,24.0,9.0,9.0,11.0
 M_nenhum,Segurança (QMJ) · vende ao perder a aprovação,24.0,9.0,9.0,13.0
 M_nenhum,Segurança (QMJ) · nunca vende,24.0,8.0,8.0,14.0
 M_nenhum,Payout (QMJ) · vende ao perder a aprovação,24.0,10.0,11.0,15.0
-M_nenhum,Payout (QMJ) · nunca vende,24.0,10.0,9.0,13.0
+M_nenhum,Payout (QMJ) · nunca vende,24.0,10.0,9.0,14.0
 M_nenhum,Aleatório A x CDI,24.0,9.0,,
 M_nenhum,Aleatório A x Ibovespa,24.0,,9.0,
 M_acao,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,11.0
@@ -63,43 +63,43 @@ M_acao,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,10.0,9.0
 M_acao,Rentabilidade (QMJ) · nunca vende,24.0,8.0,13.0,13.0
 M_acao,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,12.0,11.0
 M_acao,Crescimento (QMJ) · nunca vende,24.0,11.0,15.0,14.0
-M_acao,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,14.0,12.0
+M_acao,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,14.0,11.0
 M_acao,Segurança (QMJ) · nunca vende,24.0,10.0,16.0,15.0
 M_acao,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,18.0,15.0
 M_acao,Payout (QMJ) · nunca vende,24.0,12.0,16.0,15.0
 M_acao,Aleatório A x CDI,24.0,10.0,,
 M_acao,Aleatório A x Ibovespa,24.0,,15.0,
-M_carteira,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,14.0
-M_carteira,QMJ completo · nunca vende,24.0,10.0,13.0,14.0
+M_carteira,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,13.0
+M_carteira,QMJ completo · nunca vende,24.0,10.0,12.0,14.0
 M_carteira,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,11.0
 M_carteira,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,14.0
-M_carteira,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,11.0
+M_carteira,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,10.0,11.0
 M_carteira,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,13.0
 M_carteira,Crescimento (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
 M_carteira,Crescimento (QMJ) · nunca vende,24.0,10.0,13.0,12.0
-M_carteira,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,12.0
-M_carteira,Segurança (QMJ) · nunca vende,24.0,10.0,13.0,14.0
+M_carteira,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,13.0,13.0
+M_carteira,Segurança (QMJ) · nunca vende,24.0,10.0,12.0,14.0
 M_carteira,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,16.0,15.0
-M_carteira,Payout (QMJ) · nunca vende,24.0,11.0,14.0,15.0
+M_carteira,Payout (QMJ) · nunca vende,24.0,11.0,14.0,14.0
 M_carteira,Aleatório A x CDI,24.0,11.0,,
 M_carteira,Aleatório A x Ibovespa,24.0,,12.0,
 Q_nenhum_corretagem,QMJ completo · vende ao perder a aprovação,24.0,8.0,5.0,13.0
 Q_nenhum_corretagem,QMJ completo · nunca vende,24.0,9.0,5.0,12.0
-Q_nenhum_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
-Q_nenhum_corretagem,F-score (Piotroski) · nunca vende,24.0,11.0,7.0,13.0
+Q_nenhum_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,12.0,13.0
+Q_nenhum_corretagem,F-score (Piotroski) · nunca vende,24.0,11.0,7.0,14.0
 Q_nenhum_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,9.0,5.0,10.0
 Q_nenhum_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,9.0,6.0,10.0
 Q_nenhum_corretagem,Crescimento (QMJ) · vende ao perder a aprovação,24.0,9.0,7.0,12.0
 Q_nenhum_corretagem,Crescimento (QMJ) · nunca vende,24.0,9.0,8.0,13.0
 Q_nenhum_corretagem,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,6.0,13.0
-Q_nenhum_corretagem,Segurança (QMJ) · nunca vende,24.0,9.0,5.0,13.0
+Q_nenhum_corretagem,Segurança (QMJ) · nunca vende,24.0,9.0,5.0,14.0
 Q_nenhum_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,9.0,8.0,17.0
 Q_nenhum_corretagem,Payout (QMJ) · nunca vende,24.0,10.0,9.0,16.0
 Q_nenhum_corretagem,Aleatório A x CDI,24.0,9.0,,
 Q_nenhum_corretagem,Aleatório A x Ibovespa,24.0,,7.0,
 Q_acao_corretagem,QMJ completo · vende ao perder a aprovação,24.0,11.0,8.0,14.0
 Q_acao_corretagem,QMJ completo · nunca vende,24.0,10.0,13.0,14.0
-Q_acao_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,14.0,13.0
+Q_acao_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,14.0,13.0
 Q_acao_corretagem,F-score (Piotroski) · nunca vende,24.0,11.0,15.0,14.0
 Q_acao_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,8.0
 Q_acao_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,9.0,9.0,10.0
@@ -111,72 +111,72 @@ Q_acao_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,12.0,17.0,1
 Q_acao_corretagem,Payout (QMJ) · nunca vende,24.0,11.0,15.0,16.0
 Q_acao_corretagem,Aleatório A x CDI,24.0,10.0,,
 Q_acao_corretagem,Aleatório A x Ibovespa,24.0,,12.0,
-Q_carteira_corretagem,QMJ completo · vende ao perder a aprovação,24.0,11.0,9.0,15.0
-Q_carteira_corretagem,QMJ completo · nunca vende,24.0,10.0,11.0,12.0
-Q_carteira_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,13.0
-Q_carteira_corretagem,F-score (Piotroski) · nunca vende,24.0,11.0,11.0,16.0
-Q_carteira_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,11.0
+Q_carteira_corretagem,QMJ completo · vende ao perder a aprovação,24.0,10.0,8.0,13.0
+Q_carteira_corretagem,QMJ completo · nunca vende,24.0,10.0,12.0,12.0
+Q_carteira_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,13.0,13.0
+Q_carteira_corretagem,F-score (Piotroski) · nunca vende,24.0,11.0,12.0,16.0
+Q_carteira_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,10.0
 Q_carteira_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,9.0,8.0,11.0
 Q_carteira_corretagem,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,11.0
 Q_carteira_corretagem,Crescimento (QMJ) · nunca vende,24.0,11.0,12.0,11.0
 Q_carteira_corretagem,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,15.0
-Q_carteira_corretagem,Segurança (QMJ) · nunca vende,24.0,9.0,11.0,15.0
-Q_carteira_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,16.0,17.0
+Q_carteira_corretagem,Segurança (QMJ) · nunca vende,24.0,9.0,11.0,14.0
+Q_carteira_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,15.0,17.0
 Q_carteira_corretagem,Payout (QMJ) · nunca vende,24.0,11.0,15.0,15.0
 Q_carteira_corretagem,Aleatório A x CDI,24.0,10.0,,
-Q_carteira_corretagem,Aleatório A x Ibovespa,24.0,,12.0,
+Q_carteira_corretagem,Aleatório A x Ibovespa,24.0,,13.0,
 M_nenhum_corretagem,QMJ completo · vende ao perder a aprovação,24.0,8.0,5.0,19.0
 M_nenhum_corretagem,QMJ completo · nunca vende,24.0,6.0,3.0,16.0
 M_nenhum_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,10.0,8.0,15.0
 M_nenhum_corretagem,F-score (Piotroski) · nunca vende,24.0,10.0,7.0,14.0
 M_nenhum_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,7.0,5.0,14.0
-M_nenhum_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,6.0,4.0,12.0
+M_nenhum_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,6.0,4.0,13.0
 M_nenhum_corretagem,Crescimento (QMJ) · vende ao perder a aprovação,24.0,9.0,8.0,17.0
 M_nenhum_corretagem,Crescimento (QMJ) · nunca vende,24.0,7.0,4.0,12.0
 M_nenhum_corretagem,Segurança (QMJ) · vende ao perder a aprovação,24.0,8.0,6.0,19.0
 M_nenhum_corretagem,Segurança (QMJ) · nunca vende,24.0,6.0,3.0,14.0
-M_nenhum_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,9.0,8.0,18.0
+M_nenhum_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,9.0,8.0,17.0
 M_nenhum_corretagem,Payout (QMJ) · nunca vende,24.0,7.0,3.0,15.0
 M_nenhum_corretagem,Aleatório A x CDI,24.0,6.0,,
 M_nenhum_corretagem,Aleatório A x Ibovespa,24.0,,4.0,
 M_acao_corretagem,QMJ completo · vende ao perder a aprovação,24.0,11.0,8.0,17.0
 M_acao_corretagem,QMJ completo · nunca vende,24.0,8.0,9.0,16.0
-M_acao_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,13.0,13.0
+M_acao_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,10.0,13.0,13.0
 M_acao_corretagem,F-score (Piotroski) · nunca vende,24.0,14.0,12.0,15.0
 M_acao_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,7.0,15.0
 M_acao_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,8.0,8.0,13.0
 M_acao_corretagem,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,15.0
 M_acao_corretagem,Crescimento (QMJ) · nunca vende,24.0,8.0,11.0,13.0
-M_acao_corretagem,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,16.0
+M_acao_corretagem,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,9.0,16.0
 M_acao_corretagem,Segurança (QMJ) · nunca vende,24.0,8.0,10.0,14.0
-M_acao_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,14.0,17.0
+M_acao_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,13.0,17.0
 M_acao_corretagem,Payout (QMJ) · nunca vende,24.0,10.0,12.0,18.0
 M_acao_corretagem,Aleatório A x CDI,24.0,8.0,,
 M_acao_corretagem,Aleatório A x Ibovespa,24.0,,8.0,
-M_carteira_corretagem,QMJ completo · vende ao perder a aprovação,24.0,11.0,8.0,19.0
+M_carteira_corretagem,QMJ completo · vende ao perder a aprovação,24.0,11.0,9.0,19.0
 M_carteira_corretagem,QMJ completo · nunca vende,24.0,8.0,5.0,15.0
 M_carteira_corretagem,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,13.0,14.0
 M_carteira_corretagem,F-score (Piotroski) · nunca vende,24.0,13.0,13.0,15.0
-M_carteira_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,9.0,6.0,15.0
-M_carteira_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,8.0,8.0,12.0
+M_carteira_corretagem,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,9.0,7.0,15.0
+M_carteira_corretagem,Rentabilidade (QMJ) · nunca vende,24.0,8.0,7.0,13.0
 M_carteira_corretagem,Crescimento (QMJ) · vende ao perder a aprovação,24.0,12.0,10.0,17.0
 M_carteira_corretagem,Crescimento (QMJ) · nunca vende,24.0,8.0,9.0,12.0
 M_carteira_corretagem,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,9.0,19.0
-M_carteira_corretagem,Segurança (QMJ) · nunca vende,24.0,8.0,5.0,15.0
+M_carteira_corretagem,Segurança (QMJ) · nunca vende,24.0,8.0,7.0,15.0
 M_carteira_corretagem,Payout (QMJ) · vende ao perder a aprovação,24.0,12.0,13.0,17.0
-M_carteira_corretagem,Payout (QMJ) · nunca vende,24.0,9.0,10.0,17.0
+M_carteira_corretagem,Payout (QMJ) · nunca vende,24.0,9.0,10.0,16.0
 M_carteira_corretagem,Aleatório A x CDI,24.0,9.0,,
 M_carteira_corretagem,Aleatório A x Ibovespa,24.0,,8.0,
 Q_nenhum_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,8.0,6.0,11.0
 Q_nenhum_corretagem_a12000,QMJ completo · nunca vende,24.0,9.0,6.0,11.0
 Q_nenhum_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,12.0,13.0
-Q_nenhum_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,11.0,8.0,13.0
+Q_nenhum_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,11.0,7.0,13.0
 Q_nenhum_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,6.0,9.0
 Q_nenhum_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,6.0,10.0
 Q_nenhum_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,8.0,8.0,11.0
 Q_nenhum_corretagem_a12000,Crescimento (QMJ) · nunca vende,24.0,10.0,10.0,13.0
 Q_nenhum_corretagem_a12000,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,14.0
-Q_nenhum_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,9.0,6.0,15.0
+Q_nenhum_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,9.0,6.0,14.0
 Q_nenhum_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,12.0,10.0,15.0
 Q_nenhum_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,10.0,11.0,16.0
 Q_nenhum_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
@@ -186,32 +186,32 @@ Q_acao_corretagem_a12000,QMJ completo · nunca vende,24.0,10.0,15.0,12.0
 Q_acao_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,14.0,13.0
 Q_acao_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,11.0,15.0,14.0
 Q_acao_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,9.0,8.0
-Q_acao_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,11.0,12.0
+Q_acao_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,11.0,11.0
 Q_acao_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,13.0,11.0
 Q_acao_corretagem_a12000,Crescimento (QMJ) · nunca vende,24.0,11.0,16.0,13.0
-Q_acao_corretagem_a12000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,11.0
+Q_acao_corretagem_a12000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,12.0
 Q_acao_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,10.0,15.0,14.0
 Q_acao_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,17.0,14.0
 Q_acao_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,11.0,17.0,16.0
 Q_acao_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 Q_acao_corretagem_a12000,Aleatório A x Ibovespa,24.0,,11.0,
-Q_carteira_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,12.0,10.0,14.0
+Q_carteira_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,11.0,10.0,13.0
 Q_carteira_corretagem_a12000,QMJ completo · nunca vende,24.0,10.0,15.0,13.0
-Q_carteira_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,13.0
+Q_carteira_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,13.0
 Q_carteira_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,11.0,11.0,16.0
-Q_carteira_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,11.0
-Q_carteira_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,9.0,12.0
-Q_carteira_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,11.0,12.0
+Q_carteira_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,10.0
+Q_carteira_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,9.0,11.0
+Q_carteira_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,11.0
 Q_carteira_corretagem_a12000,Crescimento (QMJ) · nunca vende,24.0,11.0,14.0,11.0
 Q_carteira_corretagem_a12000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,14.0
 Q_carteira_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,10.0,13.0,15.0
 Q_carteira_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,14.0,16.0,16.0
-Q_carteira_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,11.0,15.0,15.0
+Q_carteira_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,11.0,15.0,16.0
 Q_carteira_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 Q_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,13.0,
 M_nenhum_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,9.0,7.0,14.0
 M_nenhum_corretagem_a12000,QMJ completo · nunca vende,24.0,8.0,7.0,13.0
-M_nenhum_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,10.0,9.0,12.0
+M_nenhum_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,9.0,8.0,11.0
 M_nenhum_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,12.0,9.0,13.0
 M_nenhum_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,9.0,7.0,11.0
 M_nenhum_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,8.0,8.0,13.0
@@ -219,15 +219,15 @@ M_nenhum_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24
 M_nenhum_corretagem_a12000,Crescimento (QMJ) · nunca vende,24.0,8.0,9.0,11.0
 M_nenhum_corretagem_a12000,Segurança (QMJ) · vende ao perder a aprovação,24.0,9.0,8.0,14.0
 M_nenhum_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,8.0,6.0,13.0
-M_nenhum_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,10.0,10.0,17.0
+M_nenhum_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,10.0,10.0,16.0
 M_nenhum_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,10.0,8.0,13.0
 M_nenhum_corretagem_a12000,Aleatório A x CDI,24.0,9.0,,
 M_nenhum_corretagem_a12000,Aleatório A x Ibovespa,24.0,,7.0,
 M_acao_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,11.0,10.0,13.0
-M_acao_corretagem_a12000,QMJ completo · nunca vende,24.0,9.0,13.0,14.0
-M_acao_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,9.0
+M_acao_corretagem_a12000,QMJ completo · nunca vende,24.0,9.0,14.0,15.0
+M_acao_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,13.0,9.0
 M_acao_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,12.0
-M_acao_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,9.0
+M_acao_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,8.0
 M_acao_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,8.0,12.0,13.0
 M_acao_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,11.0
 M_acao_corretagem_a12000,Crescimento (QMJ) · nunca vende,24.0,10.0,14.0,13.0
@@ -237,23 +237,23 @@ M_acao_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0
 M_acao_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,12.0,15.0,16.0
 M_acao_corretagem_a12000,Aleatório A x CDI,24.0,10.0,,
 M_acao_corretagem_a12000,Aleatório A x Ibovespa,24.0,,13.0,
-M_carteira_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,11.0,10.0,17.0
+M_carteira_corretagem_a12000,QMJ completo · vende ao perder a aprovação,24.0,10.0,10.0,17.0
 M_carteira_corretagem_a12000,QMJ completo · nunca vende,24.0,10.0,11.0,15.0
 M_carteira_corretagem_a12000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,11.0
 M_carteira_corretagem_a12000,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,14.0
-M_carteira_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,12.0
+M_carteira_corretagem_a12000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,11.0
 M_carteira_corretagem_a12000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,10.0,13.0
 M_carteira_corretagem_a12000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,12.0,11.0,13.0
 M_carteira_corretagem_a12000,Crescimento (QMJ) · nunca vende,24.0,10.0,11.0,12.0
 M_carteira_corretagem_a12000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
-M_carteira_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,9.0,11.0,15.0
+M_carteira_corretagem_a12000,Segurança (QMJ) · nunca vende,24.0,9.0,10.0,16.0
 M_carteira_corretagem_a12000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,15.0,17.0
 M_carteira_corretagem_a12000,Payout (QMJ) · nunca vende,24.0,10.0,13.0,15.0
 M_carteira_corretagem_a12000,Aleatório A x CDI,24.0,11.0,,
 M_carteira_corretagem_a12000,Aleatório A x Ibovespa,24.0,,10.0,
 Q_nenhum_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,8.0,6.0,11.0
 Q_nenhum_corretagem_a36000,QMJ completo · nunca vende,24.0,9.0,7.0,11.0
-Q_nenhum_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,12.0,13.0
+Q_nenhum_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
 Q_nenhum_corretagem_a36000,F-score (Piotroski) · nunca vende,24.0,11.0,8.0,13.0
 Q_nenhum_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,7.0,9.0
 Q_nenhum_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,7.0,10.0
@@ -270,46 +270,46 @@ Q_acao_corretagem_a36000,QMJ completo · nunca vende,24.0,10.0,15.0,12.0
 Q_acao_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,14.0,13.0
 Q_acao_corretagem_a36000,F-score (Piotroski) · nunca vende,24.0,11.0,15.0,14.0
 Q_acao_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,9.0,8.0
-Q_acao_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,11.0
+Q_acao_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,10.0
 Q_acao_corretagem_a36000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,13.0,10.0
 Q_acao_corretagem_a36000,Crescimento (QMJ) · nunca vende,24.0,11.0,16.0,13.0
-Q_acao_corretagem_a36000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,11.0
-Q_acao_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,10.0,15.0,14.0
+Q_acao_corretagem_a36000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,12.0
+Q_acao_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,10.0,15.0,13.0
 Q_acao_corretagem_a36000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,17.0,14.0
-Q_acao_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,12.0,17.0,17.0
+Q_acao_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,12.0,17.0,16.0
 Q_acao_corretagem_a36000,Aleatório A x CDI,24.0,11.0,,
 Q_acao_corretagem_a36000,Aleatório A x Ibovespa,24.0,,13.0,
-Q_carteira_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,12.0,10.0,14.0
+Q_carteira_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,11.0,10.0,14.0
 Q_carteira_corretagem_a36000,QMJ completo · nunca vende,24.0,10.0,15.0,12.0
-Q_carteira_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,13.0
+Q_carteira_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,13.0
 Q_carteira_corretagem_a36000,F-score (Piotroski) · nunca vende,24.0,11.0,11.0,16.0
-Q_carteira_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,11.0
+Q_carteira_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,10.0
 Q_carteira_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,10.0,11.0
-Q_carteira_corretagem_a36000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,11.0,13.0
+Q_carteira_corretagem_a36000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,11.0
 Q_carteira_corretagem_a36000,Crescimento (QMJ) · nunca vende,24.0,11.0,14.0,11.0
 Q_carteira_corretagem_a36000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,14.0
 Q_carteira_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,10.0,13.0,15.0
-Q_carteira_corretagem_a36000,Payout (QMJ) · vende ao perder a aprovação,24.0,14.0,17.0,16.0
-Q_carteira_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,12.0,16.0,14.0
+Q_carteira_corretagem_a36000,Payout (QMJ) · vende ao perder a aprovação,24.0,14.0,16.0,17.0
+Q_carteira_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,12.0,16.0,16.0
 Q_carteira_corretagem_a36000,Aleatório A x CDI,24.0,11.0,,
 Q_carteira_corretagem_a36000,Aleatório A x Ibovespa,24.0,,14.0,
 M_nenhum_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,9.0,7.0,12.0
 M_nenhum_corretagem_a36000,QMJ completo · nunca vende,24.0,8.0,7.0,14.0
-M_nenhum_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,11.0,9.0,11.0
+M_nenhum_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,10.0,9.0,11.0
 M_nenhum_corretagem_a36000,F-score (Piotroski) · nunca vende,24.0,12.0,9.0,13.0
 M_nenhum_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,9.0,7.0,11.0
 M_nenhum_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,8.0,8.0,13.0
 M_nenhum_corretagem_a36000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,9.0,11.0,13.0
 M_nenhum_corretagem_a36000,Crescimento (QMJ) · nunca vende,24.0,9.0,9.0,11.0
 M_nenhum_corretagem_a36000,Segurança (QMJ) · vende ao perder a aprovação,24.0,9.0,8.0,13.0
-M_nenhum_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,8.0,8.0,14.0
+M_nenhum_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,8.0,8.0,13.0
 M_nenhum_corretagem_a36000,Payout (QMJ) · vende ao perder a aprovação,24.0,10.0,12.0,17.0
-M_nenhum_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,10.0,10.0,14.0
+M_nenhum_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,10.0,10.0,13.0
 M_nenhum_corretagem_a36000,Aleatório A x CDI,24.0,9.0,,
 M_nenhum_corretagem_a36000,Aleatório A x Ibovespa,24.0,,9.0,
 M_acao_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,11.0,12.0,11.0
-M_acao_corretagem_a36000,QMJ completo · nunca vende,24.0,10.0,16.0,14.0
-M_acao_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,9.0
+M_acao_corretagem_a36000,QMJ completo · nunca vende,24.0,10.0,16.0,15.0
+M_acao_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,9.0
 M_acao_corretagem_a36000,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,12.0
 M_acao_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,9.0
 M_acao_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,8.0,12.0,13.0
@@ -321,28 +321,28 @@ M_acao_corretagem_a36000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0
 M_acao_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,12.0,17.0,16.0
 M_acao_corretagem_a36000,Aleatório A x CDI,24.0,10.0,,
 M_acao_corretagem_a36000,Aleatório A x Ibovespa,24.0,,14.0,
-M_carteira_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,12.0
-M_carteira_corretagem_a36000,QMJ completo · nunca vende,24.0,10.0,13.0,15.0
-M_carteira_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,11.0
+M_carteira_corretagem_a36000,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,13.0
+M_carteira_corretagem_a36000,QMJ completo · nunca vende,24.0,10.0,13.0,14.0
+M_carteira_corretagem_a36000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,11.0
 M_carteira_corretagem_a36000,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,14.0
-M_carteira_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,9.0,12.0
+M_carteira_corretagem_a36000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,9.0,12.0
 M_carteira_corretagem_a36000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,11.0,13.0
 M_carteira_corretagem_a36000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
 M_carteira_corretagem_a36000,Crescimento (QMJ) · nunca vende,24.0,10.0,13.0,12.0
-M_carteira_corretagem_a36000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,14.0,13.0
-M_carteira_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,10.0,12.0,15.0
+M_carteira_corretagem_a36000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,13.0,13.0
+M_carteira_corretagem_a36000,Segurança (QMJ) · nunca vende,24.0,10.0,12.0,14.0
 M_carteira_corretagem_a36000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,17.0,17.0
-M_carteira_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,11.0,14.0,15.0
+M_carteira_corretagem_a36000,Payout (QMJ) · nunca vende,24.0,11.0,14.0,14.0
 M_carteira_corretagem_a36000,Aleatório A x CDI,24.0,11.0,,
 M_carteira_corretagem_a36000,Aleatório A x Ibovespa,24.0,,12.0,
-Q_nenhum_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,8.0,6.0,11.0
+Q_nenhum_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,9.0,6.0,11.0
 Q_nenhum_corretagem_a60000,QMJ completo · nunca vende,24.0,9.0,7.0,11.0
 Q_nenhum_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,12.0,13.0
 Q_nenhum_corretagem_a60000,F-score (Piotroski) · nunca vende,24.0,11.0,8.0,13.0
 Q_nenhum_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,7.0,9.0
 Q_nenhum_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,7.0,10.0
 Q_nenhum_corretagem_a60000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,8.0,8.0,11.0
-Q_nenhum_corretagem_a60000,Crescimento (QMJ) · nunca vende,24.0,10.0,11.0,14.0
+Q_nenhum_corretagem_a60000,Crescimento (QMJ) · nunca vende,24.0,10.0,11.0,13.0
 Q_nenhum_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,11.0,7.0,14.0
 Q_nenhum_corretagem_a60000,Segurança (QMJ) · nunca vende,24.0,9.0,7.0,15.0
 Q_nenhum_corretagem_a60000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,10.0,14.0
@@ -351,35 +351,35 @@ Q_nenhum_corretagem_a60000,Aleatório A x CDI,24.0,10.0,,
 Q_nenhum_corretagem_a60000,Aleatório A x Ibovespa,24.0,,10.0,
 Q_acao_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,11.0,10.0,10.0
 Q_acao_corretagem_a60000,QMJ completo · nunca vende,24.0,10.0,15.0,12.0
-Q_acao_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,14.0,13.0
+Q_acao_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,14.0,13.0
 Q_acao_corretagem_a60000,F-score (Piotroski) · nunca vende,24.0,11.0,15.0,14.0
 Q_acao_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,9.0,8.0
-Q_acao_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,11.0
+Q_acao_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,10.0
 Q_acao_corretagem_a60000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,13.0,10.0
 Q_acao_corretagem_a60000,Crescimento (QMJ) · nunca vende,24.0,11.0,16.0,13.0
-Q_acao_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,11.0
+Q_acao_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,12.0
 Q_acao_corretagem_a60000,Segurança (QMJ) · nunca vende,24.0,10.0,15.0,13.0
 Q_acao_corretagem_a60000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,17.0,14.0
-Q_acao_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,12.0,17.0,17.0
+Q_acao_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,12.0,17.0,16.0
 Q_acao_corretagem_a60000,Aleatório A x CDI,24.0,11.0,,
 Q_acao_corretagem_a60000,Aleatório A x Ibovespa,24.0,,13.0,
-Q_carteira_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,12.0,10.0,14.0
+Q_carteira_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,11.0,10.0,13.0
 Q_carteira_corretagem_a60000,QMJ completo · nunca vende,24.0,10.0,15.0,12.0
 Q_carteira_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,13.0
 Q_carteira_corretagem_a60000,F-score (Piotroski) · nunca vende,24.0,11.0,11.0,16.0
-Q_carteira_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,11.0
-Q_carteira_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,11.0,11.0
-Q_carteira_corretagem_a60000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,11.0,13.0
+Q_carteira_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,8.0,10.0
+Q_carteira_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,9.0,10.0,11.0
+Q_carteira_corretagem_a60000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,11.0
 Q_carteira_corretagem_a60000,Crescimento (QMJ) · nunca vende,24.0,11.0,14.0,11.0
-Q_carteira_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,14.0
+Q_carteira_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
 Q_carteira_corretagem_a60000,Segurança (QMJ) · nunca vende,24.0,10.0,13.0,15.0
-Q_carteira_corretagem_a60000,Payout (QMJ) · vende ao perder a aprovação,24.0,14.0,17.0,16.0
-Q_carteira_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,12.0,16.0,14.0
+Q_carteira_corretagem_a60000,Payout (QMJ) · vende ao perder a aprovação,24.0,14.0,16.0,17.0
+Q_carteira_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,12.0,16.0,16.0
 Q_carteira_corretagem_a60000,Aleatório A x CDI,24.0,11.0,,
 Q_carteira_corretagem_a60000,Aleatório A x Ibovespa,24.0,,14.0,
 M_nenhum_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,9.0,8.0,12.0
 M_nenhum_corretagem_a60000,QMJ completo · nunca vende,24.0,9.0,8.0,14.0
-M_nenhum_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,9.0,11.0
+M_nenhum_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,10.0,9.0,11.0
 M_nenhum_corretagem_a60000,F-score (Piotroski) · nunca vende,24.0,12.0,9.0,13.0
 M_nenhum_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,9.0,7.0,11.0
 M_nenhum_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,8.0,8.0,13.0
@@ -392,8 +392,8 @@ M_nenhum_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,10.0,10.0,13.0
 M_nenhum_corretagem_a60000,Aleatório A x CDI,24.0,9.0,,
 M_nenhum_corretagem_a60000,Aleatório A x Ibovespa,24.0,,9.0,
 M_acao_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,12.0,12.0,11.0
-M_acao_corretagem_a60000,QMJ completo · nunca vende,24.0,10.0,16.0,14.0
-M_acao_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,9.0
+M_acao_corretagem_a60000,QMJ completo · nunca vende,24.0,10.0,16.0,15.0
+M_acao_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,9.0
 M_acao_corretagem_a60000,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,12.0
 M_acao_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,10.0,10.0,9.0
 M_acao_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,8.0,13.0,13.0
@@ -405,17 +405,17 @@ M_acao_corretagem_a60000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0
 M_acao_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,12.0,17.0,16.0
 M_acao_corretagem_a60000,Aleatório A x CDI,24.0,10.0,,
 M_acao_corretagem_a60000,Aleatório A x Ibovespa,24.0,,14.0,
-M_carteira_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,14.0
+M_carteira_corretagem_a60000,QMJ completo · vende ao perder a aprovação,24.0,12.0,11.0,13.0
 M_carteira_corretagem_a60000,QMJ completo · nunca vende,24.0,10.0,14.0,14.0
-M_carteira_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,13.0,13.0,11.0
+M_carteira_corretagem_a60000,F-score (Piotroski) · vende ao perder a aprovação,24.0,12.0,13.0,11.0
 M_carteira_corretagem_a60000,F-score (Piotroski) · nunca vende,24.0,13.0,12.0,14.0
-M_carteira_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,9.0,11.0
-M_carteira_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,13.0
+M_carteira_corretagem_a60000,Rentabilidade (QMJ) · vende ao perder a aprovação,24.0,11.0,10.0,11.0
+M_carteira_corretagem_a60000,Rentabilidade (QMJ) · nunca vende,24.0,10.0,12.0,12.0
 M_carteira_corretagem_a60000,Crescimento (QMJ) · vende ao perder a aprovação,24.0,12.0,12.0,13.0
 M_carteira_corretagem_a60000,Crescimento (QMJ) · nunca vende,24.0,10.0,13.0,12.0
-M_carteira_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,14.0,12.0
+M_carteira_corretagem_a60000,Segurança (QMJ) · vende ao perder a aprovação,24.0,12.0,13.0,12.0
 M_carteira_corretagem_a60000,Segurança (QMJ) · nunca vende,24.0,10.0,13.0,14.0
 M_carteira_corretagem_a60000,Payout (QMJ) · vende ao perder a aprovação,24.0,13.0,17.0,17.0
-M_carteira_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,11.0,14.0,15.0
+M_carteira_corretagem_a60000,Payout (QMJ) · nunca vende,24.0,11.0,14.0,14.0
 M_carteira_corretagem_a60000,Aleatório A x CDI,24.0,11.0,,
 M_carteira_corretagem_a60000,Aleatório A x Ibovespa,24.0,,12.0,
