@@ -1,0 +1,26 @@
+[
+  {
+    "chave": "Crescimento",
+    "rotulo": "Crescimento",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "bucket"
+  },
+  {
+    "chave": "Dividendos",
+    "rotulo": "Dividendos",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "bucket"
+  },
+  {
+    "chave": "A_ref",
+    "rotulo": "Aleatório (A, mesma janela)",
+    "mecanismo": "nunca_vende",
+    "deterministico": false,
+    "pendente": null,
+    "familia": "referencia"
+  }
+]

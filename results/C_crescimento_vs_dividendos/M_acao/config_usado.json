@@ -10,6 +10,7 @@
   "tratamento_dividendo": "acao",
   "unidade": "nominal",
   "deslistagem": "sucessao",
+  "eventos_societarios": "nenhum",
   "custo": "bruto",
   "mecanismo_carteira": "nunca_vende",
   "aliquota_ganho_capital": null,
@@ -18,9 +19,9 @@
   "remunerar_caixa_cdi": true,
   "universo_filtro": null,
   "versao_base_final": {
-    "sha256_12_base_final": "d42b6fb45bf6",
+    "sha256_12_base_final": "07de68e15a1a",
     "versao_universo": "58d161d190aa",
-    "gerado_em": "2026-10-06T10:18:40",
+    "gerado_em": "2026-11-10T09:06:39",
     "n_linhas": 42960
   },
   "extra": {
@@ -35,9 +36,17 @@
       "Crescimento": 500,
       "Dividendos": 500,
       "A_ref": 500
-    }
+    },
+    "hash_motor": "118274513287576f",
+    "versoes": {
+      "python": "3.13.14",
+      "numpy": "2.4.6",
+      "pandas": "3.0.5",
+      "scipy": "1.18.0"
+    },
+    "chave_resultado": "47d95d14afaa62ffb76a"
   },
   "cenario": "M_acao",
   "aporte_por_rodada": 333.3333333333333,
-  "gerado_em_utc": "2026-10-11T03:48:09.612995+00:00"
+  "gerado_em_utc": "2026-11-11T04:21:42.923463+00:00"
 }
